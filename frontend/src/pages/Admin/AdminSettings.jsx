@@ -126,7 +126,8 @@ export default function AdminSettings() {
                 <option value="below_logo">Abaixo do logo</option>
                 <option value="below_tagline">Abaixo do subtítulo</option>
                 <option value="below_buttons">Abaixo dos botões</option>
-                <option value="below_lang">Canto sup. direito (abaixo lang/home)</option>
+                <option value="below_lang">Abaixo dos botões Início/EN (canto sup. dir.)</option>
+                <option value="right_of_logo">À direita do logo (dentro do cabeçalho)</option>
                 <option value="below_logo_corner">Canto sup. esquerdo (abaixo do logo)</option>
                 <option value="bottom_right_fixed">Canto inf. direito (fixo)</option>
                 <option value="bottom_left_fixed">Canto inf. esquerdo (fixo)</option>

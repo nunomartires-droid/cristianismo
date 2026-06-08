@@ -2,6 +2,7 @@ import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { Globe, Home as HomeIcon, Sparkles, Mail, MessageCircle } from "lucide-react";
+import Countdown from "./Countdown";
 
 export default function Header() {
   const { lang, switchLang, t, settings } = useApp();
@@ -51,7 +52,12 @@ export default function Header() {
             </span>
           )}
         </Link>
-        <div className="flex items-center gap-2 md:gap-3">
+        {settings.countdown_position === "right_of_logo" && (
+          <div className="hidden md:block flex-shrink-0" data-testid="countdown-right-of-logo">
+            <Countdown />
+          </div>
+        )}
+        <div className="flex items-center gap-2 md:gap-3 ml-auto">
           {settings.contact_email_enabled && settings.contact_email && (
             <a
               href={`mailto:${settings.contact_email}`}
