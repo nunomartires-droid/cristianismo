@@ -2,13 +2,16 @@ import React from "react";
 import { useApp } from "../contexts/AppContext";
 
 export default function Footer() {
-  const { t, lang } = useApp();
+  const { lang, settings } = useApp();
+  const text = lang === "en" ? settings.footer_text_en : settings.footer_text_pt;
+  const bg = settings.footer_bg_color || "#0B1D3A";
+  const color = settings.footer_text_color || "#FFFFFF";
+  if (!text) return null;
   return (
-    <footer className="relative z-30 mt-16 py-6 text-center text-sm font-nunito text-[#0B1D3A]/60" data-testid="site-footer">
-      <span className="inline-flex items-center gap-2">
-        {t("footer_credits", lang === "pt" ? "Feito com magia natalícia" : "Made with Christmas magic")}
-        <span>✶</span>
-      </span>
+    <footer className="relative z-30 mt-16" data-testid="site-footer">
+      <div className="w-full py-4 px-6 text-center" style={{ background: bg, color }}>
+        <p className="font-nunito text-sm md:text-[15px] font-medium tracking-wide">{text}</p>
+      </div>
     </footer>
   );
 }

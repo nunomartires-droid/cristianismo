@@ -11,47 +11,55 @@ export default function Header() {
   const isHome = location.pathname === "/";
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const logoPath = lang === "en" ? settings.logo_image_path_en : settings.logo_image_path_pt;
-  const logoUrl = logoPath ? `${backendUrl}/api/files/${logoPath}` : null;
+  const logoUrl = logoPath && settings.show_logo_image !== false ? `${backendUrl}/api/files/${logoPath}` : null;
+  const extraText = lang === "en" ? settings.header_extra_text_en : settings.header_extra_text_pt;
+  const ticker = lang === "en" ? settings.header_ticker_en : settings.header_ticker_pt;
+  const tickerOn = !!settings.header_ticker_enabled && !!ticker;
 
   if (isAdmin) return null;
 
   return (
-    <header className="relative z-30 px-6 md:px-10 pt-6 flex items-center justify-between" data-testid="site-header">
-      <Link to="/" className="flex items-center gap-3 group" data-testid="header-logo">
-        {logoUrl ? (
-          <img src={logoUrl} alt="" className="h-12 md:h-14" />
-        ) : (
-          <>
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A] group-hover:translate-y-0.5 transition-transform">
+    <>
+      {tickerOn && (
+        <div className="relative z-30 overflow-hidden bg-[#0B1D3A] text-[#FFD93D]" data-testid="header-ticker">
+          <div className="ticker-track py-2 font-nunito font-semibold text-sm md:text-base whitespace-nowrap">
+            <span className="px-12">★ {ticker} ★ {ticker} ★ {ticker} ★ {ticker}</span>
+          </div>
+          <style>{`
+            .ticker-track { display:inline-block; animation: ticker-scroll 40s linear infinite; }
+            @keyframes ticker-scroll { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+          `}</style>
+        </div>
+      )}
+      <header className="relative z-30 px-6 md:px-10 pt-6 flex items-center justify-between gap-4" data-testid="site-header">
+        <Link to="/" className="flex items-center gap-3 group" data-testid="header-logo">
+          {logoUrl ? (
+            <img src={logoUrl} alt="" className="h-12 md:h-14" />
+          ) : (
+            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
               <Sparkles className="text-white" strokeWidth={2.5} />
             </span>
-            {!isHome && (
-              <span className="font-fredoka text-2xl md:text-3xl font-bold text-[#0B1D3A] tracking-tight">
-                {t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
-              </span>
-            )}
-          </>
-        )}
-      </Link>
-      <div className="flex items-center gap-2 md:gap-3">
-        <button
-          onClick={() => navigate("/")}
-          className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] font-nunito font-semibold hover:border-[#0B1D3A]/30 transition"
-          data-testid="header-home-btn"
-        >
-          <HomeIcon size={18} />
-          {t("back", lang === "pt" ? "Início" : "Home")}
-        </button>
-        <button
-          onClick={switchLang}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0B1D3A] text-white font-nunito font-semibold hover:bg-[#1a2f5a] transition"
-          data-testid="language-switcher"
-          aria-label="switch language"
-        >
-          <Languages size={18} />
-          {lang === "pt" ? "EN" : "PT"}
-        </button>
-      </div>
-    </header>
+          )}
+          {!isHome && settings.show_logo_text !== false && (
+            <span className="font-fredoka text-2xl md:text-3xl font-bold text-[#0B1D3A] tracking-tight">
+              {t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
+            </span>
+          )}
+          {extraText && (
+            <span className="hidden md:inline-block font-nunito text-sm font-semibold text-[#0B1D3A]/70 ml-2 max-w-xs truncate">
+              {extraText}
+            </span>
+          )}
+        </Link>
+        <div className="flex items-center gap-2 md:gap-3">
+          <button onClick={() => navigate("/")} className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] font-nunito font-semibold hover:border-[#0B1D3A]/30 transition" data-testid="header-home-btn">
+            <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
+          </button>
+          <button onClick={switchLang} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0B1D3A] text-white font-nunito font-semibold hover:bg-[#1a2f5a] transition" data-testid="language-switcher">
+            <Languages size={18} /> {lang === "pt" ? "EN" : "PT"}
+          </button>
+        </div>
+      </header>
+    </>
   );
 }

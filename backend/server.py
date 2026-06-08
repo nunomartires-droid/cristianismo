@@ -21,6 +21,7 @@ from auth import hash_password, verify_password, create_access_token, get_curren
 from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
 from email_service import send_email, credential_email_html
+from diploma import generate_diploma_pdf
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -138,6 +139,21 @@ class SettingsUpdate(BaseModel):
     countdown_label_color: Optional[str] = None
     countdown_number_color: Optional[str] = None
     countdown_number_bg: Optional[str] = None
+    footer_text_pt: Optional[str] = None
+    footer_text_en: Optional[str] = None
+    footer_bg_color: Optional[str] = None
+    footer_text_color: Optional[str] = None
+    header_ticker_enabled: Optional[bool] = None
+    header_ticker_pt: Optional[str] = None
+    header_ticker_en: Optional[str] = None
+    header_extra_text_pt: Optional[str] = None
+    header_extra_text_en: Optional[str] = None
+    diploma_template_path: Optional[str] = None
+    diploma_name_y_pct: Optional[float] = None
+    diploma_time_y_pct: Optional[float] = None
+    diploma_name_size: Optional[int] = None
+    diploma_time_size: Optional[int] = None
+    diploma_text_color: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -549,6 +565,21 @@ async def get_settings():
         "countdown_label_color": "#FF6B6B",
         "countdown_number_color": "#FFD93D",
         "countdown_number_bg": "#0B1D3A",
+        "footer_text_pt": "© EUDACTICA Todos os direitos reservados. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
+        "footer_text_en": "© EUDACTICA All rights reserved. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
+        "footer_bg_color": "#0B1D3A",
+        "footer_text_color": "#FFFFFF",
+        "header_ticker_enabled": False,
+        "header_ticker_pt": "Bem-vindo ao NATALMÁTICO 2026! Inscrições abertas para escolas • Concurso a 15 de Dezembro",
+        "header_ticker_en": "Welcome to X-MATHS Challenge 2026! School enrollments open • Contest on December 15th",
+        "header_extra_text_pt": "",
+        "header_extra_text_en": "",
+        "diploma_template_path": "",
+        "diploma_name_y_pct": 0.55,
+        "diploma_time_y_pct": 0.40,
+        "diploma_name_size": 36,
+        "diploma_time_size": 24,
+        "diploma_text_color": "#0B1D3A",
     }
     if not doc:
         await db.settings.insert_one(defaults)
@@ -598,6 +629,86 @@ async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str 
         if ok:
             sent += 1
         else:
+            failed += 1
+    return {"sent": sent, "failed": failed, "skipped_no_email": skipped}
+
+
+# ============= DIPLOMAS =============
+
+async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes, str, str]:
+    part = await db.participations.find_one({"id": participation_id})
+    if not part:
+        raise HTTPException(404, "Participation not found")
+    quiz = await db.quizzes.find_one({"id": part["quiz_id"]})
+    settings_doc = await get_settings()
+    tpl_path = settings_doc.get("diploma_template_path", "")
+    tpl_bytes = None
+    if tpl_path:
+        try:
+            tpl_bytes, _ = get_object(tpl_path)
+        except Exception:
+            tpl_bytes = None
+    quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+    pdf = generate_diploma_pdf(
+        tpl_bytes,
+        name=part.get("participant_name", ""),
+        final_seconds=float(part.get("final_seconds", 0)),
+        school=part.get("school", ""),
+        quiz_name=quiz_name,
+        lang=lang,
+        name_y_pct=float(settings_doc.get("diploma_name_y_pct", 0.55)),
+        time_y_pct=float(settings_doc.get("diploma_time_y_pct", 0.40)),
+        name_size=int(settings_doc.get("diploma_name_size", 36)),
+        time_size=int(settings_doc.get("diploma_time_size", 24)),
+        text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
+    )
+    return pdf, part.get("participant_name", "diploma"), part.get("email", "")
+
+
+@api.get("/diploma/{participation_id}")
+async def get_diploma(participation_id: str, lang: str = "pt"):
+    pdf, name, _ = await _build_diploma(participation_id, lang)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
+
+
+@api.post("/admin/quizzes/{quiz_id}/send-diplomas")
+async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
+    await _ensure_admin(request)
+    sent, failed, skipped = 0, 0, 0
+    cursor = db.participations.find({"quiz_id": quiz_id})
+    async for p in cursor:
+        if not p.get("email"):
+            skipped += 1
+            continue
+        try:
+            pdf, name, email = await _build_diploma(p["id"], lang)
+        except Exception:
+            failed += 1
+            continue
+        # Send via SMTP with attachment
+        from email.message import EmailMessage
+        import smtplib, ssl, os
+        cfg_user = os.environ.get("SMTP_EN_USER" if lang == "en" else "SMTP_PT_USER")
+        cfg_pass = os.environ.get("SMTP_EN_PASS" if lang == "en" else "SMTP_PT_PASS")
+        cfg_from = os.environ.get("SMTP_EN_FROM" if lang == "en" else "SMTP_PT_FROM")
+        host = os.environ.get("SMTP_HOST")
+        port = int(os.environ.get("SMTP_PORT", "465"))
+        subject = ("Your X-MATHS diploma" if lang == "en" else "O teu diploma NATALMÁTICO")
+        body = ("Congratulations! Your diploma is attached." if lang == "en" else "Parabéns! O teu diploma está em anexo.")
+        msg = EmailMessage()
+        msg["From"] = cfg_from or cfg_user
+        msg["To"] = email
+        msg["Subject"] = subject
+        msg.set_content(body)
+        msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=f"diploma-{name}.pdf")
+        try:
+            with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(), timeout=30) as s:
+                s.login(cfg_user, cfg_pass)
+                s.send_message(msg)
+            sent += 1
+        except Exception as e:
+            logger.error(f"Diploma send failed: {e}")
             failed += 1
     return {"sent": sent, "failed": failed, "skipped_no_email": skipped}
 

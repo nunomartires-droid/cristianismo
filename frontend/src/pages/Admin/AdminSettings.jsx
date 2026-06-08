@@ -163,6 +163,60 @@ export default function AdminSettings() {
           <Save size={16}/> Guardar
         </button>
       </div>
+
+      <div className="space-y-4 max-w-2xl mt-8">
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70">Cabeçalho (Ticker / Texto)</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!form.header_ticker_enabled} onChange={(e) => set("header_ticker_enabled", e.target.checked)} data-testid="ticker-enabled" />
+            Ativar ticker (faixa rolante tipo TV)
+          </label>
+          <label className="block text-sm">Ticker (PT)
+            <textarea value={form.header_ticker_pt || ""} onChange={(e) => set("header_ticker_pt", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Ticker (EN)
+            <textarea value={form.header_ticker_en || ""} onChange={(e) => set("header_ticker_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Texto extra junto ao logo (PT)
+            <input value={form.header_extra_text_pt || ""} onChange={(e) => set("header_extra_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Extra text next to logo (EN)
+            <input value={form.header_extra_text_en || ""} onChange={(e) => set("header_extra_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+        </div>
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Rodapé (faixa)</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <label className="block text-sm">Texto (PT)
+            <textarea value={form.footer_text_pt || ""} onChange={(e) => set("footer_text_pt", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-pt-input"/>
+          </label>
+          <label className="block text-sm">Text (EN)
+            <textarea value={form.footer_text_en || ""} onChange={(e) => set("footer_text_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-en-input"/>
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm">Fundo da faixa<input type="color" value={form.footer_bg_color || "#0B1D3A"} onChange={(e) => set("footer_bg_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Cor do texto<input type="color" value={form.footer_text_color || "#FFFFFF"} onChange={(e) => set("footer_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
+          </div>
+        </div>
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Diplomas</h2>
+        <BgUploader label="Template do diploma (imagem A4 paisagem)" field="diploma_template_path" ref_={null} />
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <p className="text-xs text-[#0B1D3A]/60">Posição vertical em percentagem da altura (0 = base, 1 = topo). Ajusta consoante o teu template.</p>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-sm">Y do nome (0-1)<input type="number" step="0.01" min="0" max="1" value={form.diploma_name_y_pct ?? 0.55} onChange={(e) => set("diploma_name_y_pct", parseFloat(e.target.value))} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Y do tempo (0-1)<input type="number" step="0.01" min="0" max="1" value={form.diploma_time_y_pct ?? 0.40} onChange={(e) => set("diploma_time_y_pct", parseFloat(e.target.value))} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Tamanho fonte nome<input type="number" value={form.diploma_name_size ?? 36} onChange={(e) => set("diploma_name_size", parseInt(e.target.value)||36)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Tamanho fonte tempo<input type="number" value={form.diploma_time_size ?? 24} onChange={(e) => set("diploma_time_size", parseInt(e.target.value)||24)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Cor do texto<input type="color" value={form.diploma_text_color || "#0B1D3A"} onChange={(e) => set("diploma_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/60">Pré-visualiza um diploma em <code>/api/diploma/&lt;participation_id&gt;?lang=pt</code>. Para enviar a todos os participantes de um concurso, usa o botão "Enviar diplomas" na página de Resultados.</p>
+        </div>
+
+        <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold">
+          <Save size={16}/> Guardar
+        </button>
+      </div>
     </div>
   );
 }

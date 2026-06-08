@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
-import { ArrowLeft, Download } from "lucide-react";
+import { ArrowLeft, Download, Award, FileDown } from "lucide-react";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -63,9 +63,12 @@ export default function AdminResults() {
                 <td className="px-4 py-3 text-right">{fmt(r.resolution_seconds)}</td>
                 <td className="px-4 py-3 text-right">{fmt(r.penalty_seconds)}</td>
                 <td className="px-4 py-3 text-right font-bold text-[#005F73]">{fmt(r.final_seconds)}</td>
+                <td className="px-4 py-3 text-right">
+                  <a href={`${process.env.REACT_APP_BACKEND_URL}/api/diploma/${r.id}?lang=pt`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-[#FFD93D]/40 text-[#856404] hover:bg-[#FFD93D]/60"><FileDown size={12}/> PDF</a>
+                </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="7" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
+            {items.length === 0 && <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
           </tbody>
         </table>
       </div>
