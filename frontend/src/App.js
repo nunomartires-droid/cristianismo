@@ -1,55 +1,85 @@
-import { useEffect } from "react";
-import "@/App.css";
+import React from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { AppProvider, useApp } from "./contexts/AppContext";
+import { Toaster } from "sonner";
+import SnowEffect from "./components/SnowEffect";
+import Header from "./components/Header";
+import Footer from "./components/Footer";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
+import Home from "./pages/Home";
+import TrainList from "./pages/TrainList";
+import Compete from "./pages/Compete";
+import QuizPlay from "./pages/QuizPlay";
+import QuizComplete from "./pages/QuizComplete";
+import Rules from "./pages/Rules";
+import Results from "./pages/Results";
+import EnrollTeacher from "./pages/EnrollTeacher";
 
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
+import AdminLogin from "./pages/Admin/AdminLogin";
+import AdminLayout from "./pages/Admin/AdminLayout";
+import AdminDashboard from "./pages/Admin/AdminDashboard";
+import AdminQuizzes from "./pages/Admin/AdminQuizzes";
+import AdminQuestions from "./pages/Admin/AdminQuestions";
+import AdminCredentials from "./pages/Admin/AdminCredentials";
+import AdminResults from "./pages/Admin/AdminResults";
+import AdminTexts from "./pages/Admin/AdminTexts";
+import AdminSettings from "./pages/Admin/AdminSettings";
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+import "./App.css";
 
+function Shell({ children }) {
   return (
-    <div>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="App relative">
+      <SnowEffect />
+      <Header />
+      <main className="relative z-10">{children}</main>
+      <Footer />
     </div>
   );
-};
+}
+
+function AppRoutes() {
+  const { loadedOnce } = useApp();
+  if (!loadedOnce) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-[#0B1D3A] font-fredoka text-2xl">
+        ✶ A carregar a magia...
+      </div>
+    );
+  }
+  return (
+    <Routes>
+      <Route path="/" element={<Shell><Home /></Shell>} />
+      <Route path="/train" element={<Shell><TrainList /></Shell>} />
+      <Route path="/compete" element={<Shell><Compete /></Shell>} />
+      <Route path="/play/:mode/:quizId" element={<Shell><QuizPlay /></Shell>} />
+      <Route path="/complete" element={<Shell><QuizComplete /></Shell>} />
+      <Route path="/rules" element={<Shell><Rules /></Shell>} />
+      <Route path="/results" element={<Shell><Results /></Shell>} />
+      <Route path="/enroll" element={<Shell><EnrollTeacher /></Shell>} />
+
+      <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="quizzes" element={<AdminQuizzes />} />
+        <Route path="quizzes/:quizId/questions" element={<AdminQuestions />} />
+        <Route path="quizzes/:quizId/credentials" element={<AdminCredentials />} />
+        <Route path="quizzes/:quizId/results" element={<AdminResults />} />
+        <Route path="texts" element={<AdminTexts />} />
+        <Route path="settings" element={<AdminSettings />} />
+      </Route>
+    </Routes>
+  );
+}
 
 function App() {
   return (
-    <div className="App">
+    <AppProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
-        </Routes>
+        <AppRoutes />
+        <Toaster richColors position="top-center" />
       </BrowserRouter>
-    </div>
+    </AppProvider>
   );
 }
 

@@ -1,0 +1,43 @@
+{
+  "summary": "First iteration: tested NATALMATICO backend (20 pytest tests, 100% pass) and frontend smoke flows. Backend covers auth (JWT bearer + httpOnly cookie), texts, settings, quiz CRUD, question creation with 5-option validation, image upload to Emergent Object Storage + retrieval, competition credential bulk create, compete login/start/submit and ranking computation, plus auth gating on admin endpoints. Frontend home renders 5 CTAs with correct data-testids, snow effect active (60 particles), language switcher present, /admin/login auths with seeded credentials and redirects to /admin, sidebar shows Dashboard/Quizzes/Textos/Definições, /train and /compete load.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/credentials/bulk", "issue": "Uses query params (quiz_id, count) instead of JSON body — works but inconsistent with rest of admin API."},
+      {"endpoint": "GET /api/quizzes/{id}/questions", "issue": "Returns correct_index in public payload (intentional per spec for kids retry-in-place, but means answers are visible client-side)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {"flow": "Initial public page load", "issue": "/api/auth/me returns 401 on public pages (Home/Train) generating console errors. Functional but noisy — consider not calling /me unless an auth token/cookie is present.", "affected_selectors": []}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [
+    "Optional: Suppress /api/auth/me call on public pages when no token/cookie is present to avoid 401 console noise.",
+    "Optional: Move bulk credential params to JSON body for API consistency."
+  ],
+  "critical_code_review_comments": [
+    "auth.py uses bcrypt $2b$ hashes via bcrypt.gensalt() — correct.",
+    "Login sets httpOnly cookie with samesite=lax, max_age=43200; secure=False is acceptable for preview but should be True in production HTTPS.",
+    "seed_admin in startup is idempotent and updates password if .env changes — correct per playbook.",
+    "CORS allow_credentials=True with allow_origins='*' from env — works for preview but for production, explicit origins should be set when allow_credentials=True.",
+    "server.py is ~580 lines; growing but still manageable. Consider splitting into routers (auth, quizzes, play, admin) before adding more features.",
+    "_clean() correctly strips MongoDB _id from all responses.",
+    "correct_index returned in public /quizzes/{id}/questions — documented intentional trade-off for kids retry-in-place mechanic; not a security issue for this app context."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py"
+  ],
+  "success_rate": {"backend": "100% (20/20)", "frontend": "100% smoke (5 CTAs, login, sidebar, train, compete)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md) — verified working",
+  "seed_data_creation": "Tests create TEST_ prefixed quizzes/questions/credentials/participants and clean them up in test_zz_cleanup. No residual test data.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend test suite at /app/backend/tests/backend_test.py covers all critical API flows. Run: pytest /app/backend/tests/backend_test.py -v. Object storage upload was verified live (returns path, GET /api/files/{path} returns bytes). Competition end-to-end flow (login→start→submit→rank) works and final_seconds = resolution + penalty. Frontend admin login flow verified via Playwright at /admin/login → /admin redirect. No critical issues; only minor console noise from /api/auth/me on public pages."
+}

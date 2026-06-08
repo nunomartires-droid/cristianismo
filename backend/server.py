@@ -1,73 +1,580 @@
-from fastapi import FastAPI, APIRouter
 from dotenv import load_dotenv
-from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
-import os
-import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
-from typing import List
-import uuid
-from datetime import datetime, timezone
-
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
-# MongoDB connection
+import os
+import uuid
+import logging
+import random
+import secrets as pysecrets
+from datetime import datetime, timezone
+from typing import Optional, List
+
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, UploadFile, File, Response, Request, Query
+from starlette.middleware.cors import CORSMiddleware
+from motor.motor_asyncio import AsyncIOMotorClient
+from pydantic import BaseModel, Field
+
+from auth import hash_password, verify_password, create_access_token, get_current_admin
+from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
+from default_texts import DEFAULT_TEXTS
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+logger = logging.getLogger(__name__)
+
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(mongo_url)
 db = client[os.environ['DB_NAME']]
 
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+app = FastAPI(title="NATALMATICO API")
+api = APIRouter(prefix="/api")
 
 
-# Define Models
-class StatusCheck(BaseModel):
-    model_config = ConfigDict(extra="ignore")  # Ignore MongoDB's _id field
-    
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+# ============= MODELS =============
 
-class StatusCheckCreate(BaseModel):
-    client_name: str
+class LoginReq(BaseModel):
+    email: str
+    password: str
 
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
+
+class QuizCreate(BaseModel):
+    name_pt: str
+    name_en: str
+    type: str  # "training" or "competition"
+    active: bool = True
+    order: int = 0
+
+
+class QuizUpdate(BaseModel):
+    name_pt: Optional[str] = None
+    name_en: Optional[str] = None
+    active: Optional[bool] = None
+    order: Optional[int] = None
+
+
+class QuestionCreate(BaseModel):
+    image_path: str
+    question_pt: str
+    question_en: str
+    options_pt: List[str]  # 5
+    options_en: List[str]
+    correct_index: int
+    max_time_seconds: int = 60
+    penalty_seconds: int = 10
+    order: int = 0
+
+
+class QuestionUpdate(BaseModel):
+    image_path: Optional[str] = None
+    question_pt: Optional[str] = None
+    question_en: Optional[str] = None
+    options_pt: Optional[List[str]] = None
+    options_en: Optional[List[str]] = None
+    correct_index: Optional[int] = None
+    max_time_seconds: Optional[int] = None
+    penalty_seconds: Optional[int] = None
+    order: Optional[int] = None
+
+
+class CredentialCreate(BaseModel):
+    quiz_id: str
+    email: str
+    username: Optional[str] = None
+    password: Optional[str] = None
+
+
+class CompeteLogin(BaseModel):
+    quiz_id: str
+    username: str
+    password: str
+
+
+class StartCompetition(BaseModel):
+    quiz_id: str
+    username: str
+    name: str
+    school: str
+
+
+class SubmitResult(BaseModel):
+    quiz_id: str
+    participant_id: Optional[str] = None  # for competition
+    participant_name: Optional[str] = None  # for training (optional)
+    resolution_seconds: float
+    penalty_seconds: float
+    wrong_attempts: int
+
+
+class SiteTextUpdate(BaseModel):
+    key: str
+    pt: str
+    en: str
+
+
+class SettingsUpdate(BaseModel):
+    snow_enabled: Optional[bool] = None
+    confetti_enabled: Optional[bool] = None
+    lights_enabled: Optional[bool] = None
+    ranking_top_n: Optional[int] = None
+    show_school_in_ranking: Optional[bool] = None
+
+
+# ============= HELPERS =============
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _gen_id() -> str:
+    return str(uuid.uuid4())
+
+
+def _clean(doc: dict) -> dict:
+    if not doc:
+        return doc
+    doc.pop("_id", None)
+    return doc
+
+
+async def _ensure_admin(req: Request) -> dict:
+    return await get_current_admin(req)
+
+
+# ============= AUTH =============
+
+@api.post("/auth/login")
+async def login(body: LoginReq, response: Response):
+    email = body.email.strip().lower()
+    user = await db.users.find_one({"email": email})
+    if not user or not verify_password(body.password, user["password_hash"]):
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    token = create_access_token(user["id"], email)
+    response.set_cookie(
+        key="access_token", value=token, httponly=True,
+        secure=False, samesite="lax", max_age=43200, path="/",
+    )
+    return {"id": user["id"], "email": email, "token": token}
+
+
+@api.post("/auth/logout")
+async def logout(response: Response):
+    response.delete_cookie("access_token", path="/")
+    return {"ok": True}
+
+
+@api.get("/auth/me")
+async def me(request: Request):
+    user = await _ensure_admin(request)
+    return user
+
+
+# ============= QUIZZES =============
+
+@api.get("/quizzes")
+async def list_quizzes(type: Optional[str] = None, only_active: bool = True):
+    q = {}
+    if type:
+        q["type"] = type
+    if only_active:
+        q["active"] = True
+    items = await db.quizzes.find(q).sort("order", 1).to_list(500)
+    return [_clean(d) for d in items]
+
+
+@api.get("/admin/quizzes")
+async def admin_list_quizzes(request: Request):
+    await _ensure_admin(request)
+    items = await db.quizzes.find({}).sort("order", 1).to_list(500)
+    return [_clean(d) for d in items]
+
+
+@api.post("/admin/quizzes")
+async def admin_create_quiz(body: QuizCreate, request: Request):
+    await _ensure_admin(request)
+    doc = body.model_dump()
+    doc["id"] = _gen_id()
+    doc["created_at"] = _now_iso()
+    await db.quizzes.insert_one(doc)
+    return _clean(doc)
+
+
+@api.put("/admin/quizzes/{quiz_id}")
+async def admin_update_quiz(quiz_id: str, body: QuizUpdate, request: Request):
+    await _ensure_admin(request)
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if upd:
+        await db.quizzes.update_one({"id": quiz_id}, {"$set": upd})
+    doc = await db.quizzes.find_one({"id": quiz_id})
+    if not doc:
+        raise HTTPException(404, "Not found")
+    return _clean(doc)
+
+
+@api.delete("/admin/quizzes/{quiz_id}")
+async def admin_delete_quiz(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.quizzes.delete_one({"id": quiz_id})
+    await db.questions.delete_many({"quiz_id": quiz_id})
+    await db.credentials.delete_many({"quiz_id": quiz_id})
+    await db.participations.delete_many({"quiz_id": quiz_id})
+    return {"ok": True}
+
+
+# ============= QUESTIONS =============
+
+@api.get("/quizzes/{quiz_id}/questions")
+async def list_questions(quiz_id: str, randomize: bool = False):
+    quiz = await db.quizzes.find_one({"id": quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    items = await db.questions.find({"quiz_id": quiz_id}).sort("order", 1).to_list(500)
+    items = [_clean(d) for d in items]
+    if randomize or quiz.get("type") == "competition":
+        random.shuffle(items)
+    # Strip correct_index in public response; client submits answer index and we validate? 
+    # For simplicity (kids app), we keep correct_index client-side to enable retry-in-place mechanic.
+    return items
+
+
+@api.post("/admin/quizzes/{quiz_id}/questions")
+async def admin_create_question(quiz_id: str, body: QuestionCreate, request: Request):
+    await _ensure_admin(request)
+    if len(body.options_pt) != 5 or len(body.options_en) != 5:
+        raise HTTPException(400, "Each language must have exactly 5 options")
+    doc = body.model_dump()
+    doc["id"] = _gen_id()
+    doc["quiz_id"] = quiz_id
+    doc["created_at"] = _now_iso()
+    await db.questions.insert_one(doc)
+    return _clean(doc)
+
+
+@api.put("/admin/questions/{q_id}")
+async def admin_update_question(q_id: str, body: QuestionUpdate, request: Request):
+    await _ensure_admin(request)
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if upd:
+        await db.questions.update_one({"id": q_id}, {"$set": upd})
+    doc = await db.questions.find_one({"id": q_id})
+    if not doc:
+        raise HTTPException(404, "Not found")
+    return _clean(doc)
+
+
+@api.delete("/admin/questions/{q_id}")
+async def admin_delete_question(q_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.questions.delete_one({"id": q_id})
+    return {"ok": True}
+
+
+# ============= UPLOADS =============
+
+@api.post("/admin/upload")
+async def upload_file(request: Request, file: UploadFile = File(...)):
+    await _ensure_admin(request)
+    ext = (file.filename.rsplit(".", 1)[-1] if "." in file.filename else "bin").lower()
+    if ext not in MIME_TYPES:
+        raise HTTPException(400, "Unsupported file type")
+    path = f"{APP_NAME}/images/{uuid.uuid4()}.{ext}"
+    data = await file.read()
+    ct = file.content_type or MIME_TYPES.get(ext, "application/octet-stream")
+    try:
+        result = put_object(path, data, ct)
+    except Exception as e:
+        logger.error(f"Upload failed: {e}")
+        raise HTTPException(500, "Upload failed")
+    await db.files.insert_one({
+        "id": _gen_id(),
+        "storage_path": result["path"],
+        "original_filename": file.filename,
+        "content_type": ct,
+        "size": result.get("size", len(data)),
+        "is_deleted": False,
+        "created_at": _now_iso(),
+    })
+    return {"path": result["path"], "url": f"/api/files/{result['path']}"}
+
+
+@api.get("/files/{path:path}")
+async def serve_file(path: str):
+    rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
+    if not rec:
+        raise HTTPException(404, "Not found")
+    try:
+        data, ct = get_object(path)
+    except Exception as e:
+        logger.error(f"Fetch failed: {e}")
+        raise HTTPException(500, "Fetch failed")
+    return Response(content=data, media_type=rec.get("content_type", ct))
+
+
+# ============= CREDENTIALS (Competition) =============
+
+def _gen_credential() -> tuple[str, str]:
+    user = "nat" + "".join(pysecrets.choice("0123456789") for _ in range(5))
+    pwd = pysecrets.token_urlsafe(6)
+    return user, pwd
+
+
+@api.get("/admin/quizzes/{quiz_id}/credentials")
+async def list_credentials(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    items = await db.credentials.find({"quiz_id": quiz_id}).to_list(2000)
+    return [_clean(d) for d in items]
+
+
+@api.post("/admin/credentials")
+async def create_credential(body: CredentialCreate, request: Request):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": body.quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    username = body.username or None
+    password = body.password or None
+    if not username or not password:
+        u, p = _gen_credential()
+        username = username or u
+        password = password or p
+    doc = {
+        "id": _gen_id(),
+        "quiz_id": body.quiz_id,
+        "email": body.email.strip().lower(),
+        "username": username,
+        "password": password,
+        "used": False,
+        "created_at": _now_iso(),
+    }
+    await db.credentials.insert_one(doc)
+    return _clean(doc)
+
+
+@api.post("/admin/credentials/bulk")
+async def create_credentials_bulk(quiz_id: str, count: int, request: Request):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    out = []
+    for _ in range(min(count, 500)):
+        u, p = _gen_credential()
+        doc = {
+            "id": _gen_id(),
+            "quiz_id": quiz_id,
+            "email": "",
+            "username": u,
+            "password": p,
+            "used": False,
+            "created_at": _now_iso(),
+        }
+        await db.credentials.insert_one(doc)
+        out.append(_clean(doc))
+    return out
+
+
+@api.delete("/admin/credentials/{cred_id}")
+async def delete_credential(cred_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.credentials.delete_one({"id": cred_id})
+    return {"ok": True}
+
+
+@api.delete("/admin/quizzes/{quiz_id}/credentials")
+async def delete_all_credentials(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.credentials.delete_many({"quiz_id": quiz_id})
+    return {"ok": True}
+
+
+# ============= COMPETITION PLAY =============
+
+@api.post("/play/compete/login")
+async def compete_login(body: CompeteLogin):
+    cred = await db.credentials.find_one({
+        "quiz_id": body.quiz_id, "username": body.username, "password": body.password
+    })
+    if not cred:
+        raise HTTPException(401, "Credenciais inválidas")
+    return {"ok": True, "credential_id": cred["id"], "email": cred.get("email", "")}
+
+
+@api.post("/play/compete/start")
+async def compete_start(body: StartCompetition):
+    cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": body.username})
+    if not cred:
+        raise HTTPException(401, "Credencial não encontrada")
+    participant_id = _gen_id()
+    await db.participants.insert_one({
+        "id": participant_id,
+        "credential_id": cred["id"],
+        "quiz_id": body.quiz_id,
+        "name": body.name.strip(),
+        "school": body.school.strip(),
+        "email": cred.get("email", ""),
+        "username": body.username,
+        "started_at": _now_iso(),
+    })
+    return {"participant_id": participant_id}
+
+
+@api.post("/play/submit")
+async def submit_result(body: SubmitResult):
+    final_time = float(body.resolution_seconds) + float(body.penalty_seconds)
+    doc = {
+        "id": _gen_id(),
+        "quiz_id": body.quiz_id,
+        "participant_id": body.participant_id,
+        "participant_name": body.participant_name or "",
+        "resolution_seconds": body.resolution_seconds,
+        "penalty_seconds": body.penalty_seconds,
+        "wrong_attempts": body.wrong_attempts,
+        "final_seconds": final_time,
+        "submitted_at": _now_iso(),
+    }
+    if body.participant_id:
+        p = await db.participants.find_one({"id": body.participant_id})
+        if p:
+            doc["participant_name"] = p["name"]
+            doc["school"] = p.get("school", "")
+            doc["email"] = p.get("email", "")
+            doc["username"] = p.get("username", "")
+    await db.participations.insert_one(doc)
+    return _clean(doc)
+
+
+# ============= RANKINGS =============
+
+@api.get("/rankings/{quiz_id}")
+async def get_rankings(quiz_id: str):
+    settings = await db.settings.find_one({"id": "global"}) or {}
+    top_n = settings.get("ranking_top_n", 10)
+    show_school = settings.get("show_school_in_ranking", True)
+    cursor = db.participations.find({"quiz_id": quiz_id}).sort("final_seconds", 1).limit(top_n)
+    out = []
+    pos = 1
+    async for d in cursor:
+        item = {
+            "position": pos,
+            "name": d.get("participant_name", ""),
+            "final_seconds": d.get("final_seconds", 0),
+        }
+        if show_school:
+            item["school"] = d.get("school", "")
+        out.append(item)
+        pos += 1
+    return out
+
+
+@api.get("/admin/quizzes/{quiz_id}/results")
+async def admin_results(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    items = await db.participations.find({"quiz_id": quiz_id}).sort("final_seconds", 1).to_list(2000)
+    return [_clean(d) for d in items]
+
+
+# ============= SITE TEXTS (i18n) =============
+
+@api.get("/texts")
+async def get_texts():
+    items = await db.site_texts.find({}).to_list(500)
+    out = {}
+    for d in items:
+        out[d["key"]] = {"pt": d.get("pt", ""), "en": d.get("en", "")}
+    return out
+
+
+@api.get("/admin/texts")
+async def admin_get_texts(request: Request):
+    await _ensure_admin(request)
+    return await get_texts()
+
+
+@api.put("/admin/texts")
+async def admin_update_text(body: SiteTextUpdate, request: Request):
+    await _ensure_admin(request)
+    await db.site_texts.update_one(
+        {"key": body.key},
+        {"$set": {"key": body.key, "pt": body.pt, "en": body.en, "updated_at": _now_iso()}},
+        upsert=True,
+    )
+    return {"ok": True}
+
+
+# ============= SETTINGS =============
+
+@api.get("/settings")
+async def get_settings():
+    doc = await db.settings.find_one({"id": "global"})
+    if not doc:
+        doc = {"id": "global", "snow_enabled": True, "confetti_enabled": True, "lights_enabled": True, "ranking_top_n": 10, "show_school_in_ranking": True}
+        await db.settings.insert_one(doc)
+    return _clean(doc)
+
+
+@api.put("/admin/settings")
+async def admin_update_settings(body: SettingsUpdate, request: Request):
+    await _ensure_admin(request)
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if upd:
+        await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
+    return await get_settings()
+
+
+# ============= HEALTH =============
+
+@api.get("/")
 async def root():
-    return {"message": "Hello World"}
+    return {"name": "NATALMATICO API", "ok": True}
 
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.model_dump()
-    status_obj = StatusCheck(**status_dict)
-    
-    # Convert to dict and serialize datetime to ISO string for MongoDB
-    doc = status_obj.model_dump()
-    doc['timestamp'] = doc['timestamp'].isoformat()
-    
-    _ = await db.status_checks.insert_one(doc)
-    return status_obj
 
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    # Exclude MongoDB's _id field from the query results
-    status_checks = await db.status_checks.find({}, {"_id": 0}).to_list(1000)
-    
-    # Convert ISO string timestamps back to datetime objects
-    for check in status_checks:
-        if isinstance(check['timestamp'], str):
-            check['timestamp'] = datetime.fromisoformat(check['timestamp'])
-    
-    return status_checks
+# ============= STARTUP =============
 
-# Include the router in the main app
-app.include_router(api_router)
+@app.on_event("startup")
+async def on_startup():
+    # Seed admin
+    admin_email = os.environ.get("ADMIN_EMAIL", "admin@natalmatico.pt").lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "Natal2026!")
+    existing = await db.users.find_one({"email": admin_email})
+    if not existing:
+        await db.users.insert_one({
+            "id": _gen_id(),
+            "email": admin_email,
+            "password_hash": hash_password(admin_password),
+            "role": "admin",
+            "created_at": _now_iso(),
+        })
+        logger.info(f"Seeded admin: {admin_email}")
+    elif not verify_password(admin_password, existing["password_hash"]):
+        await db.users.update_one(
+            {"email": admin_email},
+            {"$set": {"password_hash": hash_password(admin_password)}},
+        )
+        logger.info("Admin password updated from .env")
+
+    # Seed default site texts (idempotent: only insert missing keys)
+    for key, vals in DEFAULT_TEXTS.items():
+        existing = await db.site_texts.find_one({"key": key})
+        if not existing:
+            await db.site_texts.insert_one({
+                "key": key, "pt": vals["pt"], "en": vals["en"], "updated_at": _now_iso(),
+            })
+
+    # Seed settings
+    await get_settings()
+
+    # Init storage (non-fatal)
+    init_storage()
+    logger.info("Startup complete")
+
+
+@app.on_event("shutdown")
+async def on_shutdown():
+    client.close()
+
+
+app.include_router(api)
 
 app.add_middleware(
     CORSMiddleware,
@@ -76,14 +583,3 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
-logger = logging.getLogger(__name__)
-
-@app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()

@@ -1,0 +1,70 @@
+import React, { useEffect, useState } from "react";
+import api from "../../lib/api";
+import { useApp } from "../../contexts/AppContext";
+import { toast } from "sonner";
+import { Save, Snowflake, PartyPopper, Lightbulb } from "lucide-react";
+
+export default function AdminSettings() {
+  const { settings, refreshSettings } = useApp();
+  const [form, setForm] = useState(settings);
+
+  useEffect(() => { setForm(settings); }, [settings]);
+
+  const save = async () => {
+    try {
+      await api.put("/admin/settings", form);
+      toast.success("Definições guardadas");
+      await refreshSettings();
+    } catch (e) {
+      toast.error("Erro");
+    }
+  };
+
+  const Toggle = ({ label, value, onChange, icon: Icon, color, testId }) => (
+    <div className="flex items-center justify-between rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+      <div className="flex items-center gap-3">
+        <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl`} style={{ background: color + "15", color }}>
+          <Icon size={20}/>
+        </span>
+        <div>
+          <p className="font-outfit font-semibold text-[#0B1D3A]">{label}</p>
+        </div>
+      </div>
+      <button
+        onClick={() => onChange(!value)}
+        data-testid={testId}
+        className={`w-14 h-8 rounded-full transition ${value ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}
+        aria-pressed={value}
+      >
+        <span className={`absolute top-1 ${value ? "left-7" : "left-1"} w-6 h-6 rounded-full bg-white transition-all`} />
+      </button>
+    </div>
+  );
+
+  return (
+    <div data-testid="admin-settings-page">
+      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Definições</h1>
+
+      <div className="space-y-4 max-w-2xl">
+        <Toggle label="Neve a cair" value={!!form.snow_enabled} onChange={(v) => setForm({ ...form, snow_enabled: v })} icon={Snowflake} color="#005F73" testId="toggle-snow-effect" />
+        <Toggle label="Confetis (no final do quiz)" value={!!form.confetti_enabled} onChange={(v) => setForm({ ...form, confetti_enabled: v })} icon={PartyPopper} color="#FF6B6B" testId="toggle-confetti-effect" />
+        <Toggle label="Luzes natalícias" value={!!form.lights_enabled} onChange={(v) => setForm({ ...form, lights_enabled: v })} icon={Lightbulb} color="#FFD93D" testId="toggle-lights-effect" />
+
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+          <p className="font-outfit font-semibold text-[#0B1D3A] mb-3">Ranking público</p>
+          <label className="block text-sm">Top N (máx visível)
+            <input type="number" min="1" max="100" value={form.ranking_top_n || 10} onChange={(e) => setForm({ ...form, ranking_top_n: parseInt(e.target.value) || 10 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ranking-top-input" />
+          </label>
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!form.show_school_in_ranking} onChange={(e) => setForm({ ...form, show_school_in_ranking: e.target.checked })} data-testid="show-school-checkbox" />
+            Mostrar escola no ranking público
+          </label>
+        </div>
+
+        <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold" data-testid="settings-save-btn">
+          <Save size={16}/> Guardar
+        </button>
+      </div>
+    </div>
+  );
+}
