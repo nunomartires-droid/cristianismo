@@ -41,6 +41,7 @@ export default function Home() {
           <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
         </span>
 
+        {position === "below_badge" && <div className="mt-4 flex justify-center">{cd}</div>}
         {position === "above_logo" && cd}
 
         {showLogo && (
@@ -72,6 +73,9 @@ export default function Home() {
       </div>
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
+      {position === "below_lang" && (
+        <div className="fixed top-24 right-6 md:right-10 z-40">{cd}</div>
+      )}
     </div>
   );
 }

@@ -122,15 +122,17 @@ export default function AdminSettings() {
               <select value={form.countdown_position || "below_tagline"} onChange={(e) => set("countdown_position", e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-position-select">
                 <option value="above_logo">Acima do logo</option>
+                <option value="below_badge">Centrado abaixo da badge "Edição"</option>
                 <option value="below_logo">Abaixo do logo</option>
                 <option value="below_tagline">Abaixo do subtítulo</option>
                 <option value="below_buttons">Abaixo dos botões</option>
+                <option value="below_lang">Abaixo do seletor de língua (canto sup. dir.)</option>
               </select>
             </label>
             <label className="block text-sm">Tamanho
               <select value={form.countdown_size || "md"} onChange={(e) => set("countdown_size", e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-size-select">
-                <option value="sm">Pequeno</option><option value="md">Médio</option>
+                <option value="xs">Extra Pequeno</option><option value="sm">Pequeno</option><option value="md">Médio</option>
                 <option value="lg">Grande</option><option value="xl">Extra Grande</option>
               </select>
             </label>
