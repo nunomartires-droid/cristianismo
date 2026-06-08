@@ -1,0 +1,144 @@
+{
+  "theme": {
+    "primary_archetype": "6 (Vibrant Play) infused with Creative Christmas (Midnight Blue, Warm Coral, Cream)",
+    "mode": "light",
+    "description": "Joyful, tactile, and highly readable for kids (7-12) with a magical, cozy Christmas aesthetic. Admin panel is cleaner but retains brand colors."
+  },
+  "typography": {
+    "kids_app": {
+      "headings": {
+        "family": "Fredoka",
+        "weights": ["600", "700"],
+        "usage": "H1-H4, large CTAs, quiz text"
+      },
+      "body": {
+        "family": "Nunito",
+        "weights": ["400", "600", "700"],
+        "usage": "paragraphs, subtitles, button descriptions"
+      }
+    },
+    "admin_app": {
+      "headings": {
+        "family": "Outfit",
+        "weights": ["600", "700"]
+      },
+      "body": {
+        "family": "Manrope",
+        "weights": ["400", "500", "600"]
+      }
+    },
+    "rules": "H1 max text-5xl sm:text-6xl with tracking-tight. No Inter font allowed. No space grotesk allowed."
+  },
+  "colors": {
+    "kids_app": {
+      "background": {
+        "base": "#FDFBF7",
+        "alt": "#EAF4F4"
+      },
+      "primary": {
+        "coral": "#FF6B6B",
+        "hover": "#FA5252",
+        "text_on_primary": "#FFFFFF"
+      },
+      "secondary": {
+        "teal": "#005F73",
+        "hover": "#0A9396",
+        "text_on_secondary": "#FFFFFF"
+      },
+      "accent": {
+        "gold": "#FFD93D",
+        "pine": "#2D6A4F",
+        "midnight": "#0B1D3A"
+      },
+      "text": {
+        "main": "#0B1D3A",
+        "muted": "#4A5568"
+      }
+    },
+    "admin_app": {
+      "background": "#F8FAFC",
+      "surface": "#FFFFFF",
+      "sidebar": "#0B1D3A",
+      "border": "#E2E8F0"
+    }
+  },
+  "layout_spacing": {
+    "philosophy": "Mobile-first, huge tap targets for kids. Asymmetric 'Bento' grid for homepage actions.",
+    "container_padding": "p-6 md:p-8 lg:p-12",
+    "button_padding": "px-8 py-4 md:px-12 md:py-6",
+    "border_radius": {
+      "buttons": "rounded-full",
+      "cards": "rounded-3xl"
+    },
+    "shadows": {
+      "clay_button_coral": "shadow-[0_8px_0_#C92A2A]",
+      "clay_button_teal": "shadow-[0_8px_0_#003847]",
+      "card_soft": "shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)]"
+    }
+  },
+  "interactions_animations": {
+    "buttons": "transition-transform active:translate-y-2 active:shadow-none hover:scale-105",
+    "cards": "hover:-translate-y-1 transition-all duration-300",
+    "special_effects": {
+      "snow": "Performant CSS infinite animation (pointer-events-none, fixed top-0, z-50). Use small div particles with varying opacities.",
+      "confetti": "Triggered via canvas-confetti library on quiz completion.",
+      "lights": "Floating SVG star assets with slow pulse/bob animations in the background."
+    }
+  },
+  "components": {
+    "kids_homepage_ctas": {
+      "layout": "grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8",
+      "style": "Massive rounded-3xl cards acting as buttons. Use clay-like heavy bottom shadows.",
+      "data_testids": [
+        "student-train-cta",
+        "student-compete-cta",
+        "teacher-enroll-cta",
+        "teacher-rules-cta",
+        "view-results-cta"
+      ]
+    },
+    "quiz_screen": {
+      "layout": "max-w-3xl mx-auto, centered. Image at top (max-h-[30vh]), question in text-3xl, 5 massive answer buttons in grid-cols-1 or 2.",
+      "timer": "Large visual progress bar at top (Teal background, Coral fill)",
+      "data_testids": [
+        "quiz-question-text",
+        "quiz-answer-option-0",
+        "quiz-answer-option-1",
+        "quiz-timer-bar",
+        "quiz-submit-btn"
+      ]
+    },
+    "admin_dashboard": {
+      "layout": "Standard sidebar (Midnight Blue) + main content area (Soft Gray).",
+      "style": "Clean, Shadcn-inspired but utilizing admin typography. Minimalist cards with 1px borders.",
+      "data_testids": [
+        "admin-login-input",
+        "admin-login-submit",
+        "admin-sidebar-nav",
+        "admin-quizzes-table",
+        "admin-settings-form",
+        "toggle-snow-effect",
+        "toggle-confetti-effect",
+        "language-switcher-pt",
+        "language-switcher-en"
+      ]
+    }
+  },
+  "icons_assets": {
+    "library": "lucide-react",
+    "rules": "Use large stroke-widths (e.g., strokeWidth={2.5}) for a friendly, playful look in the kids app. Admin can use standard weights.",
+    "images": {
+      "hero_background": "https://images.unsplash.com/photo-1512389055488-8d82cb26ba6c?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwzfHxjaHJpc3RtYXMlMjBzbm93JTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3ODA5MTgzOTR8MA&ixlib=rb-4.1.0&q=85",
+      "quiz_placeholder": "https://images.unsplash.com/photo-1547754980-3df97fed72a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHw0fHxjaHJpc3RtYXMlMjBzbm93JTIwYmFja2dyb3VuZHxlbnwwfHx8fDE3ODA5MTgzOTR8MA&ixlib=rb-4.1.0&q=85",
+      "kids_learning": "https://images.unsplash.com/flagged/photo-1545622783-901effb998a8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NTY2Njd8MHwxfHNlYXJjaHwyfHxjaHJpc3RtYXMlMjBraWRzJTIwZWR1Y2F0aW9ufGVufDB8fHx8MTc4MDkxODM5M3ww&ixlib=rb-4.1.0&q=85"
+    }
+  },
+  "instructions_to_main_agent": [
+    "Build the frontend using React, Tailwind CSS, and Shadcn UI (for admin). For the kids' view, rely more on custom HTML/Tailwind for the 'clay' shapes.",
+    "Implement the bilingual feature early (PT/EN) using a standard context or i18n library. The language switcher MUST be accessible via the top nav with data-testid='language-switcher'.",
+    "Snow effect: Create a dedicated component using pure CSS animations (e.g., generating multiple div dots with varying animation delays/durations). Toggle this via an Admin setting stored in context/state. Admin toggle data-testid='toggle-snow-effect'.",
+    "Always apply 'data-testid' to interactive elements.",
+    "Avoid Inter font entirely. Use Fredoka & Nunito for the kids app, Outfit & Manrope for Admin.",
+    "No purple or teal gradients. Use flat vibrant colors with solid dark bottom shadows for the '3D button' effect (neumorphic clay style)."
+  ]
+}
