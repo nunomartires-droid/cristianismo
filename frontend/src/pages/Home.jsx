@@ -82,7 +82,16 @@ export default function Home() {
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
       {position === "below_lang" && (
-        <div className="fixed top-24 right-6 md:right-10 z-40">{cd}</div>
+        <div className="fixed top-32 right-6 md:right-10 z-30">{cd}</div>
+      )}
+      {position === "below_logo_corner" && (
+        <div className="fixed top-32 left-6 md:left-10 z-30">{cd}</div>
+      )}
+      {position === "bottom_right_fixed" && (
+        <div className="fixed bottom-20 right-6 md:right-10 z-30">{cd}</div>
+      )}
+      {position === "bottom_left_fixed" && (
+        <div className="fixed bottom-20 left-6 md:left-10 z-30">{cd}</div>
       )}
     </div>
   );

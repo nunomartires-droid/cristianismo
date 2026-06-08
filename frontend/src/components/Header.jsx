@@ -31,7 +31,7 @@ export default function Header() {
           `}</style>
         </div>
       )}
-      <header className="relative z-30 px-6 md:px-10 pt-6 flex items-center justify-between gap-4" data-testid="site-header">
+      <header className="sticky top-0 z-40 px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
         <Link to="/" className="flex items-center gap-3 group" data-testid="header-logo">
           {logoUrl ? (
             <img src={logoUrl} alt="" className="h-12 md:h-14" />

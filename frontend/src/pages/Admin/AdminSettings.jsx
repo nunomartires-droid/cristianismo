@@ -126,7 +126,10 @@ export default function AdminSettings() {
                 <option value="below_logo">Abaixo do logo</option>
                 <option value="below_tagline">Abaixo do subtítulo</option>
                 <option value="below_buttons">Abaixo dos botões</option>
-                <option value="below_lang">Abaixo do seletor de língua (canto sup. dir.)</option>
+                <option value="below_lang">Canto sup. direito (abaixo lang/home)</option>
+                <option value="below_logo_corner">Canto sup. esquerdo (abaixo do logo)</option>
+                <option value="bottom_right_fixed">Canto inf. direito (fixo)</option>
+                <option value="bottom_left_fixed">Canto inf. esquerdo (fixo)</option>
               </select>
             </label>
             <label className="block text-sm">Tamanho
