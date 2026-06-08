@@ -37,11 +37,19 @@ export default function Home() {
       <ChristmasBackdrop bgUrl={bgUrl} gradient={settings.background_gradient} customGradient={settings.background_gradient_custom} />
 
       <div className="text-center mb-10 md:mb-14 relative">
-        <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
-          <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
-        </span>
+        {position === "below_badge" ? (
+          <div className="flex flex-col items-center gap-4">
+            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
+              <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
+            </span>
+            {cd}
+          </div>
+        ) : (
+          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
+            <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
+          </span>
+        )}
 
-        {position === "below_badge" && <div className="mt-4 flex justify-center">{cd}</div>}
         {position === "above_logo" && cd}
 
         {showLogo && (
