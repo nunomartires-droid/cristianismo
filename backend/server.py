@@ -20,6 +20,7 @@ from pydantic import BaseModel, Field
 from auth import hash_password, verify_password, create_access_token, get_current_admin
 from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
+from email_service import send_email, credential_email_html
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -119,6 +120,15 @@ class SettingsUpdate(BaseModel):
     lights_enabled: Optional[bool] = None
     ranking_top_n: Optional[int] = None
     show_school_in_ranking: Optional[bool] = None
+    background_image_path: Optional[str] = None
+    background_image_path_en: Optional[str] = None
+
+
+class SendCredentialReq(BaseModel):
+    credential_id: str
+    email: str
+    lang: str = "pt"
+    site_url: Optional[str] = None
 
 
 # ============= HELPERS =============
@@ -508,9 +518,31 @@ async def admin_update_text(body: SiteTextUpdate, request: Request):
 async def get_settings():
     doc = await db.settings.find_one({"id": "global"})
     if not doc:
-        doc = {"id": "global", "snow_enabled": True, "confetti_enabled": True, "lights_enabled": True, "ranking_top_n": 10, "show_school_in_ranking": True}
+        doc = {
+            "id": "global", "snow_enabled": True, "confetti_enabled": True,
+            "lights_enabled": True, "ranking_top_n": 10, "show_school_in_ranking": True,
+            "background_image_path": "", "background_image_path_en": "",
+        }
         await db.settings.insert_one(doc)
     return _clean(doc)
+
+
+# ============= EMAIL =============
+
+@api.post("/admin/send-credential")
+async def admin_send_credential(body: SendCredentialReq, request: Request):
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"id": body.credential_id})
+    if not cred:
+        raise HTTPException(404, "Credential not found")
+    quiz = await db.quizzes.find_one({"id": cred["quiz_id"]})
+    quiz_name = (quiz.get("name_en") if body.lang == "en" else quiz.get("name_pt")) if quiz else ""
+    site_url = body.site_url or "https://yuletide-calc-zone.preview.emergentagent.com"
+    subject, html, text = credential_email_html(body.lang, cred["username"], cred["password"], quiz_name, site_url)
+    ok = send_email(body.email, subject, html, text, lang=body.lang)
+    if ok:
+        await db.credentials.update_one({"id": body.credential_id}, {"$set": {"email": body.email}})
+    return {"ok": ok}
 
 
 @api.put("/admin/settings")

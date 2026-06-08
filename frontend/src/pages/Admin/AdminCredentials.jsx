@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Trash2, ArrowLeft } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Mail } from "lucide-react";
 
 export default function AdminCredentials() {
   const { quizId } = useParams();
@@ -37,6 +37,20 @@ export default function AdminCredentials() {
   const remove = async (id) => {
     await api.delete(`/admin/credentials/${id}`);
     load();
+  };
+
+  const sendEmail = async (c) => {
+    const target = window.prompt("Email destinatário:", c.email || "");
+    if (!target) return;
+    const lang = window.confirm("OK = enviar versão PT, Cancelar = enviar versão EN") ? "pt" : "en";
+    try {
+      const { data } = await api.post("/admin/send-credential", {
+        credential_id: c.id, email: target, lang,
+      });
+      if (data.ok) toast.success("Email enviado");
+      else toast.error("Falha no envio");
+      load();
+    } catch (e) { toast.error("Erro"); }
   };
 
   const removeAll = async () => {
@@ -90,7 +104,12 @@ export default function AdminCredentials() {
                 <td className="px-4 py-3 font-mono">{c.username}</td>
                 <td className="px-4 py-3 font-mono">{c.password}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.email || "—"}</td>
-                <td className="px-4 py-3 text-right"><button onClick={() => remove(c.id)} className="text-red-600"><Trash2 size={14}/></button></td>
+                <td className="px-4 py-3 text-right">
+                  <div className="inline-flex gap-2 items-center">
+                    <button onClick={() => sendEmail(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20" title="Enviar por email"><Mail size={14}/></button>
+                    <button onClick={() => remove(c.id)} className="text-red-600"><Trash2 size={14}/></button>
+                  </div>
+                </td>
               </tr>
             ))}
             {items.length === 0 && <tr><td colSpan="4" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}

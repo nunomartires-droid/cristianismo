@@ -1,14 +1,28 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { Save, Snowflake, PartyPopper, Lightbulb } from "lucide-react";
+import { Save, Snowflake, PartyPopper, Lightbulb, Upload, Image as ImageIcon } from "lucide-react";
 
 export default function AdminSettings() {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
+  const ptRef = useRef(null);
+  const enRef = useRef(null);
 
   useEffect(() => { setForm(settings); }, [settings]);
+
+  const upload = async (file, field) => {
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      setForm((f) => ({ ...f, [field]: data.path }));
+      toast.success("Imagem carregada");
+    } catch (e) {
+      toast.error("Upload falhou");
+    }
+  };
 
   const save = async () => {
     try {
@@ -41,6 +55,30 @@ export default function AdminSettings() {
     </div>
   );
 
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
+
+  const BgUploader = ({ label, field, ref_ }) => (
+    <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+      <p className="font-outfit font-semibold text-[#0B1D3A] mb-3 flex items-center gap-2"><ImageIcon size={18}/> {label}</p>
+      <div className="flex items-center gap-3">
+        <input
+          type="file"
+          accept="image/*"
+          ref={ref_}
+          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], field)}
+          className="text-sm"
+        />
+        {form[field] && (
+          <>
+            <img src={`${backendUrl}/api/files/${form[field]}`} alt="" className="h-16 w-24 object-cover rounded-lg border" />
+            <button onClick={() => setForm({ ...form, [field]: "" })} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+          </>
+        )}
+      </div>
+      <p className="text-xs text-[#0B1D3A]/50 mt-2">Será aplicado como fundo da página principal {field.includes("_en") ? "(versão EN)" : "(versão PT)"}. Vazio = usa o fundo natalício animado por defeito.</p>
+    </div>
+  );
+
   return (
     <div data-testid="admin-settings-page">
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Definições</h1>
@@ -49,6 +87,9 @@ export default function AdminSettings() {
         <Toggle label="Neve a cair" value={!!form.snow_enabled} onChange={(v) => setForm({ ...form, snow_enabled: v })} icon={Snowflake} color="#005F73" testId="toggle-snow-effect" />
         <Toggle label="Confetis (no final do quiz)" value={!!form.confetti_enabled} onChange={(v) => setForm({ ...form, confetti_enabled: v })} icon={PartyPopper} color="#FF6B6B" testId="toggle-confetti-effect" />
         <Toggle label="Luzes natalícias" value={!!form.lights_enabled} onChange={(v) => setForm({ ...form, lights_enabled: v })} icon={Lightbulb} color="#FFD93D" testId="toggle-lights-effect" />
+
+        <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
+        <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
 
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
           <p className="font-outfit font-semibold text-[#0B1D3A] mb-3">Ranking público</p>
