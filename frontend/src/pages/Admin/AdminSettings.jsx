@@ -82,6 +82,20 @@ export default function AdminSettings() {
         <BgUploader label="X-MATHS Logo (EN) — central na Home" field="logo_image_path_en" ref_={null} />
         <BgUploader label="Logo do cabeçalho (PT) — circular topo esquerdo" field="header_logo_path_pt" ref_={null} />
         <BgUploader label="Header logo (EN) — circular top-left" field="header_logo_path_en" ref_={null} />
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+          <label className="block text-sm">Estilo do anel à volta do logo do cabeçalho
+            <select value={form.header_logo_ring_variant || "rainbow"} onChange={(e) => set("header_logo_ring_variant", e.target.value)}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-variant-select">
+              <option value="rainbow">Arco-íris a rodar (default, festivo)</option>
+              <option value="solid">Sólido coral (calmo)</option>
+              <option value="dotted">Pontilhado a rodar (subtil)</option>
+              <option value="pulse">Pulsante (chama a atenção)</option>
+              <option value="snow">Neve a orbitar (mágico)</option>
+              <option value="none">Sem anel (minimalista)</option>
+            </select>
+          </label>
+          <p className="text-xs text-[#0B1D3A]/50 mt-2">Sugestão: <b>Sólido</b> ou <b>Sem anel</b> nas fases de inscrição; <b>Arco-íris</b> ou <b>Pulsante</b> à medida que o concurso se aproxima; <b>Neve</b> no dia do concurso.</p>
+        </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Página</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
