@@ -223,14 +223,14 @@ async def list_quizzes(type: Optional[str] = None, only_active: bool = True):
         q["type"] = type
     if only_active:
         q["active"] = True
-    items = await db.quizzes.find(q).sort("order", 1).to_list(500)
+    items = await db.quizzes.find(q, {"_id": 0}).sort("order", 1).to_list(500)
     return [_clean(d) for d in items]
 
 
 @api.get("/admin/quizzes")
 async def admin_list_quizzes(request: Request):
     await _ensure_admin(request)
-    items = await db.quizzes.find({}).sort("order", 1).to_list(500)
+    items = await db.quizzes.find({}, {"_id": 0}).sort("order", 1).to_list(500)
     return [_clean(d) for d in items]
 
 
@@ -366,7 +366,7 @@ def _gen_credential() -> tuple[str, str]:
 @api.get("/admin/quizzes/{quiz_id}/credentials")
 async def list_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
-    items = await db.credentials.find({"quiz_id": quiz_id}).to_list(2000)
+    items = await db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).to_list(2000)
     return [_clean(d) for d in items]
 
 
@@ -514,7 +514,7 @@ async def get_rankings(quiz_id: str):
 @api.get("/admin/quizzes/{quiz_id}/results")
 async def admin_results(quiz_id: str, request: Request):
     await _ensure_admin(request)
-    items = await db.participations.find({"quiz_id": quiz_id}).sort("final_seconds", 1).to_list(2000)
+    items = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("final_seconds", 1).to_list(2000)
     return [_clean(d) for d in items]
 
 
@@ -522,7 +522,7 @@ async def admin_results(quiz_id: str, request: Request):
 
 @api.get("/texts")
 async def get_texts():
-    items = await db.site_texts.find({}).to_list(500)
+    items = await db.site_texts.find({}, {"_id": 0}).to_list(500)
     out = {}
     for d in items:
         out[d["key"]] = {"pt": d.get("pt", ""), "en": d.get("en", "")}
@@ -623,7 +623,7 @@ async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str 
     quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
     target_url = site_url or os.environ.get("SITE_URL", "")
     sent, failed, skipped = 0, 0, 0
-    cursor = db.credentials.find({"quiz_id": quiz_id})
+    cursor = db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).limit(2000)
     async for c in cursor:
         if not c.get("email"):
             skipped += 1
@@ -680,7 +680,7 @@ async def get_diploma(participation_id: str, lang: str = "pt"):
 async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
     await _ensure_admin(request)
     sent, failed, skipped = 0, 0, 0
-    cursor = db.participations.find({"quiz_id": quiz_id})
+    cursor = db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).limit(2000)
     async for p in cursor:
         if not p.get("email"):
             skipped += 1
