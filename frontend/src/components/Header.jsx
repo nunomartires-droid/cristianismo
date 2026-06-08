@@ -58,9 +58,9 @@ export default function Header() {
           </div>
         )}
         <div className="flex items-center gap-2 md:gap-3 ml-auto">
-          {settings.contact_email_enabled && settings.contact_email && (
+          {settings.contact_email_enabled && (lang === "en" ? settings.contact_email_en : settings.contact_email) && (
             <a
-              href={`mailto:${settings.contact_email}`}
+              href={`mailto:${lang === "en" ? settings.contact_email_en : settings.contact_email}`}
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#FF6B6B] hover:text-[#FF6B6B] transition"
               title={lang === "pt" ? "Enviar email" : "Send email"}
               data-testid="header-email-btn"
@@ -69,9 +69,9 @@ export default function Header() {
               <Mail size={18} />
             </a>
           )}
-          {settings.contact_whatsapp_enabled && settings.contact_whatsapp && (
+          {settings.contact_whatsapp_enabled && (lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp) && (
             <a
-              href={`https://wa.me/${settings.contact_whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent((lang === "en" ? settings.whatsapp_default_message_en : settings.whatsapp_default_message_pt) || "")}`}
+              href={`https://wa.me/${(lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp).replace(/[^0-9]/g, "")}?text=${encodeURIComponent((lang === "en" ? settings.whatsapp_default_message_en : settings.whatsapp_default_message_pt) || "")}`}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] text-white hover:bg-[#1FAE54] transition"

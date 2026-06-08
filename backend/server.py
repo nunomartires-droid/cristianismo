@@ -157,7 +157,9 @@ class SettingsUpdate(BaseModel):
     background_gradient: Optional[str] = None  # preset key
     background_gradient_custom: Optional[str] = None  # raw CSS
     contact_email: Optional[str] = None
-    contact_whatsapp: Optional[str] = None  # international format e.g. 351912345678
+    contact_email_en: Optional[str] = None
+    contact_whatsapp: Optional[str] = None
+    contact_whatsapp_en: Optional[str] = None
     contact_email_enabled: Optional[bool] = None
     contact_whatsapp_enabled: Optional[bool] = None
     whatsapp_default_message_pt: Optional[str] = None
@@ -591,7 +593,9 @@ async def get_settings():
         "background_gradient": "warm",
         "background_gradient_custom": "",
         "contact_email": "",
+        "contact_email_en": "",
         "contact_whatsapp": "",
+        "contact_whatsapp_en": "",
         "contact_email_enabled": False,
         "contact_whatsapp_enabled": False,
         "whatsapp_default_message_pt": "Olá! Tenho uma questão sobre o NATALMÁTICO.",

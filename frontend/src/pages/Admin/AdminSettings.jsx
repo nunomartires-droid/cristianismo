@@ -218,19 +218,29 @@ export default function AdminSettings() {
             <input type="checkbox" checked={!!form.contact_email_enabled} onChange={(e) => set("contact_email_enabled", e.target.checked)} data-testid="contact-email-enabled" />
             Mostrar botão de email no cabeçalho
           </label>
-          <label className="block text-sm">Email de contacto
+          <label className="block text-sm">Email de contacto (PT)
             <input type="email" value={form.contact_email || ""} onChange={(e) => set("contact_email", e.target.value)}
-              placeholder="contacto@exemplo.com"
+              placeholder="contacto@exemplo.pt"
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="contact-email-input"/>
+          </label>
+          <label className="block text-sm">Contact email (EN)
+            <input type="email" value={form.contact_email_en || ""} onChange={(e) => set("contact_email_en", e.target.value)}
+              placeholder="contact@example.com"
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="contact-email-en-input"/>
           </label>
           <label className="flex items-center gap-2 text-sm mt-3">
             <input type="checkbox" checked={!!form.contact_whatsapp_enabled} onChange={(e) => set("contact_whatsapp_enabled", e.target.checked)} data-testid="contact-whatsapp-enabled" />
             Mostrar botão de WhatsApp no cabeçalho
           </label>
-          <label className="block text-sm">Número WhatsApp (formato internacional, ex: 351912345678)
+          <label className="block text-sm">Número WhatsApp PT (formato internacional, ex: 351912345678)
             <input value={form.contact_whatsapp || ""} onChange={(e) => set("contact_whatsapp", e.target.value)}
               placeholder="351912345678"
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="contact-whatsapp-input"/>
+          </label>
+          <label className="block text-sm">WhatsApp number EN
+            <input value={form.contact_whatsapp_en || ""} onChange={(e) => set("contact_whatsapp_en", e.target.value)}
+              placeholder="441234567890"
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="contact-whatsapp-en-input"/>
           </label>
           <label className="block text-sm">Mensagem predefinida WhatsApp (PT)
             <input value={form.whatsapp_default_message_pt || ""} onChange={(e) => set("whatsapp_default_message_pt", e.target.value)}
