@@ -78,8 +78,10 @@ export default function AdminSettings() {
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logo e Texto</h2>
         <Toggle label="Mostrar imagem do logotipo" field="show_logo_image" icon={Eye} color="#0B1D3A" testId="toggle-show-logo-image" />
         <Toggle label="Mostrar texto estilizado (NATALMÁTICO / X-MATHS Challenge)" field="show_logo_text" icon={Eye} color="#2D6A4F" testId="toggle-show-logo-text" />
-        <BgUploader label="Logo NATALMÁTICO (PT)" field="logo_image_path_pt" ref_={null} />
-        <BgUploader label="X-MATHS Logo (EN)" field="logo_image_path_en" ref_={null} />
+        <BgUploader label="Logo NATALMÁTICO (PT) — central na Home" field="logo_image_path_pt" ref_={null} />
+        <BgUploader label="X-MATHS Logo (EN) — central na Home" field="logo_image_path_en" ref_={null} />
+        <BgUploader label="Logo do cabeçalho (PT) — circular topo esquerdo" field="header_logo_path_pt" ref_={null} />
+        <BgUploader label="Header logo (EN) — circular top-left" field="header_logo_path_en" ref_={null} />
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Página</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">

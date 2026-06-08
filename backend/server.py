@@ -127,6 +127,8 @@ class SettingsUpdate(BaseModel):
     background_image_path_en: Optional[str] = None
     logo_image_path_pt: Optional[str] = None
     logo_image_path_en: Optional[str] = None
+    header_logo_path_pt: Optional[str] = None
+    header_logo_path_en: Optional[str] = None
     show_logo_image: Optional[bool] = None
     show_logo_text: Optional[bool] = None
     countdown_enabled: Optional[bool] = None
@@ -565,6 +567,7 @@ async def get_settings():
         "ranking_top_n": 10, "show_school_in_ranking": True,
         "background_image_path": "", "background_image_path_en": "",
         "logo_image_path_pt": "", "logo_image_path_en": "",
+        "header_logo_path_pt": "", "header_logo_path_en": "",
         "show_logo_image": True, "show_logo_text": True,
         "countdown_enabled": False, "countdown_target_iso": "",
         "countdown_label_pt": "Contagem decrescente para o concurso",

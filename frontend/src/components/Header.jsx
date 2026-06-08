@@ -13,6 +13,8 @@ export default function Header() {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const logoPath = lang === "en" ? settings.logo_image_path_en : settings.logo_image_path_pt;
   const logoUrl = logoPath && settings.show_logo_image !== false ? `${backendUrl}/api/files/${logoPath}` : null;
+  const headerLogoPath = lang === "en" ? settings.header_logo_path_en : settings.header_logo_path_pt;
+  const headerLogoUrl = headerLogoPath && settings.show_logo_image !== false ? `${backendUrl}/api/files/${headerLogoPath}` : null;
   const extraText = lang === "en" ? settings.header_extra_text_en : settings.header_extra_text_pt;
   const ticker = lang === "en" ? settings.header_ticker_en : settings.header_ticker_pt;
   const tickerOn = !!settings.header_ticker_enabled && !!ticker;
@@ -34,8 +36,22 @@ export default function Header() {
       )}
       <header className="sticky top-0 z-40 px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
         <Link to="/" className="flex items-center gap-3 group" data-testid="header-logo">
-          {logoUrl ? (
-            <img src={logoUrl} alt="" className="h-12 md:h-14" />
+          {headerLogoUrl ? (
+            <span className="relative inline-flex items-center justify-center w-14 h-14 md:w-16 md:h-16 rounded-full bg-white p-1 shadow-[0_4px_18px_-4px_rgba(11,29,58,0.35)]">
+              {/* Animated ring */}
+              <span aria-hidden className="absolute inset-0 rounded-full"
+                style={{
+                  background: "conic-gradient(from 0deg, #FF6B6B, #FFD93D, #005F73, #2D6A4F, #FF6B6B)",
+                  WebkitMask: "radial-gradient(circle, transparent 58%, black 60%)",
+                  mask: "radial-gradient(circle, transparent 58%, black 60%)",
+                  animation: "logo-ring-spin 6s linear infinite",
+                }} />
+              {/* Glow halo */}
+              <span aria-hidden className="absolute -inset-1 rounded-full opacity-60 blur-md"
+                style={{ background: "radial-gradient(circle, #FFD93D 0%, transparent 70%)" }} />
+              <img src={headerLogoUrl} alt="" className="relative w-full h-full object-cover rounded-full" />
+              <style>{`@keyframes logo-ring-spin { to { transform: rotate(360deg); } }`}</style>
+            </span>
           ) : (
             <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
               <Sparkles className="text-white" strokeWidth={2.5} />
