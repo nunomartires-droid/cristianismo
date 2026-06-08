@@ -122,6 +122,12 @@ class SettingsUpdate(BaseModel):
     show_school_in_ranking: Optional[bool] = None
     background_image_path: Optional[str] = None
     background_image_path_en: Optional[str] = None
+    logo_image_path_pt: Optional[str] = None
+    logo_image_path_en: Optional[str] = None
+    countdown_enabled: Optional[bool] = None
+    countdown_target_iso: Optional[str] = None  # ISO 8601, e.g. 2026-12-15T09:00:00Z
+    countdown_label_pt: Optional[str] = None
+    countdown_label_en: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -522,6 +528,10 @@ async def get_settings():
             "id": "global", "snow_enabled": True, "confetti_enabled": True,
             "lights_enabled": True, "ranking_top_n": 10, "show_school_in_ranking": True,
             "background_image_path": "", "background_image_path_en": "",
+            "logo_image_path_pt": "", "logo_image_path_en": "",
+            "countdown_enabled": False, "countdown_target_iso": "",
+            "countdown_label_pt": "Contagem decrescente para o concurso",
+            "countdown_label_en": "Countdown to the contest",
         }
         await db.settings.insert_one(doc)
     return _clean(doc)
@@ -543,6 +553,29 @@ async def admin_send_credential(body: SendCredentialReq, request: Request):
     if ok:
         await db.credentials.update_one({"id": body.credential_id}, {"$set": {"email": body.email}})
     return {"ok": ok}
+
+
+@api.post("/admin/quizzes/{quiz_id}/send-credentials-bulk")
+async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str = "pt", site_url: Optional[str] = None):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
+    target_url = site_url or "https://yuletide-calc-zone.preview.emergentagent.com"
+    sent, failed, skipped = 0, 0, 0
+    cursor = db.credentials.find({"quiz_id": quiz_id})
+    async for c in cursor:
+        if not c.get("email"):
+            skipped += 1
+            continue
+        subject, html, text = credential_email_html(lang, c["username"], c["password"], quiz_name, target_url)
+        ok = send_email(c["email"], subject, html, text, lang=lang)
+        if ok:
+            sent += 1
+        else:
+            failed += 1
+    return {"sent": sent, "failed": failed, "skipped_no_email": skipped}
 
 
 @api.put("/admin/settings")

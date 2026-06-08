@@ -90,6 +90,44 @@ export default function AdminSettings() {
 
         <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
         <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
+        <BgUploader label="Logo NATALMÁTICO (PT) — opcional" field="logo_image_path_pt" ref_={null} />
+        <BgUploader label="X-MATHS Logo (EN) — optional" field="logo_image_path_en" ref_={null} />
+
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+          <p className="font-outfit font-semibold text-[#0B1D3A] mb-3">Contagem decrescente na Home</p>
+          <label className="flex items-center gap-2 text-sm mb-3">
+            <input
+              type="checkbox"
+              checked={!!form.countdown_enabled}
+              onChange={(e) => setForm({ ...form, countdown_enabled: e.target.checked })}
+              data-testid="countdown-enabled-checkbox"
+            />
+            Ativar contagem decrescente
+          </label>
+          <label className="block text-sm mb-3">Data/Hora alvo (formato local)
+            <input
+              type="datetime-local"
+              value={form.countdown_target_iso ? form.countdown_target_iso.slice(0,16) : ""}
+              onChange={(e) => setForm({ ...form, countdown_target_iso: e.target.value ? new Date(e.target.value).toISOString() : "" })}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"
+              data-testid="countdown-target-input"
+            />
+          </label>
+          <label className="block text-sm mb-2">Etiqueta (PT)
+            <input
+              value={form.countdown_label_pt || ""}
+              onChange={(e) => setForm({ ...form, countdown_label_pt: e.target.value })}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"
+            />
+          </label>
+          <label className="block text-sm">Label (EN)
+            <input
+              value={form.countdown_label_en || ""}
+              onChange={(e) => setForm({ ...form, countdown_label_en: e.target.value })}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"
+            />
+          </label>
+        </div>
 
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
           <p className="font-outfit font-semibold text-[#0B1D3A] mb-3">Ranking público</p>

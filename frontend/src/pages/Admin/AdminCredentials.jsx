@@ -53,6 +53,16 @@ export default function AdminCredentials() {
     } catch (e) { toast.error("Erro"); }
   };
 
+  const sendBulk = async () => {
+    const lang = window.confirm("OK = enviar versão PT a todos, Cancelar = enviar versão EN a todos") ? "pt" : "en";
+    if (!window.confirm(`Confirmar envio em lote (${lang.toUpperCase()}) para TODAS as credenciais com email preenchido?`)) return;
+    toast.message("A enviar... pode demorar alguns segundos");
+    try {
+      const { data } = await api.post(`/admin/quizzes/${quizId}/send-credentials-bulk`, null, { params: { lang } });
+      toast.success(`Enviados: ${data.sent} • Falharam: ${data.failed} • Ignorados (sem email): ${data.skipped_no_email}`);
+    } catch (e) { toast.error("Erro no envio em lote"); }
+  };
+
   const removeAll = async () => {
     if (!window.confirm("Eliminar TODAS as credenciais deste quiz?")) return;
     await api.delete(`/admin/quizzes/${quizId}/credentials`);
@@ -85,7 +95,14 @@ export default function AdminCredentials() {
 
       <div className="flex justify-between mb-3">
         <p className="text-sm text-[#0B1D3A]/60">{items.length} credenciais</p>
-        {items.length > 0 && <button onClick={removeAll} className="text-xs text-red-600 hover:underline">Eliminar todas</button>}
+        <div className="flex gap-3">
+          {items.length > 0 && (
+            <button onClick={sendBulk} className="text-xs px-3 py-1.5 rounded-md bg-[#005F73] text-white hover:bg-[#003847] inline-flex items-center gap-1.5 font-semibold" data-testid="cred-bulk-send-btn">
+              <Mail size={14}/> Enviar credenciais em lote
+            </button>
+          )}
+          {items.length > 0 && <button onClick={removeAll} className="text-xs text-red-600 hover:underline">Eliminar todas</button>}
+        </div>
       </div>
 
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-hidden">
