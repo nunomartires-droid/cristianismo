@@ -17,6 +17,8 @@ function calc(targetIso) {
 }
 
 const SIZE_MAP = {
+  xxs: { cell: "w-6 h-7 md:w-7 md:h-8", num: "text-[10px] md:text-xs", label: "text-[8px] md:text-[9px]" },
+  xxxs: { cell: "w-5 h-6 md:w-6 md:h-7", num: "text-[9px] md:text-[10px]", label: "text-[7px] md:text-[8px]" },
   xs: { cell: "w-9 h-11 md:w-10 md:h-12", num: "text-base md:text-lg", label: "text-[10px] md:text-xs" },
   sm: { cell: "w-12 h-14 md:w-14 md:h-16", num: "text-xl md:text-2xl", label: "text-base" },
   md: { cell: "w-16 h-20 md:w-20 md:h-24", num: "text-3xl md:text-4xl", label: "text-lg" },

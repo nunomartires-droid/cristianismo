@@ -132,7 +132,7 @@ export default function AdminSettings() {
             <label className="block text-sm">Tamanho
               <select value={form.countdown_size || "md"} onChange={(e) => set("countdown_size", e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-size-select">
-                <option value="xs">Extra Pequeno</option><option value="sm">Pequeno</option><option value="md">Médio</option>
+                <option value="xxxs">Minúsculo</option><option value="xxs">Muito Pequeno</option><option value="xs">Extra Pequeno</option><option value="sm">Pequeno</option><option value="md">Médio</option>
                 <option value="lg">Grande</option><option value="xl">Extra Grande</option>
               </select>
             </label>
