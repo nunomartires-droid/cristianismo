@@ -154,6 +154,8 @@ class SettingsUpdate(BaseModel):
     diploma_name_size: Optional[int] = None
     diploma_time_size: Optional[int] = None
     diploma_text_color: Optional[str] = None
+    background_gradient: Optional[str] = None  # preset key
+    background_gradient_custom: Optional[str] = None  # raw CSS
 
 
 class SendCredentialReq(BaseModel):
@@ -580,6 +582,8 @@ async def get_settings():
         "diploma_name_size": 36,
         "diploma_time_size": 24,
         "diploma_text_color": "#0B1D3A",
+        "background_gradient": "warm",
+        "background_gradient_custom": "",
     }
     if not doc:
         await db.settings.insert_one(defaults)

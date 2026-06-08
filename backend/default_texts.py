@@ -38,4 +38,5 @@ DEFAULT_TEXTS = {
     "lang_switch": {"pt": "EN", "en": "PT"},
     "back": {"pt": "Voltar", "en": "Back"},
     "loading": {"pt": "A carregar...", "en": "Loading..."},
+    "edition_badge": {"pt": "Edição 2026", "en": "2026 Edition"},
 }

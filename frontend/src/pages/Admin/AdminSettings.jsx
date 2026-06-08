@@ -82,6 +82,27 @@ export default function AdminSettings() {
         <BgUploader label="X-MATHS Logo (EN)" field="logo_image_path_en" ref_={null} />
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Página</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <label className="block text-sm">Gradiente predefinido
+            <select value={form.background_gradient || "warm"} onChange={(e) => set("background_gradient", e.target.value)}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="gradient-preset-select">
+              <option value="warm">Quente (creme → coral → verde claro)</option>
+              <option value="cool">Fresco (menta → turquesa)</option>
+              <option value="midnight">Noite Mágica (azul → verde profundo)</option>
+              <option value="candy">Doce de Açúcar (rosa → azul claro)</option>
+              <option value="forest">Floresta (creme → verde escuro)</option>
+              <option value="gold">Dourado (creme → amarelo)</option>
+              <option value="aurora">Aurora (violeta → azul)</option>
+              <option value="sunset">Pôr-do-sol (laranja → rosa → vinho)</option>
+            </select>
+          </label>
+          <label className="block text-sm">Ou gradiente CSS personalizado (avançado)
+            <input value={form.background_gradient_custom || ""} onChange={(e) => set("background_gradient_custom", e.target.value)}
+              placeholder="ex: linear-gradient(180deg, #FFE0B5 0%, #FF9AA2 100%)"
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="gradient-custom-input"/>
+          </label>
+          <p className="text-xs text-[#0B1D3A]/50">Se preencheres o CSS personalizado, sobrepõe o predefinido. Se carregares uma imagem de fundo (abaixo), sobrepõe ambos.</p>
+        </div>
         <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
         <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
 

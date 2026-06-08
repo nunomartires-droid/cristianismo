@@ -34,11 +34,11 @@ export default function Home() {
 
   return (
     <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page">
-      <ChristmasBackdrop bgUrl={bgUrl} />
+      <ChristmasBackdrop bgUrl={bgUrl} gradient={settings.background_gradient} customGradient={settings.background_gradient_custom} />
 
       <div className="text-center mb-10 md:mb-14 relative">
         <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
-          <Sparkles size={16} /> {lang === "pt" ? "Edição 2026" : "2026 Edition"}
+          <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
         </span>
 
         {position === "above_logo" && cd}
