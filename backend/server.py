@@ -606,7 +606,7 @@ async def admin_send_credential(body: SendCredentialReq, request: Request):
         raise HTTPException(404, "Credential not found")
     quiz = await db.quizzes.find_one({"id": cred["quiz_id"]})
     quiz_name = (quiz.get("name_en") if body.lang == "en" else quiz.get("name_pt")) if quiz else ""
-    site_url = body.site_url or "https://yuletide-calc-zone.preview.emergentagent.com"
+    site_url = body.site_url or os.environ.get("SITE_URL", "")
     subject, html, text = credential_email_html(body.lang, cred["username"], cred["password"], quiz_name, site_url)
     ok = send_email(body.email, subject, html, text, lang=body.lang)
     if ok:
@@ -621,7 +621,7 @@ async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str 
     if not quiz:
         raise HTTPException(404, "Quiz not found")
     quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
-    target_url = site_url or "https://yuletide-calc-zone.preview.emergentagent.com"
+    target_url = site_url or os.environ.get("SITE_URL", "")
     sent, failed, skipped = 0, 0, 0
     cursor = db.credentials.find({"quiz_id": quiz_id})
     async for c in cursor:
