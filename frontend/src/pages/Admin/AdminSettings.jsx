@@ -121,16 +121,14 @@ export default function AdminSettings() {
             <label className="block text-sm">Posição
               <select value={form.countdown_position || "below_tagline"} onChange={(e) => set("countdown_position", e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-position-select">
-                <option value="above_logo">Acima do logo</option>
                 <option value="below_badge">Centrado abaixo da badge "Edição"</option>
                 <option value="below_logo">Abaixo do logo</option>
                 <option value="below_tagline">Abaixo do subtítulo</option>
                 <option value="below_buttons">Abaixo dos botões</option>
                 <option value="below_lang">Abaixo dos botões Início/EN (canto sup. dir.)</option>
+                <option value="header_below_buttons">Abaixo dos botões Início/EN (dentro do cabeçalho)</option>
                 <option value="right_of_logo">À direita do logo (dentro do cabeçalho)</option>
                 <option value="below_logo_corner">Canto sup. esquerdo (abaixo do logo)</option>
-                <option value="bottom_right_fixed">Canto inf. direito (fixo)</option>
-                <option value="bottom_left_fixed">Canto inf. esquerdo (fixo)</option>
               </select>
             </label>
             <label className="block text-sm">Tamanho

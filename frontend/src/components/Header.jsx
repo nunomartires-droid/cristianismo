@@ -90,6 +90,11 @@ export default function Header() {
           </button>
         </div>
       </header>
+      {settings.countdown_position === "header_below_buttons" && (
+        <div className="relative z-30 px-6 md:px-10 pb-3 flex justify-end" data-testid="countdown-header-below-buttons">
+          <Countdown />
+        </div>
+      )}
     </>
   );
 }

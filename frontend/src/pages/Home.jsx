@@ -50,8 +50,6 @@ export default function Home() {
           </span>
         )}
 
-        {position === "above_logo" && cd}
-
         {showLogo && (
           <div className="mt-5 mb-2 flex justify-center">
             <img src={logoUrl} alt="" className="h-20 md:h-28" />
@@ -86,12 +84,6 @@ export default function Home() {
       )}
       {position === "below_logo_corner" && (
         <div className="absolute top-20 left-6 md:left-10 z-30">{cd}</div>
-      )}
-      {position === "bottom_right_fixed" && (
-        <div className="absolute bottom-20 right-6 md:right-10 z-30">{cd}</div>
-      )}
-      {position === "bottom_left_fixed" && (
-        <div className="absolute bottom-20 left-6 md:left-10 z-30">{cd}</div>
       )}
     </div>
   );
