@@ -35,6 +35,11 @@ export function AppProvider({ children }) {
   }, []);
 
   const checkAdmin = useCallback(async () => {
+    // Only check if a token exists locally to avoid 401 console noise on public pages
+    if (!localStorage.getItem("admin_token")) {
+      setAdmin(false);
+      return;
+    }
     try {
       const { data } = await api.get("/auth/me");
       setAdmin(data);
