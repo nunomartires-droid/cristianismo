@@ -156,6 +156,12 @@ class SettingsUpdate(BaseModel):
     diploma_text_color: Optional[str] = None
     background_gradient: Optional[str] = None  # preset key
     background_gradient_custom: Optional[str] = None  # raw CSS
+    contact_email: Optional[str] = None
+    contact_whatsapp: Optional[str] = None  # international format e.g. 351912345678
+    contact_email_enabled: Optional[bool] = None
+    contact_whatsapp_enabled: Optional[bool] = None
+    whatsapp_default_message_pt: Optional[str] = None
+    whatsapp_default_message_en: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -584,6 +590,12 @@ async def get_settings():
         "diploma_text_color": "#0B1D3A",
         "background_gradient": "warm",
         "background_gradient_custom": "",
+        "contact_email": "",
+        "contact_whatsapp": "",
+        "contact_email_enabled": False,
+        "contact_whatsapp_enabled": False,
+        "whatsapp_default_message_pt": "Olá! Tenho uma questão sobre o NATALMÁTICO.",
+        "whatsapp_default_message_en": "Hello! I have a question about X-MATHS Challenge.",
     }
     if not doc:
         await db.settings.insert_one(defaults)

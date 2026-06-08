@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
-import { Globe, Home as HomeIcon, Sparkles } from "lucide-react";
+import { Globe, Home as HomeIcon, Sparkles, Mail, MessageCircle } from "lucide-react";
 
 export default function Header() {
   const { lang, switchLang, t, settings } = useApp();
@@ -52,6 +52,30 @@ export default function Header() {
           )}
         </Link>
         <div className="flex items-center gap-2 md:gap-3">
+          {settings.contact_email_enabled && settings.contact_email && (
+            <a
+              href={`mailto:${settings.contact_email}`}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#FF6B6B] hover:text-[#FF6B6B] transition"
+              title={lang === "pt" ? "Enviar email" : "Send email"}
+              data-testid="header-email-btn"
+              aria-label="email"
+            >
+              <Mail size={18} />
+            </a>
+          )}
+          {settings.contact_whatsapp_enabled && settings.contact_whatsapp && (
+            <a
+              href={`https://wa.me/${settings.contact_whatsapp.replace(/[^0-9]/g, "")}?text=${encodeURIComponent((lang === "en" ? settings.whatsapp_default_message_en : settings.whatsapp_default_message_pt) || "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] text-white hover:bg-[#1FAE54] transition"
+              title="WhatsApp"
+              data-testid="header-whatsapp-btn"
+              aria-label="whatsapp"
+            >
+              <MessageCircle size={18} />
+            </a>
+          )}
           <button onClick={() => navigate("/")} className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] font-nunito font-semibold hover:border-[#0B1D3A]/30 transition" data-testid="header-home-btn">
             <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
           </button>
