@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
-import { Languages, Home as HomeIcon, Sparkles } from "lucide-react";
+import { Globe, Home as HomeIcon, Sparkles } from "lucide-react";
 
 export default function Header() {
   const { lang, switchLang, t, settings } = useApp();
@@ -56,7 +56,7 @@ export default function Header() {
             <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
           </button>
           <button onClick={switchLang} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0B1D3A] text-white font-nunito font-semibold hover:bg-[#1a2f5a] transition" data-testid="language-switcher">
-            <Languages size={18} /> {lang === "pt" ? "EN" : "PT"}
+            <Globe size={18} /> {lang === "pt" ? "EN" : "PT"}
           </button>
         </div>
       </header>
