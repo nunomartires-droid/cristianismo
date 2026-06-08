@@ -118,16 +118,26 @@ class SettingsUpdate(BaseModel):
     snow_enabled: Optional[bool] = None
     confetti_enabled: Optional[bool] = None
     lights_enabled: Optional[bool] = None
+    fireworks_enabled: Optional[bool] = None
+    sparkles_enabled: Optional[bool] = None
     ranking_top_n: Optional[int] = None
     show_school_in_ranking: Optional[bool] = None
     background_image_path: Optional[str] = None
     background_image_path_en: Optional[str] = None
     logo_image_path_pt: Optional[str] = None
     logo_image_path_en: Optional[str] = None
+    show_logo_image: Optional[bool] = None
+    show_logo_text: Optional[bool] = None
     countdown_enabled: Optional[bool] = None
-    countdown_target_iso: Optional[str] = None  # ISO 8601, e.g. 2026-12-15T09:00:00Z
+    countdown_target_iso: Optional[str] = None
     countdown_label_pt: Optional[str] = None
     countdown_label_en: Optional[str] = None
+    countdown_position: Optional[str] = None  # "above_logo" | "below_logo" | "below_tagline" | "below_buttons"
+    countdown_size: Optional[str] = None       # "sm" | "md" | "lg" | "xl"
+    countdown_font: Optional[str] = None       # "fredoka" | "outfit" | "nunito" | "manrope"
+    countdown_label_color: Optional[str] = None
+    countdown_number_color: Optional[str] = None
+    countdown_number_bg: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -523,17 +533,31 @@ async def admin_update_text(body: SiteTextUpdate, request: Request):
 @api.get("/settings")
 async def get_settings():
     doc = await db.settings.find_one({"id": "global"})
+    defaults = {
+        "id": "global", "snow_enabled": True, "confetti_enabled": True,
+        "lights_enabled": False, "fireworks_enabled": False, "sparkles_enabled": True,
+        "ranking_top_n": 10, "show_school_in_ranking": True,
+        "background_image_path": "", "background_image_path_en": "",
+        "logo_image_path_pt": "", "logo_image_path_en": "",
+        "show_logo_image": True, "show_logo_text": True,
+        "countdown_enabled": False, "countdown_target_iso": "",
+        "countdown_label_pt": "Contagem decrescente para o concurso",
+        "countdown_label_en": "Countdown to the contest",
+        "countdown_position": "below_tagline",
+        "countdown_size": "md",
+        "countdown_font": "fredoka",
+        "countdown_label_color": "#FF6B6B",
+        "countdown_number_color": "#FFD93D",
+        "countdown_number_bg": "#0B1D3A",
+    }
     if not doc:
-        doc = {
-            "id": "global", "snow_enabled": True, "confetti_enabled": True,
-            "lights_enabled": True, "ranking_top_n": 10, "show_school_in_ranking": True,
-            "background_image_path": "", "background_image_path_en": "",
-            "logo_image_path_pt": "", "logo_image_path_en": "",
-            "countdown_enabled": False, "countdown_target_iso": "",
-            "countdown_label_pt": "Contagem decrescente para o concurso",
-            "countdown_label_en": "Countdown to the contest",
-        }
-        await db.settings.insert_one(doc)
+        await db.settings.insert_one(defaults)
+        return _clean(defaults)
+    # merge missing defaults
+    missing = {k: v for k, v in defaults.items() if k not in doc}
+    if missing:
+        await db.settings.update_one({"id": "global"}, {"$set": missing})
+        doc.update(missing)
     return _clean(doc)
 
 

@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import { Toaster } from "sonner";
 import SnowEffect from "./components/SnowEffect";
+import SparkleEffect from "./components/SparkleEffect";
+import FireworksEffect from "./components/FireworksEffect";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
@@ -31,6 +33,8 @@ function Shell({ children }) {
   return (
     <div className="App relative">
       <SnowEffect />
+      <SparkleEffect />
+      <FireworksEffect />
       <Header />
       <main className="relative z-10">{children}</main>
       <Footer />

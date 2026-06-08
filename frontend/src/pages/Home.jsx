@@ -18,6 +18,10 @@ export default function Home() {
   const logoPath = lang === "en" ? settings.logo_image_path_en : settings.logo_image_path_pt;
   const logoUrl = logoPath ? `${backendUrl}/api/files/${logoPath}` : null;
 
+  const showLogo = settings.show_logo_image !== false && logoUrl;
+  const showText = settings.show_logo_text !== false;
+  const position = settings.countdown_position || "below_tagline";
+
   const ctas = [
     { key: "home_cta_train", to: "/train", color: "coral", icon: GraduationCap, testId: "student-train-cta", sub: lang === "pt" ? "Pratica quizzes para te divertires" : "Practice quizzes for fun" },
     { key: "home_cta_compete", to: "/compete", color: "teal", icon: Trophy, testId: "student-compete-cta", sub: lang === "pt" ? "Entra com a tua credencial" : "Log in with your credential" },
@@ -26,26 +30,37 @@ export default function Home() {
     { key: "home_cta_results", to: "/results", color: "midnight", icon: Medal, testId: "view-results-cta", sub: lang === "pt" ? "Vê o ranking dos melhores" : "See the top rankings" },
   ];
 
+  const cd = <Countdown />;
+
   return (
     <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page">
-      <ChristmasBackdrop bgUrl={bgUrl} lightsEnabled={!!settings.lights_enabled} />
+      <ChristmasBackdrop bgUrl={bgUrl} />
 
       <div className="text-center mb-10 md:mb-14 relative">
         <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
           <Sparkles size={16} /> {lang === "pt" ? "Edição 2026" : "2026 Edition"}
         </span>
-        <div className="mt-5 mb-3 flex justify-center">
-          <StylizedLogo
-            lang={lang}
-            text={t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
-            imageUrl={logoUrl}
-            size="lg"
-          />
-        </div>
+
+        {position === "above_logo" && cd}
+
+        {showLogo && (
+          <div className="mt-5 mb-2 flex justify-center">
+            <img src={logoUrl} alt="" className="h-20 md:h-28" />
+          </div>
+        )}
+        {showText && (
+          <div className={`${showLogo ? "mt-2" : "mt-5"} mb-2 flex justify-center`}>
+            <StylizedLogo lang={lang} text={t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")} size="lg" />
+          </div>
+        )}
+
+        {position === "below_logo" && cd}
+
         <p className="font-nunito text-base md:text-lg mt-2 text-[#0B1D3A]/80 max-w-2xl mx-auto">
           {t("tagline")}
         </p>
-        <Countdown />
+
+        {position === "below_tagline" && cd}
       </div>
 
       <div className="flex flex-wrap justify-center gap-5 md:gap-7">
@@ -55,6 +70,8 @@ export default function Home() {
           </div>
         ))}
       </div>
+
+      {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
     </div>
   );
 }
