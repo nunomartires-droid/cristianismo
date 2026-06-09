@@ -3,25 +3,54 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
+import { LogOut, Clock } from "lucide-react";
+
+const QUESTION_FONT = { sm: "text-xl md:text-2xl", md: "text-2xl md:text-3xl", lg: "text-3xl md:text-4xl", xl: "text-4xl md:text-5xl" };
+const IMAGE_MAX = { sm: "max-h-[24vh]", md: "max-h-[36vh]", lg: "max-h-[48vh]", xl: "max-h-[60vh]" };
+
+function fmt(secs) {
+  const s = Math.max(0, Math.ceil(secs));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, "0")}`;
+}
 
 export default function QuizPlay() {
   const { mode, quizId } = useParams();
   const navigate = useNavigate();
-  const { t, lang } = useApp();
+  const { t, lang, settings } = useApp();
   const [questions, setQuestions] = useState([]);
   const [idx, setIdx] = useState(0);
   const [penaltyTotal, setPenaltyTotal] = useState(0);
   const [wrongAttempts, setWrongAttempts] = useState(0);
   const [startTime, setStartTime] = useState(null);
-  const [shake, setShake] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [totalTime, setTotalTime] = useState(300);
+  const [remaining, setRemaining] = useState(300);
+  const [timeUp, setTimeUp] = useState(false);
+  const [showExit, setShowExit] = useState(false);
+  const [wrongIdx, setWrongIdx] = useState([]); // option indices chosen wrong this question
+  const [correctIdx, setCorrectIdx] = useState(null); // chosen correct option (green flash)
   const finishedRef = useRef(false);
+  const penaltyRef = useRef(0);
+  const wrongRef = useRef(0);
+
+  const L = (key) => settings[`${key}_${lang}`] || settings[`${key}_pt`] || "";
+  const fontSize = QUESTION_FONT[settings.quiz_question_font_size] || QUESTION_FONT.md;
+  const imageMax = IMAGE_MAX[settings.quiz_image_size] || IMAGE_MAX.md;
 
   useEffect(() => {
-    api
-      .get(`/quizzes/${quizId}/questions`, { params: { randomize: mode === "competition" } })
-      .then((r) => {
-        setQuestions(r.data || []);
+    let active = true;
+    Promise.all([
+      api.get(`/quizzes/${quizId}`),
+      api.get(`/quizzes/${quizId}/questions`, { params: { randomize: mode === "competition" } }),
+    ])
+      .then(([quizRes, qRes]) => {
+        if (!active) return;
+        const gt = parseInt(quizRes.data?.global_time_seconds, 10) || 300;
+        setTotalTime(gt);
+        setRemaining(gt);
+        setQuestions(qRes.data || []);
         setStartTime(Date.now());
         setLoading(false);
       })
@@ -29,10 +58,11 @@ export default function QuizPlay() {
         toast.error(lang === "pt" ? "Quiz não encontrado" : "Quiz not found");
         navigate("/");
       });
+    return () => { active = false; };
   }, [quizId, mode, navigate, lang]);
 
   const finishQuiz = useCallback(
-    async () => {
+    async (timedOut = false) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
       const resolution = (Date.now() - startTime) / 1000;
@@ -44,8 +74,8 @@ export default function QuizPlay() {
           participant_id: mode === "competition" ? participantId : null,
           participant_name: mode === "training" ? (participantName || "") : null,
           resolution_seconds: resolution,
-          penalty_seconds: penaltyTotal,
-          wrong_attempts: wrongAttempts,
+          penalty_seconds: penaltyRef.current,
+          wrong_attempts: wrongRef.current,
         });
       } catch (e) {
         console.error(e);
@@ -54,46 +84,78 @@ export default function QuizPlay() {
         "last_result",
         JSON.stringify({
           resolution,
-          penalty: penaltyTotal,
-          final: resolution + penaltyTotal,
-          wrong: wrongAttempts,
+          penalty: penaltyRef.current,
+          final: resolution + penaltyRef.current,
+          wrong: wrongRef.current,
           quizId,
           mode,
+          timedOut,
         })
       );
-      navigate("/complete");
+      if (!timedOut) navigate("/complete");
     },
-    [startTime, penaltyTotal, wrongAttempts, quizId, mode, navigate]
+    [startTime, quizId, mode, navigate]
   );
 
+  // Global countdown
+  useEffect(() => {
+    if (loading || startTime === null || timeUp || finishedRef.current) return;
+    const tick = () => {
+      const elapsed = (Date.now() - startTime) / 1000;
+      const left = totalTime - elapsed;
+      if (left <= 0) {
+        setRemaining(0);
+        setTimeUp(true);
+        finishQuiz(true);
+      } else {
+        setRemaining(left);
+      }
+    };
+    const interval = setInterval(tick, 200);
+    return () => clearInterval(interval);
+  }, [loading, startTime, totalTime, timeUp, finishQuiz]);
+
   const onAnswer = (optIdx) => {
+    if (timeUp || correctIdx !== null) return;
+    if (wrongIdx.includes(optIdx)) return;
     const q = questions[idx];
     if (optIdx === q.correct_index) {
-      if (idx + 1 >= questions.length) {
-        finishQuiz();
-      } else {
-        setIdx(idx + 1);
-      }
+      setCorrectIdx(optIdx);
+      setTimeout(() => {
+        setWrongIdx([]);
+        setCorrectIdx(null);
+        if (idx + 1 >= questions.length) {
+          finishQuiz(false);
+        } else {
+          setIdx(idx + 1);
+        }
+      }, 650);
     } else {
-      setPenaltyTotal((p) => p + (q.penalty_seconds || 10));
+      const pen = q.penalty_seconds || 10;
+      penaltyRef.current += pen;
+      wrongRef.current += 1;
+      setPenaltyTotal((p) => p + pen);
       setWrongAttempts((w) => w + 1);
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-      toast.error(t("quiz_wrong"));
+      setWrongIdx((arr) => [...arr, optIdx]);
     }
   };
 
   if (loading) {
-    return <div className="text-center pt-20 font-fredoka text-2xl">{t("loading")}</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center font-fredoka text-2xl text-[#0B1D3A]">
+        {t("loading", "A carregar...")}
+      </div>
+    );
   }
+
   if (questions.length === 0) {
     return (
-      <div className="max-w-2xl mx-auto px-6 pt-20 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
         <p className="font-fredoka text-2xl text-[#0B1D3A]">
           {lang === "pt" ? "Este quiz ainda não tem perguntas." : "This quiz has no questions yet."}
         </p>
-        <button onClick={() => navigate("/")} className="mt-6 px-6 py-3 rounded-full bg-[#0B1D3A] text-white font-bold">
-          {t("back")}
+        <button onClick={() => navigate("/")} className="mt-6 px-6 py-3 rounded-full bg-[#0B1D3A] text-white font-bold" data-testid="quiz-back-btn">
+          {t("back", "Voltar")}
         </button>
       </div>
     );
@@ -104,49 +166,116 @@ export default function QuizPlay() {
   const questionText = lang === "pt" ? q.question_pt : q.question_en;
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const imageUrl = q.image_path ? `${backendUrl}/api/files/${q.image_path}` : null;
-  const progress = ((idx + 1) / questions.length) * 100;
+
+  // Time bar: width = remaining %, color by elapsed thresholds (green <50%, yellow 50-80%, red >80%)
+  const remainingPct = totalTime > 0 ? (remaining / totalTime) * 100 : 0;
+  const elapsedPct = 100 - remainingPct;
+  const barColor = elapsedPct < 50 ? "#2D9C5A" : elapsedPct < 80 ? "#FFC107" : "#E63946";
+
+  // Time-up overlay
+  if (timeUp) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-[#FDFBF7]" data-testid="quiz-time-up">
+        <Clock size={64} className="text-[#E63946] mb-4" />
+        <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-6" data-testid="quiz-time-up-message">
+          {L("quiz_time_up_message") || (lang === "pt" ? "O tempo terminou!" : "Time's up!")}
+        </h1>
+        <button onClick={() => navigate("/complete")} className="px-8 py-3 rounded-full bg-[#0B1D3A] text-white font-bold text-lg" data-testid="quiz-time-up-continue">
+          {lang === "pt" ? "Ver resultado" : "See result"}
+        </button>
+      </div>
+    );
+  }
 
   return (
-    <div className={`max-w-3xl mx-auto px-6 md:px-10 pt-6 pb-20 ${shake ? "animate-pulse" : ""}`} data-testid="quiz-play-page">
-      {/* Progress */}
-      <div className="mb-6">
-        <div className="flex justify-between font-nunito text-sm font-bold text-[#0B1D3A]/70 mb-2">
-          <span>{t("quiz_question")} {idx + 1} {t("quiz_of")} {questions.length}</span>
-          <span>{Math.round(progress)}%</span>
-        </div>
-        <div className="h-3 rounded-full bg-[#0B1D3A]/10 overflow-hidden" data-testid="quiz-timer-bar">
-          <div className="h-full bg-[#FF6B6B] transition-all duration-500" style={{ width: `${progress}%` }} />
+    <div className="min-h-screen bg-[#FDFBF7] flex flex-col" data-testid="quiz-play-page">
+      {/* Top bar: time + exit */}
+      <div className="sticky top-0 z-20 bg-[#FDFBF7]/95 backdrop-blur border-b border-[#0B1D3A]/5 px-4 md:px-8 py-3">
+        <div className="max-w-4xl mx-auto flex items-center gap-4">
+          <span className="font-fredoka font-bold text-[#0B1D3A] text-sm tabular-nums flex items-center gap-1.5 shrink-0" data-testid="quiz-time-remaining">
+            <Clock size={16} style={{ color: barColor }} /> {fmt(remaining)}
+          </span>
+          <div className="flex-1 h-3.5 rounded-full bg-[#0B1D3A]/10 overflow-hidden" data-testid="quiz-timer-bar">
+            <div className="h-full rounded-full transition-all duration-200" style={{ width: `${remainingPct}%`, background: barColor }} data-testid="quiz-timer-bar-fill" />
+          </div>
+          <button
+            onClick={() => setShowExit(true)}
+            data-testid="quiz-exit-btn"
+            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
+          >
+            <LogOut size={15} /> {L("quiz_exit_label") || (lang === "pt" ? "Sair" : "Exit")}
+          </button>
         </div>
       </div>
 
-      {/* Image */}
-      {imageUrl && (
-        <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6">
-          <img src={imageUrl} alt="" className="w-full max-h-[36vh] object-contain bg-[#FDFBF7]" />
+      {/* Question area */}
+      <div className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 pb-16">
+        <div className="font-nunito text-sm font-bold text-[#0B1D3A]/50 mb-3 text-center">
+          {t("quiz_question", "Pergunta")} {idx + 1} {t("quiz_of", "de")} {questions.length}
+        </div>
+
+        {imageUrl && (
+          <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6">
+            <img src={imageUrl} alt="" className={`w-full ${imageMax} object-contain bg-[#FDFBF7]`} />
+          </div>
+        )}
+
+        <h2 className={`font-fredoka ${fontSize} font-bold text-[#0B1D3A] mb-8 text-center`} data-testid="quiz-question-text">
+          {questionText}
+        </h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+          {opts.map((opt, i) => {
+            if (!opt || !String(opt).trim()) return null;
+            const isWrong = wrongIdx.includes(i);
+            const isCorrect = correctIdx === i;
+            let cls = "bg-white border-[#0B1D3A]/10 hover:border-[#005F73] hover:-translate-y-0.5 text-[#0B1D3A]";
+            if (isCorrect) cls = "bg-[#2D9C5A] border-[#2D9C5A] text-white";
+            else if (isWrong) cls = "bg-[#E63946] border-[#E63946] text-white cursor-not-allowed opacity-90";
+            return (
+              <button
+                key={i}
+                onClick={() => onAnswer(i)}
+                disabled={isWrong || correctIdx !== null}
+                data-testid={`quiz-answer-option-${i}`}
+                className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] ${cls}`}
+              >
+                <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
+                  {String.fromCharCode(65 + i)}
+                </span>
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Exit confirmation modal */}
+      {showExit && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-6" data-testid="quiz-exit-modal">
+          <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl">
+            <p className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-6" data-testid="quiz-exit-confirm-text">
+              {L("quiz_exit_confirm") || (lang === "pt" ? "Tem a certeza que pretende desistir?" : "Are you sure you want to quit?")}
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <button
+                onClick={() => setShowExit(false)}
+                data-testid="quiz-exit-continue-btn"
+                className="px-6 py-3 rounded-full bg-[#2D9C5A] text-white font-bold text-lg flex-1"
+              >
+                {L("quiz_exit_continue") || (lang === "pt" ? "Continuar" : "Continue")}
+              </button>
+              <button
+                onClick={() => navigate("/")}
+                data-testid="quiz-exit-quit-btn"
+                className="px-6 py-3 rounded-full bg-[#E63946] text-white font-bold text-lg flex-1"
+              >
+                {L("quiz_exit_quit") || (lang === "pt" ? "Desistir" : "Give up")}
+              </button>
+            </div>
+          </div>
         </div>
       )}
-
-      {/* Question */}
-      <h2 className="font-fredoka text-2xl md:text-3xl font-bold text-[#0B1D3A] mb-6 text-center" data-testid="quiz-question-text">
-        {questionText}
-      </h2>
-
-      {/* Options */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-        {opts.map((opt, i) => (
-          <button
-            key={i}
-            onClick={() => onAnswer(i)}
-            data-testid={`quiz-answer-option-${i}`}
-            className="rounded-2xl bg-white border-2 border-[#0B1D3A]/10 hover:border-[#005F73] hover:-translate-y-0.5 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold text-[#0B1D3A] shadow-[0_4px_0_rgba(11,29,58,0.08)]"
-          >
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#FFD93D] text-[#0B1D3A] font-bold mr-3">
-              {String.fromCharCode(65 + i)}
-            </span>
-            {opt}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

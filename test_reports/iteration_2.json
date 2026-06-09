@@ -1,0 +1,38 @@
+{
+  "summary": "Phase A regression: 30/30 pytest backend tests PASS (added 10 new Fase A tests covering global_time_seconds, public GET /quizzes/{id}, settings defaults & update for quiz_* keys, and partial-options validation accepting 2 or 3 options while rejecting <2 or empty-correct). Frontend E2E with Playwright confirms ALL Fase A features: admin login + Quizzes page shows Tempo column (60s for Teste Fase A) and global-time input; Questions page no longer has 'Tempo máx' field but shows 'Penalização por erro (s)', 'Ordem', 5 optional option slots with 'min. 2 opções' hint; AdminSettings 'Jogo / Quiz' section (data-testid quiz-game-settings) renders with font size, image size, time-up message PT/EN, exit label/confirm/continue/quit PT/EN and settings-save-btn-game saves OK. /play/training/{id} renders without Header/Footer (0 header, 0 footer tags), shows top bar with quiz-timer-bar (green), quiz-time-remaining, Sair button. Question 1 (3 options) shows exactly 3 buttons; clicking WRONG option turns it red + disabled; clicking CORRECT option turns green and auto-advances ~0.65s. Question 2 shows exactly 2 buttons. Exit btn opens modal; Continuar closes modal; Desistir navigates to /.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/credentials/bulk", "issue": "Uses query params instead of JSON body (carried over from iter 1)"},
+      {"endpoint": "GET /api/quizzes/{id}/questions", "issue": "Exposes correct_index publicly (intentional per spec for kids retry-in-place)"}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/backend_test.py",
+    "/app/test_reports/pytest/pytest_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "QuizPlay.jsx uses penaltyRef/wrongRef refs in addition to state to avoid stale closures in finishQuiz — correct pattern.",
+    "Global countdown ticks at 200ms — smooth enough; correct cleanup on unmount.",
+    "Settings GET endpoint correctly merges defaults idempotently into Mongo when keys missing — good for forward-compat.",
+    "server.py now ~849 lines; growing — consider splitting into routers (auth, quizzes, questions, play, admin/settings) before next feature.",
+    "QuizPlay reads settings via L(key) helper that falls back to PT then English text — minor: if both lang keys are blank, button text becomes empty. Hardcoded fallbacks exist in JSX so OK.",
+    "Backend question validation: rejects <2 non-empty options and empty correct_index — verified via pytest.",
+    "Public GET /api/quizzes/{id} added with 404 handling and _id stripped — verified."
+  ],
+  "updated_files": [
+    "/app/backend/tests/backend_test.py"
+  ],
+  "success_rate": {"backend": "100% (30/30)", "frontend": "100% (all Fase A flows: admin quizzes/questions/settings + play timer/options/feedback/exit modal)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026! — verified working",
+  "seed_data_creation": "Tests create TEST_ prefixed quizzes/questions/credentials/participants in TestFaseA + TestCompetition and clean up in test_zz_cleanup. Pre-existing 'Teste Fase A' quiz (id 65625c2b-fb42-48a8-9978-c7de20e67717) was used for play E2E and left intact.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All Fase A scope verified end-to-end. Time-up overlay was NOT manually waited out (would need 60s+ wait) but code path is wired: when remaining<=0, sets timeUp+finishQuiz(true) and renders [data-testid=quiz-time-up] with quiz-time-up-message + quiz-time-up-continue. For future: create a 5s quiz to verify visually. Backend run: pytest /app/backend/tests/backend_test.py -v. No outstanding issues."
+}

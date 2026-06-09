@@ -196,6 +196,140 @@ class TestQuizFlow:
         session.put(f"{API}/admin/settings", json={"snow_enabled": True, "ranking_top_n": 10}, headers=auth_headers)
 
 
+# ============= FASE A: Global timer, partial options, public quiz GET, new settings =============
+
+class TestFaseA:
+    quiz_id = None
+
+    def test_settings_has_fase_a_defaults(self, session):
+        r = session.get(f"{API}/settings")
+        assert r.status_code == 200
+        d = r.json()
+        for k in (
+            "quiz_question_font_size", "quiz_image_size",
+            "quiz_time_up_message_pt", "quiz_time_up_message_en",
+            "quiz_exit_label_pt", "quiz_exit_label_en",
+            "quiz_exit_confirm_pt", "quiz_exit_confirm_en",
+            "quiz_exit_continue_pt", "quiz_exit_continue_en",
+            "quiz_exit_quit_pt", "quiz_exit_quit_en",
+        ):
+            assert k in d, f"missing default setting {k}"
+
+    def test_update_fase_a_settings(self, session, auth_headers):
+        payload = {
+            "quiz_question_font_size": "lg",
+            "quiz_image_size": "xl",
+            "quiz_time_up_message_pt": "TEST_Acabou o tempo!",
+            "quiz_time_up_message_en": "TEST_Time up!",
+            "quiz_exit_label_pt": "TEST_Sair",
+            "quiz_exit_quit_pt": "TEST_Desistir",
+        }
+        r = session.put(f"{API}/admin/settings", json=payload, headers=auth_headers)
+        assert r.status_code == 200
+        d = r.json()
+        for k, v in payload.items():
+            assert d[k] == v, f"{k} not persisted"
+        # restore defaults
+        session.put(f"{API}/admin/settings", json={
+            "quiz_question_font_size": "md",
+            "quiz_image_size": "md",
+            "quiz_time_up_message_pt": "O tempo terminou!",
+            "quiz_time_up_message_en": "Time's up!",
+            "quiz_exit_label_pt": "Sair",
+            "quiz_exit_quit_pt": "Desistir",
+        }, headers=auth_headers)
+
+    def test_create_quiz_with_global_time(self, session, auth_headers):
+        payload = {
+            "name_pt": "TEST_FaseA Quiz", "name_en": "TEST_FaseA Quiz",
+            "type": "training", "active": True, "order": 98,
+            "global_time_seconds": 120,
+        }
+        r = session.post(f"{API}/admin/quizzes", json=payload, headers=auth_headers)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["global_time_seconds"] == 120
+        TestFaseA.quiz_id = d["id"]
+
+    def test_public_get_quiz_by_id(self, session):
+        qid = TestFaseA.quiz_id
+        r = session.get(f"{API}/quizzes/{qid}")
+        assert r.status_code == 200
+        d = r.json()
+        assert d["id"] == qid
+        assert d["global_time_seconds"] == 120
+        assert "_id" not in d
+
+    def test_public_get_quiz_404(self, session):
+        r = session.get(f"{API}/quizzes/non-existent-xyz")
+        assert r.status_code == 404
+
+    def test_update_quiz_global_time(self, session, auth_headers):
+        qid = TestFaseA.quiz_id
+        r = session.put(f"{API}/admin/quizzes/{qid}", json={"global_time_seconds": 240}, headers=auth_headers)
+        assert r.status_code == 200
+        assert r.json()["global_time_seconds"] == 240
+        # verify via public GET
+        r2 = session.get(f"{API}/quizzes/{qid}")
+        assert r2.json()["global_time_seconds"] == 240
+
+    def test_question_with_2_options_succeeds(self, session, auth_headers):
+        qid = TestFaseA.quiz_id
+        body = {
+            "image_path": "natalmatico/images/fake.png",
+            "question_pt": "TEST 2-opt?", "question_en": "TEST 2-opt?",
+            "options_pt": ["A", "B", "", "", ""],
+            "options_en": ["A", "B", "", "", ""],
+            "correct_index": 0,
+            "penalty_seconds": 5, "order": 1,
+        }
+        r = session.post(f"{API}/admin/quizzes/{qid}/questions", json=body, headers=auth_headers)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert d["correct_index"] == 0
+
+    def test_question_with_3_options_succeeds(self, session, auth_headers):
+        qid = TestFaseA.quiz_id
+        body = {
+            "image_path": "natalmatico/images/fake.png",
+            "question_pt": "TEST 3-opt?", "question_en": "TEST 3-opt?",
+            "options_pt": ["X", "Y", "Z", "", ""],
+            "options_en": ["X", "Y", "Z", "", ""],
+            "correct_index": 1,
+            "penalty_seconds": 7, "order": 2,
+        }
+        r = session.post(f"{API}/admin/quizzes/{qid}/questions", json=body, headers=auth_headers)
+        assert r.status_code == 200, r.text
+        # verify list
+        r2 = session.get(f"{API}/quizzes/{qid}/questions")
+        assert r2.status_code == 200
+        assert len(r2.json()) == 2
+
+    def test_question_with_1_option_rejected(self, session, auth_headers):
+        qid = TestFaseA.quiz_id
+        body = {
+            "image_path": "natalmatico/images/fake.png",
+            "question_pt": "TEST 1-opt?", "question_en": "TEST 1-opt?",
+            "options_pt": ["only", "", "", "", ""],
+            "options_en": ["only", "", "", "", ""],
+            "correct_index": 0,
+        }
+        r = session.post(f"{API}/admin/quizzes/{qid}/questions", json=body, headers=auth_headers)
+        assert r.status_code == 400
+
+    def test_question_correct_index_empty_rejected(self, session, auth_headers):
+        qid = TestFaseA.quiz_id
+        body = {
+            "image_path": "natalmatico/images/fake.png",
+            "question_pt": "TEST empty-correct?", "question_en": "TEST empty-correct?",
+            "options_pt": ["A", "B", "", "", ""],
+            "options_en": ["A", "B", "", "", ""],
+            "correct_index": 2,  # empty slot
+        }
+        r = session.post(f"{API}/admin/quizzes/{qid}/questions", json=body, headers=auth_headers)
+        assert r.status_code == 400
+
+
 # ============= COMPETITION FLOW =============
 
 class TestCompetition:

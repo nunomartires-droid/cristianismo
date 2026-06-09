@@ -120,24 +120,25 @@ export default function AdminQuestions() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-sm font-semibold">Opções (PT) - escolhe a correta</p>
+            <p className="text-xs text-[#0B1D3A]/50">Deixa em branco as que não usares (mínimo 2 opções).</p>
             {form.options_pt.map((opt, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input type="radio" name="correct" checked={form.correct_index === i} onChange={() => setForm({ ...form, correct_index: i })} data-testid={`correct-radio-${i}`} />
-                <input value={opt} onChange={(e) => setOpt("pt", i, e.target.value)} required placeholder={`Opção ${String.fromCharCode(65 + i)}`} className="flex-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-pt-${i}`} />
+                <input value={opt} onChange={(e) => setOpt("pt", i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="flex-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-pt-${i}`} />
               </div>
             ))}
           </div>
           <div className="space-y-2">
             <p className="text-sm font-semibold">Options (EN)</p>
+            <p className="text-xs text-[#0B1D3A]/50">Leave unused ones blank (min. 2 options).</p>
             {form.options_en.map((opt, i) => (
-              <input key={i} value={opt} onChange={(e) => setOpt("en", i, e.target.value)} required placeholder={`Option ${String.fromCharCode(65 + i)}`} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-en-${i}`} />
+              <input key={i} value={opt} onChange={(e) => setOpt("en", i, e.target.value)} placeholder={`Option ${String.fromCharCode(65 + i)} (optional)`} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-en-${i}`} />
             ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-3 gap-3">
-          <label className="text-sm">Tempo máx (s)<input type="number" value={form.max_time_seconds} onChange={(e) => setForm({ ...form, max_time_seconds: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" /></label>
-          <label className="text-sm">Penalização (s)<input type="number" value={form.penalty_seconds} onChange={(e) => setForm({ ...form, penalty_seconds: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" /></label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className="text-sm">Penalização por erro (s)<input type="number" value={form.penalty_seconds} onChange={(e) => setForm({ ...form, penalty_seconds: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" /></label>
           <label className="text-sm">Ordem<input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" /></label>
         </div>
 

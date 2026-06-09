@@ -56,7 +56,7 @@ function AppRoutes() {
       <Route path="/" element={<Shell><Home /></Shell>} />
       <Route path="/train" element={<Shell><TrainList /></Shell>} />
       <Route path="/compete" element={<Shell><Compete /></Shell>} />
-      <Route path="/play/:mode/:quizId" element={<Shell><QuizPlay /></Shell>} />
+      <Route path="/play/:mode/:quizId" element={<QuizPlay />} />
       <Route path="/complete" element={<Shell><QuizComplete /></Shell>} />
       <Route path="/rules" element={<Shell><Rules /></Shell>} />
       <Route path="/results" element={<Shell><Results /></Shell>} />

@@ -47,6 +47,7 @@ class QuizCreate(BaseModel):
     type: str  # "training" or "competition"
     active: bool = True
     order: int = 0
+    global_time_seconds: int = 300  # total time for the whole quiz
 
 
 class QuizUpdate(BaseModel):
@@ -54,6 +55,7 @@ class QuizUpdate(BaseModel):
     name_en: Optional[str] = None
     active: Optional[bool] = None
     order: Optional[int] = None
+    global_time_seconds: Optional[int] = None
 
 
 class QuestionCreate(BaseModel):
@@ -167,6 +169,18 @@ class SettingsUpdate(BaseModel):
     contact_whatsapp_enabled: Optional[bool] = None
     whatsapp_default_message_pt: Optional[str] = None
     whatsapp_default_message_en: Optional[str] = None
+    quiz_question_font_size: Optional[str] = None  # sm | md | lg | xl
+    quiz_image_size: Optional[str] = None          # sm | md | lg | xl
+    quiz_time_up_message_pt: Optional[str] = None
+    quiz_time_up_message_en: Optional[str] = None
+    quiz_exit_label_pt: Optional[str] = None
+    quiz_exit_label_en: Optional[str] = None
+    quiz_exit_confirm_pt: Optional[str] = None
+    quiz_exit_confirm_en: Optional[str] = None
+    quiz_exit_continue_pt: Optional[str] = None
+    quiz_exit_continue_en: Optional[str] = None
+    quiz_exit_quit_pt: Optional[str] = None
+    quiz_exit_quit_en: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -238,6 +252,14 @@ async def list_quizzes(type: Optional[str] = None, only_active: bool = True):
     return [_clean(d) for d in items]
 
 
+@api.get("/quizzes/{quiz_id}")
+async def get_quiz(quiz_id: str):
+    doc = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "Quiz not found")
+    return _clean(doc)
+
+
 @api.get("/admin/quizzes")
 async def admin_list_quizzes(request: Request):
     await _ensure_admin(request)
@@ -296,8 +318,12 @@ async def list_questions(quiz_id: str, randomize: bool = False):
 @api.post("/admin/quizzes/{quiz_id}/questions")
 async def admin_create_question(quiz_id: str, body: QuestionCreate, request: Request):
     await _ensure_admin(request)
-    if len(body.options_pt) != 5 or len(body.options_en) != 5:
-        raise HTTPException(400, "Each language must have exactly 5 options")
+    if len(body.options_pt) != len(body.options_en):
+        raise HTTPException(400, "PT and EN must have the same number of option slots")
+    if len([o for o in body.options_pt if (o or "").strip()]) < 2:
+        raise HTTPException(400, "At least 2 options are required")
+    if not (body.options_pt[body.correct_index] or "").strip():
+        raise HTTPException(400, "The correct option cannot be empty")
     doc = body.model_dump()
     doc["id"] = _gen_id()
     doc["quiz_id"] = quiz_id
@@ -605,6 +631,18 @@ async def get_settings():
         "contact_whatsapp_enabled": False,
         "whatsapp_default_message_pt": "Olá! Tenho uma questão sobre o NATALMÁTICO.",
         "whatsapp_default_message_en": "Hello! I have a question about X-MATHS Challenge.",
+        "quiz_question_font_size": "md",
+        "quiz_image_size": "md",
+        "quiz_time_up_message_pt": "O tempo terminou!",
+        "quiz_time_up_message_en": "Time's up!",
+        "quiz_exit_label_pt": "Sair",
+        "quiz_exit_label_en": "Exit",
+        "quiz_exit_confirm_pt": "Tem a certeza que pretende desistir?",
+        "quiz_exit_confirm_en": "Are you sure you want to quit?",
+        "quiz_exit_continue_pt": "Continuar",
+        "quiz_exit_continue_en": "Continue",
+        "quiz_exit_quit_pt": "Desistir",
+        "quiz_exit_quit_en": "Give up",
     }
     if not doc:
         await db.settings.insert_one(defaults)
