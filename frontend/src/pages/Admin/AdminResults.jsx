@@ -13,10 +13,14 @@ export default function AdminResults() {
     api.get(`/admin/quizzes/${quizId}/results`).then((r) => setItems(r.data || []));
   }, [quizId]);
 
+  const quizName = items[0]?.quiz_name_pt || "";
+
   const exportCSV = () => {
-    const headers = ["pos", "name", "school", "email", "resolution", "penalty", "final"];
+    const headers = ["pos", "quiz", "username", "name", "school", "email", "resolution", "penalty", "final"];
     const rows = items.map((r, i) => [
       i + 1,
+      r.quiz_name_pt || "",
+      r.username || "",
       r.participant_name || "",
       r.school || "",
       r.email || "",
@@ -36,8 +40,11 @@ export default function AdminResults() {
     <div data-testid="admin-results-page">
       <Link to="/admin/quizzes" className="inline-flex items-center gap-1 text-sm text-[#0B1D3A]/60 mb-4"><ArrowLeft size={14}/> Voltar</Link>
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Resultados</h1>
-        <button onClick={exportCSV} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold"><Download size={16}/> Exportar CSV</button>
+        <div>
+          <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Resultados</h1>
+          {quizName && <p className="text-sm text-[#0B1D3A]/60 mt-1" data-testid="results-quiz-name">Quiz: <span className="font-semibold text-[#005F73]">{quizName}</span></p>}
+        </div>
+        <button onClick={exportCSV} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold" data-testid="results-export-csv-btn"><Download size={16}/> Exportar CSV</button>
       </div>
 
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-hidden">
@@ -45,21 +52,24 @@ export default function AdminResults() {
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
               <th className="text-left px-4 py-3">#</th>
+              <th className="text-left px-4 py-3">Utilizador</th>
               <th className="text-left px-4 py-3">Nome</th>
               <th className="text-left px-4 py-3">Escola</th>
               <th className="text-left px-4 py-3">Email</th>
               <th className="text-right px-4 py-3">Resolução</th>
               <th className="text-right px-4 py-3">Penalizações</th>
               <th className="text-right px-4 py-3">Final</th>
+              <th className="text-right px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
             {items.map((r, i) => (
-              <tr key={r.id} className="border-t border-[#0B1D3A]/5">
+              <tr key={r.id} className="border-t border-[#0B1D3A]/5" data-testid={`results-row-${i}`}>
                 <td className="px-4 py-3 font-bold">{i + 1}</td>
-                <td className="px-4 py-3">{r.participant_name}</td>
-                <td className="px-4 py-3">{r.school}</td>
-                <td className="px-4 py-3">{r.email}</td>
+                <td className="px-4 py-3 font-mono text-[#0B1D3A]/70" data-testid={`results-username-${i}`}>{r.username || "—"}</td>
+                <td className="px-4 py-3" data-testid={`results-name-${i}`}>{r.participant_name}</td>
+                <td className="px-4 py-3" data-testid={`results-school-${i}`}>{r.school}</td>
+                <td className="px-4 py-3" data-testid={`results-email-${i}`}>{r.email}</td>
                 <td className="px-4 py-3 text-right">{fmt(r.resolution_seconds)}</td>
                 <td className="px-4 py-3 text-right">{fmt(r.penalty_seconds)}</td>
                 <td className="px-4 py-3 text-right font-bold text-[#005F73]">{fmt(r.final_seconds)}</td>
@@ -68,7 +78,7 @@ export default function AdminResults() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
+            {items.length === 0 && <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
           </tbody>
         </table>
       </div>

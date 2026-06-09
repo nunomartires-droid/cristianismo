@@ -8,6 +8,7 @@ import os
 import uuid
 import logging
 import random
+import re
 import secrets as pysecrets
 from datetime import datetime, timezone
 from typing import Optional, List
@@ -395,9 +396,25 @@ async def serve_file(path: str):
 # ============= CREDENTIALS (Competition) =============
 
 def _gen_credential() -> tuple[str, str]:
-    user = "nat" + "".join(pysecrets.choice("0123456789") for _ in range(5))
-    pwd = pysecrets.token_urlsafe(6)
+    user = "".join(pysecrets.choice("0123456789") for _ in range(8))
+    pwd = "".join(pysecrets.choice("0123456789") for _ in range(4))
     return user, pwd
+
+
+USERNAME_RE = re.compile(r"^\d{8}$")
+PASSWORD_RE = re.compile(r"^\d{4}$")
+
+
+async def _gen_unique_credential(quiz_id: str, taken: set) -> tuple[str, str]:
+    for _ in range(50):
+        u, p = _gen_credential()
+        if u in taken:
+            continue
+        exists = await db.credentials.find_one({"quiz_id": quiz_id, "username": u})
+        if not exists:
+            taken.add(u)
+            return u, p
+    return _gen_credential()
 
 
 @api.get("/admin/quizzes/{quiz_id}/credentials")
@@ -413,10 +430,16 @@ async def create_credential(body: CredentialCreate, request: Request):
     quiz = await db.quizzes.find_one({"id": body.quiz_id})
     if not quiz:
         raise HTTPException(404, "Quiz not found")
-    username = body.username or None
-    password = body.password or None
+    username = (body.username or "").strip() or None
+    password = (body.password or "").strip() or None
+    if username and not USERNAME_RE.match(username):
+        raise HTTPException(400, "O nome de utilizador deve ter exatamente 8 dígitos numéricos")
+    if password and not PASSWORD_RE.match(password):
+        raise HTTPException(400, "A palavra-passe deve ter exatamente 4 dígitos numéricos")
+    if username and await db.credentials.find_one({"quiz_id": body.quiz_id, "username": username}):
+        raise HTTPException(400, "Já existe uma credencial com esse nome de utilizador neste quiz")
     if not username or not password:
-        u, p = _gen_credential()
+        u, p = await _gen_unique_credential(body.quiz_id, set([username] if username else []))
         username = username or u
         password = password or p
     doc = {
@@ -439,8 +462,9 @@ async def create_credentials_bulk(quiz_id: str, count: int, request: Request):
     if not quiz:
         raise HTTPException(404, "Quiz not found")
     out = []
+    taken: set = set()
     for _ in range(min(count, 500)):
-        u, p = _gen_credential()
+        u, p = await _gen_unique_credential(quiz_id, taken)
         doc = {
             "id": _gen_id(),
             "quiz_id": quiz_id,
@@ -551,8 +575,15 @@ async def get_rankings(quiz_id: str):
 @api.get("/admin/quizzes/{quiz_id}/results")
 async def admin_results(quiz_id: str, request: Request):
     await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
+    qname_pt = quiz.get("name_pt", "") if quiz else ""
+    qname_en = quiz.get("name_en", "") if quiz else ""
     items = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("final_seconds", 1).to_list(2000)
-    return [_clean(d) for d in items]
+    items = [_clean(d) for d in items]
+    for it in items:
+        it["quiz_name_pt"] = qname_pt
+        it["quiz_name_en"] = qname_en
+    return items
 
 
 # ============= SITE TEXTS (i18n) =============

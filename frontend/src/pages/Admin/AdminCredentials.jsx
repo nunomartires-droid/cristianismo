@@ -72,7 +72,8 @@ export default function AdminCredentials() {
   return (
     <div data-testid="admin-credentials-page">
       <Link to="/admin/quizzes" className="inline-flex items-center gap-1 text-sm text-[#0B1D3A]/60 mb-4"><ArrowLeft size={14}/> Voltar</Link>
-      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Credenciais</h1>
+      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-2">Credenciais</h1>
+      <p className="text-sm text-[#0B1D3A]/55 mb-6">Os nomes de utilizador têm 8 dígitos numéricos e as palavras-passe 4 dígitos numéricos.</p>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
         <form onSubmit={createOne} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 flex items-end gap-3">

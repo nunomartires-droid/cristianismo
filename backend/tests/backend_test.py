@@ -376,6 +376,108 @@ class TestCompetition:
         assert r.status_code == 401
 
 
+# ============= FASE B: Credential format + admin results enrichment =============
+
+import re as _re
+
+class TestFaseBCredentials:
+    quiz_id = None
+    cred = None
+
+    def test_create_comp_quiz(self, session, auth_headers):
+        r = session.post(f"{API}/admin/quizzes", json={"name_pt": "TEST_FaseB", "name_en": "TEST_FaseB", "type": "competition"}, headers=auth_headers)
+        assert r.status_code == 200
+        TestFaseBCredentials.quiz_id = r.json()["id"]
+
+    def test_bulk_creds_format_8u_4p(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        r = session.post(f"{API}/admin/credentials/bulk?quiz_id={qid}&count=5", headers=auth_headers)
+        assert r.status_code == 200, r.text
+        creds = r.json()
+        assert len(creds) == 5
+        usernames = set()
+        for c in creds:
+            assert _re.match(r"^\d{8}$", c["username"]), f"bad username {c['username']}"
+            assert _re.match(r"^\d{4}$", c["password"]), f"bad password {c['password']}"
+            usernames.add(c["username"])
+        assert len(usernames) == 5, "usernames must be unique"
+        TestFaseBCredentials.cred = creds[0]
+
+    def test_single_gen_cred_email_only(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        r = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "TEST_x@e.pt"}, headers=auth_headers)
+        assert r.status_code == 200, r.text
+        d = r.json()
+        assert _re.match(r"^\d{8}$", d["username"])
+        assert _re.match(r"^\d{4}$", d["password"])
+        assert d["email"] == "test_x@e.pt"
+
+    def test_manual_bad_username_rejected(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        r = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "a@b.c", "username": "abc", "password": "1234"}, headers=auth_headers)
+        assert r.status_code == 400
+        r2 = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "a@b.c", "username": "123", "password": "1234"}, headers=auth_headers)
+        assert r2.status_code == 400
+
+    def test_manual_bad_password_rejected(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        r = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "a@b.c", "username": "12345678", "password": "12"}, headers=auth_headers)
+        assert r.status_code == 400
+        r2 = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "a@b.c", "username": "12345678", "password": "abcd"}, headers=auth_headers)
+        assert r2.status_code == 400
+
+    def test_manual_valid_accepted(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        r = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "ok@e.pt", "username": "99999991", "password": "9991"}, headers=auth_headers)
+        assert r.status_code == 200
+        assert r.json()["username"] == "99999991"
+        assert r.json()["password"] == "9991"
+
+    def test_duplicate_username_rejected(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        # try to insert again with same username
+        r = session.post(f"{API}/admin/credentials", json={"quiz_id": qid, "email": "dup@e.pt", "username": "99999991", "password": "9992"}, headers=auth_headers)
+        assert r.status_code == 400
+
+    def test_full_compete_flow_and_results_enrichment(self, session, auth_headers):
+        qid = TestFaseBCredentials.quiz_id
+        # add a question so quiz is playable
+        body = {
+            "image_path": "natalmatico/images/fake.png",
+            "question_pt": "TEST B-Q?", "question_en": "TEST B-Q?",
+            "options_pt": ["A", "B", "", "", ""],
+            "options_en": ["A", "B", "", "", ""],
+            "correct_index": 0, "penalty_seconds": 5, "order": 1,
+        }
+        rq = session.post(f"{API}/admin/quizzes/{qid}/questions", json=body, headers=auth_headers)
+        assert rq.status_code == 200
+
+        c = TestFaseBCredentials.cred
+        rl = session.post(f"{API}/play/compete/login", json={"quiz_id": qid, "username": c["username"], "password": c["password"]})
+        assert rl.status_code == 200
+
+        rs = session.post(f"{API}/play/compete/start", json={"quiz_id": qid, "username": c["username"], "name": "TEST_AnaB", "school": "TEST_EscolaB"})
+        assert rs.status_code == 200
+        pid = rs.json()["participant_id"]
+
+        rsub = session.post(f"{API}/play/submit", json={"quiz_id": qid, "participant_id": pid, "resolution_seconds": 20.0, "penalty_seconds": 5.0, "wrong_attempts": 1})
+        assert rsub.status_code == 200
+
+        # Admin results enriched
+        rr = session.get(f"{API}/admin/quizzes/{qid}/results", headers=auth_headers)
+        assert rr.status_code == 200
+        rows = rr.json()
+        assert len(rows) >= 1
+        row = rows[0]
+        for k in ("quiz_name_pt", "quiz_name_en", "username", "school", "email", "participant_name"):
+            assert k in row, f"missing {k} in results row"
+        assert row["quiz_name_pt"] == "TEST_FaseB"
+        assert row["quiz_name_en"] == "TEST_FaseB"
+        assert row["username"] == c["username"]
+        assert row["school"] == "TEST_EscolaB"
+        assert row["participant_name"] == "TEST_AnaB"
+
+
 # ============= CLEANUP =============
 
 def test_zz_cleanup(auth_headers):
