@@ -34,6 +34,7 @@ export default function QuizPlay() {
   const finishedRef = useRef(false);
   const penaltyRef = useRef(0);
   const wrongRef = useRef(0);
+  const correctRef = useRef(0);
 
   const L = (key) => settings[`${key}_${lang}`] || settings[`${key}_pt`] || "";
   const fontSize = QUESTION_FONT[settings.quiz_question_font_size] || QUESTION_FONT.md;
@@ -76,6 +77,7 @@ export default function QuizPlay() {
           resolution_seconds: resolution,
           penalty_seconds: penaltyRef.current,
           wrong_attempts: wrongRef.current,
+          correct_count: correctRef.current,
         });
       } catch (e) {
         console.error(e);
@@ -121,6 +123,7 @@ export default function QuizPlay() {
     const q = questions[idx];
     if (optIdx === q.correct_index) {
       setCorrectIdx(optIdx);
+      correctRef.current += 1;
       setTimeout(() => {
         setWrongIdx([]);
         setCorrectIdx(null);

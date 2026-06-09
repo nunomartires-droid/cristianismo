@@ -110,6 +110,7 @@ class SubmitResult(BaseModel):
     resolution_seconds: float
     penalty_seconds: float
     wrong_attempts: int
+    correct_count: int = 0
 
 
 class SiteTextUpdate(BaseModel):
@@ -465,7 +466,25 @@ async def _gen_unique_credential(quiz_id: str, taken: set) -> tuple[str, str]:
 async def list_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
     items = await db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).to_list(2000)
-    return [_clean(d) for d in items]
+    # Join with participation results (by username, latest submission)
+    parts = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("submitted_at", 1).to_list(5000)
+    by_username = {}
+    for p in parts:
+        u = p.get("username")
+        if u:
+            by_username[u] = p  # keep latest because sorted ascending
+    out = []
+    for d in items:
+        d = _clean(d)
+        p = by_username.get(d.get("username"))
+        if p:
+            d["result_name"] = p.get("participant_name", "")
+            d["result_school"] = p.get("school", "")
+            d["result_time"] = p.get("final_seconds")
+            d["result_wrong"] = p.get("wrong_attempts", 0)
+            d["result_correct"] = p.get("correct_count", 0)
+        out.append(d)
+    return out
 
 
 @api.post("/admin/credentials")
@@ -474,6 +493,9 @@ async def create_credential(body: CredentialCreate, request: Request):
     quiz = await db.quizzes.find_one({"id": body.quiz_id})
     if not quiz:
         raise HTTPException(404, "Quiz not found")
+    email = (body.email or "").strip().lower()
+    if not email or "@" not in email:
+        raise HTTPException(400, "O email do professor é obrigatório")
     username = (body.username or "").strip() or None
     password = (body.password or "").strip() or None
     if username and not USERNAME_RE.match(username):
@@ -489,7 +511,7 @@ async def create_credential(body: CredentialCreate, request: Request):
     doc = {
         "id": _gen_id(),
         "quiz_id": body.quiz_id,
-        "email": body.email.strip().lower(),
+        "email": email,
         "username": username,
         "password": password,
         "used": False,
@@ -500,11 +522,14 @@ async def create_credential(body: CredentialCreate, request: Request):
 
 
 @api.post("/admin/credentials/bulk")
-async def create_credentials_bulk(quiz_id: str, count: int, request: Request):
+async def create_credentials_bulk(quiz_id: str, count: int, email: str, request: Request):
     await _ensure_admin(request)
     quiz = await db.quizzes.find_one({"id": quiz_id})
     if not quiz:
         raise HTTPException(404, "Quiz not found")
+    teacher_email = (email or "").strip().lower()
+    if not teacher_email or "@" not in teacher_email:
+        raise HTTPException(400, "O email do professor é obrigatório")
     out = []
     taken: set = set()
     for _ in range(min(count, 500)):
@@ -512,7 +537,7 @@ async def create_credentials_bulk(quiz_id: str, count: int, request: Request):
         doc = {
             "id": _gen_id(),
             "quiz_id": quiz_id,
-            "email": "",
+            "email": teacher_email,
             "username": u,
             "password": p,
             "used": False,
@@ -579,6 +604,7 @@ async def submit_result(body: SubmitResult):
         "resolution_seconds": body.resolution_seconds,
         "penalty_seconds": body.penalty_seconds,
         "wrong_attempts": body.wrong_attempts,
+        "correct_count": body.correct_count,
         "final_seconds": final_time,
         "submitted_at": _now_iso(),
     }
@@ -888,6 +914,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
     seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
     base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
     code = f"{base}-{seq:03d}"
+    teacher_email = body.teacher_email.strip().lower()
     # Generate N unique credentials for the active competition quiz, tagged with this enrollment
     taken: set = set()
     cred_ids = []
@@ -896,7 +923,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
         cdoc = {
             "id": _gen_id(),
             "quiz_id": quiz["id"],
-            "email": "",
+            "email": teacher_email,
             "username": u,
             "password": p,
             "used": False,
@@ -909,7 +936,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "id": enrollment_id,
         "code": code,
         "teacher_name": body.teacher_name.strip(),
-        "teacher_email": body.teacher_email.strip().lower(),
+        "teacher_email": teacher_email,
         "school": body.school.strip(),
         "class_name": body.class_name.strip(),
         "num_students": n,

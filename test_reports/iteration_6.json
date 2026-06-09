@@ -1,0 +1,39 @@
+{
+  "summary": "Tested Credentials follow-ups (req 23 batch): single create email mandatory, bulk requires teacher email query, list endpoint joins participation -> result_*, /api/play/submit stores correct_count, enrollment-generated credentials carry teacher_email. All backend (10/10 pytest) and frontend (full e2e via Playwright) checks PASSED. DB ended clean (0 quizzes, 0 enrollments).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_credentials_req23.py",
+    "/app/test_reports/pytest/req23_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is now ~1190 lines — consider splitting into routers (auth/quizzes/credentials/enrollments/settings) before adding more endpoints (file-size guideline >700).",
+    "create_credential / create_credentials_bulk duplicate the same email validation block ('email obrigatório' + '@' check); extract into helper _validate_teacher_email() to honor DRY.",
+    "/api/play/submit has no auth — relies solely on participant_id existence. Acceptable for kid app but worth noting; consider tying participant_id to a short-lived token to prevent score tampering."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_credentials_req23.py (new)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "All test data (TEST quiz, credentials, participation, enrollment) created in-test and cleaned up. Final DB state verified empty: 0 quizzes, 0 enrollments.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend tests in /app/backend/tests/test_credentials_req23.py cover all req-23 follow-ups. Run with: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com python -m pytest backend/tests/test_credentials_req23.py -v. Frontend tested end-to-end via Playwright; UI exposes data-testid: cred-email-input, cred-generate-btn, cred-bulk-email, cred-bulk-count, cred-bulk-btn, cred-row-{id}, cred-bulk-send-btn. Table column order verified: Username | Password | Email | Nome | Escola | Tempo | Erradas | Certas | (actions).",
+  "verified_scenarios": [
+    "POST /api/admin/credentials with empty email -> 400 'O email do professor é obrigatório'",
+    "POST /api/admin/credentials with malformed email (no @) -> 400",
+    "POST /api/admin/credentials with valid email -> 200, 8-digit user / 4-digit pwd",
+    "POST /api/admin/credentials/bulk WITHOUT email query param -> 422 (FastAPI validation)",
+    "POST /api/admin/credentials/bulk with empty email='' -> 400",
+    "POST /api/admin/credentials/bulk with email+count=5 -> 200, all 5 carry the provided email",
+    "GET /api/admin/quizzes/{id}/credentials returns rows with no result_time before play (UI shows —)",
+    "Full competition play: login -> start -> submit(correct_count=5, wrong_attempts=2, resolution=30, penalty=20) -> final_seconds=50; GET credentials shows result_name=TEST Player, result_school=TEST School, result_time=50, result_wrong=2, result_correct=5",
+    "POST /api/enrollment/submit (num_students=3) -> 3 credentials created, all with email == teacher_email (lower-cased)",
+    "UI: bulk Gerar button without email shows toast (no credentials created)",
+    "UI: bulk Gerar with email creates N credentials and table shows them with the same email + dash placeholders for play columns",
+    "UI: single Gerar form has required email input with label 'Email do professor (obrigatório)'",
+    "UI: after competition play + reload, table shows Nome/Escola/Tempo/Erradas/Certas populated"
+  ]
+}
