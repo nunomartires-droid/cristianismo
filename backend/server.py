@@ -848,6 +848,40 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
 
+@api.get("/diploma/preview")
+async def preview_diploma(lang: str = "pt"):
+    """Generate a sample diploma with current settings (placeholder participant)."""
+    settings_doc = await get_settings()
+    tpl_path = settings_doc.get("diploma_template_path", "")
+    tpl_bytes = None
+    if tpl_path:
+        try:
+            tpl_bytes, _ = get_object(tpl_path)
+        except Exception:
+            tpl_bytes = None
+    sample_name = "Maria João Silva" if lang != "en" else "Mary Jane Smith"
+    sample_school = "EB1 de Exemplo" if lang != "en" else "Sample School"
+    sample_quiz = "Concurso de Natal 2026" if lang != "en" else "Xmas Contest 2026"
+    pdf = generate_diploma_pdf(
+        tpl_bytes,
+        name=sample_name,
+        final_seconds=42.5,
+        school=sample_school,
+        quiz_name=sample_quiz,
+        lang=lang,
+        name_y_pct=float(settings_doc.get("diploma_name_y_pct", 0.55)),
+        time_y_pct=float(settings_doc.get("diploma_time_y_pct", 0.40)),
+        name_size=int(settings_doc.get("diploma_name_size", 36)),
+        time_size=int(settings_doc.get("diploma_time_size", 24)),
+        text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
+        title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
+        subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
+        footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
+    )
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
+
+
 @api.get("/diploma/{participation_id}")
 async def get_diploma(participation_id: str, lang: str = "pt"):
     pdf, name, _ = await _build_diploma(participation_id, lang)

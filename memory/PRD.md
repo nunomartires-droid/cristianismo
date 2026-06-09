@@ -97,6 +97,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 13/13 backend, frontend 100%.
 - Nota (backlog técnico): refatorar `admin_send_diplomas` para usar `send_email(attachments=...)` (DRY); dividir server.py (~1220 linhas) em routers.
 
+## Implemented (Jun 2026) — Pré-visualização de diploma + emojis no PDF ✅
+- ✅ Botão "Pré-visualizar diploma" (PT/EN) no admin (Definições → Diplomas) → abre `/api/diploma/preview?lang=` com dados de exemplo e os textos atuais (endpoint público).
+- ✅ Suporte a emojis no PDF do diploma via fonte `NotoEmoji` (bundle em `/app/backend/fonts/NotoEmoji.ttf`); helper `_draw_centred` desenha texto+emoji centrado misturando fontes. O 🎄 do rodapé passa a aparecer.
+- ✅ Verificado visualmente (PT/EN) + endpoints retornam PDF válido.
+
 ## Backlog
 ### P3 — Future
 - Bulk send credentials emails from admin.

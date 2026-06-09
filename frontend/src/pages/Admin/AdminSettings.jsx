@@ -389,6 +389,15 @@ export default function AdminSettings() {
             <label className="block text-sm">Footer (EN)<input value={form.diploma_footer_en || ""} onChange={(e) => set("diploma_footer_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-en"/></label>
           </div>
           <p className="text-xs text-[#0B1D3A]/60">Pré-visualiza um diploma em <code>/api/diploma/&lt;participation_id&gt;?lang=pt</code>. Para enviar a todos os participantes de um concurso, usa o botão "Enviar diplomas" na página de Resultados.</p>
+          <div className="flex flex-wrap gap-3 pt-1">
+            <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=pt`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF6B6B] text-white font-bold text-sm" data-testid="diploma-preview-pt-btn">
+              <Eye size={15}/> Pré-visualizar diploma (PT)
+            </button>
+            <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=en`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-bold text-sm" data-testid="diploma-preview-en-btn">
+              <Eye size={15}/> Preview diploma (EN)
+            </button>
+          </div>
+          <p className="text-[11px] text-[#0B1D3A]/45">Guarda as alterações antes de pré-visualizar para veres os textos atualizados.</p>
         </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Autorização Parental (anexada ao email de inscrição)</h2>
