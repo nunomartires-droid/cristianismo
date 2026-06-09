@@ -1,20 +1,127 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
+import api from "../lib/api";
+import { toast } from "sonner";
+import { Send, CheckCircle2, Users } from "lucide-react";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
-  return (
-    <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20 text-center" data-testid="enroll-page">
-      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-4">
-        {lang === "pt" ? "Inscrever Turma" : "Enroll Class"}
-      </h1>
-      <div className="rounded-3xl bg-white p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)]">
+  const [config, setConfig] = useState(null);
+  const [form, setForm] = useState({ teacher_name: "", teacher_email: "", school: "", class_name: "", num_students: 25 });
+  const [extra, setExtra] = useState({});
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    api.get("/enrollment/config").then((r) => setConfig(r.data)).catch(() => setConfig({ open: false, extra_fields: [] }));
+  }, []);
+
+  const tr = (pt, en) => (lang === "pt" ? pt : en);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra });
+      setDone(true);
+      toast.success(tr("Inscrição submetida!", "Enrollment submitted!"));
+    } catch (err) {
+      toast.error(err.response?.data?.detail || tr("Erro ao submeter", "Submission error"));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-[#0B1D3A] transition-colors";
+
+  if (config === null) {
+    return <div className="text-center pt-20 font-fredoka text-2xl text-[#0B1D3A]">{tr("A carregar...", "Loading...")}</div>;
+  }
+
+  if (!config.open) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20 text-center" data-testid="enroll-page">
+        <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-4">{tr("Inscrever Turma", "Enroll Class")}</h1>
+        <div className="rounded-3xl bg-white p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)]">
+          <p className="font-nunito text-lg text-[#0B1D3A]/70" data-testid="enroll-closed-message">
+            {tr("As inscrições não estão abertas de momento. Volta em breve!", "Enrollments are not open right now. Check back soon!")}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (done) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 md:px-10 pt-16 pb-20 text-center" data-testid="enroll-success">
+        <CheckCircle2 size={72} className="text-[#2D9C5A] mx-auto mb-4" />
+        <h1 className="font-fredoka text-4xl font-bold text-[#0B1D3A] mb-3">{tr("Inscrição recebida!", "Enrollment received!")}</h1>
         <p className="font-nunito text-lg text-[#0B1D3A]/70">
-          {lang === "pt"
-            ? "Esta secção estará disponível em breve. Entretanto, contacta-nos diretamente para inscrever a tua turma no concurso."
-            : "This section will be available soon. In the meantime, please contact us directly to enroll your class."}
+          {tr(
+            "Obrigado! A tua turma foi inscrita. Após confirmação do pagamento, enviaremos as credenciais dos alunos para o teu email.",
+            "Thank you! Your class is enrolled. Once the payment is confirmed, we'll email you the students' credentials."
+          )}
         </p>
       </div>
+    );
+  }
+
+  const quizName = lang === "pt" ? config.quiz_name_pt : config.quiz_name_en;
+
+  return (
+    <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="enroll-page">
+      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Inscrever a Minha Turma", "Enroll My Class")}</h1>
+      {quizName && (
+        <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">
+          {tr("Concurso", "Contest")}: <span className="font-bold text-[#FF6B6B]">{quizName}</span>
+        </p>
+      )}
+
+      <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
+        <div>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Nome do professor", "Teacher's name")} *</label>
+          <input required value={form.teacher_name} onChange={(e) => setForm({ ...form, teacher_name: e.target.value })} className={inputCls} data-testid="enroll-teacher-name" />
+        </div>
+        <div>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Email do professor", "Teacher's email")} *</label>
+          <input required type="email" value={form.teacher_email} onChange={(e) => setForm({ ...form, teacher_email: e.target.value })} className={inputCls} data-testid="enroll-teacher-email" />
+        </div>
+        <div>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Escola", "School")} *</label>
+          <input required value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} className={inputCls} data-testid="enroll-school" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Nome da turma", "Class name")} *</label>
+            <input required value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className={inputCls} data-testid="enroll-class-name" />
+          </div>
+          <div>
+            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5 flex items-center gap-1"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")} *</label>
+            <input required type="number" min="1" max="300" value={form.num_students} onChange={(e) => setForm({ ...form, num_students: e.target.value })} className={inputCls} data-testid="enroll-num-students" />
+          </div>
+        </div>
+
+        {(config.extra_fields || []).map((f) => (
+          <div key={f.key}>
+            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{lang === "pt" ? f.label_pt : f.label_en}{f.required ? " *" : ""}</label>
+            {f.type === "textarea" ? (
+              <textarea required={f.required} rows="3" value={extra[f.key] || ""} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} className={inputCls} data-testid={`enroll-extra-${f.key}`} />
+            ) : (
+              <input required={f.required} type={f.type === "email" ? "email" : f.type === "number" ? "number" : "text"} value={extra[f.key] || ""} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} className={inputCls} data-testid={`enroll-extra-${f.key}`} />
+            )}
+          </div>
+        ))}
+
+        <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#FF6B6B] hover:bg-[#e85a5a] text-white font-fredoka font-bold text-lg transition-colors disabled:opacity-60" data-testid="enroll-submit-btn">
+          <Send size={18} /> {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
+        </button>
+        <p className="text-center text-xs text-[#0B1D3A]/50 font-nunito">
+          {tr(
+            "As credenciais dos alunos são geradas automaticamente e enviadas por email após confirmação do pagamento.",
+            "Student credentials are generated automatically and emailed after payment confirmation."
+          )}
+        </p>
+      </form>
     </div>
   );
 }

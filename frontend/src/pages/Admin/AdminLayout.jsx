@@ -9,6 +9,7 @@ import {
   Settings as Cog,
   LogOut,
   Sparkles,
+  GraduationCap,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -30,6 +31,7 @@ export default function AdminLayout() {
   const nav = [
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
+    { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
     { to: "/admin/settings", label: "Definições", icon: Cog },
   ];

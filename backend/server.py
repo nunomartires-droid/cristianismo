@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from auth import hash_password, verify_password, create_access_token, get_current_admin
 from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
-from email_service import send_email, credential_email_html
+from email_service import send_email, credential_email_html, class_credentials_email_html
 from diploma import generate_diploma_pdf
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -189,6 +189,27 @@ class SendCredentialReq(BaseModel):
     email: str
     lang: str = "pt"
     site_url: Optional[str] = None
+
+
+class EnrollmentField(BaseModel):
+    key: str
+    label_pt: str
+    label_en: str
+    type: str = "text"  # text | textarea | email | number
+    required: bool = False
+
+
+class EnrollmentConfigUpdate(BaseModel):
+    extra_fields: List[EnrollmentField]
+
+
+class EnrollmentSubmit(BaseModel):
+    teacher_name: str
+    teacher_email: str
+    school: str
+    class_name: str
+    num_students: int
+    extra: dict = {}
 
 
 # ============= HELPERS =============
@@ -805,6 +826,180 @@ async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
             logger.error(f"Diploma send failed: {e}")
             failed += 1
     return {"sent": sent, "failed": failed, "skipped_no_email": skipped}
+
+
+# ============= ENROLLMENTS (Class) =============
+
+async def _active_competition_quiz() -> Optional[dict]:
+    return await db.quizzes.find_one(
+        {"type": "competition", "active": True}, {"_id": 0}, sort=[("order", 1)]
+    )
+
+
+@api.get("/enrollment/config")
+async def enrollment_config_public():
+    cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
+    extra_fields = cfg.get("extra_fields", []) if cfg else []
+    quiz = await _active_competition_quiz()
+    return {
+        "extra_fields": extra_fields,
+        "open": bool(quiz),
+        "quiz_name_pt": quiz.get("name_pt", "") if quiz else "",
+        "quiz_name_en": quiz.get("name_en", "") if quiz else "",
+    }
+
+
+@api.post("/enrollment/submit")
+async def enrollment_submit(body: EnrollmentSubmit):
+    quiz = await _active_competition_quiz()
+    if not quiz:
+        raise HTTPException(400, "As inscrições não estão abertas de momento")
+    n = max(1, min(int(body.num_students or 0), 300))
+    if not body.teacher_name.strip() or not body.teacher_email.strip() or not body.class_name.strip():
+        raise HTTPException(400, "Campos obrigatórios em falta")
+    enrollment_id = _gen_id()
+    # Generate N unique credentials for the active competition quiz, tagged with this enrollment
+    taken: set = set()
+    cred_ids = []
+    for _ in range(n):
+        u, p = await _gen_unique_credential(quiz["id"], taken)
+        cdoc = {
+            "id": _gen_id(),
+            "quiz_id": quiz["id"],
+            "email": "",
+            "username": u,
+            "password": p,
+            "used": False,
+            "enrollment_id": enrollment_id,
+            "created_at": _now_iso(),
+        }
+        await db.credentials.insert_one(cdoc)
+        cred_ids.append(cdoc["id"])
+    doc = {
+        "id": enrollment_id,
+        "teacher_name": body.teacher_name.strip(),
+        "teacher_email": body.teacher_email.strip().lower(),
+        "school": body.school.strip(),
+        "class_name": body.class_name.strip(),
+        "num_students": n,
+        "quiz_id": quiz["id"],
+        "quiz_name_pt": quiz.get("name_pt", ""),
+        "quiz_name_en": quiz.get("name_en", ""),
+        "extra": body.extra or {},
+        "credential_ids": cred_ids,
+        "payment_confirmed": False,
+        "payment_confirmed_at": None,
+        "credentials_sent": False,
+        "credentials_sent_at": None,
+        "created_at": _now_iso(),
+    }
+    await db.enrollments.insert_one(doc)
+    return {"ok": True, "id": enrollment_id, "credentials_generated": n}
+
+
+@api.get("/admin/enrollment/config")
+async def admin_enrollment_config(request: Request):
+    await _ensure_admin(request)
+    cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
+    return {"extra_fields": cfg.get("extra_fields", []) if cfg else []}
+
+
+@api.put("/admin/enrollment/config")
+async def admin_update_enrollment_config(body: EnrollmentConfigUpdate, request: Request):
+    await _ensure_admin(request)
+    fields = [f.model_dump() for f in body.extra_fields]
+    await db.enrollment_config.update_one(
+        {"id": "global"}, {"$set": {"id": "global", "extra_fields": fields}}, upsert=True
+    )
+    return {"extra_fields": fields}
+
+
+@api.get("/admin/enrollments")
+async def admin_list_enrollments(request: Request):
+    await _ensure_admin(request)
+    items = await db.enrollments.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    return [_clean(d) for d in items]
+
+
+@api.post("/admin/enrollments/{enrollment_id}/confirm-payment")
+async def admin_confirm_payment(enrollment_id: str, request: Request):
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    await db.enrollments.update_one(
+        {"id": enrollment_id},
+        {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso()}},
+    )
+    return {"ok": True}
+
+
+@api.post("/admin/enrollments/{enrollment_id}/send-credentials")
+async def admin_send_enrollment_credentials(enrollment_id: str, request: Request, lang: str = "pt", site_url: Optional[str] = None):
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if not enr.get("payment_confirmed"):
+        raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
+    creds = await db.credentials.find(
+        {"enrollment_id": enrollment_id}, {"_id": 0}
+    ).to_list(2000)
+    if not creds:
+        raise HTTPException(400, "Sem credenciais associadas a esta inscrição")
+    quiz_name = enr.get("quiz_name_en") if lang == "en" else enr.get("quiz_name_pt")
+    target_url = site_url or os.environ.get("SITE_URL", "")
+    subject, html, text = class_credentials_email_html(
+        lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds
+    )
+    ok = send_email(enr["teacher_email"], subject, html, text, lang=lang)
+    if ok:
+        await db.enrollments.update_one(
+            {"id": enrollment_id},
+            {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}},
+        )
+    return {"ok": ok, "count": len(creds)}
+
+
+@api.delete("/admin/enrollments/{enrollment_id}")
+async def admin_delete_enrollment(enrollment_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.credentials.delete_many({"enrollment_id": enrollment_id})
+    await db.enrollments.delete_one({"id": enrollment_id})
+    return {"ok": True}
+
+
+@api.get("/admin/enrollments/export")
+async def admin_export_enrollments(request: Request):
+    await _ensure_admin(request)
+    import io
+    from openpyxl import Workbook
+    items = await db.enrollments.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Inscrições"
+    headers = ["Data", "Professor", "Email", "Escola", "Turma", "Nº Alunos", "Concurso", "Pagamento", "Envio"]
+    ws.append(headers)
+    for e in items:
+        ws.append([
+            (e.get("created_at") or "")[:19].replace("T", " "),
+            e.get("teacher_name", ""),
+            e.get("teacher_email", ""),
+            e.get("school", ""),
+            e.get("class_name", ""),
+            e.get("num_students", 0),
+            e.get("quiz_name_pt", ""),
+            "Confirmado" if e.get("payment_confirmed") else "Pendente",
+            "Enviado" if e.get("credentials_sent") else "Não enviado",
+        ])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return Response(
+        content=buf.read(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="inscricoes.xlsx"'},
+    )
 
 
 @api.put("/admin/settings")

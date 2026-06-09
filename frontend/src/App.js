@@ -26,6 +26,7 @@ import AdminCredentials from "./pages/Admin/AdminCredentials";
 import AdminResults from "./pages/Admin/AdminResults";
 import AdminTexts from "./pages/Admin/AdminTexts";
 import AdminSettings from "./pages/Admin/AdminSettings";
+import AdminEnrollments from "./pages/Admin/AdminEnrollments";
 
 import "./App.css";
 
@@ -70,6 +71,7 @@ function AppRoutes() {
         <Route path="quizzes/:quizId/credentials" element={<AdminCredentials />} />
         <Route path="quizzes/:quizId/results" element={<AdminResults />} />
         <Route path="texts" element={<AdminTexts />} />
+        <Route path="enrollments" element={<AdminEnrollments />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>
     </Routes>
