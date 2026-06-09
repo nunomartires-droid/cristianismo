@@ -89,6 +89,14 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 10/10 backend (test_credentials_req23.py), frontend 100%.
 - Notas (refactor): extrair `_validate_teacher_email()` (DRY); dividir server.py (~1190 linhas) em routers.
 
+## Implemented (Jun 2026) — Diploma + PDF parental + tabela credenciais ✅
+- ✅ Email automático de confirmação de inscrição passa a **anexar os PDFs de autorização parental (PT + EN)** configurados no admin (não bloqueia se falhar).
+- ✅ Novos campos de upload no admin (Definições): Autorização Parental PT/EN.
+- ✅ **Modelo de diploma embutido (PT/EN)** desenhado (moldura dupla, título/subtítulo/nome/escola/concurso/tempo/rodapé) usando textos configuráveis no admin (`diploma_title/subtitle/footer _pt/_en`). Usado quando não há imagem de template.
+- ✅ Tabela de credenciais **pesquisável** (utilizador/nome/escola/email), **ordenável** (todas as colunas, asc/desc) e **exportável para CSV** (com BOM UTF-8).
+- ✅ Tested: 13/13 backend, frontend 100%.
+- Nota (backlog técnico): refatorar `admin_send_diplomas` para usar `send_email(attachments=...)` (DRY); dividir server.py (~1220 linhas) em routers.
+
 ## Backlog
 ### P3 — Future
 - Bulk send credentials emails from admin.
