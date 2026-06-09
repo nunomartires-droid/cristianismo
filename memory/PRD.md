@@ -38,8 +38,33 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Language switcher PT/EN in header.
 - ✅ End-to-end tested (20/20 backend, frontend smoke 100%).
 
+## Implemented (Jun 2026) — Fase A (Quiz Core) ✅
+- ✅ Per-quiz global time limit (`global_time_seconds` on quiz; admin "Tempo total" field + Tempo column).
+- ✅ Removed per-question time limit (per-question penalty kept).
+- ✅ Questions accept fewer than 5 options (min 2 non-empty; correct must be non-empty); admin option inputs optional.
+- ✅ Public `GET /api/quizzes/{id}` endpoint.
+- ✅ QuizPlay full redesign: dedicated full-screen UI (no Header/Footer), single global countdown, color-coded time bar (green <50% / yellow 50-80% / red >80% elapsed).
+- ✅ Visual feedback: wrong option → red + disabled, correct → green + auto-advance (~0.65s).
+- ✅ Time-up overlay with configurable message (default "O tempo terminou!") + "Ver resultado".
+- ✅ Exit button + confirmation modal, all texts configurable PT/EN (Sair / Continuar / Desistir / confirm).
+- ✅ Admin Settings "Jogo / Quiz" section: question font size, image size, time-up & exit modal texts.
+- ✅ Tested: 30/30 backend pytest, frontend E2E 100%.
+
 ## Backlog
-### P1 (next iteration)
+### P1 (next iteration) — Fase B (Credentials & Backoffice)
+- Admin Results view: show User Name, School, Email, Quiz Name.
+- Credentials: usernames exactly 8 numeric digits, passwords exactly 4 numeric digits.
+
+### P2 — Fase C (Class Enrollments)
+- Admin config for "Inscrever a Minha Turma" form fields (add/remove/edit).
+- Enrollments management + export to Excel.
+
+### P3 — Future
+- Bulk send credentials emails from admin.
+- QR code on PDF diplomas pointing to public ranking.
+- "Invite another class" card on results page with pre-filled link.
+
+### Older P1 (still open)
 - Teacher class-enrollment form + admin inscription listing/export (.xlsx/.csv).
 - Diploma generation: template upload + visual coord placement editor + per-student PDF/PNG render.
 - Resend email integration: send credentials + inscription confirmation + diploma delivery.
