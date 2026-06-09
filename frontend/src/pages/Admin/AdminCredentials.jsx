@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Trash2, ArrowLeft, Mail } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown } from "lucide-react";
 
 const fmt = (s) => {
   const m = Math.floor(s / 60);
@@ -16,6 +16,9 @@ export default function AdminCredentials() {
   const [email, setEmail] = useState("");
   const [bulkEmail, setBulkEmail] = useState("");
   const [bulkCount, setBulkCount] = useState(10);
+  const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState("username");
+  const [sortDir, setSortDir] = useState("asc");
 
   const load = async () => {
     const { data } = await api.get(`/admin/quizzes/${quizId}/credentials`);
@@ -77,6 +80,54 @@ export default function AdminCredentials() {
     load();
   };
 
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else { setSortKey(key); setSortDir("asc"); }
+  };
+
+  const q = search.trim().toLowerCase();
+  const displayed = items
+    .filter((c) => {
+      if (!q) return true;
+      return [c.username, c.email, c.result_name, c.result_school].some((v) => (v || "").toString().toLowerCase().includes(q));
+    })
+    .sort((a, b) => {
+      const dir = sortDir === "asc" ? 1 : -1;
+      let av = a[sortKey], bv = b[sortKey];
+      if (["result_time", "result_wrong", "result_correct"].includes(sortKey)) {
+        av = av == null ? Infinity : Number(av);
+        bv = bv == null ? Infinity : Number(bv);
+        return (av - bv) * dir;
+      }
+      return (av || "").toString().localeCompare((bv || "").toString(), "pt") * dir;
+    });
+
+  const exportCSV = () => {
+    const headers = ["username", "password", "email", "nome", "escola", "tempo", "erradas", "certas"];
+    const rows = displayed.map((c) => [
+      c.username, c.password, c.email || "",
+      c.result_name || "", c.result_school || "",
+      c.result_time != null ? c.result_time : "",
+      c.result_time != null ? (c.result_wrong ?? 0) : "",
+      c.result_time != null ? (c.result_correct ?? 0) : "",
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `credenciais-${quizId}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const SortTh = ({ label, k, align = "left" }) => (
+    <th className={`text-${align} px-4 py-3 font-semibold cursor-pointer select-none`} onClick={() => toggleSort(k)} data-testid={`cred-sort-${k}`}>
+      <span className={`inline-flex items-center gap-1 ${align === "right" ? "flex-row-reverse" : ""}`}>
+        {label}
+        {sortKey === k && (sortDir === "asc" ? <ChevronUp size={13} /> : <ChevronDown size={13} />)}
+      </span>
+    </th>
+  );
+
   return (
     <div data-testid="admin-credentials-page">
       <Link to="/admin/quizzes" className="inline-flex items-center gap-1 text-sm text-[#0B1D3A]/60 mb-4"><ArrowLeft size={14}/> Voltar</Link>
@@ -105,9 +156,18 @@ export default function AdminCredentials() {
         </div>
       </div>
 
-      <div className="flex justify-between mb-3">
-        <p className="text-sm text-[#0B1D3A]/60">{items.length} credenciais</p>
-        <div className="flex gap-3">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
+        <div className="relative flex-1 max-w-sm">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0B1D3A]/40" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar por utilizador, nome, escola ou email..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="cred-search-input" />
+        </div>
+        <div className="flex gap-3 items-center">
+          <p className="text-sm text-[#0B1D3A]/60">{displayed.length} de {items.length}</p>
+          {items.length > 0 && (
+            <button onClick={exportCSV} className="text-xs px-3 py-1.5 rounded-md bg-[#2D9C5A] text-white hover:bg-[#258a4f] inline-flex items-center gap-1.5 font-semibold" data-testid="cred-export-btn">
+              <Download size={14}/> Exportar CSV
+            </button>
+          )}
           {items.length > 0 && (
             <button onClick={sendBulk} className="text-xs px-3 py-1.5 rounded-md bg-[#005F73] text-white hover:bg-[#003847] inline-flex items-center gap-1.5 font-semibold" data-testid="cred-bulk-send-btn">
               <Mail size={14}/> Enviar credenciais em lote
@@ -121,19 +181,19 @@ export default function AdminCredentials() {
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
-              <th className="text-left px-4 py-3 font-semibold">Username</th>
+              <SortTh label="Username" k="username" />
               <th className="text-left px-4 py-3 font-semibold">Password</th>
-              <th className="text-left px-4 py-3 font-semibold">Email</th>
-              <th className="text-left px-4 py-3 font-semibold">Nome</th>
-              <th className="text-left px-4 py-3 font-semibold">Escola</th>
-              <th className="text-right px-4 py-3 font-semibold">Tempo</th>
-              <th className="text-right px-4 py-3 font-semibold">Erradas</th>
-              <th className="text-right px-4 py-3 font-semibold">Certas</th>
+              <SortTh label="Email" k="email" />
+              <SortTh label="Nome" k="result_name" />
+              <SortTh label="Escola" k="result_school" />
+              <SortTh label="Tempo" k="result_time" align="right" />
+              <SortTh label="Erradas" k="result_wrong" align="right" />
+              <SortTh label="Certas" k="result_correct" align="right" />
               <th className="text-right px-4 py-3"></th>
             </tr>
           </thead>
           <tbody>
-            {items.map((c) => (
+            {displayed.map((c) => (
               <tr key={c.id} className="border-t border-[#0B1D3A]/5" data-testid={`cred-row-${c.id}`}>
                 <td className="px-4 py-3 font-mono">{c.username}</td>
                 <td className="px-4 py-3 font-mono">{c.password}</td>
@@ -151,7 +211,7 @@ export default function AdminCredentials() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="9" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}
+            {displayed.length === 0 && <tr><td colSpan="9" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}
           </tbody>
         </table>
       </div>

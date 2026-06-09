@@ -64,6 +64,22 @@ export default function AdminSettings() {
     </div>
   );
 
+  const PdfUploader = ({ label, field, testId }) => (
+    <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+      <p className="font-outfit font-semibold text-[#0B1D3A] mb-3 flex items-center gap-2"><ImageIcon size={18}/> {label}</p>
+      <div className="flex items-center gap-3 flex-wrap">
+        <input type="file" accept="application/pdf"
+          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], field)} className="text-sm" data-testid={testId} />
+        {form[field] && (
+          <>
+            <a href={`${backendUrl}/api/files/${form[field]}`} target="_blank" rel="noreferrer" className="text-sm text-[#005F73] underline">Ver PDF</a>
+            <button onClick={() => set(field, "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <div data-testid="admin-settings-page">
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Definições</h1>
@@ -363,7 +379,22 @@ export default function AdminSettings() {
             <label className="block text-sm">Tamanho fonte tempo<input type="number" value={form.diploma_time_size ?? 24} onChange={(e) => set("diploma_time_size", parseInt(e.target.value)||24)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
             <label className="block text-sm">Cor do texto<input type="color" value={form.diploma_text_color || "#0B1D3A"} onChange={(e) => set("diploma_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
           </div>
+          <p className="text-xs text-[#0B1D3A]/60">Textos do diploma (usados no modelo automático quando <b>não</b> há imagem de template carregada):</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="block text-sm">Título (PT)<input value={form.diploma_title_pt || ""} onChange={(e) => set("diploma_title_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-title-pt"/></label>
+            <label className="block text-sm">Title (EN)<input value={form.diploma_title_en || ""} onChange={(e) => set("diploma_title_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-title-en"/></label>
+            <label className="block text-sm">Subtítulo (PT)<input value={form.diploma_subtitle_pt || ""} onChange={(e) => set("diploma_subtitle_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-subtitle-pt"/></label>
+            <label className="block text-sm">Subtitle (EN)<input value={form.diploma_subtitle_en || ""} onChange={(e) => set("diploma_subtitle_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-subtitle-en"/></label>
+            <label className="block text-sm">Rodapé (PT)<input value={form.diploma_footer_pt || ""} onChange={(e) => set("diploma_footer_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-pt"/></label>
+            <label className="block text-sm">Footer (EN)<input value={form.diploma_footer_en || ""} onChange={(e) => set("diploma_footer_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-en"/></label>
+          </div>
           <p className="text-xs text-[#0B1D3A]/60">Pré-visualiza um diploma em <code>/api/diploma/&lt;participation_id&gt;?lang=pt</code>. Para enviar a todos os participantes de um concurso, usa o botão "Enviar diplomas" na página de Resultados.</p>
+        </div>
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Autorização Parental (anexada ao email de inscrição)</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <PdfUploader label="PDF Autorização Parental (PT)" field="parental_auth_pdf_pt" testId="parental-pdf-pt" />
+          <PdfUploader label="Parental Authorization PDF (EN)" field="parental_auth_pdf_en" testId="parental-pdf-en" />
         </div>
 
         <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold">

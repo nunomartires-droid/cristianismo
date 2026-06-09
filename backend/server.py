@@ -161,6 +161,14 @@ class SettingsUpdate(BaseModel):
     diploma_name_size: Optional[int] = None
     diploma_time_size: Optional[int] = None
     diploma_text_color: Optional[str] = None
+    diploma_title_pt: Optional[str] = None
+    diploma_title_en: Optional[str] = None
+    diploma_subtitle_pt: Optional[str] = None
+    diploma_subtitle_en: Optional[str] = None
+    diploma_footer_pt: Optional[str] = None
+    diploma_footer_en: Optional[str] = None
+    parental_auth_pdf_pt: Optional[str] = None
+    parental_auth_pdf_en: Optional[str] = None
     background_gradient: Optional[str] = None  # preset key
     background_gradient_custom: Optional[str] = None  # raw CSS
     contact_email: Optional[str] = None
@@ -722,6 +730,14 @@ async def get_settings():
         "diploma_name_size": 36,
         "diploma_time_size": 24,
         "diploma_text_color": "#0B1D3A",
+        "diploma_title_pt": "NATALMÁTICO 2026",
+        "diploma_title_en": "X-MATHS Challenge 2026",
+        "diploma_subtitle_pt": "Diploma de Participação",
+        "diploma_subtitle_en": "Certificate of Participation",
+        "diploma_footer_pt": "Parabéns e Feliz Natal! 🎄",
+        "diploma_footer_en": "Congratulations and Merry Christmas! 🎄",
+        "parental_auth_pdf_pt": "",
+        "parental_auth_pdf_en": "",
         "background_gradient": "warm",
         "background_gradient_custom": "",
         "contact_email": "",
@@ -825,6 +841,9 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         name_size=int(settings_doc.get("diploma_name_size", 36)),
         time_size=int(settings_doc.get("diploma_time_size", 24)),
         text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
+        title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
+        subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
+        footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
     )
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
@@ -960,7 +979,18 @@ async def enrollment_submit(body: EnrollmentSubmit):
         subject, html, text = enrollment_confirmation_email_html(
             lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url
         )
-        send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC)
+        # Attach parental authorization PDFs (PT + EN) if configured
+        settings_doc = await get_settings()
+        attachments = []
+        for plang, fname in (("pt", "autorizacao_parental_PT.pdf"), ("en", "parental_authorization_EN.pdf")):
+            path = settings_doc.get(f"parental_auth_pdf_{plang}", "")
+            if path:
+                try:
+                    content, _ = get_object(path)
+                    attachments.append((fname, content))
+                except Exception as e:
+                    logger.error("Parental PDF (%s) load failed: %s", plang, e)
+        send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, attachments=attachments)
     except Exception as e:
         logger.error("Enrollment confirmation email failed: %s", e)
     return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}

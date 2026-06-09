@@ -1,0 +1,48 @@
+{
+  "summary": "Tested batch (parental PDF auto-attach, built-in PT/EN diploma, credentials search/sort/export). Backend: 13/13 pytest PASSED. Frontend: all 8 settings testIDs (diploma + parental) and all 9 credentials testIDs found and functional. Diploma text persistence verified via reload. Credentials search filters + counter 'X de Y' works. Sort headers toggle ASC<->DESC. CSV export downloads with all 8 required columns. Enrollment confirmation email log shows 'Email sent ... cc=natalmatico@eudactica.com' with no 'Parental PDF load failed'. Diploma PDFs (PT/EN) return valid %PDF >1KB. Changing diploma_title_pt produces different PDF bytes. DB ended clean (0 quizzes, 0 enrollments, parental settings reset to '').",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Credentials CSV export", "issues": ["Header is BOM-prefixed and double-quoted ('﻿\"username\",\"password\",...') vs spec's bare 'username,password,...'. Column names and order are correct; quoted+BOM CSV is valid and improves Excel UTF-8 import, so this is a non-blocking format note only."]}
+    ]
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_batch_diploma_parental_credentials.py",
+    "/app/test_reports/pytest/batch_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is ~1220 lines — still recommend splitting into routers (auth/quizzes/credentials/enrollments/settings/diploma).",
+    "admin_send_diplomas (server.py:858) duplicates SMTP logic locally instead of using email_service.send_email which now supports attachments. Refactor to call send_email(..., attachments=[(filename, pdf)]) for DRY.",
+    "/api/admin/upload error path returns generic 500 'Upload failed' — propagate provider HTTP error or at least a hint (we saw a transient upstream 500 from the object store during testing). A retry-once wrapper around put_object would reduce flakiness.",
+    "_build_diploma's settings_doc.get('diploma_title_{lang}') silently falls back to PT for an empty EN value; consider distinguishing missing-key vs empty-string so admins can intentionally set an EN value to ''.",
+    "CSV export header format minor inconsistency vs spec (BOM + quotes). Not a bug, just worth a comment if exact bytes matter."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_batch_diploma_parental_credentials.py (new)"
+  ],
+  "success_rate": {"backend": "100% (13/13)", "frontend": "100%"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "All test data created in-test (TEST quiz + question, 3 credentials, played participation, uploaded dummy PDFs, enrollment with 2 students). Final cleanup deleted all created quizzes, enrollments, parental settings reset to ''. Verified: 0 quizzes, 0 enrollments. Diploma text fields restored to default values.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run with: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com pytest backend/tests/test_batch_diploma_parental_credentials.py -v. The /api/admin/upload endpoint occasionally returns 500 due to upstream object-store flakiness — retry once if it fails. Diploma endpoint accepts the PARTICIPATION row id (returned by /api/play/submit), NOT the participant_id from /play/compete/start. Frontend testIDs verified: diploma-title-pt/en, diploma-subtitle-pt/en, diploma-footer-pt/en, parental-pdf-pt, parental-pdf-en, cred-search-input, cred-export-btn, cred-sort-{username,email,result_name,result_school,result_time,result_wrong,result_correct}.",
+  "verified_scenarios": [
+    "GET /api/settings exposes diploma_title/subtitle/footer_pt/en + parental_auth_pdf_pt/en with defaults",
+    "PUT /api/admin/settings persists diploma text + parental PDF paths",
+    "GET /api/diploma/{participation_id}?lang=pt -> 200 application/pdf, starts %PDF, >1KB",
+    "GET /api/diploma/{participation_id}?lang=en -> 200 valid PDF",
+    "Changing diploma_title_pt produces different PDF bytes (template reflects new title)",
+    "POST /api/admin/upload accepts application/pdf and returns storage path",
+    "POST /api/enrollment/submit with example.com email returns 200 + ok + code + credentials_generated=N",
+    "Backend log shows 'Email sent to <teacher> (cc=natalmatico@eudactica.com)' with no 'Parental PDF load failed'",
+    "UI: AdminSettings has all 6 diploma text fields + 2 PdfUploader components (parental-pdf-pt/en)",
+    "UI: Saving diploma title + subtitle persists across reload",
+    "UI: cred-search-input filters 3->1 rows for 'bob', counter shows '1 de 3'",
+    "UI: cred-sort-email click toggles ASC -> DESC (alice/bob/carol -> carol/bob/alice)",
+    "UI: cred-export-btn downloads CSV with header columns username/password/email/nome/escola/tempo/erradas/certas and 3 data rows (BOM + quotes present, minor)",
+    "Regression: bulk credentials requires teacher email; single create requires email; credentials list joins participation result columns (name/school/time/wrong/correct) for played users"
+  ]
+}

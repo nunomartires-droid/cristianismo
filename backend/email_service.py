@@ -23,7 +23,7 @@ def _config(lang: str) -> dict:
     }
 
 
-def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "") -> bool:
+def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None) -> bool:
     cfg = _config(lang)
     host = os.environ.get("SMTP_HOST", "")
     port = int(os.environ.get("SMTP_PORT", "465"))
@@ -41,6 +41,15 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
     msg["Subject"] = subject
     msg.set_content(body_text or "Por favor, use um cliente HTML.")
     msg.add_alternative(body_html, subtype="html")
+
+    for att in (attachments or []):
+        filename, content = att[0], att[1]
+        maintype = att[2] if len(att) > 2 else "application"
+        subtype = att[3] if len(att) > 3 else "pdf"
+        try:
+            msg.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
+        except Exception as e:
+            logger.error("Failed to attach %s: %s", filename, e)
 
     recipients = [to] + ([cc] if cc else [])
     try:
