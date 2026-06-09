@@ -59,11 +59,16 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 38/38 backend pytest, frontend E2E 100%.
 - Note (minor, deferred): Admin Results/Credentials UI is PT-only (no EN locale switch); credential passwords shown plaintext for admin handouts (by design); consider Mongo unique index on (quiz_id, username).
 
-## Backlog
-### P2 — Fase C (Class Enrollments)
-- Admin config for "Inscrever a Minha Turma" form fields (add/remove/edit).
-- Enrollments management + export to Excel.
+## Implemented (Jun 2026) — Fase C (Inscrições de Turmas) ✅
+- ✅ Formulário público "Inscrever a Minha Turma" (`/enroll`): campos fixos (professor, email, escola, turma, nº de alunos) + campos extra configuráveis pelo admin; concurso = concurso de competição ativo (não escolhido pelo professor).
+- ✅ Ao submeter, gera automaticamente N credenciais (= nº de alunos, máx 300) com formato 8/4 dígitos, associadas via `enrollment_id`; NÃO envia email.
+- ✅ Admin `/admin/enrollments`: tabela (data, professor, email, escola, turma, nº alunos, concurso, pagamento, envio) + painel para configurar campos extra do formulário (add/remove/editar) + exportação Excel (.xlsx, openpyxl).
+- ✅ Fluxo de pagamento em 2 passos: "Confirmar pagamento" → ativa "Enviar credenciais"; envio bloqueado (400) antes da confirmação. Email com a lista completa de credenciais enviado ao professor.
+- ✅ DELETE de inscrição remove também as credenciais associadas.
+- ✅ Tested: 8/8 backend pytest (test_phase_c.py), frontend E2E 10/10.
+- Nota (refactor sugerido): server.py ~1075 linhas — considerar dividir em routers por domínio.
 
+## Backlog
 ### P3 — Future
 - Bulk send credentials emails from admin.
 - QR code on PDF diplomas pointing to public ranking.
