@@ -115,6 +115,7 @@ export default function AdminEnrollments() {
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
+              <th className="text-left px-4 py-3">Código</th>
               <th className="text-left px-4 py-3">Data</th>
               <th className="text-left px-4 py-3">Professor</th>
               <th className="text-left px-4 py-3">Email</th>
@@ -130,6 +131,7 @@ export default function AdminEnrollments() {
           <tbody>
             {items.map((e) => (
               <tr key={e.id} className="border-t border-[#0B1D3A]/5" data-testid={`enroll-row-${e.id}`}>
+                <td className="px-4 py-3 font-mono text-[#005F73] font-semibold whitespace-nowrap" data-testid={`enroll-code-${e.id}`}>{e.code || "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/60 whitespace-nowrap">{(e.created_at || "").slice(0, 10)}</td>
                 <td className="px-4 py-3 font-medium">{e.teacher_name}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{e.teacher_email}</td>
@@ -158,7 +160,7 @@ export default function AdminEnrollments() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="10" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem inscrições ainda.</td></tr>}
+            {items.length === 0 && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem inscrições ainda.</td></tr>}
           </tbody>
         </table>
       </div>

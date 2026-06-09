@@ -1,0 +1,24 @@
+{
+  "summary": "Phase D testing (reqs 16-23) completed. Backend: 15/15 pytest tests passed (enrollment code format & sequencing, Excel 'Código' column, auto confirmation email non-blocking on example.com, home-buttons CRUD with text+PDF, public list filtering active/sorted, bulk credentials regression). Frontend: home custom text button + modal verified, time-up screen verified as NEUTRAL/GREY with 'O tempo terminou!' message and 'Voltar ao início' button (no 'Ver resultado'), admin /admin/home-buttons CRUD UI has all required data-testids (form + edit/toggle/delete per row). DB cleaned after tests: 0 quizzes, 0 enrollments, 0 home-buttons.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_phase_d.py",
+    "/app/test_reports/pytest/pytest_phase_d.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is now 1162 lines; consider splitting into routers (auth, quizzes, enrollments, home_buttons, settings) for maintainability.",
+    "Enrollment code uniqueness uses count_documents() + 1 which is racy under concurrent submissions — could collide on the same code (low risk for this app, but worth a unique index on enrollments.code or atomic counter).",
+    "MIME_TYPES validation accepts 'pdf' extension but does not validate the actual binary signature; acceptable for internal admin upload.",
+    "send_email error path swallows exceptions and only logs; enrollment_submit correctly does not fail the request — verified."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Created during test runs and fully cleaned up: 1 competition quiz ('Concurso Natal 2026!' -> code base 'ConcursoNatal2026'), 1 short training quiz, 3 enrollments (ConcursoNatal2026-001/002/003), 2 home buttons (text + PDF). All deleted at end. DB confirmed empty (0/0/0).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Phase D verified. Reqs 16-23 working end to end. For req 16 (auto email): SMTP send succeeds quietly in logs; we did not verify actual mailbox delivery (used example.com). For req 17: code base is built via re.sub(r'[^A-Za-z0-9]', '', quiz.name_pt). Use quiz name with mixed punctuation to exercise sanitization. For req 18: use route /play/training/{quiz_id} (NOT /play/{id}?mode=...). For PDF home button: any small file with .pdf extension is accepted by /api/admin/upload now.",
+  "rca of the issue": "N/A — no defects found."
+}

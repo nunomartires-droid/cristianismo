@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from auth import hash_password, verify_password, create_access_token, get_current_admin
 from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
-from email_service import send_email, credential_email_html, class_credentials_email_html
+from email_service import send_email, credential_email_html, class_credentials_email_html, enrollment_confirmation_email_html
 from diploma import generate_diploma_pdf
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -210,6 +210,29 @@ class EnrollmentSubmit(BaseModel):
     class_name: str
     num_students: int
     extra: dict = {}
+    lang: str = "pt"
+
+
+class HomeButtonCreate(BaseModel):
+    label_pt: str
+    label_en: str
+    content_type: str = "text"  # text | pdf
+    content_pt: str = ""
+    content_en: str = ""
+    pdf_path: str = ""
+    active: bool = True
+    order: int = 0
+
+
+class HomeButtonUpdate(BaseModel):
+    label_pt: Optional[str] = None
+    label_en: Optional[str] = None
+    content_type: Optional[str] = None
+    content_pt: Optional[str] = None
+    content_en: Optional[str] = None
+    pdf_path: Optional[str] = None
+    active: Optional[bool] = None
+    order: Optional[int] = None
 
 
 # ============= HELPERS =============
@@ -830,6 +853,9 @@ async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
 
 # ============= ENROLLMENTS (Class) =============
 
+CONFIRMATION_CC = os.environ.get("ENROLLMENT_CC_EMAIL", "natalmatico@eudactica.com")
+
+
 async def _active_competition_quiz() -> Optional[dict]:
     return await db.quizzes.find_one(
         {"type": "competition", "active": True}, {"_id": 0}, sort=[("order", 1)]
@@ -858,6 +884,10 @@ async def enrollment_submit(body: EnrollmentSubmit):
     if not body.teacher_name.strip() or not body.teacher_email.strip() or not body.class_name.strip():
         raise HTTPException(400, "Campos obrigatórios em falta")
     enrollment_id = _gen_id()
+    # Unique enrollment code: <SanitizedQuizName>-<sequential per quiz, 3 digits>
+    seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
+    base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
+    code = f"{base}-{seq:03d}"
     # Generate N unique credentials for the active competition quiz, tagged with this enrollment
     taken: set = set()
     cred_ids = []
@@ -877,6 +907,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
         cred_ids.append(cdoc["id"])
     doc = {
         "id": enrollment_id,
+        "code": code,
         "teacher_name": body.teacher_name.strip(),
         "teacher_email": body.teacher_email.strip().lower(),
         "school": body.school.strip(),
@@ -894,7 +925,18 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "created_at": _now_iso(),
     }
     await db.enrollments.insert_one(doc)
-    return {"ok": True, "id": enrollment_id, "credentials_generated": n}
+    # Automatic confirmation email to teacher + copy to NATALMATICO inbox
+    try:
+        lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
+        quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
+        site_url = os.environ.get("SITE_URL", "")
+        subject, html, text = enrollment_confirmation_email_html(
+            lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url
+        )
+        send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC)
+    except Exception as e:
+        logger.error("Enrollment confirmation email failed: %s", e)
+    return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}
 
 
 @api.get("/admin/enrollment/config")
@@ -950,7 +992,7 @@ async def admin_send_enrollment_credentials(enrollment_id: str, request: Request
     quiz_name = enr.get("quiz_name_en") if lang == "en" else enr.get("quiz_name_pt")
     target_url = site_url or os.environ.get("SITE_URL", "")
     subject, html, text = class_credentials_email_html(
-        lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds
+        lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds, enr.get("code", "")
     )
     ok = send_email(enr["teacher_email"], subject, html, text, lang=lang)
     if ok:
@@ -978,10 +1020,11 @@ async def admin_export_enrollments(request: Request):
     wb = Workbook()
     ws = wb.active
     ws.title = "Inscrições"
-    headers = ["Data", "Professor", "Email", "Escola", "Turma", "Nº Alunos", "Concurso", "Pagamento", "Envio"]
+    headers = ["Código", "Data", "Professor", "Email", "Escola", "Turma", "Nº Alunos", "Concurso", "Pagamento", "Envio"]
     ws.append(headers)
     for e in items:
         ws.append([
+            e.get("code", ""),
             (e.get("created_at") or "")[:19].replace("T", " "),
             e.get("teacher_name", ""),
             e.get("teacher_email", ""),
@@ -1000,6 +1043,50 @@ async def admin_export_enrollments(request: Request):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="inscricoes.xlsx"'},
     )
+
+
+# ============= HOME BUTTONS (custom main-screen buttons) =============
+
+@api.get("/home-buttons")
+async def list_home_buttons():
+    items = await db.home_buttons.find({"active": True}, {"_id": 0}).sort("order", 1).to_list(200)
+    return [_clean(d) for d in items]
+
+
+@api.get("/admin/home-buttons")
+async def admin_list_home_buttons(request: Request):
+    await _ensure_admin(request)
+    items = await db.home_buttons.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+    return [_clean(d) for d in items]
+
+
+@api.post("/admin/home-buttons")
+async def admin_create_home_button(body: HomeButtonCreate, request: Request):
+    await _ensure_admin(request)
+    doc = body.model_dump()
+    doc["id"] = _gen_id()
+    doc["created_at"] = _now_iso()
+    await db.home_buttons.insert_one(doc)
+    return _clean(doc)
+
+
+@api.put("/admin/home-buttons/{btn_id}")
+async def admin_update_home_button(btn_id: str, body: HomeButtonUpdate, request: Request):
+    await _ensure_admin(request)
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if upd:
+        await db.home_buttons.update_one({"id": btn_id}, {"$set": upd})
+    doc = await db.home_buttons.find_one({"id": btn_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "Not found")
+    return _clean(doc)
+
+
+@api.delete("/admin/home-buttons/{btn_id}")
+async def admin_delete_home_button(btn_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.home_buttons.delete_one({"id": btn_id})
+    return {"ok": True}
 
 
 @api.put("/admin/settings")

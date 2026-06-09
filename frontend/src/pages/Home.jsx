@@ -1,16 +1,36 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
+import api from "../lib/api";
 import ClayCard from "../components/ClayCard";
 import ChristmasBackdrop from "../components/ChristmasBackdrop";
 import StylizedLogo from "../components/StylizedLogo";
 import Countdown from "../components/Countdown";
-import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles } from "lucide-react";
+import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X } from "lucide-react";
+
+const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
 export default function Home() {
   const navigate = useNavigate();
   const { t, lang, settings } = useApp();
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
+  const [customButtons, setCustomButtons] = useState([]);
+  const [textModal, setTextModal] = useState(null);
+
+  useEffect(() => {
+    api.get("/home-buttons").then((r) => setCustomButtons(r.data || [])).catch(() => {});
+  }, []);
+
+  const onCustomClick = (b) => {
+    if (b.content_type === "pdf" && b.pdf_path) {
+      window.open(`${backendUrl}/api/files/${b.pdf_path}`, "_blank", "noopener");
+    } else {
+      setTextModal({
+        title: lang === "pt" ? b.label_pt : b.label_en,
+        content: lang === "pt" ? b.content_pt : b.content_en,
+      });
+    }
+  };
 
   const bgPath = lang === "en" ? (settings.background_image_path_en || settings.background_image_path) : settings.background_image_path;
   const bgUrl = bgPath ? `${backendUrl}/api/files/${bgPath}` : null;
@@ -76,6 +96,18 @@ export default function Home() {
             <ClayCard color={c.color} icon={c.icon} title={t(c.key)} subtitle={c.sub} onClick={() => navigate(c.to)} testId={c.testId} />
           </div>
         ))}
+        {customButtons.map((b, i) => (
+          <div key={b.id} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
+            <ClayCard
+              color={EXTRA_COLORS[i % EXTRA_COLORS.length]}
+              icon={FileText}
+              title={lang === "pt" ? b.label_pt : b.label_en}
+              subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}
+              onClick={() => onCustomClick(b)}
+              testId={`home-custom-btn-${b.id}`}
+            />
+          </div>
+        ))}
       </div>
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
@@ -84,6 +116,19 @@ export default function Home() {
       )}
       {position === "below_logo_corner" && (
         <div className="absolute top-20 left-6 md:left-10 z-30">{cd}</div>
+      )}
+
+      {textModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="home-text-modal" onClick={() => setTextModal(null)}>
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setTextModal(null)} data-testid="home-text-modal-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A]"><X size={18} /></button>
+            <div className="flex items-center gap-3 mb-4 pr-10">
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FF6B6B] text-white"><FileText size={20} /></span>
+              <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">{textModal.title}</h2>
+            </div>
+            <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{textModal.content}</p>
+          </div>
+        </div>
       )}
     </div>
   );

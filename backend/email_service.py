@@ -23,7 +23,7 @@ def _config(lang: str) -> dict:
     }
 
 
-def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt") -> bool:
+def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "") -> bool:
     cfg = _config(lang)
     host = os.environ.get("SMTP_HOST", "")
     port = int(os.environ.get("SMTP_PORT", "465"))
@@ -36,22 +36,25 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
     msg = EmailMessage()
     msg["From"] = cfg["from"] or cfg["user"]
     msg["To"] = to
+    if cc:
+        msg["Cc"] = cc
     msg["Subject"] = subject
     msg.set_content(body_text or "Por favor, use um cliente HTML.")
     msg.add_alternative(body_html, subtype="html")
 
+    recipients = [to] + ([cc] if cc else [])
     try:
         if use_ssl:
             ctx = ssl.create_default_context()
             with smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) as s:
                 s.login(cfg["user"], cfg["password"])
-                s.send_message(msg)
+                s.send_message(msg, to_addrs=recipients)
         else:
             with smtplib.SMTP(host, port, timeout=20) as s:
                 s.starttls(context=ssl.create_default_context())
                 s.login(cfg["user"], cfg["password"])
-                s.send_message(msg)
-        logger.info("Email sent to %s (lang=%s)", to, lang)
+                s.send_message(msg, to_addrs=recipients)
+        logger.info("Email sent to %s (cc=%s, lang=%s)", to, cc, lang)
         return True
     except Exception as e:
         logger.error("SMTP send failed: %s", e)
@@ -92,7 +95,7 @@ def credential_email_html(lang: str, username: str, password: str, quiz_name: st
     return subject, html, text
 
 
-def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, site_url: str, creds: list) -> tuple[str, str, str]:
+def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, site_url: str, creds: list, code: str = "") -> tuple[str, str, str]:
     """Email to a teacher with the full list of generated student credentials for their class."""
     rows_html = "".join(
         f'<tr><td style="padding:8px 12px;border-bottom:1px solid #eee;font-family:monospace">{i+1}</td>'
@@ -101,11 +104,13 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
         for i, c in enumerate(creds)
     )
     rows_text = "\n".join(f'{i+1}. {c["username"]} / {c["password"]}' for i, c in enumerate(creds))
+    code_suffix = f" [{code}]" if code else ""
     if lang == "en":
-        subject = f"X-MATHS Challenge — credentials for class {class_name} ({quiz_name})"
+        subject = f"X-MATHS Challenge — credentials for class {class_name} ({quiz_name}){code_suffix}"
         html = f"""
         <div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;background:#FDFBF7;padding:28px;border-radius:18px;color:#0B1D3A">
           <h2 style="color:#FF6B6B;margin:0 0 8px">X-MATHS Challenge</h2>
+          {f'<p style="margin:0 0 4px;color:#888;font-size:13px">Enrollment code: <b>{code}</b></p>' if code else ''}
           <p>Hello {teacher_name}, here are the access credentials for your class <b>{class_name}</b> in the contest <b>{quiz_name}</b>:</p>
           <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:14px 0">
             <thead><tr style="background:#0B1D3A;color:#FFD93D"><th style="padding:8px 12px;text-align:left">#</th><th style="padding:8px 12px;text-align:left">Username</th><th style="padding:8px 12px;text-align:left">Password</th></tr></thead>
@@ -115,12 +120,13 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
           <p style="color:#888;font-size:13px">Good luck and have fun! 🎄</p>
         </div>
         """
-        text = f"X-MATHS Challenge — Class {class_name} — {quiz_name}\n{rows_text}\nGo to: {site_url}"
+        text = f"X-MATHS Challenge — Class {class_name} — {quiz_name}{code_suffix}\n{rows_text}\nGo to: {site_url}"
     else:
-        subject = f"NATALMÁTICO — credenciais da turma {class_name} ({quiz_name})"
+        subject = f"NATALMÁTICO — credenciais da turma {class_name} ({quiz_name}){code_suffix}"
         html = f"""
         <div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;background:#FDFBF7;padding:28px;border-radius:18px;color:#0B1D3A">
           <h2 style="color:#FF6B6B;margin:0 0 8px">NATALMÁTICO</h2>
+          {f'<p style="margin:0 0 4px;color:#888;font-size:13px">Código de inscrição: <b>{code}</b></p>' if code else ''}
           <p>Olá {teacher_name}, aqui estão as credenciais de acesso da sua turma <b>{class_name}</b> para o concurso <b>{quiz_name}</b>:</p>
           <table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:14px 0">
             <thead><tr style="background:#0B1D3A;color:#FFD93D"><th style="padding:8px 12px;text-align:left">#</th><th style="padding:8px 12px;text-align:left">Utilizador</th><th style="padding:8px 12px;text-align:left">Palavra-passe</th></tr></thead>
@@ -130,5 +136,40 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
           <p style="color:#888;font-size:13px">Boa sorte e diverte-te! 🎄</p>
         </div>
         """
-        text = f"NATALMÁTICO — Turma {class_name} — {quiz_name}\n{rows_text}\nLink: {site_url}"
+        text = f"NATALMÁTICO — Turma {class_name} — {quiz_name}{code_suffix}\n{rows_text}\nLink: {site_url}"
+    return subject, html, text
+
+
+def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str) -> tuple[str, str, str]:
+    """Confirmation email sent automatically right after a class enrollment is submitted."""
+    if lang == "en":
+        subject = f"Enrollment confirmation {code} — X-MATHS Challenge"
+        html = f"""
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#FDFBF7;padding:28px;border-radius:18px;color:#0B1D3A">
+          <h2 style="color:#FF6B6B;margin:0 0 8px">X-MATHS Challenge</h2>
+          <p>Hello {teacher_name}, we received the enrollment of your class <b>{class_name}</b> for the contest <b>{quiz_name}</b>.</p>
+          <div style="background:#0B1D3A;color:#FFD93D;padding:18px;border-radius:12px;margin:14px 0">
+            <p style="margin:0"><b>Enrollment code:</b> {code}</p>
+            <p style="margin:6px 0 0"><b>Number of students:</b> {num_students}</p>
+          </div>
+          <p>After we confirm your payment, you will receive a second email with all the students' access credentials.</p>
+          <p style="color:#888;font-size:13px">Thank you! 🎄</p>
+        </div>
+        """
+        text = f"X-MATHS Challenge — Enrollment {code}\nClass: {class_name} | Contest: {quiz_name} | Students: {num_students}\nYou will receive the credentials after payment confirmation."
+    else:
+        subject = f"Confirmação de inscrição {code} — NATALMÁTICO"
+        html = f"""
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;background:#FDFBF7;padding:28px;border-radius:18px;color:#0B1D3A">
+          <h2 style="color:#FF6B6B;margin:0 0 8px">NATALMÁTICO</h2>
+          <p>Olá {teacher_name}, recebemos a inscrição da sua turma <b>{class_name}</b> para o concurso <b>{quiz_name}</b>.</p>
+          <div style="background:#0B1D3A;color:#FFD93D;padding:18px;border-radius:12px;margin:14px 0">
+            <p style="margin:0"><b>Código de inscrição:</b> {code}</p>
+            <p style="margin:6px 0 0"><b>Número de alunos:</b> {num_students}</p>
+          </div>
+          <p>Após a confirmação do pagamento, receberá um segundo email com todas as credenciais de acesso dos alunos.</p>
+          <p style="color:#888;font-size:13px">Obrigado! 🎄</p>
+        </div>
+        """
+        text = f"NATALMÁTICO — Inscrição {code}\nTurma: {class_name} | Concurso: {quiz_name} | Alunos: {num_students}\nReceberá as credenciais após a confirmação do pagamento."
     return subject, html, text

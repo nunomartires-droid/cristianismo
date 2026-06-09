@@ -65,4 +65,5 @@ MIME_TYPES = {
     "png": "image/png",
     "gif": "image/gif",
     "webp": "image/webp",
+    "pdf": "application/pdf",
 }

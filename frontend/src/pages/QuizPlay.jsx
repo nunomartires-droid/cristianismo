@@ -172,16 +172,16 @@ export default function QuizPlay() {
   const elapsedPct = 100 - remainingPct;
   const barColor = elapsedPct < 50 ? "#2D9C5A" : elapsedPct < 80 ? "#FFC107" : "#E63946";
 
-  // Time-up overlay
+  // Time-up overlay (neutral / grey, no festive framing)
   if (timeUp) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-[#FDFBF7]" data-testid="quiz-time-up">
-        <Clock size={64} className="text-[#E63946] mb-4" />
-        <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-6" data-testid="quiz-time-up-message">
+      <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-[#E5E7EB]" data-testid="quiz-time-up">
+        <Clock size={64} className="text-[#6B7280] mb-4" />
+        <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#374151] mb-8" data-testid="quiz-time-up-message">
           {L("quiz_time_up_message") || (lang === "pt" ? "O tempo terminou!" : "Time's up!")}
         </h1>
-        <button onClick={() => navigate("/complete")} className="px-8 py-3 rounded-full bg-[#0B1D3A] text-white font-bold text-lg" data-testid="quiz-time-up-continue">
-          {lang === "pt" ? "Ver resultado" : "See result"}
+        <button onClick={() => navigate("/")} className="px-8 py-3 rounded-full bg-[#4B5563] hover:bg-[#374151] text-white font-bold text-lg transition-colors" data-testid="quiz-time-up-home">
+          {lang === "pt" ? "Voltar ao início" : "Back to home"}
         </button>
       </div>
     );

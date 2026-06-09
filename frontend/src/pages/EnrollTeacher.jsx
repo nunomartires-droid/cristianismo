@@ -30,7 +30,7 @@ export default function EnrollTeacher() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra });
+      await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra, lang });
       setDone(true);
       toast.success(tr("Inscrição submetida!", "Enrollment submitted!"));
     } catch (err) {
