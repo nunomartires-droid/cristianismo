@@ -1,13 +1,21 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
+import { useSearchParams } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
 import { Send, CheckCircle2, Users } from "lucide-react";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
+  const [searchParams] = useSearchParams();
   const [config, setConfig] = useState(null);
-  const [form, setForm] = useState({ teacher_name: "", teacher_email: "", school: "", class_name: "", num_students: 25 });
+  const [form, setForm] = useState({
+    teacher_name: searchParams.get("teacher") || "",
+    teacher_email: searchParams.get("email") || "",
+    school: searchParams.get("school") || "",
+    class_name: searchParams.get("class") || "",
+    num_students: 25,
+  });
   const [extra, setExtra] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);

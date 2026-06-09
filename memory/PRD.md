@@ -68,6 +68,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 8/8 backend pytest (test_phase_c.py), frontend E2E 10/10.
 - Nota (refactor sugerido): server.py ~1075 linhas — considerar dividir em routers por domínio.
 
+## Implemented (Jun 2026) — Cartão "Convidar outra turma" ✅
+- ✅ Cartão na página pública de Resultados (`/results`) com link partilhável para `/enroll`, botão "Copiar" (com fallback execCommand), e partilha por WhatsApp/Email com mensagem pré-preenchida (inclui nome do concurso selecionado).
+- ✅ Formulário `/enroll` aceita query params (`?teacher=&email=&school=&class=`) para pré-preencher campos.
+- ✅ Verificado via screenshot (card, link, hrefs WhatsApp/Email, prefill).
+
 ## Backlog
 ### P3 — Future
 - Bulk send credentials emails from admin.

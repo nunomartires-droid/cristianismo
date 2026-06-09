@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
+import { toast } from "sonner";
+import { Copy, Mail, MessageCircle, GraduationCap, Check } from "lucide-react";
 
 const fmt = (s) => {
   const m = Math.floor(s / 60);
@@ -13,6 +15,7 @@ export default function Results() {
   const [quizzes, setQuizzes] = useState([]);
   const [quizId, setQuizId] = useState("");
   const [rankings, setRankings] = useState([]);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     api.get("/quizzes", { params: { type: "competition" } }).then((r) => {
@@ -25,6 +28,41 @@ export default function Results() {
     if (!quizId) return;
     api.get(`/rankings/${quizId}`).then((r) => setRankings(r.data || []));
   }, [quizId]);
+
+  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const selectedQuiz = quizzes.find((q) => q.id === quizId);
+  const contestName = selectedQuiz ? (lang === "pt" ? selectedQuiz.name_pt : selectedQuiz.name_en) : "";
+  const inviteLink = `${window.location.origin}/enroll`;
+  const inviteMessage = tr(
+    `Olá! Convido a tua turma a participar no concurso ${contestName || "NATALMÁTICO"}. Inscreve a turma aqui: ${inviteLink}`,
+    `Hi! I invite your class to join the ${contestName || "X-MATHS Challenge"} contest. Enroll your class here: ${inviteLink}`
+  );
+
+  const copyLink = async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(inviteLink);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = inviteLink;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      setCopied(true);
+      toast.success(tr("Link copiado!", "Link copied!"));
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error(tr("Não foi possível copiar", "Could not copy"));
+    }
+  };
+
+  const waHref = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
+  const mailHref = `mailto:?subject=${encodeURIComponent(tr("Convite para o NATALMÁTICO", "Invitation to X-MATHS Challenge"))}&body=${encodeURIComponent(inviteMessage)}`;
 
   return (
     <div className="max-w-4xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="results-page">
@@ -72,6 +110,45 @@ export default function Results() {
             </table>
           </div>
         )}
+      </div>
+
+      {/* Invite another class */}
+      <div className="mt-6 rounded-3xl bg-[#0B1D3A] text-white p-6 md:p-8 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.25)] relative overflow-hidden" data-testid="invite-class-card">
+        <span className="absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#FF6B6B]/20" />
+        <span className="absolute right-10 bottom-2 h-16 w-16 rounded-full bg-[#FFD93D]/20" />
+        <div className="relative">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FF6B6B]"><GraduationCap size={22} /></span>
+            <h2 className="font-fredoka text-2xl font-bold">{tr("Convidar outra turma", "Invite another class")}</h2>
+          </div>
+          <p className="font-nunito text-white/75 mb-5 max-w-xl">
+            {tr(
+              "Conheces um professor que devia participar? Partilha o link e convida outra turma para o concurso.",
+              "Know a teacher who should join? Share the link and invite another class to the contest."
+            )}
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="flex-1 flex items-center gap-2 bg-white/10 rounded-2xl px-4 py-3 min-w-0">
+              <input
+                readOnly
+                value={inviteLink}
+                data-testid="invite-link-input"
+                className="flex-1 bg-transparent outline-none text-white/90 font-nunito text-sm truncate"
+                onFocus={(e) => e.target.select()}
+              />
+              <button onClick={copyLink} data-testid="invite-copy-btn" className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-[#0B1D3A] font-bold text-sm hover:bg-white/90 transition-colors">
+                {copied ? <Check size={15} /> : <Copy size={15} />} {copied ? tr("Copiado", "Copied") : tr("Copiar", "Copy")}
+              </button>
+            </div>
+            <a href={waHref} target="_blank" rel="noreferrer" data-testid="invite-whatsapp-btn" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5a] text-white font-bold transition-colors">
+              <MessageCircle size={18} /> WhatsApp
+            </a>
+            <a href={mailHref} data-testid="invite-email-btn" className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#FFD93D] hover:bg-[#f5cd1f] text-[#0B1D3A] font-bold transition-colors">
+              <Mail size={18} /> Email
+            </a>
+          </div>
+        </div>
       </div>
     </div>
   );
