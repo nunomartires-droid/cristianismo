@@ -50,11 +50,16 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Admin Settings "Jogo / Quiz" section: question font size, image size, time-up & exit modal texts.
 - ✅ Tested: 30/30 backend pytest, frontend E2E 100%.
 
-## Backlog
-### P1 (next iteration) — Fase B (Credentials & Backoffice)
-- Admin Results view: show User Name, School, Email, Quiz Name.
-- Credentials: usernames exactly 8 numeric digits, passwords exactly 4 numeric digits.
+## Implemented (Jun 2026) — Fase B (Credentials & Backoffice) ✅
+- ✅ Generated usernames = exactly 8 numeric digits; passwords = exactly 4 numeric digits (single + bulk).
+- ✅ Manual credential creation validates format (^\d{8}$ / ^\d{4}$) and rejects duplicate username within quiz.
+- ✅ Bulk generation ensures unique usernames within a quiz.
+- ✅ Admin Results: added Utilizador (username) column + Quiz Name in header; CSV export includes quiz + username.
+- ✅ Backend `admin_results` enriches rows with quiz_name_pt/en.
+- ✅ Tested: 38/38 backend pytest, frontend E2E 100%.
+- Note (minor, deferred): Admin Results/Credentials UI is PT-only (no EN locale switch); credential passwords shown plaintext for admin handouts (by design); consider Mongo unique index on (quiz_id, username).
 
+## Backlog
 ### P2 — Fase C (Class Enrollments)
 - Admin config for "Inscrever a Minha Turma" form fields (add/remove/edit).
 - Enrollments management + export to Excel.
