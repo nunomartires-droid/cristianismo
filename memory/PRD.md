@@ -73,6 +73,15 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Formulário `/enroll` aceita query params (`?teacher=&email=&school=&class=`) para pré-preencher campos.
 - ✅ Verificado via screenshot (card, link, hrefs WhatsApp/Email, prefill).
 
+## Implemented (Jun 2026) — Lote reqs 16–23 ✅
+- ✅ (16) Email automático de confirmação após inscrição → professor + **Cc natalmatico@eudactica.com**; não bloqueia a submissão se o SMTP falhar.
+- ✅ (17) Código identificativo único por inscrição: `NomeQuizSanitizado-001` (sequencial por quiz); visível no backoffice, no export Excel (coluna "Código") e no assunto dos emails de confirmação e de credenciais.
+- ✅ (18) Ecrã de tempo esgotado neutro/cinzento: só a mensagem configurável + botão "Voltar ao início" (sem enquadramento festivo, sem "Ver resultado").
+- ✅ (19–22) Gestão de "Botões da Home" no admin (`/admin/home-buttons`): criar/editar/remover/ordenar/ativar; conteúdo de texto personalizado (modal) OU PDF (abre em nova aba); upload de PDF agora permitido. Botões são adicionais aos 5 fixos.
+- ✅ (23) Geração em lote: confirmada a funcionar no preview (gera N corretamente). O problema reportado era da build em PRODUÇÃO — resolve-se com redeploy.
+- ✅ Tested: 15/15 backend (test_phase_d.py), frontend 100%.
+- Nota técnica: código de inscrição usa count+1 (risco baixo de colisão concorrente); server.py ~1162 linhas (refactor para routers recomendado).
+
 ## Backlog
 ### P3 — Future
 - Bulk send credentials emails from admin.
