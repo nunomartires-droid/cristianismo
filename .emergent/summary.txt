@@ -1,0 +1,162 @@
+<analysis>**original_problem_statement**: A aplicação/site chama-se NATALMÁTICO (português) ou X-MATHS Challenge (inglês). O admin deve permitir a edição de todos os textos nas duas línguas. O design global deve ser inspirado em temas natalícios e efeitos especiais devem estar disponíveis para serem ativados no admin (neve, confetis, etc). O ambiente de jogo deve ser amigo das crianças (7-12 anos), intuitivo e fácil de navegar também pelos professores. 
+PRODUCT REQUIREMENTS: Bilingual, Custom JWT Auth, Object Storage, Christmas effects, Admin Backoffice, Quizzes, Diploma Generation via PDF, Timed questions, SMTP email dispatch.
+
+**User's preferred language**: Portuguese (INSTRUCT next agent to respond in the user's preferred language only)
+
+**what currently exists?**: A fully functional, deployment-ready FastAPI + React + MongoDB application. Features include JWT authentication, bilingual support (PT/EN), dynamic Christmas UI effects (snow, sparkles, fireworks, countdowns, customizable backgrounds), PDF diploma generation (ReportLab), SMTP email integration (Resend/Eudactica), and a comprehensive Admin dashboard to manage settings, texts, quizzes, and credentials. The app recently passed a deployment health check.
+
+**Last working item**:
+    - Last item agent was working: The agent was attempting to start Fase A (Quiz Core mechanics update) but the context window budget was exhausted. The agent instructed the user to fork/start a new chat with the new requirements.
+    - Status: NOT STARTED
+    - Agent Testing Done: N
+    - Which testing method agent to use? backend testing agent/frontend testing agent
+    - User Testing Done: N
+
+**All Pending/In progress Issue list**:
+  None. The codebase is currently clean, compiles without blocking errors, and passed the deployment health check.
+
+**In progress Task List**:
+  None.
+
+**Upcoming and Future Tasks**:
+  *Note: These tasks were explicitly requested by the user in the latest messages and grouped into phases. They must be prioritized.*
+  
+  **Fase A (Quiz Core) [P0]** - *Immediate next tasks*
+  - Update  and Frontend Quiz logic to allow less than 5 options per question (only show options that have content).
+  - Add Admin settings to configure Question Font Size and Image Presentation Size.
+  - Change Quiz Time Logic: Remove per-question time limits. Implement a Global Time Limit for the entire quiz (keep penalty seconds for wrong answers).
+  - Add Visual Time Progress Bar in the quiz: Green (up to 50%), Yellow (50%-80%), Red (last 20%).
+  - Time Up Logic: Stop the game and show a configurable message (default: O tempo terminou!).
+  - Visual Feedback: When answering, wrong option turns Red, correct option turns Green. Auto-advance to the next question on correct answer.
+  - Dedicated Quiz UI: Hide all headers, footers, and navigation menus during the quiz. Show only the question, options, image, time bar, and Sair (Exit) button.
+  - Exit Button & Confirmation Modal: Make Sair text configurable. On click, show a modal (default text: Tem a certeza que pretende desistir?) with configurable Continuar and Desistir buttons.
+  
+  **Fase B (Credentials & Backoffice) [P1]**
+  - Update Admin Results View: Show User Name, School, Email, and Quiz Name in the results table.
+  - Credentials Restrictions: Generate/Restrict Usernames to exactly 8 numeric digits, and Passwords to exactly 4 numeric digits.
+  
+  **Fase C (Class Enrollments) [P2]**
+  - Admin Area for Form Config: Create a section to configure the fields of the Inscrever a Minha Turma form (add/remove/edit fields).
+  - Enrollments Management: View all submissions and export them to Excel.
+  
+  **Future Tasks [P3]**
+  - Bulk Send Credentials button in Admin (iterate through credentials and send emails).
+  - Add a QR Code on generated PDF Diplomas pointing to the public ranking.
+  - Add Invite another class card on the results page with a pre-filled shareable link.
+
+**Completed work in this session**:
+- Project Initialization & Auth (FastAPI, React, MongoDB) (DONE)
+- Bilingual Text System & Context (DONE)
+- Shadcn UI Components & Theme Styling (DONE)
+- Christmas Effects: , , ,  (DONE)
+- Dynamic Configurable Countdown Widget () (DONE)
+- PDF Diploma Generation using  () (DONE)
+- SMTP Email Dispatch () (DONE)
+- Header with Logo Ring styles & Bilingual Contacts (Email/WhatsApp) (DONE)
+- Footer with scrolling ticker band (DONE)
+- Fixed Hardcoded  for deployment readiness (DONE)
+
+**Earlier issues found/mentioned but not fixed**:
+   Issue 1: Bulk sending of emails from Admin
+   - Debug checklist: Add logic in  and an endpoint in  to iterate and dispatch.
+   - Why to solve this issue: Saves teachers/admins manual work when notifying whole classes.
+   - Should Test frontend/backend/both after fix: both
+   - Is recurring issue? N
+
+**Known issue recurrence from previous fork**:
+  - Issue recurrence in previous fork: N/A (First long session)
+  - Recurrence count: 0
+  - Status: NOT STARTED
+
+**Code Architecture**:
+
+
+**Key Technical Concepts**:
+FastAPI, React.js, MongoDB, Shadcn UI, Tailwind CSS, ReportLab (PDF), SMTP Emailing, JWT HttpOnly Cookies, File Object Storage.
+
+**key DB schema**:
+  - : {id, name_pt, name_en, ...}
+  - : {id, quiz_id, text_pt, text_en, options, correct_option, ...}
+  - : {id, quiz_id, username, password, email, ...}
+  - : {id, cred_id, quiz_id, answers, total_time, ...}
+  - : {id, settings_json}
+
+**changes in tech stack**:
+  - PDF Generation added via .
+  - Email sending done natively via Python  /  instead of an external SDK (using Eudactica SMTP credentials).
+  - Hardcoded URLs removed. Relies on .
+
+**All files of reference**:
+  - : Core routing and settings schema ( Pydantic model is huge).
+  - : Handles positioning and rendering of the PDF diploma.
+  - : Highly conditional logic for size and absolute/relative placement based on admin config.
+  -  & : Handles complex logo effects and WhatsApp/Email buttons.
+  - : Current quiz gameplay logic (Needs heavy refactoring for Fase A).
+  - : Admin credentials reference.
+
+**Areas that need refactoring**:
+  - : Will need a complete overhaul for Fase A to hide headers/footers, handle global timers instead of question timers, and change the UI validation state.
+  -  model in : Has grown extremely large with individual fields for every toggle. 
+
+**key api endpoints**:
+  - : Fetches all visual configs.
+  - : Admin auth.
+  - : Generates participation PDF.
+  - : Dispatches SMTP email.
+
+**Critical Info for New Agent**:
+  - **Testing Credentials**: Admin login is  / .
+  - **Context Loss**: The previous agent ran completely out of context budget and was unable to process the user's last massive prompt. You must start immediately on **Fase A**.
+  - **Production Environment**: The user deployed the app (). You are in the PREVIEW environment. Do not mention production unless the user reports a bug that only exists there.
+  - **Dependencies**: Use yarn install v1.22.22
+[1/4] Resolving packages...
+[2/4] Fetching packages...
+[3/4] Linking dependencies...
+[4/4] Building fresh packages...
+success Saved lockfile.
+Done in 0.04s. for frontend, update  correctly for Python. Hot reload is active for frontend/backend, but  changes require backend: stopped
+backend: started.
+
+**documents and test reports created in this job**:
+  - 
+  - 
+  - 
+  - 
+
+**Last 10 User Messages and any pending HUMAN messages**:
+  - User requested assistance on how to start a new chat/fork because the agent told them the context window was full.
+  - User pasted the requirements for Fase A (Quiz Core refactor).
+  - User asked if they could proceed after finding out how to continue the session.
+  - *Pending Action*: Begin implementing **Fase A (Quiz Core)** features exactly as requested by the user.
+
+**Project Health Check**:
+  - Broken: None
+  - Mocked: None (SMTP is live with external credentials, DB is live).
+
+**3rd Party Integrations**:
+  - Emergent LLM Key — Available but currently unused.
+  - Custom SMTP (Eudactica) — Requires User SMTP Credentials (Already configured in ).
+
+**Testing status**:
+  - Testing agent used after significant changes: YES ( was used early in the build).
+  - Troubleshoot agent used after agent stuck in loop: NO.
+  - Test files created: .
+  - Known regressions: None.
+
+**Credentials to test flow**:
+  - Admin:  / 
+
+**What agent forgot to execute**:
+  - The previous agent did not execute any of the final requirements (Fase A, B, C) from Message 249/253 because it lacked context window space. It explicitly deferred these to you (the next fork).
+  - Deferred enhancements: Bulk send credentials, QR code on diplomas.
+
+**Debugging checklist for current issue**
+    Issue: Implement Fase A (Global Timer, 5-option logic, UI redesign for Quizzes)
+    
+    Frontend files to check: 
+    -  (Redesign to hide layout, implement global timer, handle custom exit modal).
+    -  &  (Add logic to hide on  route or modify  layout wrapper).
+  
+    Backend files to check:
+    -  (Add new config options for Quiz Font Size, Image Size, Time Up Message, Exit Button Text, Modal Texts).
+    -  (Modify Quiz schema/endpoints to support global time instead of per-question limit).</analysis>
