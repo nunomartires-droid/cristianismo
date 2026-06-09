@@ -225,28 +225,31 @@ export default function QuizPlay() {
         </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
-          {opts.map((opt, i) => {
-            if (!opt || !String(opt).trim()) return null;
-            const isWrong = wrongIdx.includes(i);
-            const isCorrect = correctIdx === i;
-            let cls = "bg-white border-[#0B1D3A]/10 hover:border-[#005F73] hover:-translate-y-0.5 text-[#0B1D3A]";
-            if (isCorrect) cls = "bg-[#2D9C5A] border-[#2D9C5A] text-white";
-            else if (isWrong) cls = "bg-[#E63946] border-[#E63946] text-white cursor-not-allowed opacity-90";
-            return (
-              <button
-                key={i}
-                onClick={() => onAnswer(i)}
-                disabled={isWrong || correctIdx !== null}
-                data-testid={`quiz-answer-option-${i}`}
-                className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] ${cls}`}
-              >
-                <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
-                  {String.fromCharCode(65 + i)}
-                </span>
-                {opt}
-              </button>
-            );
-          })}
+          {opts
+            .map((opt, i) => ({ opt, i }))
+            .filter(({ opt }) => opt && String(opt).trim())
+            .map(({ opt, i }, pos, arr) => {
+              const isWrong = wrongIdx.includes(i);
+              const isCorrect = correctIdx === i;
+              const isLastOdd = arr.length % 2 === 1 && pos === arr.length - 1;
+              let cls = "bg-white border-[#0B1D3A]/10 hover:border-[#005F73] hover:-translate-y-0.5 text-[#0B1D3A]";
+              if (isCorrect) cls = "bg-[#2D9C5A] border-[#2D9C5A] text-white";
+              else if (isWrong) cls = "bg-[#E63946] border-[#E63946] text-white cursor-not-allowed opacity-90";
+              return (
+                <button
+                  key={i}
+                  onClick={() => onAnswer(i)}
+                  disabled={isWrong || correctIdx !== null}
+                  data-testid={`quiz-answer-option-${i}`}
+                  className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""} ${cls}`}
+                >
+                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  {opt}
+                </button>
+              );
+            })}
         </div>
       </div>
 
