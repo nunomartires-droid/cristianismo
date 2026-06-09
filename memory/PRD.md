@@ -82,6 +82,13 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 15/15 backend (test_phase_d.py), frontend 100%.
 - Nota técnica: código de inscrição usa count+1 (risco baixo de colisão concorrente); server.py ~1162 linhas (refactor para routers recomendado).
 
+## Implemented (Jun 2026) — Credenciais (follow-ups req 23) ✅
+- ✅ Email do professor agora **obrigatório** na criação individual (400 se vazio) e na geração em lote (param `email` obrigatório → 422 sem ele).
+- ✅ Todas as credenciais geradas (individual, em lote e via inscrição) ficam associadas ao **email do professor**.
+- ✅ Tabela de credenciais com colunas de resultado: **Nome, Escola, Tempo, Erradas, Certas** (join por username com a participação mais recente). `correct_count` agora guardado no submit e contado no QuizPlay.
+- ✅ Tested: 10/10 backend (test_credentials_req23.py), frontend 100%.
+- Notas (refactor): extrair `_validate_teacher_email()` (DRY); dividir server.py (~1190 linhas) em routers.
+
 ## Backlog
 ### P3 — Future
 - Bulk send credentials emails from admin.
