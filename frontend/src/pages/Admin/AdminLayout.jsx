@@ -11,6 +11,7 @@ import {
   Sparkles,
   GraduationCap,
   MousePointerClick,
+  CreditCard,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -33,6 +34,7 @@ export default function AdminLayout() {
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
     { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
+    { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },
     { to: "/admin/home-buttons", label: "Botões da Home", icon: MousePointerClick },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
     { to: "/admin/settings", label: "Definições", icon: Cog },

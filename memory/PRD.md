@@ -102,6 +102,12 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Suporte a emojis no PDF do diploma via fonte `NotoEmoji` (bundle em `/app/backend/fonts/NotoEmoji.ttf`); helper `_draw_centred` desenha texto+emoji centrado misturando fontes. O 🎄 do rodapé passa a aparecer.
 - ✅ Verificado visualmente (PT/EN) + endpoints retornam PDF válido.
 
+## Implemented (Jun 2026) — Diploma v2 + Transferência + Vista Pagamentos ✅
+- ✅ **Diploma**: removidas as "respostas certas". Mostra apenas **posição no ranking** + **tempo final (com penalidades)**. Novo campo admin **"Texto do diploma" (PT/EN)** que surge **centrado, por baixo do nome da escola** (`diploma_message_pt/en` em Definições). Validado visualmente.
+- ✅ **Transferência bancária** configurada (EUR): SWIFT/BIC **BBPIPTPL**, IBAN EUDACTICA **PT50 0010 0000 3967 6720 0015 0** — em `payment_instructions_pt/en` (aparece na página de pagamento + emails).
+- ✅ **Vista "Pagamentos" no Backoffice** (`/admin/payments`): tabela de transações (data, método, estado, montante, professor, turma/escola, concurso, referência/código, credenciais enviadas), filtros Todos/Pagos/Pendentes/Falhados, total recebido, e botão **Sincronizar Multibanco/PIX**. Endpoint `GET /api/admin/payments`.
+- ⚠️ **Stripe produção**: chave fornecida `mk_1QSEfQ...` é **INVÁLIDA** (não é `sk_live_...`). Stripe continua em **modo TESTE**. Pendente: chave secreta live correta do utilizador.
+
 ## Implemented (Jun 2026) — Lote reqs 26–33 (Diplomas, Participantes, Resultados) ✅
 - ✅ (28) Diploma PDF passa a incluir **respostas certas** + **posição no ranking** (X de N). Suportado tanto no diploma desenhado embutido como no modo template (imagem). `_ranking_and_score()` calcula posição por `final_seconds` ascendente.
 - ✅ (26) Botão fixo na Home "Sou aluno e quero o meu diploma" → modal pede username+password → `POST /api/diploma/student` devolve o próprio diploma (PDF). 401 credenciais inválidas, 404 sem participação.

@@ -77,7 +77,8 @@ def _draw_centred(c, cx, y, text, font, size, emoji_size=None):
 
 
 def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang,
-                           title, subtitle, footer, text_color, score=None, ranking=None, ranking_total=None):
+                           title, subtitle, footer, text_color, score=None, ranking=None,
+                           ranking_total=None, custom_text=""):
     accent = "#FF6B6B"
     gold = "#FFD93D"
     ink = text_color or "#0B1D3A"
@@ -111,38 +112,36 @@ def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang
     c.setStrokeColor(HexColor(gold))
     c.setLineWidth(2)
     c.line(w / 2 - 200, h - 260, w / 2 + 200, h - 260)
-    # School + quiz
+    # School + custom text + quiz
     c.setFillColor(HexColor(ink))
+    cur_y = h - 288
     if school:
-        _draw_centred(c, w / 2, h - 288, school, "Helvetica", 14)
+        _draw_centred(c, w / 2, cur_y, school, "Helvetica", 14)
+        cur_y -= 23
+    if custom_text:
+        for line in str(custom_text).split("\n"):
+            _draw_centred(c, w / 2, cur_y, line.strip(), "Helvetica-Oblique", 12)
+            cur_y -= 18
     if quiz_name:
-        _draw_centred(c, w / 2, h - 311, quiz_name, "Helvetica-Bold", 14)
-    # Final time
+        _draw_centred(c, w / 2, cur_y, quiz_name, "Helvetica-Bold", 14)
+        cur_y -= 30
+    # Final time (global, with penalties)
     label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{final_seconds:.1f}s"
-    _draw_centred(c, w / 2, h - 348, label, "Helvetica-Bold", 18)
-    # Classification + ranking chips (req 28)
-    chips = []
-    if score is not None:
-        chips.append((("Respostas certas: " if lang != "en" else "Correct answers: ") + str(score)))
+    _draw_centred(c, w / 2, cur_y - 4, label, "Helvetica-Bold", 18)
+    # Ranking position pill
     if ranking is not None:
-        pos = (f"{ranking}º" if lang != "en" else f"#{ranking}")
+        pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
         if ranking_total:
             pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
-        chips.append((("Posição no ranking: " if lang != "en" else "Ranking position: ") + pos))
-    if chips:
-        # draw two pills centered
+        chip = (("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos)
         c.setFont("Helvetica-Bold", 12)
-        gap = 24
-        widths = [pdfmetrics.stringWidth(t, "Helvetica-Bold", 12) + 28 for t in chips]
-        total_w = sum(widths) + gap * (len(chips) - 1)
-        x = w / 2 - total_w / 2
-        y = h - 392
-        for t, bw in zip(chips, widths):
-            c.setFillColor(HexColor("#0B1D3A"))
-            c.roundRect(x, y - 8, bw, 26, 13, fill=1, stroke=0)
-            c.setFillColor(HexColor("#FFD93D"))
-            c.drawString(x + 14, y, t)
-            x += bw + gap
+        bw = pdfmetrics.stringWidth(chip, "Helvetica-Bold", 12) + 28
+        x = w / 2 - bw / 2
+        y = cur_y - 40
+        c.setFillColor(HexColor("#0B1D3A"))
+        c.roundRect(x, y - 8, bw, 26, 13, fill=1, stroke=0)
+        c.setFillColor(HexColor("#FFD93D"))
+        c.drawString(x + 14, y, chip)
     # Footer
     if footer:
         c.setFillColor(HexColor(ink))
@@ -151,7 +150,7 @@ def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang
 
 def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
                  name_y_pct, time_y_pct, name_size, time_size, text_color,
-                 title, subtitle, footer, score, ranking, ranking_total):
+                 title, subtitle, footer, score, ranking, ranking_total, custom_text=""):
     if template_bytes:
         # Overlay mode on uploaded template image
         try:
@@ -164,25 +163,29 @@ def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name
         _draw_centred(c, w / 2, h * name_y_pct, name or "", "Helvetica-Bold", name_size)
         label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{final_seconds:.1f}s"
         _draw_centred(c, w / 2, h * time_y_pct, label, "Helvetica", time_size)
+        cy = h * time_y_pct - 30
         if school:
-            _draw_centred(c, w / 2, h * time_y_pct - 30, school, "Helvetica-Oblique", time_size - 6)
+            _draw_centred(c, w / 2, cy, school, "Helvetica-Oblique", time_size - 6)
+            cy -= 22
+        if custom_text:
+            for line in str(custom_text).split("\n"):
+                _draw_centred(c, w / 2, cy, line.strip(), "Helvetica-Oblique", max(time_size - 10, 10))
+                cy -= 18
         if quiz_name:
-            _draw_centred(c, w / 2, h * time_y_pct - 55, quiz_name, "Helvetica", time_size - 8)
-        extra = []
-        if score is not None:
-            extra.append(("Respostas certas: " if lang != "en" else "Correct answers: ") + str(score))
+            _draw_centred(c, w / 2, cy, quiz_name, "Helvetica", time_size - 8)
+            cy -= 26
         if ranking is not None:
             pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
             if ranking_total:
                 pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
-            extra.append(("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos)
-        if extra:
-            _draw_centred(c, w / 2, h * time_y_pct - 82, "   \u2022   ".join(extra), "Helvetica-Bold", max(time_size - 8, 11))
+            txt = ("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos
+            _draw_centred(c, w / 2, cy, txt, "Helvetica-Bold", max(time_size - 8, 11))
     else:
         # Built-in designed diploma using admin texts
         _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang,
                                title, subtitle, footer, text_color,
-                               score=score, ranking=ranking, ranking_total=ranking_total)
+                               score=score, ranking=ranking, ranking_total=ranking_total,
+                               custom_text=custom_text)
 
 
 def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds: float,
@@ -191,14 +194,14 @@ def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds:
                          name_size: int = 36, time_size: int = 24,
                          text_color: str = "#0B1D3A",
                          title: str = "", subtitle: str = "", footer: str = "",
-                         score=None, ranking=None, ranking_total=None) -> bytes:
+                         score=None, ranking=None, ranking_total=None, custom_text="") -> bytes:
     buf = io.BytesIO()
     page = landscape(A4)  # 842 x 595 pt
     w, h = page
     c = canvas.Canvas(buf, pagesize=page)
     _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
                  name_y_pct, time_y_pct, name_size, time_size, text_color,
-                 title, subtitle, footer, score, ranking, ranking_total)
+                 title, subtitle, footer, score, ranking, ranking_total, custom_text)
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -223,7 +226,7 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
             common.get("name_size", 36), common.get("time_size", 24),
             common.get("text_color", "#0B1D3A"),
             common.get("title", ""), common.get("subtitle", ""), common.get("footer", ""),
-            e.get("score"), e.get("ranking"), e.get("ranking_total"),
+            e.get("score"), e.get("ranking"), e.get("ranking_total"), common.get("custom_text", ""),
         )
         c.showPage()
     c.save()

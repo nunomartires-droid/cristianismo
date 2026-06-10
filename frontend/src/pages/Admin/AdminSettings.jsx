@@ -393,6 +393,12 @@ export default function AdminSettings() {
             <label className="block text-sm">Rodapé (PT)<input value={form.diploma_footer_pt || ""} onChange={(e) => set("diploma_footer_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-pt"/></label>
             <label className="block text-sm">Footer (EN)<input value={form.diploma_footer_en || ""} onChange={(e) => set("diploma_footer_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-en"/></label>
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="block text-sm">Texto do diploma (PT) — surge centrado, por baixo da escola
+              <textarea value={form.diploma_message_pt || ""} onChange={(e) => set("diploma_message_pt", e.target.value)} rows="3" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-message-pt" placeholder="Ex.: Um especial agradecimento pela participação no concurso de Natal."/></label>
+            <label className="block text-sm">Diploma text (EN) — appears centered, below the school
+              <textarea value={form.diploma_message_en || ""} onChange={(e) => set("diploma_message_en", e.target.value)} rows="3" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-message-en" placeholder="E.g.: A special thank you for taking part in the Christmas contest."/></label>
+          </div>
           <p className="text-xs text-[#0B1D3A]/60">Pré-visualiza um diploma em <code>/api/diploma/&lt;participation_id&gt;?lang=pt</code>. Para enviar a todos os participantes de um concurso, usa o botão "Enviar diplomas" na página de Resultados.</p>
           <div className="flex flex-wrap gap-3 pt-1">
             <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=pt`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF6B6B] text-white font-bold text-sm" data-testid="diploma-preview-pt-btn">

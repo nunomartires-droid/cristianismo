@@ -29,6 +29,7 @@ import AdminResults from "./pages/Admin/AdminResults";
 import AdminTexts from "./pages/Admin/AdminTexts";
 import AdminSettings from "./pages/Admin/AdminSettings";
 import AdminEnrollments from "./pages/Admin/AdminEnrollments";
+import AdminPayments from "./pages/Admin/AdminPayments";
 import AdminHomeButtons from "./pages/Admin/AdminHomeButtons";
 
 import "./App.css";
@@ -77,6 +78,7 @@ function AppRoutes() {
         <Route path="quizzes/:quizId/results" element={<AdminResults />} />
         <Route path="texts" element={<AdminTexts />} />
         <Route path="enrollments" element={<AdminEnrollments />} />
+        <Route path="payments" element={<AdminPayments />} />
         <Route path="home-buttons" element={<AdminHomeButtons />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>

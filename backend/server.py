@@ -176,6 +176,8 @@ class SettingsUpdate(BaseModel):
     diploma_subtitle_en: Optional[str] = None
     diploma_footer_pt: Optional[str] = None
     diploma_footer_en: Optional[str] = None
+    diploma_message_pt: Optional[str] = None
+    diploma_message_en: Optional[str] = None
     parental_auth_pdf_pt: Optional[str] = None
     parental_auth_pdf_en: Optional[str] = None
     payment_instructions_pt: Optional[str] = None
@@ -796,10 +798,12 @@ async def get_settings():
         "diploma_subtitle_en": "Certificate of Participation",
         "diploma_footer_pt": "Parabéns e Feliz Natal! 🎄",
         "diploma_footer_en": "Congratulations and Merry Christmas! 🎄",
+        "diploma_message_pt": "",
+        "diploma_message_en": "",
         "parental_auth_pdf_pt": "",
         "parental_auth_pdf_en": "",
-        "payment_instructions_pt": "",
-        "payment_instructions_en": "",
+        "payment_instructions_pt": "Pagamento por transferência bancária:\nSWIFT/BIC: BBPIPTPL\nIBAN (EUDACTICA): PT50 0010 0000 3967 6720 0015 0\nMoeda: EUR\n\nIndique o código da inscrição na descrição da transferência. As credenciais são enviadas após a confirmação do pagamento.",
+        "payment_instructions_en": "Bank transfer payment:\nSWIFT/BIC: BBPIPTPL\nIBAN (EUDACTICA): PT50 0010 0000 3967 6720 0015 0\nCurrency: EUR\n\nPlease include your enrollment code in the transfer description. Credentials are sent after the payment is confirmed.",
         "results_show_count": 10,
         "background_gradient": "warm",
         "background_gradient_custom": "",
@@ -918,6 +922,7 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
         score=score, ranking=ranking, ranking_total=ranking_total,
+        custom_text=settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
     )
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
@@ -952,6 +957,7 @@ async def preview_diploma(lang: str = "pt"):
         subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
         score=8, ranking=3, ranking_total=27,
+        custom_text=settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
     )
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
@@ -1089,6 +1095,7 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
         "title": settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
         "subtitle": settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         "footer": settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
+        "custom_text": settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
     }
     quiz_cache: dict = {}
     entries = []
@@ -1838,6 +1845,39 @@ async def admin_ifthenpay_sync(request: Request):
     await _ensure_admin(request)
     n = await _sync_ifthenpay_payments()
     return {"confirmed": n}
+
+
+@api.get("/admin/payments")
+async def admin_list_payments(request: Request):
+    await _ensure_admin(request)
+    txs = await db.payment_transactions.find({}, {"_id": 0}).sort("created_at", -1).to_list(2000)
+    # enrich with enrollment info
+    enr_ids = list({t.get("enrollment_id") for t in txs if t.get("enrollment_id")})
+    enrs = await db.enrollments.find({"id": {"$in": enr_ids}}, {"_id": 0}).to_list(2000)
+    by_id = {e["id"]: e for e in enrs}
+    out = []
+    for t in txs:
+        e = by_id.get(t.get("enrollment_id"), {})
+        out.append({
+            "id": t.get("id"),
+            "provider": t.get("provider"),
+            "payment_status": t.get("payment_status"),
+            "status": t.get("status"),
+            "amount": t.get("amount"),
+            "currency": t.get("currency"),
+            "created_at": t.get("created_at"),
+            "reference": t.get("reference", ""),
+            "entity": t.get("entity", ""),
+            "teacher_name": e.get("teacher_name", ""),
+            "teacher_email": e.get("teacher_email", ""),
+            "class_name": e.get("class_name", ""),
+            "school": e.get("school", ""),
+            "quiz_name": e.get("quiz_name_pt", ""),
+            "num_students": e.get("num_students", 0),
+            "enrollment_code": e.get("code", ""),
+            "credentials_sent": bool(e.get("credentials_sent")),
+        })
+    return out
 
 
 
