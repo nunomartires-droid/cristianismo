@@ -1748,11 +1748,18 @@ async def ifthenpay_callback(request: Request):
     anti = os.environ.get("IFTHENPAY_ANTIPHISHING_KEY", "")
     key = params.get("key") or params.get("chave")
     if not anti or key != anti:
-        logger.warning("Ifthenpay callback rejected (anti-phishing mismatch)")
+        logger.warning("Ifthenpay callback rejected (anti-phishing mismatch). params=%s", list(params.keys()))
         raise HTTPException(403, "Invalid key")
-    order_id = params.get("orderId") or params.get("id")
-    tx = await db.payment_transactions.find_one({"ifthenpay_order_id": order_id})
+    # Ifthenpay sends different param names depending on plugin/method (EN or PT)
+    order_id = params.get("orderId") or params.get("orderid") or params.get("id")
+    reference = params.get("reference") or params.get("referencia")
+    tx = None
+    if order_id:
+        tx = await db.payment_transactions.find_one({"ifthenpay_order_id": order_id})
+    if not tx and reference:
+        tx = await db.payment_transactions.find_one({"reference": reference})
     if not tx:
+        logger.info("Ifthenpay callback: no matching tx (orderId=%s ref=%s)", order_id, reference)
         return {"status": "ignored"}
     if tx.get("payment_status") != "paid":
         await db.payment_transactions.update_one(
