@@ -6,7 +6,8 @@ import ClayCard from "../components/ClayCard";
 import ChristmasBackdrop from "../components/ChristmasBackdrop";
 import StylizedLogo from "../components/StylizedLogo";
 import Countdown from "../components/Countdown";
-import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X } from "lucide-react";
+import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X, Award, Download } from "lucide-react";
+import DiplomaFetchModal from "../components/DiplomaFetchModal";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
@@ -16,6 +17,7 @@ export default function Home() {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const [customButtons, setCustomButtons] = useState([]);
   const [textModal, setTextModal] = useState(null);
+  const [diplomaMode, setDiplomaMode] = useState(null);
 
   useEffect(() => {
     api.get("/home-buttons").then((r) => setCustomButtons(r.data || [])).catch(() => {});
@@ -48,6 +50,23 @@ export default function Home() {
     { key: "home_cta_enroll", to: "/enroll", color: "pine", icon: Users, testId: "teacher-enroll-cta", sub: lang === "pt" ? "Inscreve a turma no concurso" : "Enroll your class in the contest" },
     { key: "home_cta_rules", to: "/rules", color: "gold", icon: BookOpen, testId: "teacher-rules-cta", sub: lang === "pt" ? "Lê as regras do concurso" : "Read the contest rules" },
     { key: "home_cta_results", to: "/results", color: "midnight", icon: Medal, testId: "view-results-cta", sub: lang === "pt" ? "Vê o ranking dos melhores" : "See the top rankings" },
+  ];
+
+  const diplomaCtas = [
+    {
+      key: "home_cta_student_diploma",
+      label: t("home_cta_student_diploma", lang === "pt" ? "Sou aluno e quero o meu diploma" : "I am a student and want my diploma"),
+      color: "gold", icon: Award, testId: "student-diploma-cta",
+      sub: lang === "pt" ? "Entra com a tua credencial" : "Log in with your credential",
+      mode: "student",
+    },
+    {
+      key: "home_cta_teacher_diploma",
+      label: t("home_cta_teacher_diploma", lang === "pt" ? "Sou professor e quero os diplomas dos meus alunos" : "I am a teacher and want my students' diplomas"),
+      color: "pine", icon: Download, testId: "teacher-diploma-cta",
+      sub: lang === "pt" ? "Indica o teu email" : "Enter your email",
+      mode: "teacher",
+    },
   ];
 
   const cd = <Countdown />;
@@ -108,6 +127,11 @@ export default function Home() {
             />
           </div>
         ))}
+        {diplomaCtas.map((c) => (
+          <div key={c.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
+            <ClayCard color={c.color} icon={c.icon} title={c.label} subtitle={c.sub} onClick={() => setDiplomaMode(c.mode)} testId={c.testId} />
+          </div>
+        ))}
       </div>
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
@@ -129,6 +153,9 @@ export default function Home() {
             <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{textModal.content}</p>
           </div>
         </div>
+      )}
+      {diplomaMode && (
+        <DiplomaFetchModal mode={diplomaMode} lang={lang} onClose={() => setDiplomaMode(null)} />
       )}
     </div>
   );

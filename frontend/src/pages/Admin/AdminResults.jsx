@@ -8,16 +8,18 @@ const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 export default function AdminResults() {
   const { quizId } = useParams();
   const [items, setItems] = useState([]);
+  const [limit, setLimit] = useState("all");
 
   useEffect(() => {
     api.get(`/admin/quizzes/${quizId}/results`).then((r) => setItems(r.data || []));
   }, [quizId]);
 
   const quizName = items[0]?.quiz_name_pt || "";
+  const displayed = limit === "all" ? items : items.slice(0, parseInt(limit, 10));
 
   const exportCSV = () => {
     const headers = ["pos", "quiz", "username", "name", "school", "email", "resolution", "penalty", "final"];
-    const rows = items.map((r, i) => [
+    const rows = displayed.map((r, i) => [
       i + 1,
       r.quiz_name_pt || "",
       r.username || "",
@@ -47,6 +49,17 @@ export default function AdminResults() {
         <button onClick={exportCSV} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold" data-testid="results-export-csv-btn"><Download size={16}/> Exportar CSV</button>
       </div>
 
+      <div className="flex items-center gap-2 mb-4">
+        <span className="text-sm text-[#0B1D3A]/60">Mostrar:</span>
+        <select value={limit} onChange={(e) => setLimit(e.target.value)} data-testid="results-limit-select" className="px-3 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-sm bg-white">
+          <option value="10">Top 10</option>
+          <option value="25">Top 25</option>
+          <option value="50">Top 50</option>
+          <option value="all">Todos</option>
+        </select>
+        <span className="text-sm text-[#0B1D3A]/50" data-testid="results-count-label">{displayed.length} de {items.length}</span>
+      </div>
+
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-hidden">
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
@@ -63,7 +76,7 @@ export default function AdminResults() {
             </tr>
           </thead>
           <tbody>
-            {items.map((r, i) => (
+            {displayed.map((r, i) => (
               <tr key={r.id} className="border-t border-[#0B1D3A]/5" data-testid={`results-row-${i}`}>
                 <td className="px-4 py-3 font-bold">{i + 1}</td>
                 <td className="px-4 py-3 font-mono text-[#0B1D3A]/70" data-testid={`results-username-${i}`}>{r.username || "—"}</td>
@@ -78,7 +91,7 @@ export default function AdminResults() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
+            {displayed.length === 0 && <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
           </tbody>
         </table>
       </div>

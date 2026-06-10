@@ -204,7 +204,12 @@ export default function AdminSettings() {
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Ranking público</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
-          <label className="block text-sm">Top N
+          <label className="flex items-center gap-2 text-sm mb-3">
+            <input type="checkbox" checked={(form.ranking_top_n || 0) === 0}
+              onChange={(e) => set("ranking_top_n", e.target.checked ? 0 : 10)} data-testid="ranking-show-all-checkbox"/>
+            Mostrar todos os participantes
+          </label>
+          <label className={`block text-sm ${(form.ranking_top_n || 0) === 0 ? "opacity-40 pointer-events-none" : ""}`}>Nº de alunos a mostrar (Top N)
             <input type="number" min="1" max="100" value={form.ranking_top_n || 10}
               onChange={(e) => set("ranking_top_n", parseInt(e.target.value) || 10)}
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ranking-top-input"/>

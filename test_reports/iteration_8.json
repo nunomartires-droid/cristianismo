@@ -1,0 +1,57 @@
+{
+  "summary": "Tested REQs 26/27/28/29/32/33 (student/teacher diploma fetch, diploma preview, credentials enrichment+xlsx, ranking_top_n=0 means all, Top-N filter). Backend: 13/13 pytest PASSED. Frontend: all required testIDs found (student-diploma-cta, teacher-diploma-cta, diploma-fetch-modal, diploma-student-username/password, diploma-teacher-email, diploma-modal-submit, diploma-modal-error, cred-export-btn, results-limit-select with options Top 10/25/50/Todos, results-count-label, ranking-show-all-checkbox). Happy paths for both student and teacher diploma fetch work: valid creds returned a popup window with the blob PDF and modal auto-closed. Multi-page merged PDF verified via pypdf: 2 pages for 2 played students. xlsx export verified with openpyxl: header == ['Username','Senha','Email','Nome','Escola','Quiz','Tempo','Certas','Erradas','Ranking']; ranking values [1,2] correctly set on played rows. PUT /admin/settings with ranking_top_n=0 is persisted (0 NOT dropped) and GET /rankings/{quiz_id} returns ALL participants; ranking_top_n=1 returns 1.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "DiplomaFetchModal", "issue": "On error responses (401/404/400) the modal always shows the generic fallback 'Ocorreu um erro.' instead of the backend's specific message (e.g. 'Credenciais inválidas', 'Nenhuma turma encontrada para este email.', 'Email inválido'). Root cause: the platform's emergent-main.js fetch interceptor consumes the response body before the app reads it, so `await resp.json()` inside the modal throws 'body stream already read', the catch swallows it, and the default fallback is shown. Confirmed via page.evaluate which reproduced the same 'body stream already read' error.", "selector": "[data-testid=\"diploma-modal-error\"]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_diploma_credentials_rankings_req26_33.py",
+    "/app/test_reports/pytest/req26_33_results.xml"
+  ],
+  "action_items": [
+    "Fix DiplomaFetchModal error parsing: clone the response before any await — e.g. `const resp = await fetch(url, {...}); const respClone = resp.clone();` and then read JSON from `respClone` on the error path. Or replace fetch() with the shared axios `api` instance (which already handles JSON parsing safely) so users see the real backend message ('Credenciais inválidas' / 'Nenhuma turma encontrada para este email.' / 'Email inválido') instead of a generic fallback."
+  ],
+  "critical_code_review_comments": [
+    "server.py is now 1465 lines — still recommended to split into routers (auth/quizzes/credentials/play/diploma/settings/enrollments).",
+    "GET /admin/quizzes/{id}/credentials/export imports openpyxl inline inside the function; move to module-level imports for clarity (and to fail fast at startup if missing).",
+    "list_credentials computes the ranking across ALL participations for the quiz (sorted by final_seconds) but the xlsx export only labels played-rows — correct, but the column name 'Ranking' is PT-only while the diploma is bilingual; consider also exposing an EN variant when ?lang=en.",
+    "get_rankings relies on MongoDB semantics where .limit(0)=no limit; this is correct but undocumented — add a comment or guard `if top_n > 0: cursor = cursor.limit(top_n)` for clarity.",
+    "_ranking_and_score performs 2 extra count_documents calls per diploma; for the teacher merged PDF with many students this is O(N) round-trips. Consider precomputing the full ranking map once in teacher_diplomas() instead of calling _ranking_and_score per entry."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_diploma_credentials_rankings_req26_33.py (new)"
+  ],
+  "success_rate": {"backend": "100% (13/13)", "frontend": "95% (all testIDs found and happy paths work; only error-message text mismatch issue)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Created TEST_REQ2633_Concurso quiz (deleted at end), 3 credentials for TEST_teacher_req2633@example.com (2 played, 1 not played). Created TEST_UI_Concurso quiz for the playwright run (also deleted). Restored ranking_top_n=10 at the end. Verified 0 leftover TEST quizzes after cleanup.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run with REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com pytest backend/tests/test_diploma_credentials_rankings_req26_33.py -v. The pypdf package is required (installed via `pip install pypdf`). The fetch() in /app/frontend/src/components/DiplomaFetchModal.jsx has a known issue where the platform's emergent-main.js fetch interceptor consumes the response body — to read JSON on error, the modal MUST clone() the response first OR use the existing axios `api` instance from /app/frontend/src/lib/api.js. Backend prefix is /api; participation 'username' field links to credentials; teacher merged-PDF endpoint returns `application/pdf` with 1 page per (latest) student who played.",
+  "verified_scenarios": [
+    "GET /api/diploma/preview?lang=pt -> 200 application/pdf, %PDF magic, >1KB",
+    "GET /api/diploma/preview?lang=en -> 200 application/pdf, %PDF magic",
+    "GET /api/diploma/{participation_id}?lang=pt -> 200 valid PDF",
+    "POST /api/diploma/student valid creds -> 200 PDF",
+    "POST /api/diploma/student wrong creds -> 401",
+    "POST /api/diploma/student valid creds but no participation -> 404",
+    "POST /api/diploma/teacher unknown email -> 404",
+    "POST /api/diploma/teacher 'not-an-email' -> 400",
+    "POST /api/diploma/teacher valid -> 200 single PDF with 2 pages (verified via pypdf)",
+    "GET /admin/quizzes/{id}/credentials returns result_quiz on every row and result_ranking=[1,2] on played rows",
+    "GET /admin/quizzes/{id}/credentials/export returns xlsx with exact header columns [Username, Senha, Email, Nome, Escola, Quiz, Tempo, Certas, Erradas, Ranking]",
+    "PUT /admin/settings {ranking_top_n:0} is persisted (0 not dropped) -> GET /api/rankings/{id} returns ALL participants",
+    "PUT /admin/settings {ranking_top_n:1} -> /api/rankings/{id} returns 1",
+    "UI Home: data-testid student-diploma-cta and teacher-diploma-cta open data-testid diploma-fetch-modal with correct fields",
+    "UI: invalid student creds -> data-testid diploma-modal-error appears (text uses generic fallback — see frontend_issues)",
+    "UI: valid student creds -> popup window opens (blob PDF) and modal auto-closes",
+    "UI: valid teacher email -> popup window opens (merged blob PDF) and modal auto-closes",
+    "UI Admin /admin/quizzes/{id}/credentials shows Quiz and Ranking columns and cred-export-btn",
+    "UI Admin /admin/quizzes/{id}/results: data-testid results-limit-select has options Top 10/25/50/Todos and data-testid results-count-label updates",
+    "UI Admin /admin/settings: data-testid ranking-show-all-checkbox is present and initially unchecked (since ranking_top_n=10)"
+  ],
+  "rca of the issue": "DiplomaFetchModal generic-error bug: The platform-level fetch monitoring script (https://assets.emergent.sh/scripts/emergent-main.js loaded in /app/frontend/public/index.html) monkey-patches window.fetch and reads the Response body without calling response.clone(). When the app then calls `await resp.json()`, it throws 'body stream already read'. The current code silently swallows this in the try/catch and falls back to the static 'Ocorreu um erro.'/'An error occurred.' string. Mitigation in app code: call `const cloned = resp.clone()` immediately after `await fetch(...)` and read JSON from `cloned`; or migrate the modal to the axios `api` instance (which doesn't share this stream-consumption issue because axios reads the body internally before resolving the promise)."
+}

@@ -85,12 +85,12 @@ export default function AdminCredentials() {
   const displayed = items
     .filter((c) => {
       if (!q) return true;
-      return [c.username, c.email, c.result_name, c.result_school].some((v) => (v || "").toString().toLowerCase().includes(q));
+      return [c.username, c.email, c.result_name, c.result_school, c.result_quiz].some((v) => (v || "").toString().toLowerCase().includes(q));
     })
     .sort((a, b) => {
       const dir = sortDir === "asc" ? 1 : -1;
       let av = a[sortKey], bv = b[sortKey];
-      if (["result_time", "result_wrong", "result_correct"].includes(sortKey)) {
+      if (["result_time", "result_wrong", "result_correct", "result_ranking"].includes(sortKey)) {
         av = av == null ? Infinity : Number(av);
         bv = bv == null ? Infinity : Number(bv);
         return (av - bv) * dir;
@@ -98,21 +98,14 @@ export default function AdminCredentials() {
       return (av || "").toString().localeCompare((bv || "").toString(), "pt") * dir;
     });
 
-  const exportCSV = () => {
-    const headers = ["username", "password", "email", "nome", "escola", "tempo", "erradas", "certas"];
-    const rows = displayed.map((c) => [
-      c.username, c.password, c.email || "",
-      c.result_name || "", c.result_school || "",
-      c.result_time != null ? c.result_time : "",
-      c.result_time != null ? (c.result_wrong ?? 0) : "",
-      c.result_time != null ? (c.result_correct ?? 0) : "",
-    ]);
-    const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `credenciais-${quizId}.csv`; a.click();
-    URL.revokeObjectURL(url);
+  const exportExcel = async () => {
+    try {
+      const resp = await api.get(`/admin/quizzes/${quizId}/credentials/export`, { responseType: "blob" });
+      const url = URL.createObjectURL(resp.data);
+      const a = document.createElement("a");
+      a.href = url; a.download = `participantes-${quizId}.xlsx`; a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) { toast.error("Erro ao exportar"); }
   };
 
   const SortTh = ({ label, k, align = "left" }) => (
@@ -160,8 +153,8 @@ export default function AdminCredentials() {
         <div className="flex gap-3 items-center">
           <p className="text-sm text-[#0B1D3A]/60">{displayed.length} de {items.length}</p>
           {items.length > 0 && (
-            <button onClick={exportCSV} className="text-xs px-3 py-1.5 rounded-md bg-[#2D9C5A] text-white hover:bg-[#258a4f] inline-flex items-center gap-1.5 font-semibold" data-testid="cred-export-btn">
-              <Download size={14}/> Exportar CSV
+            <button onClick={exportExcel} className="text-xs px-3 py-1.5 rounded-md bg-[#2D9C5A] text-white hover:bg-[#258a4f] inline-flex items-center gap-1.5 font-semibold" data-testid="cred-export-btn">
+              <Download size={14}/> Exportar Excel
             </button>
           )}
           {items.length > 0 && (
@@ -182,9 +175,11 @@ export default function AdminCredentials() {
               <SortTh label="Email" k="email" />
               <SortTh label="Nome" k="result_name" />
               <SortTh label="Escola" k="result_school" />
+              <SortTh label="Quiz" k="result_quiz" />
               <SortTh label="Tempo" k="result_time" align="right" />
-              <SortTh label="Erradas" k="result_wrong" align="right" />
               <SortTh label="Certas" k="result_correct" align="right" />
+              <SortTh label="Erradas" k="result_wrong" align="right" />
+              <SortTh label="Ranking" k="result_ranking" align="right" />
               <th className="text-right px-4 py-3"></th>
             </tr>
           </thead>
@@ -196,9 +191,11 @@ export default function AdminCredentials() {
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.email || "—"}</td>
                 <td className="px-4 py-3">{c.result_name || "—"}</td>
                 <td className="px-4 py-3">{c.result_school || "—"}</td>
+                <td className="px-4 py-3 text-[#0B1D3A]/70">{c.result_quiz || "—"}</td>
                 <td className="px-4 py-3 text-right font-semibold text-[#005F73]">{c.result_time != null ? fmt(c.result_time) : "—"}</td>
-                <td className="px-4 py-3 text-right text-[#E63946] font-semibold">{c.result_time != null ? (c.result_wrong ?? 0) : "—"}</td>
                 <td className="px-4 py-3 text-right text-[#2D9C5A] font-semibold">{c.result_time != null ? (c.result_correct ?? 0) : "—"}</td>
+                <td className="px-4 py-3 text-right text-[#E63946] font-semibold">{c.result_time != null ? (c.result_wrong ?? 0) : "—"}</td>
+                <td className="px-4 py-3 text-right font-bold text-[#0B1D3A]">{c.result_ranking != null ? `${c.result_ranking}º` : "—"}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="inline-flex gap-2 items-center">
                     <button onClick={() => sendEmail(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20" title="Enviar por email"><Mail size={14}/></button>
@@ -207,7 +204,7 @@ export default function AdminCredentials() {
                 </td>
               </tr>
             ))}
-            {displayed.length === 0 && <tr><td colSpan="9" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}
+            {displayed.length === 0 && <tr><td colSpan="11" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}
           </tbody>
         </table>
       </div>

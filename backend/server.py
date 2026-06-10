@@ -22,7 +22,7 @@ from auth import hash_password, verify_password, create_access_token, get_curren
 from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
 from email_service import send_email, credential_email_html, class_credentials_email_html, enrollment_confirmation_email_html
-from diploma import generate_diploma_pdf
+from diploma import generate_diploma_pdf, generate_diplomas_pdf
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -514,6 +514,8 @@ async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str
 @api.get("/admin/quizzes/{quiz_id}/credentials")
 async def list_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
+    quiz_name = quiz.get("name_pt", "") if quiz else ""
     items = await db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).to_list(2000)
     # Join with participation results (by username, latest submission)
     parts = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("submitted_at", 1).to_list(5000)
@@ -522,9 +524,13 @@ async def list_credentials(quiz_id: str, request: Request):
         u = p.get("username")
         if u:
             by_username[u] = p  # keep latest because sorted ascending
+    # Ranking map: position by ascending final_seconds across all participations
+    ranked = sorted(parts, key=lambda x: float(x.get("final_seconds", 0)))
+    rank_by_pid = {p.get("id"): i + 1 for i, p in enumerate(ranked)}
     out = []
     for d in items:
         d = _clean(d)
+        d["result_quiz"] = quiz_name
         p = by_username.get(d.get("username"))
         if p:
             d["result_name"] = p.get("participant_name", "")
@@ -532,6 +538,7 @@ async def list_credentials(quiz_id: str, request: Request):
             d["result_time"] = p.get("final_seconds")
             d["result_wrong"] = p.get("wrong_attempts", 0)
             d["result_correct"] = p.get("correct_count", 0)
+            d["result_ranking"] = rank_by_pid.get(p.get("id"))
         out.append(d)
     return out
 
@@ -870,6 +877,15 @@ async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str 
 
 # ============= DIPLOMAS =============
 
+async def _ranking_and_score(part: dict) -> tuple[int, int, int]:
+    """Return (correct_count, ranking_position, ranking_total) for a participation."""
+    quiz_id = part.get("quiz_id")
+    final = float(part.get("final_seconds", 0))
+    total = await db.participations.count_documents({"quiz_id": quiz_id})
+    better = await db.participations.count_documents({"quiz_id": quiz_id, "final_seconds": {"$lt": final}})
+    return int(part.get("correct_count", 0)), better + 1, total
+
+
 async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes, str, str]:
     part = await db.participations.find_one({"id": participation_id})
     if not part:
@@ -884,6 +900,7 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         except Exception:
             tpl_bytes = None
     quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+    score, ranking, ranking_total = await _ranking_and_score(part)
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=part.get("participant_name", ""),
@@ -899,6 +916,7 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
         subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
+        score=score, ranking=ranking, ranking_total=ranking_total,
     )
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
@@ -932,6 +950,7 @@ async def preview_diploma(lang: str = "pt"):
         title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
         subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
+        score=8, ranking=3, ranking_total=27,
     )
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
@@ -942,6 +961,98 @@ async def get_diploma(participation_id: str, lang: str = "pt"):
     pdf, name, _ = await _build_diploma(participation_id, lang)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
+
+
+class StudentDiplomaReq(BaseModel):
+    username: str
+    password: str
+
+
+class TeacherDiplomaReq(BaseModel):
+    email: str
+
+
+@api.post("/diploma/student")
+async def student_diploma(body: StudentDiplomaReq, lang: str = "pt"):
+    """Req 26: a student fetches their own diploma with username + password."""
+    username = (body.username or "").strip()
+    password = (body.password or "").strip()
+    cred = await db.credentials.find_one({"username": username, "password": password})
+    if not cred:
+        raise HTTPException(401, "Credenciais inválidas" if lang != "en" else "Invalid credentials")
+    part = await db.participations.find_one(
+        {"username": username}, sort=[("submitted_at", -1)]
+    )
+    if not part:
+        raise HTTPException(404, "Ainda não concluíste nenhum concurso." if lang != "en"
+                            else "You have not completed any contest yet.")
+    pdf, name, _ = await _build_diploma(part["id"], lang)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
+
+
+@api.post("/diploma/teacher")
+async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
+    """Req 27: a teacher fetches a single merged PDF with all their students' diplomas."""
+    teacher_email = (body.email or "").strip().lower()
+    if not teacher_email or "@" not in teacher_email:
+        raise HTTPException(400, "Email inválido" if lang != "en" else "Invalid email")
+    creds = await db.credentials.find({"email": teacher_email}, {"_id": 0}).to_list(5000)
+    if not creds:
+        raise HTTPException(404, "Nenhuma turma encontrada para este email." if lang != "en"
+                            else "No class found for this email.")
+    usernames = list({c.get("username") for c in creds if c.get("username")})
+    parts = await db.participations.find(
+        {"username": {"$in": usernames}}, {"_id": 0}
+    ).sort("submitted_at", -1).to_list(5000)
+    # keep the latest participation per username
+    latest: dict = {}
+    for p in parts:
+        u = p.get("username")
+        if u and u not in latest:
+            latest[u] = p
+    if not latest:
+        raise HTTPException(404, "Ainda não há diplomas (nenhum aluno concluiu o concurso)." if lang != "en"
+                            else "No diplomas yet (no student has completed the contest).")
+    settings_doc = await get_settings()
+    tpl_path = settings_doc.get("diploma_template_path", "")
+    tpl_bytes = None
+    if tpl_path:
+        try:
+            tpl_bytes, _ = get_object(tpl_path)
+        except Exception:
+            tpl_bytes = None
+    common = {
+        "template_bytes": tpl_bytes,
+        "lang": lang,
+        "name_y_pct": float(settings_doc.get("diploma_name_y_pct", 0.55)),
+        "time_y_pct": float(settings_doc.get("diploma_time_y_pct", 0.40)),
+        "name_size": int(settings_doc.get("diploma_name_size", 36)),
+        "time_size": int(settings_doc.get("diploma_time_size", 24)),
+        "text_color": settings_doc.get("diploma_text_color", "#0B1D3A"),
+        "title": settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
+        "subtitle": settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
+        "footer": settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
+    }
+    quiz_cache: dict = {}
+    entries = []
+    for p in sorted(latest.values(), key=lambda x: float(x.get("final_seconds", 0))):
+        qid = p.get("quiz_id")
+        if qid not in quiz_cache:
+            quiz_cache[qid] = await db.quizzes.find_one({"id": qid})
+        quiz = quiz_cache[qid]
+        quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+        score, ranking, ranking_total = await _ranking_and_score(p)
+        entries.append({
+            "name": p.get("participant_name", ""),
+            "final_seconds": float(p.get("final_seconds", 0)),
+            "school": p.get("school", ""),
+            "quiz_name": quiz_name,
+            "score": score, "ranking": ranking, "ranking_total": ranking_total,
+        })
+    pdf = generate_diplomas_pdf(entries, common)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'inline; filename="diplomas-turma.pdf"'})
 
 
 @api.post("/admin/quizzes/{quiz_id}/send-diplomas")
@@ -1199,6 +1310,41 @@ async def admin_export_enrollments(request: Request):
         content=buf.read(),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="inscricoes.xlsx"'},
+    )
+
+
+@api.get("/admin/quizzes/{quiz_id}/credentials/export")
+async def admin_export_credentials(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    import io
+    from openpyxl import Workbook
+    rows = await list_credentials(quiz_id, request)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Participantes"
+    headers = ["Username", "Senha", "Email", "Nome", "Escola", "Quiz", "Tempo", "Certas", "Erradas", "Ranking"]
+    ws.append(headers)
+    for c in rows:
+        played = c.get("result_time") is not None
+        ws.append([
+            c.get("username", ""),
+            c.get("password", ""),
+            c.get("email", ""),
+            c.get("result_name", ""),
+            c.get("result_school", ""),
+            c.get("result_quiz", ""),
+            round(c["result_time"], 1) if played else "",
+            c.get("result_correct", "") if played else "",
+            c.get("result_wrong", "") if played else "",
+            c.get("result_ranking", "") if played else "",
+        ])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return Response(
+        content=buf.read(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="participantes.xlsx"'},
     )
 
 

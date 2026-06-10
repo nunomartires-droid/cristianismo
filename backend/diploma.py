@@ -149,17 +149,9 @@ def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang
         _draw_centred(c, w / 2, 64, footer, "Helvetica-Oblique", 13)
 
 
-def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds: float,
-                         school: str, quiz_name: str, lang: str = "pt",
-                         name_y_pct: float = 0.55, time_y_pct: float = 0.40,
-                         name_size: int = 36, time_size: int = 24,
-                         text_color: str = "#0B1D3A",
-                         title: str = "", subtitle: str = "", footer: str = "") -> bytes:
-    buf = io.BytesIO()
-    page = landscape(A4)  # 842 x 595 pt
-    w, h = page
-    c = canvas.Canvas(buf, pagesize=page)
-
+def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
+                 name_y_pct, time_y_pct, name_size, time_size, text_color,
+                 title, subtitle, footer, score, ranking, ranking_total):
     if template_bytes:
         # Overlay mode on uploaded template image
         try:
@@ -176,11 +168,63 @@ def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds:
             _draw_centred(c, w / 2, h * time_y_pct - 30, school, "Helvetica-Oblique", time_size - 6)
         if quiz_name:
             _draw_centred(c, w / 2, h * time_y_pct - 55, quiz_name, "Helvetica", time_size - 8)
+        extra = []
+        if score is not None:
+            extra.append(("Respostas certas: " if lang != "en" else "Correct answers: ") + str(score))
+        if ranking is not None:
+            pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
+            if ranking_total:
+                pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
+            extra.append(("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos)
+        if extra:
+            _draw_centred(c, w / 2, h * time_y_pct - 82, "   \u2022   ".join(extra), "Helvetica-Bold", max(time_size - 8, 11))
     else:
         # Built-in designed diploma using admin texts
         _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang,
-                               title, subtitle, footer, text_color)
+                               title, subtitle, footer, text_color,
+                               score=score, ranking=ranking, ranking_total=ranking_total)
 
+
+def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds: float,
+                         school: str, quiz_name: str, lang: str = "pt",
+                         name_y_pct: float = 0.55, time_y_pct: float = 0.40,
+                         name_size: int = 36, time_size: int = 24,
+                         text_color: str = "#0B1D3A",
+                         title: str = "", subtitle: str = "", footer: str = "",
+                         score=None, ranking=None, ranking_total=None) -> bytes:
+    buf = io.BytesIO()
+    page = landscape(A4)  # 842 x 595 pt
+    w, h = page
+    c = canvas.Canvas(buf, pagesize=page)
+    _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
+                 name_y_pct, time_y_pct, name_size, time_size, text_color,
+                 title, subtitle, footer, score, ranking, ranking_total)
     c.showPage()
+    c.save()
+    return buf.getvalue()
+
+
+def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
+    """Render one diploma page per entry into a single PDF.
+
+    `entries` is a list of dicts with keys: name, final_seconds, school, quiz_name,
+    score, ranking, ranking_total. `common` holds shared style/text kwargs.
+    """
+    buf = io.BytesIO()
+    page = landscape(A4)
+    w, h = page
+    c = canvas.Canvas(buf, pagesize=page)
+    for e in entries:
+        _render_page(
+            c, w, h, common.get("template_bytes"),
+            e.get("name", ""), float(e.get("final_seconds", 0)),
+            e.get("school", ""), e.get("quiz_name", ""), common.get("lang", "pt"),
+            common.get("name_y_pct", 0.55), common.get("time_y_pct", 0.40),
+            common.get("name_size", 36), common.get("time_size", 24),
+            common.get("text_color", "#0B1D3A"),
+            common.get("title", ""), common.get("subtitle", ""), common.get("footer", ""),
+            e.get("score"), e.get("ranking"), e.get("ranking_total"),
+        )
+        c.showPage()
     c.save()
     return buf.getvalue()
