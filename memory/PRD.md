@@ -106,7 +106,7 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ **Diploma**: removidas as "respostas certas". Mostra apenas **posição no ranking** + **tempo final (com penalidades)**. Novo campo admin **"Texto do diploma" (PT/EN)** que surge **centrado, por baixo do nome da escola** (`diploma_message_pt/en` em Definições). Validado visualmente.
 - ✅ **Transferência bancária** configurada (EUR): SWIFT/BIC **BBPIPTPL**, IBAN EUDACTICA **PT50 0010 0000 3967 6720 0015 0** — em `payment_instructions_pt/en` (aparece na página de pagamento + emails).
 - ✅ **Vista "Pagamentos" no Backoffice** (`/admin/payments`): tabela de transações (data, método, estado, montante, professor, turma/escola, concurso, referência/código, credenciais enviadas), filtros Todos/Pagos/Pendentes/Falhados, total recebido, e botão **Sincronizar Multibanco/PIX**. Endpoint `GET /api/admin/payments`.
-- ⚠️ **Stripe produção**: chave fornecida `mk_1QSEfQ...` é **INVÁLIDA** (não é `sk_live_...`). Stripe continua em **modo TESTE**. Pendente: chave secreta live correta do utilizador.
+- ✅ **Stripe produção (LIVE)** (Jun 2026): configurada a `sk_live_...` do utilizador, validada (saldo EUR + sessão `cs_live_...` criada). Stripe agora cobra a sério (cartões + Apple Pay + Google Pay).
 
 ## Implemented (Jun 2026) — Lote reqs 26–33 (Diplomas, Participantes, Resultados) ✅
 - ✅ (28) Diploma PDF passa a incluir **respostas certas** + **posição no ranking** (X de N). Suportado tanto no diploma desenhado embutido como no modo template (imagem). `_ranking_and_score()` calcula posição por `final_seconds` ascendente.
