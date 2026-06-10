@@ -123,16 +123,15 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ **Fase 1 — Stripe** (Jun 2026): cartões + Apple Pay + Google Pay. Confirmação automática + envio de credenciais. Tested e2e.
 - ✅ **Fase 2 — PayPal (LIVE)** (Jun 2026): create-order + capture (Orders v2 REST). Ao capturar COMPLETED → inscrição paga + credenciais enviadas. Validado live (token+order). Botão ativo na página de pagamento.
 - ✅ **Fase 3 — Ifthenpay (LIVE)** (Jun 2026):
-  - **MB WAY** (key DUW-468803): cria pedido + **polling de estado** (status 000 = pago) → confirma e envia credenciais automaticamente. Pede nº telemóvel.
-  - **Multibanco** (key NTC-199182): gera **Entidade + Referência** (validado live: ent 12378). Confirmação via **callback** `GET /api/webhook/ifthenpay` (anti-phishing). Enquanto callback não estiver registado, admin confirma manualmente.
-  - Callback idempotente com validação de anti-phishing key.
-- ⏳ **PIX**: adiado — requer conta/fluxo brasileiro (CPF obrigatório + montante em BRL). Botão "em breve". Key disponível (GUY-501546) mas endpoint/*currency* a confirmar.
-- Manual (transferência): mantido em paralelo (admin confirma).
-- Tests: test_enrollment_payments.py (Stripe 12), test_paypal_ifthenpay.py (6). Endpoints: `/payments/enrollment/{id}/paypal/create-order|capture`, `/ifthenpay/mbway`(+status), `/ifthenpay/multibanco`, `/webhook/ifthenpay`.
+  - **Multibanco** (key NTC-199182) e **PIX**: confirmação por **polling** da API "Lista de Pagamentos" (`POST /v2/payments/read` com **boKey** `1943-9620-9161-0329`), em segundo plano a cada 5 min + endpoint admin `POST /api/admin/payments/ifthenpay/sync`. **Sem callback** → não afeta os outros sites do utilizador que partilham as chaves. Filtrado estritamente pela nossa referência.
+  - Callback `GET /api/webhook/ifthenpay` continua disponível (robusto a params PT/EN) mas NÃO é usado (evita conflito de URL único por conta na Ifthenpay).
 
-### ⚠️ AÇÕES PENDENTES DO UTILIZADOR (Ifthenpay)
-1. Registar no backoffice Ifthenpay (por método) o **callback URL** + definir a **Anti-Phishing Key**, e enviar-ma para colocar em `IFTHENPAY_ANTIPHISHING_KEY`. URL callback (produção): `https://<dominio-producao>/api/webhook/ifthenpay?key=[ANTI_PHISHING_KEY]&orderId=[ORDER_ID]&amount=[AMOUNT]&requestId=[REQUEST_ID]&entity=[ENTITY]&reference=[REFERENCE]&payment_datetime=[PAYMENT_DATETIME]`. Sem isto, o **Multibanco** não confirma automaticamente (MB WAY confirma por polling).
-2. Confirmar se quer mesmo **PIX** (só faz sentido para público brasileiro).
+### ✅ Pagamentos — estado final
+- Stripe, PayPal (live), MB WAY: confirmação automática imediata.
+- Multibanco/PIX: confirmação automática por polling (boKey configurada). Validado live (ref gerada + sync sem falso positivo).
+- Manual (transferência): mantido em paralelo.
+- ⏳ PIX: criação ainda "em breve" no frontend (precisa CPF/BRL); polling já preparado.
+
 
 
 

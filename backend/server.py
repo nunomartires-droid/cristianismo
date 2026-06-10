@@ -1791,7 +1791,7 @@ async def _ifthenpay_is_paid(tx: dict) -> bool:
             r = await client.post("https://api.ifthenpay.com/v2/payments/read", json=payload)
         rows = r.json() if r.content else []
         if not isinstance(rows, list):
-            rows = rows.get("Data") or rows.get("data") or []
+            rows = rows.get("payments") or rows.get("Data") or rows.get("data") or []
         for row in rows:
             if row.get("paymentDate") or row.get("PaymentDate"):
                 return True
