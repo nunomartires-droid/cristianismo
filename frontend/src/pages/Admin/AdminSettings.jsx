@@ -406,6 +406,22 @@ export default function AdminSettings() {
           <PdfUploader label="Parental Authorization PDF (EN)" field="parental_auth_pdf_en" testId="parental-pdf-en" />
         </div>
 
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Pagamento & Resultados</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <p className="text-xs text-[#0B1D3A]/60">Instruções/dados de pagamento incluídos no email de confirmação de inscrição (ex.: titular, IBAN, banco, referência).</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="block text-sm">Dados de pagamento (PT)
+              <textarea rows="5" value={form.payment_instructions_pt || ""} onChange={(e) => set("payment_instructions_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-pt"/>
+            </label>
+            <label className="block text-sm">Payment details (EN)
+              <textarea rows="5" value={form.payment_instructions_en || ""} onChange={(e) => set("payment_instructions_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-en"/>
+            </label>
+          </div>
+          <label className="block text-sm max-w-xs">Nº de alunos mostrados nos resultados (0 = todos)
+            <input type="number" min="0" value={form.results_show_count ?? 10} onChange={(e) => set("results_show_count", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="results-show-count"/>
+          </label>
+        </div>
+
         <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold">
           <Save size={16}/> Guardar
         </button>

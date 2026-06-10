@@ -77,7 +77,7 @@ def _draw_centred(c, cx, y, text, font, size, emoji_size=None):
 
 
 def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang,
-                           title, subtitle, footer, text_color):
+                           title, subtitle, footer, text_color, score=None, ranking=None, ranking_total=None):
     accent = "#FF6B6B"
     gold = "#FFD93D"
     ink = text_color or "#0B1D3A"
@@ -97,32 +97,56 @@ def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang
         c.circle(cx, cy, 6, fill=1, stroke=0)
     # Title
     c.setFillColor(HexColor(accent))
-    _draw_centred(c, w / 2, h - 130, title or ("NATALMÁTICO" if lang != "en" else "X-MATHS Challenge"),
-                  "Helvetica-Bold", 40)
+    _draw_centred(c, w / 2, h - 120, title or ("NATALMÁTICO" if lang != "en" else "X-MATHS Challenge"),
+                  "Helvetica-Bold", 38)
     # Subtitle
     c.setFillColor(HexColor(ink))
-    _draw_centred(c, w / 2, h - 165, subtitle or ("Diploma de Participação" if lang != "en" else "Certificate of Participation"),
-                  "Helvetica", 18)
+    _draw_centred(c, w / 2, h - 152, subtitle or ("Diploma de Participação" if lang != "en" else "Certificate of Participation"),
+                  "Helvetica", 17)
     # "Awarded to" label
-    _draw_centred(c, w / 2, h - 225, "Atribuído a" if lang != "en" else "Awarded to", "Helvetica-Oblique", 14)
+    _draw_centred(c, w / 2, h - 205, "Atribuído a" if lang != "en" else "Awarded to", "Helvetica-Oblique", 13)
     # Name
-    _draw_centred(c, w / 2, h - 270, name or "", "Helvetica-Bold", 40)
+    _draw_centred(c, w / 2, h - 248, name or "", "Helvetica-Bold", 38)
     # Underline under name
     c.setStrokeColor(HexColor(gold))
     c.setLineWidth(2)
-    c.line(w / 2 - 200, h - 282, w / 2 + 200, h - 282)
+    c.line(w / 2 - 200, h - 260, w / 2 + 200, h - 260)
     # School + quiz
     c.setFillColor(HexColor(ink))
     if school:
-        _draw_centred(c, w / 2, h - 312, school, "Helvetica", 15)
+        _draw_centred(c, w / 2, h - 288, school, "Helvetica", 14)
     if quiz_name:
-        _draw_centred(c, w / 2, h - 338, quiz_name, "Helvetica-Bold", 15)
+        _draw_centred(c, w / 2, h - 311, quiz_name, "Helvetica-Bold", 14)
     # Final time
     label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{final_seconds:.1f}s"
-    _draw_centred(c, w / 2, h - 380, label, "Helvetica-Bold", 20)
+    _draw_centred(c, w / 2, h - 348, label, "Helvetica-Bold", 18)
+    # Classification + ranking chips (req 28)
+    chips = []
+    if score is not None:
+        chips.append((("Respostas certas: " if lang != "en" else "Correct answers: ") + str(score)))
+    if ranking is not None:
+        pos = (f"{ranking}º" if lang != "en" else f"#{ranking}")
+        if ranking_total:
+            pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
+        chips.append((("Posição no ranking: " if lang != "en" else "Ranking position: ") + pos))
+    if chips:
+        # draw two pills centered
+        c.setFont("Helvetica-Bold", 12)
+        gap = 24
+        widths = [pdfmetrics.stringWidth(t, "Helvetica-Bold", 12) + 28 for t in chips]
+        total_w = sum(widths) + gap * (len(chips) - 1)
+        x = w / 2 - total_w / 2
+        y = h - 392
+        for t, bw in zip(chips, widths):
+            c.setFillColor(HexColor("#0B1D3A"))
+            c.roundRect(x, y - 8, bw, 26, 13, fill=1, stroke=0)
+            c.setFillColor(HexColor("#FFD93D"))
+            c.drawString(x + 14, y, t)
+            x += bw + gap
     # Footer
     if footer:
-        _draw_centred(c, w / 2, 70, footer, "Helvetica-Oblique", 13)
+        c.setFillColor(HexColor(ink))
+        _draw_centred(c, w / 2, 64, footer, "Helvetica-Oblique", 13)
 
 
 def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds: float,

@@ -49,6 +49,10 @@ class QuizCreate(BaseModel):
     active: bool = True
     order: int = 0
     global_time_seconds: int = 300  # total time for the whole quiz
+    question_order: str = "created"  # "created" | "random"
+    pdf_path: str = ""               # downloadable quiz PDF
+    price_eur: float = 0
+    price_gbp: float = 0
 
 
 class QuizUpdate(BaseModel):
@@ -57,6 +61,10 @@ class QuizUpdate(BaseModel):
     active: Optional[bool] = None
     order: Optional[int] = None
     global_time_seconds: Optional[int] = None
+    question_order: Optional[str] = None
+    pdf_path: Optional[str] = None
+    price_eur: Optional[float] = None
+    price_gbp: Optional[float] = None
 
 
 class QuestionCreate(BaseModel):
@@ -91,7 +99,7 @@ class CredentialCreate(BaseModel):
 
 
 class CompeteLogin(BaseModel):
-    quiz_id: str
+    quiz_id: Optional[str] = None
     username: str
     password: str
 
@@ -169,6 +177,9 @@ class SettingsUpdate(BaseModel):
     diploma_footer_en: Optional[str] = None
     parental_auth_pdf_pt: Optional[str] = None
     parental_auth_pdf_en: Optional[str] = None
+    payment_instructions_pt: Optional[str] = None
+    payment_instructions_en: Optional[str] = None
+    results_show_count: Optional[int] = None  # how many shown in results (0 = all)
     background_gradient: Optional[str] = None  # preset key
     background_gradient_custom: Optional[str] = None  # raw CSS
     contact_email: Optional[str] = None
@@ -213,6 +224,7 @@ class EnrollmentConfigUpdate(BaseModel):
 
 
 class EnrollmentSubmit(BaseModel):
+    quiz_id: Optional[str] = None
     teacher_name: str
     teacher_email: str
     school: str
@@ -356,16 +368,14 @@ async def admin_delete_quiz(quiz_id: str, request: Request):
 # ============= QUESTIONS =============
 
 @api.get("/quizzes/{quiz_id}/questions")
-async def list_questions(quiz_id: str, randomize: bool = False):
+async def list_questions(quiz_id: str):
     quiz = await db.quizzes.find_one({"id": quiz_id})
     if not quiz:
         raise HTTPException(404, "Quiz not found")
-    items = await db.questions.find({"quiz_id": quiz_id}).sort("order", 1).to_list(500)
+    items = await db.questions.find({"quiz_id": quiz_id}).sort("created_at", 1).to_list(500)
     items = [_clean(d) for d in items]
-    if randomize or quiz.get("type") == "competition":
+    if quiz.get("question_order", "created") == "random":
         random.shuffle(items)
-    # Strip correct_index in public response; client submits answer index and we validate? 
-    # For simplicity (kids app), we keep correct_index client-side to enable retry-in-place mechanic.
     return items
 
 
@@ -470,6 +480,37 @@ async def _gen_unique_credential(quiz_id: str, taken: set) -> tuple[str, str]:
     return _gen_credential()
 
 
+async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str = "pt"):
+    """Treat backoffice credential generation as a paid enrollment + auto-send credentials."""
+    enrollment_id = _gen_id()
+    seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
+    base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
+    code = f"{base}-{seq:03d}"
+    cred_ids = [c["id"] for c in creds]
+    await db.credentials.update_many({"id": {"$in": cred_ids}}, {"$set": {"enrollment_id": enrollment_id}})
+    doc = {
+        "id": enrollment_id, "code": code,
+        "teacher_name": email, "teacher_email": email,
+        "school": "", "class_name": "(Backoffice)", "num_students": len(creds),
+        "quiz_id": quiz["id"], "quiz_name_pt": quiz.get("name_pt", ""), "quiz_name_en": quiz.get("name_en", ""),
+        "extra": {}, "credential_ids": cred_ids,
+        "payment_confirmed": True, "payment_confirmed_at": _now_iso(),
+        "credentials_sent": False, "credentials_sent_at": None,
+        "source": "backoffice", "created_at": _now_iso(),
+    }
+    await db.enrollments.insert_one(doc)
+    try:
+        site_url = os.environ.get("SITE_URL", "")
+        qname = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
+        subject, html, text = class_credentials_email_html(lang, email, "(Backoffice)", qname or "", site_url, creds, code)
+        ok = send_email(email, subject, html, text, lang=lang)
+        if ok:
+            await db.enrollments.update_one({"id": enrollment_id}, {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}})
+    except Exception as e:
+        logger.error("BO enrollment credentials email failed: %s", e)
+    return code
+
+
 @api.get("/admin/quizzes/{quiz_id}/credentials")
 async def list_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
@@ -526,6 +567,7 @@ async def create_credential(body: CredentialCreate, request: Request):
         "created_at": _now_iso(),
     }
     await db.credentials.insert_one(doc)
+    await _register_bo_enrollment(quiz, email, [doc])
     return _clean(doc)
 
 
@@ -553,6 +595,7 @@ async def create_credentials_bulk(quiz_id: str, count: int, email: str, request:
         }
         await db.credentials.insert_one(doc)
         out.append(_clean(doc))
+    await _register_bo_enrollment(quiz, teacher_email, out)
     return out
 
 
@@ -574,12 +617,21 @@ async def delete_all_credentials(quiz_id: str, request: Request):
 
 @api.post("/play/compete/login")
 async def compete_login(body: CompeteLogin):
-    cred = await db.credentials.find_one({
-        "quiz_id": body.quiz_id, "username": body.username, "password": body.password
-    })
+    query = {"username": body.username, "password": body.password}
+    if body.quiz_id:
+        query["quiz_id"] = body.quiz_id
+    cred = await db.credentials.find_one(query)
     if not cred:
         raise HTTPException(401, "Credenciais inválidas")
-    return {"ok": True, "credential_id": cred["id"], "email": cred.get("email", "")}
+    quiz = await db.quizzes.find_one({"id": cred["quiz_id"]}, {"_id": 0})
+    return {
+        "ok": True,
+        "credential_id": cred["id"],
+        "email": cred.get("email", ""),
+        "quiz_id": cred["quiz_id"],
+        "quiz_name_pt": quiz.get("name_pt", "") if quiz else "",
+        "quiz_name_en": quiz.get("name_en", "") if quiz else "",
+    }
 
 
 @api.post("/play/compete/start")
@@ -738,6 +790,9 @@ async def get_settings():
         "diploma_footer_en": "Congratulations and Merry Christmas! 🎄",
         "parental_auth_pdf_pt": "",
         "parental_auth_pdf_en": "",
+        "payment_instructions_pt": "",
+        "payment_instructions_en": "",
+        "results_show_count": 10,
         "background_gradient": "warm",
         "background_gradient_custom": "",
         "contact_email": "",
@@ -945,18 +1000,27 @@ async def _active_competition_quiz() -> Optional[dict]:
 async def enrollment_config_public():
     cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
     extra_fields = cfg.get("extra_fields", []) if cfg else []
-    quiz = await _active_competition_quiz()
+    quizzes = await db.quizzes.find(
+        {"type": "competition", "active": True}, {"_id": 0}
+    ).sort("order", 1).to_list(200)
+    quiz_opts = [
+        {"id": q["id"], "name_pt": q.get("name_pt", ""), "name_en": q.get("name_en", ""),
+         "price_eur": q.get("price_eur", 0), "price_gbp": q.get("price_gbp", 0)}
+        for q in quizzes
+    ]
     return {
         "extra_fields": extra_fields,
-        "open": bool(quiz),
-        "quiz_name_pt": quiz.get("name_pt", "") if quiz else "",
-        "quiz_name_en": quiz.get("name_en", "") if quiz else "",
+        "open": len(quiz_opts) > 0,
+        "quizzes": quiz_opts,
     }
 
 
 @api.post("/enrollment/submit")
 async def enrollment_submit(body: EnrollmentSubmit):
-    quiz = await _active_competition_quiz()
+    if body.quiz_id:
+        quiz = await db.quizzes.find_one({"id": body.quiz_id, "type": "competition", "active": True}, {"_id": 0})
+    else:
+        quiz = await _active_competition_quiz()
     if not quiz:
         raise HTTPException(400, "As inscrições não estão abertas de momento")
     n = max(1, min(int(body.num_students or 0), 300))
@@ -1010,11 +1074,13 @@ async def enrollment_submit(body: EnrollmentSubmit):
         lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
         quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
         site_url = os.environ.get("SITE_URL", "")
+        settings_doc = await get_settings()
         subject, html, text = enrollment_confirmation_email_html(
-            lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url
+            lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
+            price_eur=quiz.get("price_eur", 0), price_gbp=quiz.get("price_gbp", 0),
+            payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
         )
         # Attach parental authorization PDFs (PT + EN) if configured
-        settings_doc = await get_settings()
         attachments = []
         for plang, fname in (("pt", "autorizacao_parental_PT.pdf"), ("en", "parental_authorization_EN.pdf")):
             path = settings_doc.get(f"parental_auth_pdf_{plang}", "")

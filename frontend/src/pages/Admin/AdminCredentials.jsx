@@ -4,11 +4,7 @@ import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown } from "lucide-react";
 
-const fmt = (s) => {
-  const m = Math.floor(s / 60);
-  const r = (s - m * 60).toFixed(1);
-  return m > 0 ? `${m}m ${r}s` : `${r}s`;
-};
+const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
 export default function AdminCredentials() {
   const { quizId } = useParams();

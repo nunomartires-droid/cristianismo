@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
-import { Play } from "lucide-react";
+import { Play, FileDown } from "lucide-react";
 
 export default function TrainList() {
   const navigate = useNavigate();
   const { t, lang } = useApp();
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const [quizzes, setQuizzes] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -32,26 +33,38 @@ export default function TrainList() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {quizzes.map((q) => (
-            <button
+            <div
               key={q.id}
-              onClick={() => navigate(`/play/training/${q.id}`)}
               data-testid={`train-quiz-${q.id}`}
-              className="group text-left rounded-3xl bg-white p-6 border-2 border-[#0B1D3A]/5 hover:border-[#FF6B6B] hover:-translate-y-1 transition-all shadow-[0_8px_30px_-12px_rgba(11,29,58,0.15)]"
+              className="group rounded-3xl bg-white p-6 border-2 border-[#0B1D3A]/5 hover:border-[#FF6B6B] transition-all shadow-[0_8px_30px_-12px_rgba(11,29,58,0.15)]"
             >
-              <div className="flex items-center gap-4">
-                <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
-                  <Play className="text-white" strokeWidth={2.5} />
-                </span>
-                <div>
-                  <h3 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">
-                    {lang === "pt" ? q.name_pt : q.name_en}
-                  </h3>
-                  <p className="font-nunito text-sm text-[#0B1D3A]/60 mt-1">
-                    {lang === "pt" ? "Toca para começar" : "Tap to start"}
-                  </p>
+              <button onClick={() => navigate(`/play/training/${q.id}`)} className="w-full text-left" data-testid={`train-quiz-start-${q.id}`}>
+                <div className="flex items-center gap-4">
+                  <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
+                    <Play className="text-white" strokeWidth={2.5} />
+                  </span>
+                  <div>
+                    <h3 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">
+                      {lang === "pt" ? q.name_pt : q.name_en}
+                    </h3>
+                    <p className="font-nunito text-sm text-[#0B1D3A]/60 mt-1">
+                      {lang === "pt" ? "Toca para começar" : "Tap to start"}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </button>
+              </button>
+              {q.pdf_path && (
+                <a
+                  href={`${backendUrl}/api/files/${q.pdf_path}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid={`train-quiz-pdf-${q.id}`}
+                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20 font-bold text-sm transition-colors"
+                >
+                  <FileDown size={16} /> {lang === "pt" ? "Descarregar PDF da prova" : "Download quiz PDF"}
+                </a>
+              )}
+            </div>
           ))}
         </div>
       )}

@@ -10,6 +10,7 @@ export default function EnrollTeacher() {
   const [searchParams] = useSearchParams();
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState({
+    quiz_id: "",
     teacher_name: searchParams.get("teacher") || "",
     teacher_email: searchParams.get("email") || "",
     school: searchParams.get("school") || "",
@@ -21,7 +22,11 @@ export default function EnrollTeacher() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    api.get("/enrollment/config").then((r) => setConfig(r.data)).catch(() => setConfig({ open: false, extra_fields: [] }));
+    api.get("/enrollment/config").then((r) => {
+      setConfig(r.data);
+      const qs = r.data?.quizzes || [];
+      if (qs.length > 0) setForm((f) => ({ ...f, quiz_id: f.quiz_id || qs[0].id }));
+    }).catch(() => setConfig({ open: false, extra_fields: [], quizzes: [] }));
   }, []);
 
   const tr = (pt, en) => (lang === "pt" ? pt : en);
@@ -74,18 +79,27 @@ export default function EnrollTeacher() {
     );
   }
 
-  const quizName = lang === "pt" ? config.quiz_name_pt : config.quiz_name_en;
+  const quizzes = config.quizzes || [];
+  const selectedQuiz = quizzes.find((qz) => qz.id === form.quiz_id);
+  const quizName = selectedQuiz ? (lang === "pt" ? selectedQuiz.name_pt : selectedQuiz.name_en) : "";
+  const priceParts = [];
+  if (selectedQuiz?.price_eur) priceParts.push(`${(selectedQuiz.price_eur * (parseInt(form.num_students) || 0)).toFixed(2)} €`);
+  if (selectedQuiz?.price_gbp) priceParts.push(`£${(selectedQuiz.price_gbp * (parseInt(form.num_students) || 0)).toFixed(2)}`);
 
   return (
     <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="enroll-page">
       <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Inscrever a Minha Turma", "Enroll My Class")}</h1>
-      {quizName && (
-        <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">
-          {tr("Concurso", "Contest")}: <span className="font-bold text-[#FF6B6B]">{quizName}</span>
-        </p>
-      )}
+      <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Escolhe o concurso e preenche os dados da tua turma.", "Choose the contest and fill in your class details.")}</p>
 
       <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
+        <div>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Concurso", "Contest")} *</label>
+          <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} className={inputCls} data-testid="enroll-quiz-select">
+            {quizzes.map((qz) => (
+              <option key={qz.id} value={qz.id}>{lang === "pt" ? qz.name_pt : qz.name_en}</option>
+            ))}
+          </select>
+        </div>
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Nome do professor", "Teacher's name")} *</label>
           <input required value={form.teacher_name} onChange={(e) => setForm({ ...form, teacher_name: e.target.value })} className={inputCls} data-testid="enroll-teacher-name" />
@@ -119,6 +133,13 @@ export default function EnrollTeacher() {
             )}
           </div>
         ))}
+
+        {priceParts.length > 0 && (
+          <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] px-4 py-3 text-center" data-testid="enroll-price">
+            <span className="font-fredoka font-bold text-[#0B1D3A]">{tr("Valor a pagar", "Amount to pay")}: {priceParts.join(" / ")}</span>
+            <span className="block text-xs text-[#0B1D3A]/60 mt-0.5">{tr("para", "for")} {form.num_students} {tr("alunos", "students")}</span>
+          </div>
+        )}
 
         <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#FF6B6B] hover:bg-[#e85a5a] text-white font-fredoka font-bold text-lg transition-colors disabled:opacity-60" data-testid="enroll-submit-btn">
           <Send size={18} /> {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}

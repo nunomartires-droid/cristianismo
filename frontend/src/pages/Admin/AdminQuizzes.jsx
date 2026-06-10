@@ -2,18 +2,31 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, ListChecks, Key, Trophy } from "lucide-react";
+import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp } from "lucide-react";
+
+const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", price_eur: 0, price_gbp: 0 };
 
 export default function AdminQuizzes() {
   const [quizzes, setQuizzes] = useState([]);
-  const [form, setForm] = useState({ name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300 });
+  const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   const load = async () => {
     const { data } = await api.get("/admin/quizzes");
     setQuizzes(data || []);
   };
   useEffect(() => { load(); }, []);
+
+  const uploadPdf = async (file) => {
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      setForm((f) => ({ ...f, pdf_path: data.path }));
+      toast.success("PDF carregado");
+    } catch (e) { toast.error(e.response?.data?.detail || "Upload falhou"); }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -25,7 +38,7 @@ export default function AdminQuizzes() {
         await api.post("/admin/quizzes", form);
         toast.success("Quiz criado");
       }
-      setForm({ name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300 });
+      setForm(EMPTY);
       setEditingId(null);
       load();
     } catch (e) {
@@ -35,7 +48,7 @@ export default function AdminQuizzes() {
 
   const edit = (q) => {
     setEditingId(q.id);
-    setForm({ name_pt: q.name_pt, name_en: q.name_en, type: q.type, active: q.active, order: q.order || 0, global_time_seconds: q.global_time_seconds ?? 300 });
+    setForm({ ...EMPTY, ...q });
   };
 
   const remove = async (id) => {
@@ -49,38 +62,49 @@ export default function AdminQuizzes() {
     <div data-testid="admin-quizzes-page">
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Quizzes</h1>
 
-      <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 grid grid-cols-1 md:grid-cols-8 gap-3" data-testid="quiz-form">
-        <input
-          placeholder="Nome (PT)"
-          value={form.name_pt}
-          onChange={(e) => setForm({ ...form, name_pt: e.target.value })}
-          required
-          className="md:col-span-2 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"
-          data-testid="quiz-name-pt-input"
-        />
-        <input
-          placeholder="Name (EN)"
-          value={form.name_en}
-          onChange={(e) => setForm({ ...form, name_en: e.target.value })}
-          required
-          className="md:col-span-2 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"
-          data-testid="quiz-name-en-input"
-        />
-        <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-type-select">
-          <option value="training">Treino</option>
-          <option value="competition">Concurso</option>
-        </select>
-        <input
-          type="number"
-          min="10"
-          placeholder="Tempo total (s)"
-          title="Tempo total do quiz em segundos"
-          value={form.global_time_seconds}
-          onChange={(e) => setForm({ ...form, global_time_seconds: parseInt(e.target.value) || 0 })}
-          className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15"
-          data-testid="quiz-global-time-input"
-        />
-        <button type="submit" className="md:col-span-2 bg-[#0B1D3A] text-white rounded-lg font-bold inline-flex items-center justify-center gap-2 px-4 py-2" data-testid="quiz-submit-btn">
+      <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-3" data-testid="quiz-form">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <input placeholder="Nome (PT)" value={form.name_pt} onChange={(e) => setForm({ ...form, name_pt: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-name-pt-input" />
+          <input placeholder="Name (EN)" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-name-en-input" />
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Tipo
+            <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-type-select">
+              <option value="training">Treino</option>
+              <option value="competition">Concurso</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Tempo total (s)
+            <input type="number" min="10" value={form.global_time_seconds} onChange={(e) => setForm({ ...form, global_time_seconds: parseInt(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-global-time-input" />
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Ordem das perguntas
+            <select value={form.question_order} onChange={(e) => setForm({ ...form, question_order: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-question-order-select">
+              <option value="created">Por ordem de criação</option>
+              <option value="random">Aleatório</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Ordem (apresentação)
+            <input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-order-input" />
+          </label>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-end">
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Preço (EUR)
+            <input type="number" step="0.01" min="0" value={form.price_eur} onChange={(e) => setForm({ ...form, price_eur: parseFloat(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-price-eur-input" />
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Preço (GBP)
+            <input type="number" step="0.01" min="0" value={form.price_gbp} onChange={(e) => setForm({ ...form, price_gbp: parseFloat(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-price-gbp-input" />
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">PDF da prova
+            <div className="flex items-center gap-2 mt-1">
+              <input type="file" accept="application/pdf" onChange={(e) => e.target.files?.[0] && uploadPdf(e.target.files[0])} className="text-xs font-normal" data-testid="quiz-pdf-input" />
+              {form.pdf_path && <a href={`${backendUrl}/api/files/${form.pdf_path}`} target="_blank" rel="noreferrer" className="text-xs text-[#005F73] underline whitespace-nowrap">Ver</a>}
+            </div>
+          </label>
+          <label className="flex items-center gap-2 text-xs font-semibold text-[#0B1D3A]/70 pb-2">
+            <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} data-testid="quiz-active-check" /> Ativo
+          </label>
+        </div>
+        <button type="submit" className="bg-[#0B1D3A] text-white rounded-lg font-bold inline-flex items-center justify-center gap-2 px-5 py-2.5" data-testid="quiz-submit-btn">
           <Plus size={16} /> {editingId ? "Atualizar" : "Criar"}
         </button>
       </form>

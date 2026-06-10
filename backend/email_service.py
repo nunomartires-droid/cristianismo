@@ -149,8 +149,29 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
     return subject, html, text
 
 
-def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str) -> tuple[str, str, str]:
+def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price_eur: float = 0, price_gbp: float = 0, payment_instructions: str = "") -> tuple[str, str, str]:
     """Confirmation email sent automatically right after a class enrollment is submitted."""
+    total_eur = (price_eur or 0) * num_students
+    total_gbp = (price_gbp or 0) * num_students
+    has_price = (price_eur or 0) > 0 or (price_gbp or 0) > 0
+    pay_html = ""
+    pay_text = ""
+    if has_price:
+        parts = []
+        if price_eur:
+            parts.append(f"{total_eur:.2f} EUR")
+        if price_gbp:
+            parts.append(f"{total_gbp:.2f} GBP")
+        amount_str = " / ".join(parts)
+        label = "Amount to pay" if lang == "en" else "Valor a pagar"
+        unit = "student(s)" if lang == "en" else "aluno(s)"
+        pay_html = f'<div style="background:#FFF6E5;border:1px solid #FFD93D;padding:16px;border-radius:12px;margin:14px 0"><p style="margin:0"><b>{label}:</b> {amount_str} ({num_students} {unit})</p>'
+        pay_text = f"{label}: {amount_str} ({num_students} {unit})\n"
+        if payment_instructions:
+            safe = payment_instructions.replace("\n", "<br>")
+            pay_html += f'<p style="margin:10px 0 0;white-space:pre-wrap">{safe}</p>'
+            pay_text += payment_instructions + "\n"
+        pay_html += "</div>"
     if lang == "en":
         subject = f"Enrollment confirmation {code} — X-MATHS Challenge"
         html = f"""
@@ -161,11 +182,12 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
             <p style="margin:0"><b>Enrollment code:</b> {code}</p>
             <p style="margin:6px 0 0"><b>Number of students:</b> {num_students}</p>
           </div>
+          {pay_html}
           <p>After we confirm your payment, you will receive a second email with all the students' access credentials.</p>
           <p style="color:#888;font-size:13px">Thank you! 🎄</p>
         </div>
         """
-        text = f"X-MATHS Challenge — Enrollment {code}\nClass: {class_name} | Contest: {quiz_name} | Students: {num_students}\nYou will receive the credentials after payment confirmation."
+        text = f"X-MATHS Challenge — Enrollment {code}\nClass: {class_name} | Contest: {quiz_name} | Students: {num_students}\n{pay_text}You will receive the credentials after payment confirmation."
     else:
         subject = f"Confirmação de inscrição {code} — NATALMÁTICO"
         html = f"""
@@ -176,9 +198,10 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
             <p style="margin:0"><b>Código de inscrição:</b> {code}</p>
             <p style="margin:6px 0 0"><b>Número de alunos:</b> {num_students}</p>
           </div>
+          {pay_html}
           <p>Após a confirmação do pagamento, receberá um segundo email com todas as credenciais de acesso dos alunos.</p>
           <p style="color:#888;font-size:13px">Obrigado! 🎄</p>
         </div>
         """
-        text = f"NATALMÁTICO — Inscrição {code}\nTurma: {class_name} | Concurso: {quiz_name} | Alunos: {num_students}\nReceberá as credenciais após a confirmação do pagamento."
+        text = f"NATALMÁTICO — Inscrição {code}\nTurma: {class_name} | Concurso: {quiz_name} | Alunos: {num_students}\n{pay_text}Receberá as credenciais após a confirmação do pagamento."
     return subject, html, text

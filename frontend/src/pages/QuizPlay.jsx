@@ -9,10 +9,7 @@ const QUESTION_FONT = { sm: "text-xl md:text-2xl", md: "text-2xl md:text-3xl", l
 const IMAGE_MAX = { sm: "max-h-[24vh]", md: "max-h-[36vh]", lg: "max-h-[48vh]", xl: "max-h-[60vh]" };
 
 function fmt(secs) {
-  const s = Math.max(0, Math.ceil(secs));
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, "0")}`;
+  return `${Math.max(0, Math.ceil(secs))}s`;
 }
 
 export default function QuizPlay() {
@@ -44,7 +41,7 @@ export default function QuizPlay() {
     let active = true;
     Promise.all([
       api.get(`/quizzes/${quizId}`),
-      api.get(`/quizzes/${quizId}/questions`, { params: { randomize: mode === "competition" } }),
+      api.get(`/quizzes/${quizId}/questions`),
     ])
       .then(([quizRes, qRes]) => {
         if (!active) return;
@@ -219,7 +216,7 @@ export default function QuizPlay() {
 
         {imageUrl && (
           <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6">
-            <img src={imageUrl} alt="" className={`w-full ${imageMax} object-contain bg-[#FDFBF7]`} />
+            <img src={imageUrl} alt="" className={`w-full ${imageMax} object-contain bg-white`} />
           </div>
         )}
 

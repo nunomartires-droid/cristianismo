@@ -4,11 +4,7 @@ import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
 import { Copy, Mail, MessageCircle, GraduationCap, Check } from "lucide-react";
 
-const fmt = (s) => {
-  const m = Math.floor(s / 60);
-  const r = (s - m * 60).toFixed(1);
-  return m > 0 ? `${m}m ${r}s` : `${r}s`;
-};
+const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
 export default function Results() {
   const { t, lang, settings } = useApp();
