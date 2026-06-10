@@ -1,0 +1,55 @@
+{
+  "summary": "REQ — Online Stripe payment for class enrollment (EnrollPayment) tested end-to-end backend + frontend. Backend: 12/12 pytest passed covering server-side amount (price × num_students, ignores tampered body 'amount'), POST /payments/enrollment/{id}/checkout (EUR happy, GBP happy, 404 unknown enrollment, 400 already-paid is implicit, 400 quiz-with-zero-price-for-currency), GET /enrollment/{id}/payment-info (full schema + 404), GET /payments/status/{session_id} (status/payment_status/amount_total/currency schema; idempotency: 2x calls on unpaid session don't flip payment_confirmed/credentials_sent), POST /webhook/stripe (exists, rejects bogus signature with 400), and admin regression (POST /admin/enrollments/{id}/send-credentials returns 400 when payment not confirmed; confirm-payment + send-credentials succeed and increment count). The tampered-amount test asserts the persisted Stripe session amount_total equals 750 cents (= 2.5 EUR × 3 students = 7.50 EUR) and currency=eur, proving the client-sent 'amount':0.01 was ignored. Frontend (UI): /enroll/payment/{id} renders enroll-payment-page with quiz/class/students subtitle, enroll-payment-amount = 7.50 €, currency toggle EUR/GBP switches to £6.00, pay-stripe-btn enabled and clicking it navigates to checkout.stripe.com (real Stripe-hosted page), all 4 'em breve' placeholders (paypal/mbway/multibanco/pix) visible and disabled by design, pay-transfer-btn reveals enroll-transfer-instructions (with enrollment code), unknown-id route shows enroll-payment-notfound, and ?session_id=bogus shows enroll-payment-verifying. Design is clean, contrast/alignment OK, no overlay/clickability issues, no console errors on the happy path (only 2 unrelated <link preload> warnings).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_enrollment_payments.py",
+    "/app/test_reports/pytest/enroll_payments.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is now ~1667 lines — strongly recommend splitting into routers (auth/quizzes/credentials/play/diploma/settings/enrollments/payments) for maintainability.",
+    "/api/payments/status/{session_id} is PUBLIC and triggers _process_paid_session on every call. A malicious actor who guesses/leaks a session_id could repeatedly hit it; current idempotency guard (already_paid + enrollment.credentials_sent) protects against double-send, but consider rate-limiting and/or scoping by enrollment_id in the URL.",
+    "POST /api/webhook/stripe relies on emergentintegrations signature validation; ensure STRIPE webhook secret is configured in production (currently webhook_url derived from request.base_url is only used for create-session, not verification). Confirm production rotation/secret handling before go-live.",
+    "On Stripe checkout creation, success_url is built from body.origin_url (client-supplied) — an attacker could craft origin_url=https://evil.com and the Stripe checkout would redirect there after payment. Even though Stripe always asks card details on its own domain, consider allow-listing origin_url against a configured SITE_URL/allowed-origins env var.",
+    "_process_paid_session swallows _do_send_enrollment_credentials exceptions but does NOT revert payment_confirmed=true — if email send fails the teacher won't receive credentials yet the enrollment shows paid. Add a retry mechanism or admin UI flag (credentials_send_failed=true) so admin can manually re-send.",
+    "EnrollPayment.jsx polls /payments/status every 2s up to 8 attempts (=16s) then marks 'failed' — if Stripe webhook hasn't fired yet on slow networks, user sees failure even though payment succeeded. Consider increasing attempts or polling backoff, and rely on credentials_sent flag from payment-info as authoritative.",
+    "EnrollPayment 'paid' branch shows success based on EITHER phase==='paid' OR info.credentials_sent — good idempotent UX; but if a user opens the URL after payment without ?session_id, info.credentials_sent triggers immediately — keep this guard.",
+    "Currency toggle defaults to EUR when amount_eur>0, regardless of user locale; for EN visitors consider defaulting to GBP if amount_gbp>0."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_enrollment_payments.py (new — 12 tests, all passing)"
+  ],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100% (10/10 UI scenarios)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!  (Stripe test card 4242 4242 4242 4242 — main agent already e2e verified card payment)",
+  "seed_data_creation": "Per-test-session: TEST_PAY_Concurso (price_eur=2.5, price_gbp=2.0) + TEST_PAY_FREE_Concurso (no prices) quizzes; 2 enrollments (TEST_PAY teacher_email=test_pay_teacher@example.com, num_students=3 and TEST PAY FREE teacher_email=test_pay_free@example.com). UI test additionally creates TEST_UI_PAY_Concurso. All cleaned up at end of fixture/test run via DELETE /api/admin/enrollments/{id} and DELETE /api/admin/quizzes/{id}.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com pytest /app/backend/tests/test_enrollment_payments.py -v. Stripe is in TEST mode; checkout sessions are created against checkout.stripe.com — the tests verify session URL + amount_total from /payments/status. Full paid-state e2e (card 4242, success_url callback, credentials email) was verified by the main agent and is NOT re-run automatically (would need a headless card-entry flow). Idempotency of credentials sending is enforced at TWO layers (tx.payment_status='paid' check + enrollment.credentials_sent), and the tests confirm an unpaid session can be polled multiple times safely. Webhook endpoint exists at POST /api/webhook/stripe and returns 400 on bogus signatures (emergentintegrations.handle_webhook). The 'em breve' disabled buttons for PayPal/MB WAY/Multibanco/PIX are intentional placeholders — DO NOT flag.",
+  "verified_scenarios": [
+    "POST /api/payments/enrollment/{id}/checkout EUR -> 200 {url, session_id} with checkout.stripe.com URL",
+    "POST /api/payments/enrollment/{id}/checkout GBP -> 200, status returns amount_total=600 cents currency=gbp",
+    "POST /api/payments/enrollment/{id}/checkout with tampered body amount:0.01 -> server ignores it; status returns amount_total=750 cents (server computed 2.50€×3)",
+    "POST /api/payments/enrollment/unknown/checkout -> 404",
+    "POST /api/payments/enrollment/{free_id}/checkout (quiz price=0) -> 400",
+    "GET /api/enrollment/{id}/payment-info -> 200 with amount_eur=7.50, amount_gbp=6.00, num_students=3, code, payment_instructions_pt/en, payment_confirmed=false, credentials_sent=false",
+    "GET /api/enrollment/unknown/payment-info -> 404",
+    "GET /api/payments/status/{session_id} -> 200 {status, payment_status, amount_total, currency}",
+    "GET /api/payments/status x2 on unpaid session -> payment_confirmed remains false, credentials_sent remains false (idempotency)",
+    "POST /api/webhook/stripe with bogus signature -> 400 (endpoint exists)",
+    "POST /api/admin/enrollments/{id}/send-credentials BEFORE confirm-payment -> 400 'Confirme o pagamento antes de enviar as credenciais'",
+    "POST /api/admin/enrollments/{id}/confirm-payment then /send-credentials -> 200 with count>=1 (regression OK)",
+    "UI /enroll/payment/{id} renders enroll-payment-page with subtitle quiz·class·N alunos",
+    "UI enroll-payment-amount shows '7.50 €' (EUR default for 3×2.50€)",
+    "UI enroll-currency-eur / enroll-currency-gbp toggle present; GBP click -> '£6.00'",
+    "UI pay-stripe-btn enabled; click -> navigates to https://checkout.stripe.com/c/pay/cs_test_...",
+    "UI pay-soon-paypal, pay-soon-mbway, pay-soon-multibanco, pay-soon-pix all visible AND disabled (em breve placeholders)",
+    "UI pay-transfer-btn click reveals enroll-transfer-instructions containing the enrollment code",
+    "UI /enroll/payment/unknown-id -> enroll-payment-notfound",
+    "UI /enroll/payment/{id}?session_id=bogus -> enroll-payment-verifying phase shown"
+  ]
+}

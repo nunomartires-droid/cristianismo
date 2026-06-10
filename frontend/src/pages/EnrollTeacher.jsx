@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
-import { Send, CheckCircle2, Users } from "lucide-react";
+import { Send, Users } from "lucide-react";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [config, setConfig] = useState(null);
   const [form, setForm] = useState({
@@ -19,7 +20,6 @@ export default function EnrollTeacher() {
   });
   const [extra, setExtra] = useState({});
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
 
   useEffect(() => {
     api.get("/enrollment/config").then((r) => {
@@ -35,9 +35,9 @@ export default function EnrollTeacher() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra, lang });
-      setDone(true);
+      const { data } = await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra, lang });
       toast.success(tr("Inscrição submetida!", "Enrollment submitted!"));
+      navigate(`/enroll/payment/${data.id}`);
     } catch (err) {
       toast.error(err.response?.data?.detail || tr("Erro ao submeter", "Submission error"));
     } finally {
@@ -60,21 +60,6 @@ export default function EnrollTeacher() {
             {tr("As inscrições não estão abertas de momento. Volta em breve!", "Enrollments are not open right now. Check back soon!")}
           </p>
         </div>
-      </div>
-    );
-  }
-
-  if (done) {
-    return (
-      <div className="max-w-2xl mx-auto px-6 md:px-10 pt-16 pb-20 text-center" data-testid="enroll-success">
-        <CheckCircle2 size={72} className="text-[#2D9C5A] mx-auto mb-4" />
-        <h1 className="font-fredoka text-4xl font-bold text-[#0B1D3A] mb-3">{tr("Inscrição recebida!", "Enrollment received!")}</h1>
-        <p className="font-nunito text-lg text-[#0B1D3A]/70">
-          {tr(
-            "Obrigado! A tua turma foi inscrita. Após confirmação do pagamento, enviaremos as credenciais dos alunos para o teu email.",
-            "Thank you! Your class is enrolled. Once the payment is confirmed, we'll email you the students' credentials."
-          )}
-        </p>
       </div>
     );
   }

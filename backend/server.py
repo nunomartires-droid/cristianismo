@@ -1299,17 +1299,12 @@ async def admin_confirm_payment(enrollment_id: str, request: Request):
     return {"ok": True}
 
 
-@api.post("/admin/enrollments/{enrollment_id}/send-credentials")
-async def admin_send_enrollment_credentials(enrollment_id: str, request: Request, lang: str = "pt", site_url: Optional[str] = None):
-    await _ensure_admin(request)
+async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", site_url: Optional[str] = None) -> dict:
+    """Send the class credentials email for an enrollment. Shared by admin + payment flows."""
     enr = await db.enrollments.find_one({"id": enrollment_id})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
-    if not enr.get("payment_confirmed"):
-        raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
-    creds = await db.credentials.find(
-        {"enrollment_id": enrollment_id}, {"_id": 0}
-    ).to_list(2000)
+    creds = await db.credentials.find({"enrollment_id": enrollment_id}, {"_id": 0}).to_list(2000)
     if not creds:
         raise HTTPException(400, "Sem credenciais associadas a esta inscrição")
     quiz_name = enr.get("quiz_name_en") if lang == "en" else enr.get("quiz_name_pt")
@@ -1324,6 +1319,17 @@ async def admin_send_enrollment_credentials(enrollment_id: str, request: Request
             {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}},
         )
     return {"ok": ok, "count": len(creds)}
+
+
+@api.post("/admin/enrollments/{enrollment_id}/send-credentials")
+async def admin_send_enrollment_credentials(enrollment_id: str, request: Request, lang: str = "pt", site_url: Optional[str] = None):
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if not enr.get("payment_confirmed"):
+        raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
+    return await _do_send_enrollment_credentials(enrollment_id, lang, site_url)
 
 
 @api.delete("/admin/enrollments/{enrollment_id}")
@@ -1366,6 +1372,147 @@ async def admin_export_enrollments(request: Request):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="inscricoes.xlsx"'},
     )
+
+
+# ============= PAYMENTS (Stripe) =============
+
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, CheckoutSessionRequest,
+)
+
+
+def _enrollment_amount(quiz: dict, num_students: int, currency: str) -> float:
+    """Server-side amount = per-student price × number of students (price never trusted from frontend)."""
+    cur = (currency or "eur").lower()
+    price = float(quiz.get("price_gbp", 0)) if cur == "gbp" else float(quiz.get("price_eur", 0))
+    return round(price * max(1, int(num_students or 0)), 2)
+
+
+@api.get("/enrollment/{enrollment_id}/payment-info")
+async def enrollment_payment_info(enrollment_id: str):
+    enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    settings_doc = await get_settings()
+    n = int(enr.get("num_students", 0))
+    return {
+        "id": enr["id"],
+        "code": enr.get("code", ""),
+        "teacher_name": enr.get("teacher_name", ""),
+        "class_name": enr.get("class_name", ""),
+        "quiz_name_pt": enr.get("quiz_name_pt", ""),
+        "quiz_name_en": enr.get("quiz_name_en", ""),
+        "num_students": n,
+        "price_eur": float(quiz.get("price_eur", 0)),
+        "price_gbp": float(quiz.get("price_gbp", 0)),
+        "amount_eur": round(float(quiz.get("price_eur", 0)) * n, 2),
+        "amount_gbp": round(float(quiz.get("price_gbp", 0)) * n, 2),
+        "payment_confirmed": bool(enr.get("payment_confirmed")),
+        "credentials_sent": bool(enr.get("credentials_sent")),
+        "payment_method": enr.get("payment_method", ""),
+        "payment_instructions_pt": settings_doc.get("payment_instructions_pt", ""),
+        "payment_instructions_en": settings_doc.get("payment_instructions_en", ""),
+    }
+
+
+class CheckoutReq(BaseModel):
+    origin_url: str
+    currency: str = "eur"
+    lang: str = "pt"
+
+
+@api.post("/payments/enrollment/{enrollment_id}/checkout")
+async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, request: Request):
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if enr.get("payment_confirmed"):
+        raise HTTPException(400, "Esta inscrição já foi paga.")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    currency = "gbp" if (body.currency or "eur").lower() == "gbp" else "eur"
+    amount = _enrollment_amount(quiz, enr.get("num_students", 0), currency)
+    if amount <= 0:
+        raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
+    host_url = str(request.base_url)
+    webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
+    origin = body.origin_url.rstrip("/")
+    success_url = f"{origin}/enroll/payment/{enrollment_id}?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/enroll/payment/{enrollment_id}"
+    metadata = {"enrollment_id": enrollment_id, "type": "enrollment", "lang": body.lang}
+    req = CheckoutSessionRequest(
+        amount=float(amount), currency=currency,
+        success_url=success_url, cancel_url=cancel_url, metadata=metadata,
+    )
+    session = await stripe_checkout.create_checkout_session(req)
+    await db.payment_transactions.insert_one({
+        "id": _gen_id(),
+        "enrollment_id": enrollment_id,
+        "provider": "stripe",
+        "session_id": session.session_id,
+        "amount": float(amount),
+        "currency": currency,
+        "metadata": metadata,
+        "status": "initiated",
+        "payment_status": "pending",
+        "created_at": _now_iso(),
+        "updated_at": _now_iso(),
+    })
+    return {"url": session.url, "session_id": session.session_id}
+
+
+async def _process_paid_session(session_id: str, payment_status: str, status: str):
+    """Idempotently mark a transaction paid and trigger enrollment fulfilment."""
+    tx = await db.payment_transactions.find_one({"session_id": session_id})
+    if not tx:
+        return
+    already_paid = tx.get("payment_status") == "paid"
+    await db.payment_transactions.update_one(
+        {"session_id": session_id},
+        {"$set": {"status": status, "payment_status": payment_status, "updated_at": _now_iso()}},
+    )
+    if payment_status == "paid" and not already_paid:
+        enrollment_id = tx.get("enrollment_id")
+        lang = (tx.get("metadata") or {}).get("lang", "pt")
+        enr = await db.enrollments.find_one({"id": enrollment_id})
+        if enr and not enr.get("credentials_sent"):
+            await db.enrollments.update_one(
+                {"id": enrollment_id},
+                {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso(),
+                          "payment_method": tx.get("provider", "stripe")}},
+            )
+            try:
+                await _do_send_enrollment_credentials(enrollment_id, lang)
+            except Exception as e:
+                logger.error("Auto-send credentials after payment failed: %s", e)
+
+
+@api.get("/payments/status/{session_id}")
+async def payment_status(session_id: str, request: Request):
+    host_url = str(request.base_url)
+    webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
+    cs = await stripe_checkout.get_checkout_status(session_id)
+    await _process_paid_session(session_id, cs.payment_status, cs.status)
+    return {"status": cs.status, "payment_status": cs.payment_status,
+            "amount_total": cs.amount_total, "currency": cs.currency}
+
+
+@api.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    body = await request.body()
+    sig = request.headers.get("Stripe-Signature")
+    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url="")
+    try:
+        event = await stripe_checkout.handle_webhook(body, sig)
+    except Exception as e:
+        logger.error("Stripe webhook error: %s", e)
+        raise HTTPException(400, "Invalid webhook")
+    if event.session_id:
+        await _process_paid_session(event.session_id, event.payment_status, "complete")
+    return {"received": True}
+
 
 
 @api.get("/admin/quizzes/{quiz_id}/credentials/export")
