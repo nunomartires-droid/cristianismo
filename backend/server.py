@@ -5,6 +5,7 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 import os
+import asyncio
 import uuid
 import logging
 import random
@@ -1770,6 +1771,77 @@ async def ifthenpay_callback(request: Request):
     return {"status": "ok"}
 
 
+# ----- Ifthenpay payment polling (no callback required) -----
+
+async def _ifthenpay_is_paid(tx: dict) -> bool:
+    """Query Ifthenpay 'List of Payments' (read-only) to check if a tx was paid.
+    Filtered strictly by our reference/orderId so it never depends on other sites."""
+    bo_key = os.environ.get("IFTHENPAY_BACKOFFICE_KEY", "")
+    if not bo_key:
+        return False
+    payload = {"boKey": bo_key}
+    if tx.get("reference"):
+        payload["reference"] = tx["reference"]
+    elif tx.get("ifthenpay_order_id"):
+        payload["orderId"] = tx["ifthenpay_order_id"]
+    else:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            r = await client.post("https://api.ifthenpay.com/v2/payments/read", json=payload)
+        rows = r.json() if r.content else []
+        if not isinstance(rows, list):
+            rows = rows.get("Data") or rows.get("data") or []
+        for row in rows:
+            if row.get("paymentDate") or row.get("PaymentDate"):
+                return True
+    except Exception as e:
+        logger.error("Ifthenpay read error: %s", e)
+    return False
+
+
+async def _sync_ifthenpay_payments() -> int:
+    """Mark pending Multibanco/PIX transactions as paid if Ifthenpay confirms them. Returns count fulfilled."""
+    if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
+        return 0
+    pending = await db.payment_transactions.find(
+        {"provider": {"$in": ["multibanco", "pix"]}, "payment_status": "pending"}
+    ).to_list(500)
+    fulfilled = 0
+    for tx in pending:
+        if await _ifthenpay_is_paid(tx):
+            await db.payment_transactions.update_one(
+                {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
+            )
+            await _fulfil_enrollment_payment(tx["enrollment_id"], tx.get("provider", "ifthenpay"),
+                                             (tx.get("metadata") or {}).get("lang", "pt"))
+            fulfilled += 1
+    return fulfilled
+
+
+async def _ifthenpay_poll_loop():
+    """Background loop: confirm Multibanco/PIX payments every few minutes."""
+    while True:
+        try:
+            await asyncio.sleep(300)  # 5 minutes
+            n = await _sync_ifthenpay_payments()
+            if n:
+                logger.info("Ifthenpay poll: confirmed %d payment(s)", n)
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.error("Ifthenpay poll loop error: %s", e)
+
+
+@api.post("/admin/payments/ifthenpay/sync")
+async def admin_ifthenpay_sync(request: Request):
+    await _ensure_admin(request)
+    n = await _sync_ifthenpay_payments()
+    return {"confirmed": n}
+
+
+
+
 
 
 @api.get("/admin/quizzes/{quiz_id}/credentials/export")
@@ -1904,6 +1976,8 @@ async def on_startup():
 
     # Init storage (non-fatal)
     init_storage()
+    # Start Ifthenpay payment poller (Multibanco/PIX confirmation without callback)
+    asyncio.create_task(_ifthenpay_poll_loop())
     logger.info("Startup complete")
 
 
