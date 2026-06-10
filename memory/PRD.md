@@ -119,8 +119,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Endpoints: `GET /api/diploma/{id}/image` (PNG), `GET /api/diploma/{id}/info` (meta), `POST /api/diploma/student/lookup`.
 - ✅ Tested: 12/12 backend pytest (test_diploma_share_req34.py) + frontend 7/7 (modal, painel, página pública, regressões). 0 issues.
 
-### P1 — Pagamento online automático (a definir)
-- O pagamento atual é **manual** (instruções por email + admin confirma). Pedido do utilizador: aceitar Visa, Mastercard, PayPal, Apple Pay, Google Pay, PIX, MB WAY, Transferência (ver anexo). Requer múltiplos gateways (Stripe + PayPal + Ifthenpay/EuPago) — **a decidir com o utilizador**.
+### P1 — Pagamento online automático
+- ✅ **Fase 1 — Stripe** (Jun 2026): checkout hospedado (cartões Visa/Mastercard + Apple Pay + Google Pay), preço calculado **no servidor** (nº alunos × preço do concurso, EUR/GBP), `payment_transactions`, polling de estado + webhook idempotente. Ao pagar → inscrição marcada paga + **credenciais enviadas automaticamente**. Transferência manual mantida em paralelo (admin confirma). Página `/enroll/payment/:id`. Tested: 12/12 backend + 10/10 frontend + e2e cartão 4242. Hardening: `origin_url` validado (anti open-redirect).
+- ⏳ **Fase 2 — PayPal**: a implementar (precisa Client ID + Secret do utilizador). Botão já visível como "em breve".
+- ⏳ **Fase 3 — Ifthenpay** (MB WAY, Multibanco, PIX): a implementar (precisa chaves Ifthenpay: MBWAY Key, MB Key, PIX/Gateway Key, Backoffice Key, Anti-Phishing Key). Botões já visíveis como "em breve".
+
 
 
 

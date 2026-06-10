@@ -1422,6 +1422,23 @@ class CheckoutReq(BaseModel):
     lang: str = "pt"
 
 
+def _safe_origin(origin_url: str) -> str:
+    """Only allow the configured site origin or emergent preview domains; else fall back to SITE_URL.
+    Prevents open-redirect via attacker-supplied origin_url on the Stripe success/cancel URLs."""
+    from urllib.parse import urlparse
+    site = os.environ.get("SITE_URL", "")
+    try:
+        oh = urlparse(origin_url)
+        sh = urlparse(site)
+        if oh.scheme in ("http", "https") and oh.netloc and (
+            oh.netloc == sh.netloc or oh.netloc.endswith(".emergentagent.com")
+        ):
+            return f"{oh.scheme}://{oh.netloc}"
+    except Exception:
+        pass
+    return site.rstrip("/")
+
+
 @api.post("/payments/enrollment/{enrollment_id}/checkout")
 async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, request: Request):
     enr = await db.enrollments.find_one({"id": enrollment_id})
@@ -1437,7 +1454,7 @@ async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, requ
     host_url = str(request.base_url)
     webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
     stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
-    origin = body.origin_url.rstrip("/")
+    origin = _safe_origin(body.origin_url)
     success_url = f"{origin}/enroll/payment/{enrollment_id}?session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{origin}/enroll/payment/{enrollment_id}"
     metadata = {"enrollment_id": enrollment_id, "type": "enrollment", "lang": body.lang}
