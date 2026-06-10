@@ -1,0 +1,53 @@
+{
+  "summary": "REQ 34 (Partilhar o meu diploma) — backend + frontend tested end-to-end. Backend: 12/12 pytest passed (POST /api/diploma/student/lookup valid+invalid+no-participation+EN, GET /api/diploma/{id}/image PT/EN PNG with correct magic bytes, GET /api/diploma/{id}/info schema+values+EN+404, and regression GET /api/diploma/{id} PDF + POST /api/diploma/teacher merged PDF with 2 pages via pypdf). Frontend: 7/7 critical UI scenarios passed — student CTA opens fetch modal, valid creds switch to diploma-share-panel showing the PNG (naturalWidth=1684), all 5 action buttons (PNG/PDF/WhatsApp/copy/open-page) present with correct hrefs; invalid creds now show the specific 'Credenciais inválidas.' message (previous iteration_8 bug FIXED — modal now uses axios via lib/api so the platform fetch interceptor no longer swallows the error); /diploma/view/{id} public page renders diploma-view-page with student name, diploma-view-image (PNG loads), and all 4 buttons; invalid id correctly shows diploma-view-notfound; teacher CTA regression still opens merged-PDF popup. No runtime overlay errors observed.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_diploma_share_req34.py",
+    "/app/test_reports/pytest/req34_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is now ~1519 lines — still recommend splitting into routers (auth/quizzes/credentials/play/diploma/settings/enrollments) for maintainability.",
+    "_pdf_first_page_to_png imports fitz inside the function — move PyMuPDF import to module top so it fails fast at startup if not installed.",
+    "GET /diploma/{id}/info does not respect any caching headers — the same PNG image and info are served for every share-page visitor; consider adding Cache-Control: public, max-age=3600 (and an ETag) on /diploma/{id}/image and /diploma/{id}/info since the underlying participation is effectively immutable once submitted (would also reduce repeated PyMuPDF rendering for popular shares).",
+    "/diploma/{id}/image renders the full PDF every request via PyMuPDF — consider memoising the PNG (e.g. cache by participation_id+lang in memory or on disk) since each render is CPU-bound and the participation data does not change.",
+    "DiplomaView.jsx imports `useApp` from contexts/AppContext — make sure /diploma/view/:id is wrapped by the AppProvider in App.js (it is, but worth a unit test) so that direct deep-links don't crash if context is missing.",
+    "Share URL is built from window.location.origin in both DiplomaFetchModal and DiplomaView — when the app is embedded in an iframe, origin may differ from the canonical site; consider using SITE_URL from a public /api/settings field for stable shareable links.",
+    "WhatsApp share text is hardcoded in two places (DiplomaFetchModal and DiplomaView) — extract into a shared util to avoid drift."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_diploma_share_req34.py (new — 12 tests, all passing)"
+  ],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "100% (7/7 critical share scenarios)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Created TEST_UI_REQ34_Concurso quiz + 2 credentials (1 played as 'TEST UI Aluno' from 'TEST UI Escola', 1 unplayed). Cleaned up at end (quiz deleted, no leftover TEST data). pytest fixture in test_diploma_share_req34.py also creates+deletes TEST_REQ34_Concurso quiz per session.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Run: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com pytest /app/backend/tests/test_diploma_share_req34.py -v. Requires pypdf (already installed) and PyMuPDF/fitz (already installed). Share-flow uses axios api instance (not fetch) for JSON endpoints — this fixes the iteration_8 bug where the platform's emergent-main.js fetch interceptor consumed response bodies. The /diploma/view/:id route is PUBLIC (no auth) so it must remain accessible via direct link. Image endpoint returns image/png with PNG magic bytes \\x89PNG\\r\\n\\x1a\\n; info endpoint returns {name, school, quiz_name, final_seconds, score, ranking, ranking_total}; lookup endpoint returns {participation_id, name}.",
+  "verified_scenarios": [
+    "POST /api/diploma/student/lookup valid -> 200 {participation_id, name}",
+    "POST /api/diploma/student/lookup invalid -> 401",
+    "POST /api/diploma/student/lookup valid but no participation -> 404",
+    "POST /api/diploma/student/lookup ?lang=en -> 200",
+    "GET /api/diploma/{id}/image?lang=pt -> 200 image/png with PNG magic bytes",
+    "GET /api/diploma/{id}/image?lang=en -> 200 image/png",
+    "GET /api/diploma/{id}/image (unknown id) -> 404",
+    "GET /api/diploma/{id}/info?lang=pt -> 200 with all 7 fields, ranking=1, ranking_total=2",
+    "GET /api/diploma/{id}/info?lang=en -> EN quiz name, ranking=2",
+    "GET /api/diploma/{id}/info (unknown id) -> 404",
+    "Regression: GET /api/diploma/{id} -> 200 PDF",
+    "Regression: POST /api/diploma/teacher valid -> 200 merged PDF, 2 pages",
+    "UI student-diploma-cta opens diploma-fetch-modal",
+    "UI invalid creds -> diploma-modal-error with specific text 'Credenciais inválidas.' (iteration_8 fetch-interceptor bug is now FIXED via axios)",
+    "UI valid creds -> diploma-share-panel with diploma-share-image (naturalWidth=1684, image loads)",
+    "UI share-panel has diploma-download-png/pdf/share-whatsapp/copy-link/open-page with correct hrefs (image url, pdf url, wa.me url, /diploma/view/{id})",
+    "UI /diploma/view/{id} renders diploma-view-page with diploma-view-name='TEST UI Aluno' and diploma-view-image (naturalWidth=1684)",
+    "UI /diploma/view/{unknown-id} -> diploma-view-notfound",
+    "UI teacher-diploma-cta regression -> merged PDF popup opens"
+  ]
+}

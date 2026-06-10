@@ -956,13 +956,6 @@ async def preview_diploma(lang: str = "pt"):
                     headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
 
 
-@api.get("/diploma/{participation_id}")
-async def get_diploma(participation_id: str, lang: str = "pt"):
-    pdf, name, _ = await _build_diploma(participation_id, lang)
-    return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
-
-
 class StudentDiplomaReq(BaseModel):
     username: str
     password: str
@@ -970,6 +963,68 @@ class StudentDiplomaReq(BaseModel):
 
 class TeacherDiplomaReq(BaseModel):
     email: str
+
+
+@api.get("/diploma/{participation_id}")
+async def get_diploma(participation_id: str, lang: str = "pt"):
+    pdf, name, _ = await _build_diploma(participation_id, lang)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
+
+
+def _pdf_first_page_to_png(pdf_bytes: bytes, zoom: float = 2.0) -> bytes:
+    """Render the first page of a PDF to PNG bytes using PyMuPDF."""
+    import fitz
+    doc = fitz.open(stream=pdf_bytes, filetype="pdf")
+    page = doc.load_page(0)
+    pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
+    png = pix.tobytes("png")
+    doc.close()
+    return png
+
+
+@api.get("/diploma/{participation_id}/image")
+async def get_diploma_image(participation_id: str, lang: str = "pt"):
+    """Shareable PNG version of a diploma (for WhatsApp / social)."""
+    pdf, name, _ = await _build_diploma(participation_id, lang)
+    png = _pdf_first_page_to_png(pdf)
+    return Response(content=png, media_type="image/png",
+                    headers={"Content-Disposition": f'inline; filename="diploma-{name}.png"'})
+
+
+@api.get("/diploma/{participation_id}/info")
+async def get_diploma_info(participation_id: str, lang: str = "pt"):
+    """Public meta for the diploma share/view page."""
+    part = await db.participations.find_one({"id": participation_id})
+    if not part:
+        raise HTTPException(404, "Not found")
+    quiz = await db.quizzes.find_one({"id": part["quiz_id"]})
+    quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+    score, ranking, ranking_total = await _ranking_and_score(part)
+    return {
+        "name": part.get("participant_name", ""),
+        "school": part.get("school", ""),
+        "quiz_name": quiz_name,
+        "final_seconds": float(part.get("final_seconds", 0)),
+        "score": score,
+        "ranking": ranking,
+        "ranking_total": ranking_total,
+    }
+
+
+@api.post("/diploma/student/lookup")
+async def student_diploma_lookup(body: StudentDiplomaReq, lang: str = "pt"):
+    """Validate student credentials and return their participation id for sharing."""
+    username = (body.username or "").strip()
+    password = (body.password or "").strip()
+    cred = await db.credentials.find_one({"username": username, "password": password})
+    if not cred:
+        raise HTTPException(401, "Credenciais inválidas" if lang != "en" else "Invalid credentials")
+    part = await db.participations.find_one({"username": username}, sort=[("submitted_at", -1)])
+    if not part:
+        raise HTTPException(404, "Ainda não concluíste nenhum concurso." if lang != "en"
+                            else "You have not completed any contest yet.")
+    return {"participation_id": part["id"], "name": part.get("participant_name", "")}
 
 
 @api.post("/diploma/student")

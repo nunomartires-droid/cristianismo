@@ -16,6 +16,7 @@ import QuizComplete from "./pages/QuizComplete";
 import Rules from "./pages/Rules";
 import Results from "./pages/Results";
 import EnrollTeacher from "./pages/EnrollTeacher";
+import DiplomaView from "./pages/DiplomaView";
 
 import AdminLogin from "./pages/Admin/AdminLogin";
 import AdminLayout from "./pages/Admin/AdminLayout";
@@ -63,6 +64,7 @@ function AppRoutes() {
       <Route path="/rules" element={<Shell><Rules /></Shell>} />
       <Route path="/results" element={<Shell><Results /></Shell>} />
       <Route path="/enroll" element={<Shell><EnrollTeacher /></Shell>} />
+      <Route path="/diploma/view/:id" element={<Shell><DiplomaView /></Shell>} />
 
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>

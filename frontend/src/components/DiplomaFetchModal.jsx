@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { X, Award, Loader2 } from "lucide-react";
-import { API_BASE } from "../lib/api";
+import { X, Award, Loader2, Image as ImageIcon, FileDown, Share2, Link as LinkIcon, ExternalLink } from "lucide-react";
+import { toast } from "sonner";
+import api, { API_BASE } from "../lib/api";
 
 export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const [username, setUsername] = useState("");
@@ -8,54 +9,78 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [share, setShare] = useState(null); // { id, name } for student share panel
 
+  const pt = lang === "pt";
   const isStudent = mode === "student";
   const title = isStudent
-    ? (lang === "pt" ? "Obter o meu diploma" : "Get my diploma")
-    : (lang === "pt" ? "Diplomas dos meus alunos" : "My students' diplomas");
+    ? (pt ? "Obter o meu diploma" : "Get my diploma")
+    : (pt ? "Diplomas dos meus alunos" : "My students' diplomas");
 
-  const messageFor = (status) => {
-    const pt = lang === "pt";
-    if (isStudent) {
-      if (status === 401) return pt ? "Credenciais inválidas." : "Invalid credentials.";
-      if (status === 404) return pt ? "Ainda não concluíste nenhum concurso." : "You have not completed any contest yet.";
-    } else {
-      if (status === 400) return pt ? "Email inválido." : "Invalid email.";
-      if (status === 404) return pt ? "Não foram encontrados diplomas para este email." : "No diplomas found for this email.";
-    }
+  const teacherMessageFor = (status) => {
+    if (status === 400) return pt ? "Email inválido." : "Invalid email.";
+    if (status === 404) return pt ? "Não foram encontrados diplomas para este email." : "No diplomas found for this email.";
     return pt ? "Ocorreu um erro. Tenta novamente." : "An error occurred. Please try again.";
   };
 
-  const submit = async (e) => {
+  const submitStudent = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      const url = isStudent
-        ? `${API_BASE}/diploma/student?lang=${lang}`
-        : `${API_BASE}/diploma/teacher?lang=${lang}`;
-      const payload = isStudent
-        ? { username: username.trim(), password: password.trim() }
-        : { email: email.trim() };
-      const resp = await fetch(url, {
+      const { data } = await api.post("/diploma/student/lookup", {
+        username: username.trim(), password: password.trim(),
+      }, { params: { lang } });
+      setShare({ id: data.participation_id, name: data.name });
+    } catch (err) {
+      const status = err.response?.status;
+      if (status === 401) setError(pt ? "Credenciais inválidas." : "Invalid credentials.");
+      else if (status === 404) setError(pt ? "Ainda não concluíste nenhum concurso." : "You have not completed any contest yet.");
+      else setError(pt ? "Ocorreu um erro. Tenta novamente." : "An error occurred. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitTeacher = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const resp = await fetch(`${API_BASE}/diploma/teacher?lang=${lang}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ email: email.trim() }),
       });
-      if (!resp.ok) {
-        setError(messageFor(resp.status));
-        setLoading(false);
-        return;
-      }
+      if (!resp.ok) { setError(teacherMessageFor(resp.status)); setLoading(false); return; }
       const blob = await resp.blob();
       const objectUrl = window.URL.createObjectURL(blob);
       window.open(objectUrl, "_blank", "noopener");
       setTimeout(() => window.URL.revokeObjectURL(objectUrl), 60000);
       onClose();
     } catch (_) {
-      setError(lang === "pt" ? "Não foi possível obter o diploma." : "Could not fetch the diploma.");
+      setError(pt ? "Não foi possível obter os diplomas." : "Could not fetch the diplomas.");
       setLoading(false);
+    }
+  };
+
+  const shareUrl = share ? `${window.location.origin}/diploma/view/${share.id}` : "";
+  const imgUrl = share ? `${API_BASE}/diploma/${share.id}/image?lang=${lang}` : "";
+  const pdfUrl = share ? `${API_BASE}/diploma/${share.id}?lang=${lang}` : "";
+  const waText = share
+    ? encodeURIComponent((pt ? `🎄 Vê o meu diploma do NATALMÁTICO! ` : `🎄 Check out my X-MATHS Challenge diploma! `) + shareUrl)
+    : "";
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success(pt ? "Link copiado!" : "Link copied!");
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = shareUrl; document.body.appendChild(ta); ta.select();
+      document.execCommand("copy"); document.body.removeChild(ta);
+      toast.success(pt ? "Link copiado!" : "Link copied!");
     }
   };
 
@@ -65,7 +90,7 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
       data-testid="diploma-fetch-modal"
       onClick={onClose}
     >
-      <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl relative max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <button
           onClick={onClose}
           data-testid="diploma-modal-close"
@@ -80,71 +105,101 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
           <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">{title}</h2>
         </div>
 
-        <form onSubmit={submit} className="space-y-4">
-          {isStudent ? (
-            <>
-              <div>
-                <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-1">
-                  {lang === "pt" ? "Nome de utilizador" : "Username"}
-                </label>
-                <input
-                  data-testid="diploma-student-username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                  className="w-full rounded-2xl border-2 border-[#0B1D3A]/15 px-4 py-2.5 font-nunito focus:border-[#FF6B6B] outline-none"
-                  placeholder="00000000"
-                />
-              </div>
-              <div>
-                <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-1">
-                  {lang === "pt" ? "Palavra-passe" : "Password"}
-                </label>
-                <input
-                  data-testid="diploma-student-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  className="w-full rounded-2xl border-2 border-[#0B1D3A]/15 px-4 py-2.5 font-nunito focus:border-[#FF6B6B] outline-none"
-                  placeholder="0000"
-                />
-              </div>
-            </>
-          ) : (
-            <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-1">
-                {lang === "pt" ? "Email do professor" : "Teacher email"}
-              </label>
-              <input
-                data-testid="diploma-teacher-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                className="w-full rounded-2xl border-2 border-[#0B1D3A]/15 px-4 py-2.5 font-nunito focus:border-[#FF6B6B] outline-none"
-                placeholder="professor@escola.pt"
-              />
+        {share ? (
+          <div className="space-y-4" data-testid="diploma-share-panel">
+            <img src={imgUrl} alt="diploma" className="w-full rounded-2xl border border-[#0B1D3A]/10 shadow-sm" data-testid="diploma-share-image" />
+            <div className="grid grid-cols-2 gap-3">
+              <a href={imgUrl} target="_blank" rel="noreferrer" data-testid="diploma-download-png"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0B1D3A] text-white font-fredoka font-bold py-2.5 hover:bg-[#13294f] transition-colors">
+                <ImageIcon size={16} /> PNG
+              </a>
+              <a href={pdfUrl} target="_blank" rel="noreferrer" data-testid="diploma-download-pdf"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#005F73] text-white font-fredoka font-bold py-2.5 hover:bg-[#00485a] transition-colors">
+                <FileDown size={16} /> PDF
+              </a>
             </div>
-          )}
+            <a href={`https://wa.me/?text=${waText}`} target="_blank" rel="noreferrer" data-testid="diploma-share-whatsapp"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#25D366] text-white font-fredoka font-bold py-3 text-lg hover:bg-[#1eb957] transition-colors">
+              <Share2 size={18} /> {pt ? "Partilhar no WhatsApp" : "Share on WhatsApp"}
+            </a>
+            <div className="flex gap-3">
+              <button onClick={copyLink} data-testid="diploma-copy-link"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0B1D3A]/15 text-[#0B1D3A] font-bold py-2.5 hover:bg-[#0B1D3A]/5 transition-colors">
+                <LinkIcon size={16} /> {pt ? "Copiar link" : "Copy link"}
+              </button>
+              <a href={shareUrl} target="_blank" rel="noreferrer" data-testid="diploma-open-page"
+                className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0B1D3A]/15 text-[#0B1D3A] font-bold py-2.5 hover:bg-[#0B1D3A]/5 transition-colors">
+                <ExternalLink size={16} /> {pt ? "Ver página" : "View page"}
+              </a>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={isStudent ? submitStudent : submitTeacher} className="space-y-4">
+            {isStudent ? (
+              <>
+                <div>
+                  <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-1">
+                    {pt ? "Nome de utilizador" : "Username"}
+                  </label>
+                  <input
+                    data-testid="diploma-student-username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    className="w-full rounded-2xl border-2 border-[#0B1D3A]/15 px-4 py-2.5 font-nunito focus:border-[#FF6B6B] outline-none"
+                    placeholder="00000000"
+                  />
+                </div>
+                <div>
+                  <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-1">
+                    {pt ? "Palavra-passe" : "Password"}
+                  </label>
+                  <input
+                    data-testid="diploma-student-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="w-full rounded-2xl border-2 border-[#0B1D3A]/15 px-4 py-2.5 font-nunito focus:border-[#FF6B6B] outline-none"
+                    placeholder="0000"
+                  />
+                </div>
+              </>
+            ) : (
+              <div>
+                <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-1">
+                  {pt ? "Email do professor" : "Teacher email"}
+                </label>
+                <input
+                  data-testid="diploma-teacher-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="w-full rounded-2xl border-2 border-[#0B1D3A]/15 px-4 py-2.5 font-nunito focus:border-[#FF6B6B] outline-none"
+                  placeholder="professor@escola.pt"
+                />
+              </div>
+            )}
 
-          {error && (
-            <p data-testid="diploma-modal-error" className="font-nunito text-sm text-[#FF6B6B] font-semibold">
-              {error}
-            </p>
-          )}
+            {error && (
+              <p data-testid="diploma-modal-error" className="font-nunito text-sm text-[#FF6B6B] font-semibold">
+                {error}
+              </p>
+            )}
 
-          <button
-            type="submit"
-            data-testid="diploma-modal-submit"
-            disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FF6B6B] text-white font-fredoka font-bold py-3 text-lg shadow-lg hover:bg-[#ff5252] transition-colors disabled:opacity-60"
-          >
-            {loading && <Loader2 size={18} className="animate-spin" />}
-            {isStudent
-              ? (lang === "pt" ? "Obter diploma" : "Get diploma")
-              : (lang === "pt" ? "Obter diplomas" : "Get diplomas")}
-          </button>
-        </form>
+            <button
+              type="submit"
+              data-testid="diploma-modal-submit"
+              disabled={loading}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-[#FF6B6B] text-white font-fredoka font-bold py-3 text-lg shadow-lg hover:bg-[#ff5252] transition-colors disabled:opacity-60"
+            >
+              {loading && <Loader2 size={18} className="animate-spin" />}
+              {isStudent
+                ? (pt ? "Obter diploma" : "Get diploma")
+                : (pt ? "Obter diplomas" : "Get diplomas")}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );
