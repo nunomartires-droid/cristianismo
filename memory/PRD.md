@@ -112,9 +112,16 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 13/13 backend pytest (test_diploma_credentials_rankings_req26_33.py), frontend E2E (testIDs + happy paths + mensagens de erro PT/EN). DiplomaFetchModal usa `fetch` com mapeamento de status→mensagem (evita interceptor da plataforma).
 - Nota técnica: server.py ~1465 linhas (refactor para routers recomendado).
 
-## Backlog (atualizado)
-### P2 — Próximo
-- **QR Code no diploma PDF** a apontar para o ranking público (adiado pelo utilizador até concluir lote 23–38; agora desbloqueado).
+## Implemented (Jun 2026) — Partilhar diploma (PNG + link) ✅
+- ✅ Diploma partilhável como **imagem PNG** (render do PDF via PyMuPDF/fitz) + **link público partilhável**.
+- ✅ Modal do aluno passou a fluxo de 2 passos: valida credenciais (`POST /api/diploma/student/lookup`) → painel de partilha com pré-visualização (imagem), botões PNG/PDF, **Partilhar no WhatsApp**, Copiar link, Ver página.
+- ✅ Nova página pública `/diploma/view/:id` (sem auth) com a imagem do diploma + downloads + partilha (para a família/redes).
+- ✅ Endpoints: `GET /api/diploma/{id}/image` (PNG), `GET /api/diploma/{id}/info` (meta), `POST /api/diploma/student/lookup`.
+- ✅ Tested: 12/12 backend pytest (test_diploma_share_req34.py) + frontend 7/7 (modal, painel, página pública, regressões). 0 issues.
+
+### P1 — Pagamento online automático (a definir)
+- O pagamento atual é **manual** (instruções por email + admin confirma). Pedido do utilizador: aceitar Visa, Mastercard, PayPal, Apple Pay, Google Pay, PIX, MB WAY, Transferência (ver anexo). Requer múltiplos gateways (Stripe + PayPal + Ifthenpay/EuPago) — **a decidir com o utilizador**.
+
 
 
 ### Older P1 (still open)

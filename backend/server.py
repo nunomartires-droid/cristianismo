@@ -974,7 +974,7 @@ async def get_diploma(participation_id: str, lang: str = "pt"):
 
 def _pdf_first_page_to_png(pdf_bytes: bytes, zoom: float = 2.0) -> bytes:
     """Render the first page of a PDF to PNG bytes using PyMuPDF."""
-    import fitz
+    import fitz  # PyMuPDF
     doc = fitz.open(stream=pdf_bytes, filetype="pdf")
     page = doc.load_page(0)
     pix = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom))
