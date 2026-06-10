@@ -120,9 +120,20 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 12/12 backend pytest (test_diploma_share_req34.py) + frontend 7/7 (modal, painel, página pública, regressões). 0 issues.
 
 ### P1 — Pagamento online automático
-- ✅ **Fase 1 — Stripe** (Jun 2026): checkout hospedado (cartões Visa/Mastercard + Apple Pay + Google Pay), preço calculado **no servidor** (nº alunos × preço do concurso, EUR/GBP), `payment_transactions`, polling de estado + webhook idempotente. Ao pagar → inscrição marcada paga + **credenciais enviadas automaticamente**. Transferência manual mantida em paralelo (admin confirma). Página `/enroll/payment/:id`. Tested: 12/12 backend + 10/10 frontend + e2e cartão 4242. Hardening: `origin_url` validado (anti open-redirect).
-- ⏳ **Fase 2 — PayPal**: a implementar (precisa Client ID + Secret do utilizador). Botão já visível como "em breve".
-- ⏳ **Fase 3 — Ifthenpay** (MB WAY, Multibanco, PIX): a implementar (precisa chaves Ifthenpay: MBWAY Key, MB Key, PIX/Gateway Key, Backoffice Key, Anti-Phishing Key). Botões já visíveis como "em breve".
+- ✅ **Fase 1 — Stripe** (Jun 2026): cartões + Apple Pay + Google Pay. Confirmação automática + envio de credenciais. Tested e2e.
+- ✅ **Fase 2 — PayPal (LIVE)** (Jun 2026): create-order + capture (Orders v2 REST). Ao capturar COMPLETED → inscrição paga + credenciais enviadas. Validado live (token+order). Botão ativo na página de pagamento.
+- ✅ **Fase 3 — Ifthenpay (LIVE)** (Jun 2026):
+  - **MB WAY** (key DUW-468803): cria pedido + **polling de estado** (status 000 = pago) → confirma e envia credenciais automaticamente. Pede nº telemóvel.
+  - **Multibanco** (key NTC-199182): gera **Entidade + Referência** (validado live: ent 12378). Confirmação via **callback** `GET /api/webhook/ifthenpay` (anti-phishing). Enquanto callback não estiver registado, admin confirma manualmente.
+  - Callback idempotente com validação de anti-phishing key.
+- ⏳ **PIX**: adiado — requer conta/fluxo brasileiro (CPF obrigatório + montante em BRL). Botão "em breve". Key disponível (GUY-501546) mas endpoint/*currency* a confirmar.
+- Manual (transferência): mantido em paralelo (admin confirma).
+- Tests: test_enrollment_payments.py (Stripe 12), test_paypal_ifthenpay.py (6). Endpoints: `/payments/enrollment/{id}/paypal/create-order|capture`, `/ifthenpay/mbway`(+status), `/ifthenpay/multibanco`, `/webhook/ifthenpay`.
+
+### ⚠️ AÇÕES PENDENTES DO UTILIZADOR (Ifthenpay)
+1. Registar no backoffice Ifthenpay (por método) o **callback URL** + definir a **Anti-Phishing Key**, e enviar-ma para colocar em `IFTHENPAY_ANTIPHISHING_KEY`. URL callback (produção): `https://<dominio-producao>/api/webhook/ifthenpay?key=[ANTI_PHISHING_KEY]&orderId=[ORDER_ID]&amount=[AMOUNT]&requestId=[REQUEST_ID]&entity=[ENTITY]&reference=[REFERENCE]&payment_datetime=[PAYMENT_DATETIME]`. Sem isto, o **Multibanco** não confirma automaticamente (MB WAY confirma por polling).
+2. Confirmar se quer mesmo **PIX** (só faz sentido para público brasileiro).
+
 
 
 
