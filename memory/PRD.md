@@ -102,11 +102,20 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Suporte a emojis no PDF do diploma via fonte `NotoEmoji` (bundle em `/app/backend/fonts/NotoEmoji.ttf`); helper `_draw_centred` desenha texto+emoji centrado misturando fontes. O 🎄 do rodapé passa a aparecer.
 - ✅ Verificado visualmente (PT/EN) + endpoints retornam PDF válido.
 
-## Backlog
-### P3 — Future
-- Bulk send credentials emails from admin.
-- QR code on PDF diplomas pointing to public ranking.
-- "Invite another class" card on results page with pre-filled link.
+## Implemented (Jun 2026) — Lote reqs 26–33 (Diplomas, Participantes, Resultados) ✅
+- ✅ (28) Diploma PDF passa a incluir **respostas certas** + **posição no ranking** (X de N). Suportado tanto no diploma desenhado embutido como no modo template (imagem). `_ranking_and_score()` calcula posição por `final_seconds` ascendente.
+- ✅ (26) Botão fixo na Home "Sou aluno e quero o meu diploma" → modal pede username+password → `POST /api/diploma/student` devolve o próprio diploma (PDF). 401 credenciais inválidas, 404 sem participação.
+- ✅ (27) Botão fixo na Home "Sou professor e quero os diplomas dos meus alunos" → modal pede email → `POST /api/diploma/teacher` devolve **um único PDF com todas as páginas** (1 página por aluno, `generate_diplomas_pdf`). 400 email inválido, 404 sem diplomas.
+- ✅ (32) Área Participantes (Admin Credenciais): colunas Username, Senha, Email, Nome, Escola, **Quiz**, Tempo, Certas, Erradas, **Ranking** + pesquisa/ordenação + **export Excel (.xlsx)** via `GET /api/admin/quizzes/{id}/credentials/export`.
+- ✅ (33) Admin Resultados: seletor **Top 10/25/50/Todos** (filtro client-side) + contador de linhas mostradas.
+- ✅ (29) Definições admin: checkbox "Mostrar todos os participantes" → `ranking_top_n=0` (= todos no ranking público; `get_rankings` usa `limit(0)`=sem limite). Valor 0 persistido corretamente.
+- ✅ Tested: 13/13 backend pytest (test_diploma_credentials_rankings_req26_33.py), frontend E2E (testIDs + happy paths + mensagens de erro PT/EN). DiplomaFetchModal usa `fetch` com mapeamento de status→mensagem (evita interceptor da plataforma).
+- Nota técnica: server.py ~1465 linhas (refactor para routers recomendado).
+
+## Backlog (atualizado)
+### P2 — Próximo
+- **QR Code no diploma PDF** a apontar para o ranking público (adiado pelo utilizador até concluir lote 23–38; agora desbloqueado).
+
 
 ### Older P1 (still open)
 - Teacher class-enrollment form + admin inscription listing/export (.xlsx/.csv).

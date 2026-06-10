@@ -14,6 +14,18 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
     ? (lang === "pt" ? "Obter o meu diploma" : "Get my diploma")
     : (lang === "pt" ? "Diplomas dos meus alunos" : "My students' diplomas");
 
+  const messageFor = (status) => {
+    const pt = lang === "pt";
+    if (isStudent) {
+      if (status === 401) return pt ? "Credenciais inválidas." : "Invalid credentials.";
+      if (status === 404) return pt ? "Ainda não concluíste nenhum concurso." : "You have not completed any contest yet.";
+    } else {
+      if (status === 400) return pt ? "Email inválido." : "Invalid email.";
+      if (status === 404) return pt ? "Não foram encontrados diplomas para este email." : "No diplomas found for this email.";
+    }
+    return pt ? "Ocorreu um erro. Tenta novamente." : "An error occurred. Please try again.";
+  };
+
   const submit = async (e) => {
     e.preventDefault();
     setError("");
@@ -28,15 +40,11 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
       const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify(payload),
       });
       if (!resp.ok) {
-        let msg = lang === "pt" ? "Ocorreu um erro." : "An error occurred.";
-        try {
-          const data = await resp.json();
-          if (data.detail) msg = data.detail;
-        } catch (_) {}
-        setError(msg);
+        setError(messageFor(resp.status));
         setLoading(false);
         return;
       }
