@@ -4,6 +4,32 @@ import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye } from "lucide-react";
 
+const DIPLOMA_ELEMENTS = [
+  ["title", "Título"],
+  ["subtitle", "Subtítulo"],
+  ["awarded", "Etiqueta \u201cAtribuído a\u201d"],
+  ["name", "Nome do aluno"],
+  ["school", "Escola"],
+  ["message", "Texto do diploma"],
+  ["quiz", "Nome do concurso"],
+  ["time", "Tempo final"],
+  ["ranking", "Posição no ranking"],
+  ["footer", "Rodapé"],
+];
+
+const DEFAULT_LAYOUT = {
+  title:    { x: 0.5, y: 0.80,  size: 38, font: "bold",    color: "#FF6B6B", align: "center", visible: true },
+  subtitle: { x: 0.5, y: 0.745, size: 17, font: "regular", color: "", align: "center", visible: true },
+  awarded:  { x: 0.5, y: 0.655, size: 13, font: "italic",  color: "", align: "center", visible: true },
+  name:     { x: 0.5, y: 0.583, size: 38, font: "bold",    color: "", align: "center", visible: true },
+  school:   { x: 0.5, y: 0.516, size: 14, font: "regular", color: "", align: "center", visible: true },
+  message:  { x: 0.5, y: 0.46,  size: 12, font: "italic",  color: "", align: "center", visible: true },
+  quiz:     { x: 0.5, y: 0.40,  size: 14, font: "bold",    color: "", align: "center", visible: true },
+  time:     { x: 0.5, y: 0.33,  size: 18, font: "bold",    color: "", align: "center", visible: true },
+  ranking:  { x: 0.5, y: 0.26,  size: 12, font: "bold",    color: "", align: "center", visible: true },
+  footer:   { x: 0.5, y: 0.108, size: 13, font: "italic",  color: "", align: "center", visible: true },
+};
+
 export default function AdminSettings() {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
@@ -31,6 +57,18 @@ export default function AdminSettings() {
   };
 
   const set = (k, v) => setForm({ ...form, [k]: v });
+  const getL = (key, prop) => {
+    const lay = form.diploma_layout || {};
+    const v = (lay[key] || {})[prop];
+    return v === undefined || v === null ? DEFAULT_LAYOUT[key][prop] : v;
+  };
+  const setL = (key, prop, val) => {
+    setForm((f) => {
+      const lay = { ...(f.diploma_layout || {}) };
+      lay[key] = { ...DEFAULT_LAYOUT[key], ...(lay[key] || {}), [prop]: val };
+      return { ...f, diploma_layout: lay };
+    });
+  };
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   const Toggle = ({ label, field, icon: Icon, color, testId }) => (
@@ -376,13 +414,52 @@ export default function AdminSettings() {
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Diplomas</h2>
         <BgUploader label="Template do diploma (imagem A4 paisagem)" field="diploma_template_path" ref_={null} />
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-          <p className="text-xs text-[#0B1D3A]/60">Posição vertical em percentagem da altura (0 = base, 1 = topo). Ajusta consoante o teu template.</p>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Y do nome (0-1)<input type="number" step="0.01" min="0" max="1" value={form.diploma_name_y_pct ?? 0.55} onChange={(e) => set("diploma_name_y_pct", parseFloat(e.target.value))} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
-            <label className="block text-sm">Y do tempo (0-1)<input type="number" step="0.01" min="0" max="1" value={form.diploma_time_y_pct ?? 0.40} onChange={(e) => set("diploma_time_y_pct", parseFloat(e.target.value))} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
-            <label className="block text-sm">Tamanho fonte nome<input type="number" value={form.diploma_name_size ?? 36} onChange={(e) => set("diploma_name_size", parseInt(e.target.value)||36)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
-            <label className="block text-sm">Tamanho fonte tempo<input type="number" value={form.diploma_time_size ?? 24} onChange={(e) => set("diploma_time_size", parseInt(e.target.value)||24)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
-            <label className="block text-sm">Cor do texto<input type="color" value={form.diploma_text_color || "#0B1D3A"} onChange={(e) => set("diploma_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <p className="text-sm font-semibold text-[#0B1D3A]">Posicionamento e estilo de cada texto</p>
+            <label className="flex items-center gap-2 text-sm">Cor base do texto<input type="color" value={form.diploma_text_color || "#0B1D3A"} onChange={(e) => set("diploma_text_color", e.target.value)} className="h-9 w-14 rounded-lg border border-[#0B1D3A]/15"/></label>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/55">X/Y em fração da página (0–1). X: 0 = esquerda, 0.5 = centro, 1 = direita. Y: 0 = base, 1 = topo. Funciona com ou sem imagem de template.</p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs border-collapse">
+              <thead>
+                <tr className="text-left text-[#0B1D3A]/60 border-b border-[#0B1D3A]/10">
+                  <th className="py-2 pr-2">Elemento</th>
+                  <th className="py-2 px-1">Visível</th>
+                  <th className="py-2 px-1">X</th>
+                  <th className="py-2 px-1">Y</th>
+                  <th className="py-2 px-1">Tam.</th>
+                  <th className="py-2 px-1">Fonte</th>
+                  <th className="py-2 px-1">Alinh.</th>
+                  <th className="py-2 px-1">Cor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {DIPLOMA_ELEMENTS.map(([key, label]) => (
+                  <tr key={key} className="border-b border-[#0B1D3A]/5" data-testid={`diploma-el-${key}`}>
+                    <td className="py-1.5 pr-2 font-medium text-[#0B1D3A] whitespace-nowrap">{label}</td>
+                    <td className="py-1.5 px-1 text-center"><input type="checkbox" checked={!!getL(key, "visible")} onChange={(e) => setL(key, "visible", e.target.checked)} data-testid={`diploma-${key}-visible`}/></td>
+                    <td className="py-1.5 px-1"><input type="number" step="0.01" min="0" max="1" value={getL(key, "x")} onChange={(e) => setL(key, "x", parseFloat(e.target.value))} className="w-16 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid={`diploma-${key}-x`}/></td>
+                    <td className="py-1.5 px-1"><input type="number" step="0.01" min="0" max="1" value={getL(key, "y")} onChange={(e) => setL(key, "y", parseFloat(e.target.value))} className="w-16 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid={`diploma-${key}-y`}/></td>
+                    <td className="py-1.5 px-1"><input type="number" min="6" max="120" value={getL(key, "size")} onChange={(e) => setL(key, "size", parseInt(e.target.value) || 12)} className="w-14 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid={`diploma-${key}-size`}/></td>
+                    <td className="py-1.5 px-1">
+                      <select value={getL(key, "font")} onChange={(e) => setL(key, "font", e.target.value)} className="px-1.5 py-1 rounded border border-[#0B1D3A]/15 bg-white" data-testid={`diploma-${key}-font`}>
+                        <option value="regular">Normal</option>
+                        <option value="bold">Negrito</option>
+                        <option value="italic">Itálico</option>
+                      </select>
+                    </td>
+                    <td className="py-1.5 px-1">
+                      <select value={getL(key, "align")} onChange={(e) => setL(key, "align", e.target.value)} className="px-1.5 py-1 rounded border border-[#0B1D3A]/15 bg-white" data-testid={`diploma-${key}-align`}>
+                        <option value="left">Esq.</option>
+                        <option value="center">Centro</option>
+                        <option value="right">Dir.</option>
+                      </select>
+                    </td>
+                    <td className="py-1.5 px-1"><input type="color" value={getL(key, "color") || (form.diploma_text_color || "#0B1D3A")} onChange={(e) => setL(key, "color", e.target.value)} className="h-7 w-10 rounded border border-[#0B1D3A]/15" data-testid={`diploma-${key}-color`}/></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
           <p className="text-xs text-[#0B1D3A]/60">Textos do diploma (usados no modelo automático quando <b>não</b> há imagem de template carregada):</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -411,7 +488,7 @@ export default function AdminSettings() {
           <p className="text-[11px] text-[#0B1D3A]/45">Guarda as alterações antes de pré-visualizar para veres os textos atualizados.</p>
         </div>
 
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Autorização Parental (anexada ao email de inscrição)</h2>
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Autorização Parental (disponível para download — já não é anexada ao email)</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <PdfUploader label="PDF Autorização Parental (PT)" field="parental_auth_pdf_pt" testId="parental-pdf-pt" />
           <PdfUploader label="Parental Authorization PDF (EN)" field="parental_auth_pdf_en" testId="parental-pdf-en" />
@@ -419,7 +496,16 @@ export default function AdminSettings() {
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Pagamento & Resultados</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-          <p className="text-xs text-[#0B1D3A]/60">Instruções/dados de pagamento incluídos no email de confirmação de inscrição (ex.: titular, IBAN, banco, referência).</p>
+          <p className="text-xs text-[#0B1D3A]/60">Valor de inscrição <b>por aluno</b> usado quando o concurso não tem preço próprio definido. O total = valor por aluno × nº de alunos.</p>
+          <div className="grid grid-cols-2 gap-3 max-w-md">
+            <label className="block text-sm">Valor por aluno (EUR €)
+              <input type="number" step="0.01" min="0" value={form.enrollment_price_eur ?? 0.50} onChange={(e) => set("enrollment_price_eur", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-eur"/>
+            </label>
+            <label className="block text-sm">Valor por aluno (GBP £)
+              <input type="number" step="0.01" min="0" value={form.enrollment_price_gbp ?? 0.40} onChange={(e) => set("enrollment_price_gbp", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-gbp"/>
+            </label>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/60 pt-2">Instruções/dados de pagamento incluídos no email de confirmação de inscrição (ex.: titular, IBAN, banco, referência).</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label className="block text-sm">Dados de pagamento (PT)
               <textarea rows="5" value={form.payment_instructions_pt || ""} onChange={(e) => set("payment_instructions_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-pt"/>

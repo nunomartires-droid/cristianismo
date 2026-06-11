@@ -178,6 +178,9 @@ class SettingsUpdate(BaseModel):
     diploma_footer_en: Optional[str] = None
     diploma_message_pt: Optional[str] = None
     diploma_message_en: Optional[str] = None
+    diploma_layout: Optional[dict] = None
+    enrollment_price_eur: Optional[float] = None
+    enrollment_price_gbp: Optional[float] = None
     parental_auth_pdf_pt: Optional[str] = None
     parental_auth_pdf_en: Optional[str] = None
     payment_instructions_pt: Optional[str] = None
@@ -365,6 +368,7 @@ async def admin_delete_quiz(quiz_id: str, request: Request):
     await db.questions.delete_many({"quiz_id": quiz_id})
     await db.credentials.delete_many({"quiz_id": quiz_id})
     await db.participations.delete_many({"quiz_id": quiz_id})
+    await db.enrollments.delete_many({"quiz_id": quiz_id})
     return {"ok": True}
 
 
@@ -612,7 +616,13 @@ async def create_credentials_bulk(quiz_id: str, count: int, email: str, request:
 @api.delete("/admin/credentials/{cred_id}")
 async def delete_credential(cred_id: str, request: Request):
     await _ensure_admin(request)
+    cred = await db.credentials.find_one({"id": cred_id})
     await db.credentials.delete_one({"id": cred_id})
+    # Cascade: remove this student's results (participations)
+    if cred and cred.get("username"):
+        await db.participations.delete_many(
+            {"quiz_id": cred.get("quiz_id"), "username": cred["username"]}
+        )
     return {"ok": True}
 
 
@@ -620,6 +630,8 @@ async def delete_credential(cred_id: str, request: Request):
 async def delete_all_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
     await db.credentials.delete_many({"quiz_id": quiz_id})
+    # Cascade: remove competition results tied to credentials of this quiz
+    await db.participations.delete_many({"quiz_id": quiz_id, "username": {"$exists": True, "$ne": ""}})
     return {"ok": True}
 
 
@@ -726,6 +738,32 @@ async def admin_results(quiz_id: str, request: Request):
     return items
 
 
+class DeleteResultsReq(BaseModel):
+    ids: List[str]
+
+
+@api.delete("/admin/results/{participation_id}")
+async def admin_delete_result(participation_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.participations.delete_one({"id": participation_id})
+    return {"ok": True}
+
+
+@api.post("/admin/results/delete-bulk")
+async def admin_delete_results_bulk(body: DeleteResultsReq, request: Request):
+    await _ensure_admin(request)
+    if body.ids:
+        await db.participations.delete_many({"id": {"$in": body.ids}})
+    return {"ok": True, "deleted": len(body.ids)}
+
+
+@api.delete("/admin/quizzes/{quiz_id}/results")
+async def admin_delete_all_results(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    res = await db.participations.delete_many({"quiz_id": quiz_id})
+    return {"ok": True, "deleted": res.deleted_count}
+
+
 # ============= SITE TEXTS (i18n) =============
 
 @api.get("/texts")
@@ -800,6 +838,9 @@ async def get_settings():
         "diploma_footer_en": "Congratulations and Merry Christmas! 🎄",
         "diploma_message_pt": "",
         "diploma_message_en": "",
+        "diploma_layout": {},
+        "enrollment_price_eur": 0.50,
+        "enrollment_price_gbp": 0.40,
         "parental_auth_pdf_pt": "",
         "parental_auth_pdf_en": "",
         "payment_instructions_pt": "Pagamento por transferência bancária:\nSWIFT/BIC: BBPIPTPL\nIBAN (EUDACTICA): PT50 0010 0000 3967 6720 0015 0\nMoeda: EUR\n\nIndique o código da inscrição na descrição da transferência. As credenciais são enviadas após a confirmação do pagamento.",
@@ -913,16 +954,13 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         school=part.get("school", ""),
         quiz_name=quiz_name,
         lang=lang,
-        name_y_pct=float(settings_doc.get("diploma_name_y_pct", 0.55)),
-        time_y_pct=float(settings_doc.get("diploma_time_y_pct", 0.40)),
-        name_size=int(settings_doc.get("diploma_name_size", 36)),
-        time_size=int(settings_doc.get("diploma_time_size", 24)),
         text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
         title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
         subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
-        score=score, ranking=ranking, ranking_total=ranking_total,
+        ranking=ranking, ranking_total=ranking_total,
         custom_text=settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
+        layout=settings_doc.get("diploma_layout") or {},
     )
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
@@ -948,16 +986,13 @@ async def preview_diploma(lang: str = "pt"):
         school=sample_school,
         quiz_name=sample_quiz,
         lang=lang,
-        name_y_pct=float(settings_doc.get("diploma_name_y_pct", 0.55)),
-        time_y_pct=float(settings_doc.get("diploma_time_y_pct", 0.40)),
-        name_size=int(settings_doc.get("diploma_name_size", 36)),
-        time_size=int(settings_doc.get("diploma_time_size", 24)),
         text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
         title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
         subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
-        score=8, ranking=3, ranking_total=27,
+        ranking=3, ranking_total=27,
         custom_text=settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
+        layout=settings_doc.get("diploma_layout") or {},
     )
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
@@ -1087,15 +1122,12 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
     common = {
         "template_bytes": tpl_bytes,
         "lang": lang,
-        "name_y_pct": float(settings_doc.get("diploma_name_y_pct", 0.55)),
-        "time_y_pct": float(settings_doc.get("diploma_time_y_pct", 0.40)),
-        "name_size": int(settings_doc.get("diploma_name_size", 36)),
-        "time_size": int(settings_doc.get("diploma_time_size", 24)),
         "text_color": settings_doc.get("diploma_text_color", "#0B1D3A"),
         "title": settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
         "subtitle": settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
         "footer": settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
         "custom_text": settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
+        "layout": settings_doc.get("diploma_layout") or {},
     }
     quiz_cache: dict = {}
     entries = []
@@ -1177,9 +1209,11 @@ async def enrollment_config_public():
     quizzes = await db.quizzes.find(
         {"type": "competition", "active": True}, {"_id": 0}
     ).sort("order", 1).to_list(200)
+    settings_doc = await get_settings()
     quiz_opts = [
         {"id": q["id"], "name_pt": q.get("name_pt", ""), "name_en": q.get("name_en", ""),
-         "price_eur": q.get("price_eur", 0), "price_gbp": q.get("price_gbp", 0)}
+         "price_eur": _effective_price(q, "eur", settings_doc),
+         "price_gbp": _effective_price(q, "gbp", settings_doc)}
         for q in quizzes
     ]
     return {
@@ -1249,22 +1283,16 @@ async def enrollment_submit(body: EnrollmentSubmit):
         quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
         site_url = os.environ.get("SITE_URL", "")
         settings_doc = await get_settings()
+        eff_eur = _effective_price(quiz, "eur", settings_doc)
+        eff_gbp = _effective_price(quiz, "gbp", settings_doc)
+        payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
         subject, html, text = enrollment_confirmation_email_html(
             lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
-            price_eur=quiz.get("price_eur", 0), price_gbp=quiz.get("price_gbp", 0),
+            price_eur=eff_eur, price_gbp=eff_gbp,
             payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
+            payment_url=payment_url,
         )
-        # Attach parental authorization PDFs (PT + EN) if configured
-        attachments = []
-        for plang, fname in (("pt", "autorizacao_parental_PT.pdf"), ("en", "parental_authorization_EN.pdf")):
-            path = settings_doc.get(f"parental_auth_pdf_{plang}", "")
-            if path:
-                try:
-                    content, _ = get_object(path)
-                    attachments.append((fname, content))
-                except Exception as e:
-                    logger.error("Parental PDF (%s) load failed: %s", plang, e)
-        send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, attachments=attachments)
+        send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC)
     except Exception as e:
         logger.error("Enrollment confirmation email failed: %s", e)
     return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}
@@ -1343,7 +1371,17 @@ async def admin_send_enrollment_credentials(enrollment_id: str, request: Request
 @api.delete("/admin/enrollments/{enrollment_id}")
 async def admin_delete_enrollment(enrollment_id: str, request: Request):
     await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
+    creds = await db.credentials.find(
+        {"enrollment_id": enrollment_id}, {"_id": 0, "username": 1}
+    ).to_list(5000)
+    usernames = [c.get("username") for c in creds if c.get("username")]
     await db.credentials.delete_many({"enrollment_id": enrollment_id})
+    # Cascade: remove results of this class' students
+    if enr and usernames:
+        await db.participations.delete_many(
+            {"quiz_id": enr.get("quiz_id"), "username": {"$in": usernames}}
+        )
     await db.enrollments.delete_one({"id": enrollment_id})
     return {"ok": True}
 
@@ -1389,10 +1427,21 @@ from emergentintegrations.payments.stripe.checkout import (
 )
 
 
-def _enrollment_amount(quiz: dict, num_students: int, currency: str) -> float:
-    """Server-side amount = per-student price × number of students (price never trusted from frontend)."""
+def _effective_price(quiz: dict, currency: str, settings_doc: dict) -> float:
+    """Per-student price: quiz price if > 0, otherwise the global default from settings."""
     cur = (currency or "eur").lower()
-    price = float(quiz.get("price_gbp", 0)) if cur == "gbp" else float(quiz.get("price_eur", 0))
+    key = "price_gbp" if cur == "gbp" else "price_eur"
+    price = float((quiz or {}).get(key, 0) or 0)
+    if price <= 0:
+        dkey = "enrollment_price_gbp" if cur == "gbp" else "enrollment_price_eur"
+        price = float((settings_doc or {}).get(dkey, 0) or 0)
+    return round(price, 2)
+
+
+async def _enrollment_amount(quiz: dict, num_students: int, currency: str) -> float:
+    """Server-side amount = per-student price × number of students (price never trusted from frontend)."""
+    settings_doc = await get_settings()
+    price = _effective_price(quiz, currency, settings_doc)
     return round(price * max(1, int(num_students or 0)), 2)
 
 
@@ -1404,6 +1453,8 @@ async def enrollment_payment_info(enrollment_id: str):
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
     settings_doc = await get_settings()
     n = int(enr.get("num_students", 0))
+    eff_eur = _effective_price(quiz, "eur", settings_doc)
+    eff_gbp = _effective_price(quiz, "gbp", settings_doc)
     return {
         "id": enr["id"],
         "code": enr.get("code", ""),
@@ -1412,10 +1463,10 @@ async def enrollment_payment_info(enrollment_id: str):
         "quiz_name_pt": enr.get("quiz_name_pt", ""),
         "quiz_name_en": enr.get("quiz_name_en", ""),
         "num_students": n,
-        "price_eur": float(quiz.get("price_eur", 0)),
-        "price_gbp": float(quiz.get("price_gbp", 0)),
-        "amount_eur": round(float(quiz.get("price_eur", 0)) * n, 2),
-        "amount_gbp": round(float(quiz.get("price_gbp", 0)) * n, 2),
+        "price_eur": eff_eur,
+        "price_gbp": eff_gbp,
+        "amount_eur": round(eff_eur * n, 2),
+        "amount_gbp": round(eff_gbp * n, 2),
         "payment_confirmed": bool(enr.get("payment_confirmed")),
         "credentials_sent": bool(enr.get("credentials_sent")),
         "payment_method": enr.get("payment_method", ""),
@@ -1456,7 +1507,7 @@ async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, requ
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
     currency = "gbp" if (body.currency or "eur").lower() == "gbp" else "eur"
-    amount = _enrollment_amount(quiz, enr.get("num_students", 0), currency)
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), currency)
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
     host_url = str(request.base_url)
@@ -1579,7 +1630,7 @@ async def paypal_create_order(enrollment_id: str, body: PaypalCreateReq):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
     currency = "GBP" if (body.currency or "eur").lower() == "gbp" else "EUR"
-    amount = _enrollment_amount(quiz, enr.get("num_students", 0), currency.lower())
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), currency.lower())
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
     origin = _safe_origin(body.origin_url)
@@ -1660,7 +1711,7 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount = _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()
@@ -1720,7 +1771,7 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount = _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()

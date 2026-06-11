@@ -1,7 +1,13 @@
 """Diploma PDF generation.
 
-If a template image is uploaded in admin, name/time/school/quiz are overlaid on it.
-Otherwise a built-in festive diploma (PT/EN) is rendered using admin-configurable texts.
+Every text element (title, subtitle, name, school, message, quiz, time, ranking,
+footer + the "awarded to" label) is positioned and styled from an admin-configurable
+`layout` dict. Each element supports: x, y (fractions of page width/height, origin
+bottom-left), size, font (regular/bold/italic), color (hex, "" = global text color),
+align (center/left/right) and visible.
+
+If a template image is uploaded it is drawn as the background; otherwise a built-in
+festive frame is rendered. The text placement logic is identical for both modes.
 Emojis in the configurable texts are rendered with a bundled monochrome emoji font.
 """
 import io
@@ -23,6 +29,42 @@ try:
         _EMOJI_OK = True
 except Exception:
     _EMOJI_OK = False
+
+FONT_MAP = {
+    "regular": "Helvetica",
+    "bold": "Helvetica-Bold",
+    "italic": "Helvetica-Oblique",
+}
+
+# Element order + per-element defaults (y is fraction of height from the bottom).
+ELEMENT_KEYS = ["title", "subtitle", "awarded", "name", "school",
+                "message", "quiz", "time", "ranking", "footer"]
+
+DEFAULT_LAYOUT = {
+    "title":    {"x": 0.5, "y": 0.80,  "size": 38, "font": "bold",    "color": "#FF6B6B", "align": "center", "visible": True},
+    "subtitle": {"x": 0.5, "y": 0.745, "size": 17, "font": "regular", "color": "",        "align": "center", "visible": True},
+    "awarded":  {"x": 0.5, "y": 0.655, "size": 13, "font": "italic",  "color": "",        "align": "center", "visible": True},
+    "name":     {"x": 0.5, "y": 0.583, "size": 38, "font": "bold",    "color": "",        "align": "center", "visible": True},
+    "school":   {"x": 0.5, "y": 0.516, "size": 14, "font": "regular", "color": "",        "align": "center", "visible": True},
+    "message":  {"x": 0.5, "y": 0.46,  "size": 12, "font": "italic",  "color": "",        "align": "center", "visible": True},
+    "quiz":     {"x": 0.5, "y": 0.40,  "size": 14, "font": "bold",    "color": "",        "align": "center", "visible": True},
+    "time":     {"x": 0.5, "y": 0.33,  "size": 18, "font": "bold",    "color": "",        "align": "center", "visible": True},
+    "ranking":  {"x": 0.5, "y": 0.26,  "size": 12, "font": "bold",    "color": "",        "align": "center", "visible": True},
+    "footer":   {"x": 0.5, "y": 0.108, "size": 13, "font": "italic",  "color": "",        "align": "center", "visible": True},
+}
+
+
+def _resolve_layout(layout: dict | None) -> dict:
+    layout = layout or {}
+    out = {}
+    for key in ELEMENT_KEYS:
+        cfg = dict(DEFAULT_LAYOUT[key])
+        ov = layout.get(key) or {}
+        for k, v in ov.items():
+            if v is not None:
+                cfg[k] = v
+        out[key] = cfg
+    return out
 
 
 def _is_emoji(ch: str) -> bool:
@@ -54,154 +96,130 @@ def _runs(text: str):
     return runs
 
 
-def _draw_centred(c, cx, y, text, font, size, emoji_size=None):
-    """Draw a centred string mixing a base font with the emoji font for emoji chars."""
-    if not text:
-        return
-    emoji_size = emoji_size or size
+def _text_width(text, font, size):
     runs = _runs(text)
     if not _EMOJI_OK:
         runs = [("".join(s for s, _ in runs), False)]
-    total = 0
+    return sum(pdfmetrics.stringWidth(seg, EMOJI_FONT if (is_e and _EMOJI_OK) else font, size)
+               for seg, is_e in runs)
+
+
+def _draw_text(c, anchor_x, y, text, font, size, align="center"):
+    """Draw a single line of text (mixing emoji font) anchored at anchor_x with align."""
+    if not text:
+        return
+    width = _text_width(text, font, size)
+    if align == "center":
+        x = anchor_x - width / 2
+    elif align == "right":
+        x = anchor_x - width
+    else:
+        x = anchor_x
+    runs = _runs(text)
+    if not _EMOJI_OK:
+        runs = [("".join(s for s, _ in runs), False)]
     for seg, is_e in runs:
         f = EMOJI_FONT if (is_e and _EMOJI_OK) else font
-        sz = emoji_size if is_e else size
-        total += pdfmetrics.stringWidth(seg, f, sz)
-    x = cx - total / 2
-    for seg, is_e in runs:
-        f = EMOJI_FONT if (is_e and _EMOJI_OK) else font
-        sz = emoji_size if is_e else size
-        c.setFont(f, sz)
+        c.setFont(f, size)
         c.drawString(x, y, seg)
-        x += pdfmetrics.stringWidth(seg, f, sz)
+        x += pdfmetrics.stringWidth(seg, f, size)
 
 
-def _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang,
-                           title, subtitle, footer, text_color, score=None, ranking=None,
-                           ranking_total=None, custom_text=""):
+def _draw_element(c, w, h, cfg, text, default_color, multiline=False):
+    if not cfg.get("visible", True) or not text:
+        return
+    color = cfg.get("color") or default_color
+    try:
+        c.setFillColor(HexColor(color))
+    except Exception:
+        c.setFillColor(HexColor(default_color))
+    font = FONT_MAP.get(cfg.get("font", "regular"), "Helvetica")
+    size = int(cfg.get("size", 14))
+    align = cfg.get("align", "center")
+    ax = float(cfg.get("x", 0.5)) * w
+    y = float(cfg.get("y", 0.5)) * h
+    if multiline:
+        lines = [ln.strip() for ln in str(text).split("\n")]
+        for i, ln in enumerate(lines):
+            _draw_text(c, ax, y - i * size * 1.4, ln, font, size, align)
+    else:
+        _draw_text(c, ax, y, text, font, size, align)
+
+
+def _draw_frame(c, w, h, ink):
     accent = "#FF6B6B"
     gold = "#FFD93D"
-    ink = text_color or "#0B1D3A"
-    # Background
     c.setFillColor(HexColor("#FDFBF7"))
     c.rect(0, 0, w, h, fill=1, stroke=0)
-    # Decorative double border
     c.setStrokeColor(HexColor(ink))
     c.setLineWidth(3)
     c.rect(28, 28, w - 56, h - 56, fill=0, stroke=1)
     c.setStrokeColor(HexColor(gold))
     c.setLineWidth(1.5)
     c.rect(38, 38, w - 76, h - 76, fill=0, stroke=1)
-    # Corner dots
     c.setFillColor(HexColor(accent))
     for cx, cy in [(50, 50), (w - 50, 50), (50, h - 50), (w - 50, h - 50)]:
         c.circle(cx, cy, 6, fill=1, stroke=0)
-    # Title
-    c.setFillColor(HexColor(accent))
-    _draw_centred(c, w / 2, h - 120, title or ("NATALMÁTICO" if lang != "en" else "X-MATHS Challenge"),
-                  "Helvetica-Bold", 38)
-    # Subtitle
-    c.setFillColor(HexColor(ink))
-    _draw_centred(c, w / 2, h - 152, subtitle or ("Diploma de Participação" if lang != "en" else "Certificate of Participation"),
-                  "Helvetica", 17)
-    # "Awarded to" label
-    _draw_centred(c, w / 2, h - 205, "Atribuído a" if lang != "en" else "Awarded to", "Helvetica-Oblique", 13)
-    # Name
-    _draw_centred(c, w / 2, h - 248, name or "", "Helvetica-Bold", 38)
-    # Underline under name
-    c.setStrokeColor(HexColor(gold))
-    c.setLineWidth(2)
-    c.line(w / 2 - 200, h - 260, w / 2 + 200, h - 260)
-    # School + custom text + quiz
-    c.setFillColor(HexColor(ink))
-    cur_y = h - 288
-    if school:
-        _draw_centred(c, w / 2, cur_y, school, "Helvetica", 14)
-        cur_y -= 23
-    if custom_text:
-        for line in str(custom_text).split("\n"):
-            _draw_centred(c, w / 2, cur_y, line.strip(), "Helvetica-Oblique", 12)
-            cur_y -= 18
-    if quiz_name:
-        _draw_centred(c, w / 2, cur_y, quiz_name, "Helvetica-Bold", 14)
-        cur_y -= 30
-    # Final time (global, with penalties)
-    label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{final_seconds:.1f}s"
-    _draw_centred(c, w / 2, cur_y - 4, label, "Helvetica-Bold", 18)
-    # Ranking position pill
-    if ranking is not None:
-        pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
-        if ranking_total:
-            pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
-        chip = (("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos)
-        c.setFont("Helvetica-Bold", 12)
-        bw = pdfmetrics.stringWidth(chip, "Helvetica-Bold", 12) + 28
-        x = w / 2 - bw / 2
-        y = cur_y - 40
-        c.setFillColor(HexColor("#0B1D3A"))
-        c.roundRect(x, y - 8, bw, 26, 13, fill=1, stroke=0)
-        c.setFillColor(HexColor("#FFD93D"))
-        c.drawString(x + 14, y, chip)
-    # Footer
-    if footer:
-        c.setFillColor(HexColor(ink))
-        _draw_centred(c, w / 2, 64, footer, "Helvetica-Oblique", 13)
 
 
 def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
-                 name_y_pct, time_y_pct, name_size, time_size, text_color,
-                 title, subtitle, footer, score, ranking, ranking_total, custom_text=""):
+                 text_color, title, subtitle, footer, ranking, ranking_total,
+                 custom_text="", layout=None):
+    ink = text_color or "#0B1D3A"
     if template_bytes:
-        # Overlay mode on uploaded template image
         try:
             img = ImageReader(io.BytesIO(template_bytes))
             c.drawImage(img, 0, 0, width=w, height=h, preserveAspectRatio=False, mask='auto')
         except Exception:
             c.setFillColor(HexColor("#FDFBF7"))
             c.rect(0, 0, w, h, fill=1, stroke=0)
-        c.setFillColor(HexColor(text_color))
-        _draw_centred(c, w / 2, h * name_y_pct, name or "", "Helvetica-Bold", name_size)
-        label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{final_seconds:.1f}s"
-        _draw_centred(c, w / 2, h * time_y_pct, label, "Helvetica", time_size)
-        cy = h * time_y_pct - 30
-        if school:
-            _draw_centred(c, w / 2, cy, school, "Helvetica-Oblique", time_size - 6)
-            cy -= 22
-        if custom_text:
-            for line in str(custom_text).split("\n"):
-                _draw_centred(c, w / 2, cy, line.strip(), "Helvetica-Oblique", max(time_size - 10, 10))
-                cy -= 18
-        if quiz_name:
-            _draw_centred(c, w / 2, cy, quiz_name, "Helvetica", time_size - 8)
-            cy -= 26
-        if ranking is not None:
-            pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
-            if ranking_total:
-                pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
-            txt = ("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos
-            _draw_centred(c, w / 2, cy, txt, "Helvetica-Bold", max(time_size - 8, 11))
     else:
-        # Built-in designed diploma using admin texts
-        _draw_designed_diploma(c, w, h, name, final_seconds, school, quiz_name, lang,
-                               title, subtitle, footer, text_color,
-                               score=score, ranking=ranking, ranking_total=ranking_total,
-                               custom_text=custom_text)
+        _draw_frame(c, w, h, ink)
+
+    L = _resolve_layout(layout)
+
+    awarded = "Atribuído a" if lang != "en" else "Awarded to"
+    time_label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{float(final_seconds):.1f}s"
+    rank_text = ""
+    if ranking is not None:
+        pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
+        if ranking_total:
+            pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
+        rank_text = ("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos
+
+    _draw_element(c, w, h, L["title"], title or ("NATALMÁTICO" if lang != "en" else "X-MATHS Challenge"), ink)
+    _draw_element(c, w, h, L["subtitle"], subtitle or ("Diploma de Participação" if lang != "en" else "Certificate of Participation"), ink)
+    _draw_element(c, w, h, L["awarded"], awarded, ink)
+    _draw_element(c, w, h, L["name"], name or "", ink)
+    _draw_element(c, w, h, L["school"], school or "", ink)
+    _draw_element(c, w, h, L["message"], custom_text or "", ink, multiline=True)
+    _draw_element(c, w, h, L["quiz"], quiz_name or "", ink)
+    _draw_element(c, w, h, L["time"], time_label, ink)
+    _draw_element(c, w, h, L["ranking"], rank_text, ink)
+    _draw_element(c, w, h, L["footer"], footer or "", ink)
+
+    # Decorative underline beneath the name (designed mode only).
+    if not template_bytes and L["name"].get("visible", True) and name:
+        ny = float(L["name"].get("y", 0.583)) * h
+        nx = float(L["name"].get("x", 0.5)) * w
+        c.setStrokeColor(HexColor("#FFD93D"))
+        c.setLineWidth(2)
+        c.line(nx - 200, ny - 12, nx + 200, ny - 12)
 
 
 def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds: float,
                          school: str, quiz_name: str, lang: str = "pt",
-                         name_y_pct: float = 0.55, time_y_pct: float = 0.40,
-                         name_size: int = 36, time_size: int = 24,
                          text_color: str = "#0B1D3A",
                          title: str = "", subtitle: str = "", footer: str = "",
-                         score=None, ranking=None, ranking_total=None, custom_text="") -> bytes:
+                         ranking=None, ranking_total=None, custom_text="",
+                         layout: dict | None = None) -> bytes:
     buf = io.BytesIO()
     page = landscape(A4)  # 842 x 595 pt
     w, h = page
     c = canvas.Canvas(buf, pagesize=page)
     _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
-                 name_y_pct, time_y_pct, name_size, time_size, text_color,
-                 title, subtitle, footer, score, ranking, ranking_total, custom_text)
+                 text_color, title, subtitle, footer, ranking, ranking_total,
+                 custom_text, layout)
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -211,7 +229,7 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
     """Render one diploma page per entry into a single PDF.
 
     `entries` is a list of dicts with keys: name, final_seconds, school, quiz_name,
-    score, ranking, ranking_total. `common` holds shared style/text kwargs.
+    ranking, ranking_total. `common` holds shared style/text kwargs.
     """
     buf = io.BytesIO()
     page = landscape(A4)
@@ -222,11 +240,10 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
             c, w, h, common.get("template_bytes"),
             e.get("name", ""), float(e.get("final_seconds", 0)),
             e.get("school", ""), e.get("quiz_name", ""), common.get("lang", "pt"),
-            common.get("name_y_pct", 0.55), common.get("time_y_pct", 0.40),
-            common.get("name_size", 36), common.get("time_size", 24),
             common.get("text_color", "#0B1D3A"),
             common.get("title", ""), common.get("subtitle", ""), common.get("footer", ""),
-            e.get("score"), e.get("ranking"), e.get("ranking_total"), common.get("custom_text", ""),
+            e.get("ranking"), e.get("ranking_total"), common.get("custom_text", ""),
+            common.get("layout"),
         )
         c.showPage()
     c.save()

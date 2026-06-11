@@ -1,0 +1,42 @@
+{
+  "summary": "Verified REQ1–REQ9 batch end-to-end. Backend 8/8 pytest tests pass (cascade deletes credential→participation, quiz→all, enrollment→credentials+participations; results admin delete/bulk/delete-all; payment-info default 0.50 EUR when quiz has no own price → 1.50 EUR for 3 students; quiz own price overrides default; diploma_layout persists via PUT /api/admin/settings and GET /api/diploma/preview returns a valid PDF — content-type application/pdf and starts with %PDF). Frontend UI (admin@natalmatico.pt): QuizComplete shows seconds-only (45.1s, +5.0s, 50.1s — no minutes), AdminResults exposes all required testids (results-export-csv-btn, results-delete-all-btn, results-select-all, results-limit-select), AdminSettings shows all 10 diploma element rows × 7 properties each (visible/x/y/size/font/align/color), 'Guardar' persists diploma-title-size=44 after reload, diploma-preview-pt-btn opens a popup, parental heading correctly reads 'Autorização Parental (disponível para download — já não é anexada ao email)', and enrollment-price-eur defaults to 0.5 / enrollment-price-gbp defaults to 0.4. Email service confirmed (code review) to list all 5 payment methods (Visa/Mastercard, MB WAY, Multibanco, PayPal, Transferência bancária) plus 'Pagar agora online' link with amount.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_req_batch9.py",
+    "/app/test_reports/pytest/req_batch9.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is 2089 lines — strongly recommend splitting into routers (auth/quizzes/credentials/play/diploma/settings/enrollments/payments) before next feature batch.",
+    "GET /api/diploma/preview is public (no auth). Acceptable since it returns a non-personalized sample, but worth confirming this is intentional and won't be abused for resource exhaustion (PDF generation is CPU-bound).",
+    "POST /api/admin/credentials/bulk uses query params (quiz_id, count, email) instead of a JSON body — inconsistent with the rest of the admin API; consider switching to a Pydantic body for clarity.",
+    "_effective_price falls back to global default ONLY when quiz price <= 0 — correct, but consider also returning a boolean `using_default_price` in payment-info so the EnrollPayment UI can show 'Preço padrão por aluno: 0,50€'.",
+    "Email confirmation builder (email_service.enrollment_confirmation_email_html) correctly enumerates 5 methods and includes the 'Pagar agora online' button when payment_url is set; SMTP send was NOT exercised (preview env), only the build path was validated through /api/enrollment/submit returning 200.",
+    "AdminResults uses window.confirm() for destructive actions — fine for now, but a Shadcn AlertDialog would be more on-brand and harder to dismiss accidentally on touch devices."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_req_batch9.py (new — 8 tests, all passing)"
+  ],
+  "success_rate": {"backend": "100% (8/8)", "frontend": "100% (all REQ1/5/7/8/9 UI checks)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Tests create ZZ_TEST_* prefixed competition quizzes per test (REQ2/REQ3/REQ4/REQ5/REQ8/REQ9_FREE/REQ9_PAID), credentials via /api/admin/credentials/bulk, enrollments via /api/enrollment/submit, participations via /play/compete/login + start + submit. All cleaned up in finally-blocks via DELETE /api/admin/quizzes/{id} (which now cascades enrollments/credentials/participations). Original diploma_layout is captured before REQ7 and restored after the test.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Re-run: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com pytest /app/backend/tests/test_req_batch9.py -v. The bulk credentials endpoint uses QUERY params (not JSON body). QuestionCreate requires image_path + question_pt/question_en (NOT text_pt/text_en). QuizComplete page route is '/' (root) — sessionStorage.last_result drives rendering; tests injected resolution=45.123, penalty=5.0, final=50.123 and the UI displayed 45.1s / +5.0s / 50.1s. The diploma preview popup may take >15s to receive the PDF over slow networks — the popup opening itself is the success signal. SMTP sends are NOT triggered in these tests; only payload-build paths via /api/enrollment/submit were validated.",
+  "verified_scenarios": [
+    "REQ1 — QuizComplete renders resolution/penalty/final as 'XX.Xs' (no minutes anywhere)",
+    "REQ2 — DELETE /api/admin/credentials/{id} cascades and removes the matching participation (results list empty)",
+    "REQ3 — DELETE /api/admin/quizzes/{id} cascades questions, credentials, participations AND enrollments",
+    "REQ4 — DELETE /api/admin/enrollments/{id} cascades credentials AND participations of its students",
+    "REQ5 — DELETE /api/admin/results/{id}, POST /api/admin/results/delete-bulk, DELETE /api/admin/quizzes/{id}/results all work and reflect in admin results listing; UI buttons + checkboxes present",
+    "REQ6 — POST /api/enrollment/submit returns 200; payment-info reflects price×num_students; email builder code lists all 5 payment methods + 'Pagar agora online' button",
+    "REQ7 — diploma_layout persists via PUT /api/admin/settings; UI editor has all 10 element rows × 7 props each; preview returns a valid PDF (~9KB, %PDF header); UI persists changes after Guardar+reload",
+    "REQ8 — Admin Settings parental heading reads 'já não é anexada ao email' (frontend) and email_service no longer attaches parental PDFs (backend code review)",
+    "REQ9 — Default 0.50 EUR / 0.40 GBP applied when quiz price=0 (amount_eur=1.50 for 3 students); quiz's own price (3.0/2.5) overrides default when set"
+  ]
+}

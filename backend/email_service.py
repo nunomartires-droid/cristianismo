@@ -149,7 +149,7 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
     return subject, html, text
 
 
-def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price_eur: float = 0, price_gbp: float = 0, payment_instructions: str = "") -> tuple[str, str, str]:
+def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price_eur: float = 0, price_gbp: float = 0, payment_instructions: str = "", payment_url: str = "") -> tuple[str, str, str]:
     """Confirmation email sent automatically right after a class enrollment is submitted."""
     total_eur = (price_eur or 0) * num_students
     total_gbp = (price_gbp or 0) * num_students
@@ -163,13 +163,38 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
         if price_gbp:
             parts.append(f"{total_gbp:.2f} GBP")
         amount_str = " / ".join(parts)
+        unit_price_parts = []
+        if price_eur:
+            unit_price_parts.append(f"{price_eur:.2f} EUR")
+        if price_gbp:
+            unit_price_parts.append(f"{price_gbp:.2f} GBP")
+        unit_price_str = " / ".join(unit_price_parts)
         label = "Amount to pay" if lang == "en" else "Valor a pagar"
         unit = "student(s)" if lang == "en" else "aluno(s)"
-        pay_html = f'<div style="background:#FFF6E5;border:1px solid #FFD93D;padding:16px;border-radius:12px;margin:14px 0"><p style="margin:0"><b>{label}:</b> {amount_str} ({num_students} {unit})</p>'
-        pay_text = f"{label}: {amount_str} ({num_students} {unit})\n"
+        per_lbl = "per student" if lang == "en" else "por aluno"
+        methods_lbl = "Payment methods available" if lang == "en" else "Métodos de pagamento disponíveis"
+        methods = ["Visa / Mastercard", "MB WAY", "Multibanco", "PayPal",
+                   ("Bank transfer" if lang == "en" else "Transferência bancária")]
+        pay_html = (
+            f'<div style="background:#FFF6E5;border:1px solid #FFD93D;padding:16px;border-radius:12px;margin:14px 0">'
+            f'<p style="margin:0"><b>{label}:</b> {amount_str} ({num_students} {unit} × {unit_price_str} {per_lbl})</p>'
+            f'<p style="margin:10px 0 0"><b>{methods_lbl}:</b> {", ".join(methods)}</p>'
+        )
+        pay_text = (
+            f"{label}: {amount_str} ({num_students} {unit} x {unit_price_str} {per_lbl})\n"
+            f"{methods_lbl}: {', '.join(methods)}\n"
+        )
+        if payment_url:
+            btn_lbl = "Pay online now" if lang == "en" else "Pagar agora online"
+            pay_html += (
+                f'<p style="margin:14px 0 0"><a href="{payment_url}" '
+                f'style="display:inline-block;background:#FF6B6B;color:#fff;text-decoration:none;'
+                f'padding:11px 22px;border-radius:999px;font-weight:bold">{btn_lbl}</a></p>'
+            )
+            pay_text += f"{btn_lbl}: {payment_url}\n"
         if payment_instructions:
             safe = payment_instructions.replace("\n", "<br>")
-            pay_html += f'<p style="margin:10px 0 0;white-space:pre-wrap">{safe}</p>'
+            pay_html += f'<p style="margin:12px 0 0;white-space:pre-wrap;font-size:13px;color:#555">{safe}</p>'
             pay_text += payment_instructions + "\n"
         pay_html += "</div>"
     if lang == "en":
