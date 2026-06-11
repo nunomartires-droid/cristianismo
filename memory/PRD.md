@@ -156,6 +156,34 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 8/8 backend pytest (`test_req_batch9.py`), frontend 100%. 0 issues.
 - Nota técnica: server.py ~2089 linhas — recomenda-se dividir em routers antes do próximo lote.
 
+## Implemented (Jun 2026) — Lote de 8 secções (4 fases) ✅
+**Fase 1 — Emails & correções rápidas**
+- ✅ Registo de TODOS os envios de email em `db.email_logs` (sucesso/falha + erro) com nova página BO **Emails** (`/admin/emails`). `send_email` passou a devolver `(ok, error)`; wrapper `_send_email` regista contexto.
+- ⚠️ Falha de emails é só em PRODUÇÃO (preview envia OK — SMTP testado). Provável falta de variáveis SMTP no deploy → reportar ao Suporte Emergent / reconfigurar e fazer redeploy. O log de erros ajuda a auditar a causa em produção.
+- ✅ Eliminação em massa de inscrições (`DELETE /api/admin/enrollments`, cascata creds+participações) com duplo-confirm (botão "Eliminar todas").
+- ✅ Botão fechar (X) no cartão "Convidar Outra Turma" (Results).
+
+**Fase 2 — Tempo & Ranking**
+- ✅ `SubmitResult.timed_out`. "Tempo esgotado/Time ran out" sempre no fim do ranking, sem segundos. Ordenação: concluídos por tempo asc → time-outs no fim. Aplicado a `/rankings`, Admin Results e Admin Credentials.
+- ✅ Tolerância de 3s com ecrã escurecido (overlay `quiz-grace-overlay`) ao esgotar o tempo, antes de finalizar.
+
+**Fase 3 — Credenciais (uso único)**
+- ✅ Editar Nome/Escola por credencial (`PATCH /api/admin/credentials/{id}/participant`).
+- ✅ Uso único: replay bloqueado (`compete/start` → 409); `compete/login` devolve `already_used` + resultado (nome, escola, tempo/Time ran out, ranking, disponibilidade de diploma + mensagem). Compete mostra vista de resultado só-leitura com download de diploma (se disponível) ou mensagem.
+
+**Fase 4 — Diplomas**
+- ✅ "Tempo médio de resolução da prova/Average test completion time" em todos os diplomas (média dos concluídos, exclui time-outs).
+- ✅ 6 categorias automáticas (Top10/Top20/Top50/Acima da média/Abaixo da média/Time ran out) por classificação.
+- ✅ BO **Gestão de Diplomas** (`/admin/diplomas`): por categoria — template, logótipo, textos PT/EN, cor, ativo/inativo, pré-visualização. `diploma_configs` collection + CRUD. Posições configuráveis em Definições → Diplomas (renderer com elementos `logo` e `avgtime`).
+- ✅ Disponibilidade global (disponível/indisponível) + mensagem editável (default "Diploma indisponível. Volta mais tarde!"); bloqueia download de aluno/professor (403) quando indisponível.
+- ✅ Tested: 20/20 backend pytest (`test_phase_email_diploma_batch.py`), frontend confirmado. 0 issues.
+
+### Backlog técnico (do code review)
+- `server.py` ~2374 linhas → dividir em routers (auth/quizzes/credentials/play/diploma/enrollments/settings/emails/payments).
+- `POST /api/admin/credentials/bulk` usa query params (migrar para body Pydantic).
+- `DELETE /api/admin/enrollments` é destrutivo (tem auth admin + duplo-confirm; opcional reforçar com token no backend).
+- `GET /api/diploma/preview` é público e CPU-bound (considerar cache/rate-limit por IP).
+
 ### Older P1 (still open)
 - Teacher class-enrollment form + admin inscription listing/export (.xlsx/.csv).
 - Diploma generation: template upload + visual coord placement editor + per-student PDF/PNG render.
