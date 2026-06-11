@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
-import { Copy, Mail, MessageCircle, GraduationCap, Check } from "lucide-react";
+import { Copy, Mail, MessageCircle, GraduationCap, Check, X } from "lucide-react";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -12,6 +12,7 @@ export default function Results() {
   const [quizId, setQuizId] = useState("");
   const [rankings, setRankings] = useState([]);
   const [copied, setCopied] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(true);
 
   useEffect(() => {
     api.get("/quizzes", { params: { type: "competition" } }).then((r) => {
@@ -99,7 +100,7 @@ export default function Results() {
                     <td className="py-3 font-fredoka font-bold text-lg text-[#FF6B6B]">{r.position}</td>
                     <td className="py-3 font-fredoka font-bold text-[#0B1D3A]">{r.name}</td>
                     {settings.show_school_in_ranking && <td className="py-3 text-[#0B1D3A]/70">{r.school}</td>}
-                    <td className="py-3 text-right font-fredoka font-bold text-[#005F73]">{fmt(r.final_seconds)}</td>
+                    <td className="py-3 text-right font-fredoka font-bold text-[#005F73]">{r.timed_out ? <span className="text-[#9CA3AF]" data-testid={`results-timeout-${r.position}`}>{tr("Tempo esgotado", "Time ran out")}</span> : fmt(r.final_seconds)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -109,7 +110,11 @@ export default function Results() {
       </div>
 
       {/* Invite another class */}
+      {inviteOpen && (
       <div className="mt-6 rounded-3xl bg-[#0B1D3A] text-white p-6 md:p-8 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.25)] relative overflow-hidden" data-testid="invite-class-card">
+        <button onClick={() => setInviteOpen(false)} aria-label={tr("Fechar", "Close")} data-testid="invite-close-btn" className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/15 hover:bg-white/30 text-white transition-colors">
+          <X size={18} />
+        </button>
         <span className="absolute -right-6 -top-6 h-28 w-28 rounded-full bg-[#FF6B6B]/20" />
         <span className="absolute right-10 bottom-2 h-16 w-16 rounded-full bg-[#FFD93D]/20" />
         <div className="relative">
@@ -146,6 +151,7 @@ export default function Results() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -103,6 +103,12 @@ class CompeteLogin(BaseModel):
     quiz_id: Optional[str] = None
     username: str
     password: str
+    lang: str = "pt"
+
+
+class ParticipantEdit(BaseModel):
+    name: str
+    school: str
 
 
 class StartCompetition(BaseModel):
@@ -120,6 +126,7 @@ class SubmitResult(BaseModel):
     penalty_seconds: float
     wrong_attempts: int
     correct_count: int = 0
+    timed_out: bool = False
 
 
 class SiteTextUpdate(BaseModel):
@@ -179,6 +186,9 @@ class SettingsUpdate(BaseModel):
     diploma_message_pt: Optional[str] = None
     diploma_message_en: Optional[str] = None
     diploma_layout: Optional[dict] = None
+    diplomas_available: Optional[bool] = None
+    diploma_unavailable_message_pt: Optional[str] = None
+    diploma_unavailable_message_en: Optional[str] = None
     enrollment_price_eur: Optional[float] = None
     enrollment_price_gbp: Optional[float] = None
     parental_auth_pdf_pt: Optional[str] = None
@@ -281,6 +291,22 @@ def _clean(doc: dict) -> dict:
 
 async def _ensure_admin(req: Request) -> dict:
     return await get_current_admin(req)
+
+
+async def _send_email(to: str, subject: str, body_html: str, body_text: str = "",
+                      lang: str = "pt", cc: str = "", attachments: list = None,
+                      context: str = "") -> bool:
+    """Send an email and record the outcome in db.email_logs for auditing."""
+    ok, error = send_email(to, subject, body_html, body_text, lang=lang, cc=cc, attachments=attachments)
+    try:
+        await db.email_logs.insert_one({
+            "id": _gen_id(), "to": to, "cc": cc or "", "subject": subject,
+            "lang": lang, "context": context, "ok": bool(ok),
+            "error": error or "", "created_at": _now_iso(),
+        })
+    except Exception as e:
+        logger.error("email_log insert failed: %s", e)
+    return bool(ok)
 
 
 # ============= AUTH =============
@@ -510,7 +536,7 @@ async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str
         site_url = os.environ.get("SITE_URL", "")
         qname = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
         subject, html, text = class_credentials_email_html(lang, email, "(Backoffice)", qname or "", site_url, creds, code)
-        ok = send_email(email, subject, html, text, lang=lang)
+        ok = await _send_email(email, subject, html, text, lang=lang, context="bo_credentials")
         if ok:
             await db.enrollments.update_one({"id": enrollment_id}, {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}})
     except Exception as e:
@@ -531,8 +557,10 @@ async def list_credentials(quiz_id: str, request: Request):
         u = p.get("username")
         if u:
             by_username[u] = p  # keep latest because sorted ascending
-    # Ranking map: position by ascending final_seconds across all participations
-    ranked = sorted(parts, key=lambda x: float(x.get("final_seconds", 0)))
+    # Ranking map: completed first by ascending final time; timed-out always last
+    completed = sorted([p for p in parts if not p.get("timed_out")], key=lambda x: float(x.get("final_seconds", 0)))
+    timed = sorted([p for p in parts if p.get("timed_out")], key=lambda x: x.get("submitted_at", ""))
+    ranked = completed + timed
     rank_by_pid = {p.get("id"): i + 1 for i, p in enumerate(ranked)}
     out = []
     for d in items:
@@ -543,11 +571,35 @@ async def list_credentials(quiz_id: str, request: Request):
             d["result_name"] = p.get("participant_name", "")
             d["result_school"] = p.get("school", "")
             d["result_time"] = p.get("final_seconds")
+            d["result_timed_out"] = bool(p.get("timed_out"))
             d["result_wrong"] = p.get("wrong_attempts", 0)
             d["result_correct"] = p.get("correct_count", 0)
             d["result_ranking"] = rank_by_pid.get(p.get("id"))
         out.append(d)
     return out
+
+
+@api.patch("/admin/credentials/{cred_id}/participant")
+async def edit_credential_participant(cred_id: str, body: ParticipantEdit, request: Request):
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"id": cred_id})
+    if not cred:
+        raise HTTPException(404, "Credencial não encontrada")
+    part = await db.participations.find_one(
+        {"quiz_id": cred["quiz_id"], "username": cred["username"]}, sort=[("submitted_at", -1)]
+    )
+    if not part:
+        raise HTTPException(400, "Este aluno ainda não participou")
+    name = (body.name or "").strip()
+    school = (body.school or "").strip()
+    await db.participations.update_one(
+        {"id": part["id"]}, {"$set": {"participant_name": name, "school": school}}
+    )
+    await db.participants.update_many(
+        {"quiz_id": cred["quiz_id"], "username": cred["username"]},
+        {"$set": {"name": name, "school": school}},
+    )
+    return {"ok": True, "name": name, "school": school}
 
 
 @api.post("/admin/credentials")
@@ -637,6 +689,25 @@ async def delete_all_credentials(quiz_id: str, request: Request):
 
 # ============= COMPETITION PLAY =============
 
+async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
+    """Build the read-only result view shown when a used credential logs in again."""
+    settings_doc = await get_settings()
+    _, ranking, ranking_total = await _ranking_and_score(part)
+    avail = bool(settings_doc.get("diplomas_available", True))
+    msg = settings_doc.get(f"diploma_unavailable_message_{lang}") or settings_doc.get("diploma_unavailable_message_pt", "")
+    return {
+        "participation_id": part["id"],
+        "name": part.get("participant_name", ""),
+        "school": part.get("school", ""),
+        "timed_out": bool(part.get("timed_out")),
+        "final_seconds": None if part.get("timed_out") else part.get("final_seconds"),
+        "ranking": ranking,
+        "ranking_total": ranking_total,
+        "diplomas_available": avail,
+        "diploma_unavailable_message": msg,
+    }
+
+
 @api.post("/play/compete/login")
 async def compete_login(body: CompeteLogin):
     query = {"username": body.username, "password": body.password}
@@ -646,14 +717,22 @@ async def compete_login(body: CompeteLogin):
     if not cred:
         raise HTTPException(401, "Credenciais inválidas")
     quiz = await db.quizzes.find_one({"id": cred["quiz_id"]}, {"_id": 0})
-    return {
+    # Single-use: if this credential already has a result, return it (no replay).
+    existing = await db.participations.find_one(
+        {"quiz_id": cred["quiz_id"], "username": body.username}, sort=[("submitted_at", -1)]
+    )
+    resp = {
         "ok": True,
         "credential_id": cred["id"],
         "email": cred.get("email", ""),
         "quiz_id": cred["quiz_id"],
         "quiz_name_pt": quiz.get("name_pt", "") if quiz else "",
         "quiz_name_en": quiz.get("name_en", "") if quiz else "",
+        "already_used": bool(existing),
     }
+    if existing:
+        resp["result"] = await _participation_result_payload(existing, body.lang)
+    return resp
 
 
 @api.post("/play/compete/start")
@@ -661,6 +740,10 @@ async def compete_start(body: StartCompetition):
     cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": body.username})
     if not cred:
         raise HTTPException(401, "Credencial não encontrada")
+    # Single-use: block replay if a result already exists for this credential.
+    existing = await db.participations.find_one({"quiz_id": body.quiz_id, "username": body.username})
+    if existing:
+        raise HTTPException(409, "Estas credenciais já foram utilizadas")
     participant_id = _gen_id()
     await db.participants.insert_one({
         "id": participant_id,
@@ -688,6 +771,7 @@ async def submit_result(body: SubmitResult):
         "wrong_attempts": body.wrong_attempts,
         "correct_count": body.correct_count,
         "final_seconds": final_time,
+        "timed_out": bool(body.timed_out),
         "submitted_at": _now_iso(),
     }
     if body.participant_id:
@@ -698,6 +782,10 @@ async def submit_result(body: SubmitResult):
             doc["email"] = p.get("email", "")
             doc["username"] = p.get("username", "")
     await db.participations.insert_one(doc)
+    if doc.get("username"):
+        await db.credentials.update_one(
+            {"quiz_id": body.quiz_id, "username": doc["username"]}, {"$set": {"used": True}}
+        )
     return _clean(doc)
 
 
@@ -708,19 +796,28 @@ async def get_rankings(quiz_id: str):
     settings = await db.settings.find_one({"id": "global"}) or {}
     top_n = settings.get("ranking_top_n", 10)
     show_school = settings.get("show_school_in_ranking", True)
-    cursor = db.participations.find({"quiz_id": quiz_id}).sort("final_seconds", 1).limit(top_n)
+    # Completed participants ranked by ascending final time; timed-out always last (no seconds).
+    completed = await db.participations.find(
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}}
+    ).sort("final_seconds", 1).to_list(100000)
+    timed = await db.participations.find(
+        {"quiz_id": quiz_id, "timed_out": True}
+    ).sort("submitted_at", 1).to_list(100000)
+    ordered = completed + timed
+    if top_n and int(top_n) > 0:
+        ordered = ordered[: int(top_n)]
     out = []
-    pos = 1
-    async for d in cursor:
+    for pos, d in enumerate(ordered, 1):
+        is_timed = bool(d.get("timed_out"))
         item = {
             "position": pos,
             "name": d.get("participant_name", ""),
-            "final_seconds": d.get("final_seconds", 0),
+            "timed_out": is_timed,
+            "final_seconds": None if is_timed else d.get("final_seconds", 0),
         }
         if show_school:
             item["school"] = d.get("school", "")
         out.append(item)
-        pos += 1
     return out
 
 
@@ -730,8 +827,13 @@ async def admin_results(quiz_id: str, request: Request):
     quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
     qname_pt = quiz.get("name_pt", "") if quiz else ""
     qname_en = quiz.get("name_en", "") if quiz else ""
-    items = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("final_seconds", 1).to_list(2000)
-    items = [_clean(d) for d in items]
+    completed = await db.participations.find(
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}}, {"_id": 0}
+    ).sort("final_seconds", 1).to_list(100000)
+    timed = await db.participations.find(
+        {"quiz_id": quiz_id, "timed_out": True}, {"_id": 0}
+    ).sort("submitted_at", 1).to_list(100000)
+    items = [_clean(d) for d in (completed + timed)]
     for it in items:
         it["quiz_name_pt"] = qname_pt
         it["quiz_name_en"] = qname_en
@@ -839,6 +941,9 @@ async def get_settings():
         "diploma_message_pt": "",
         "diploma_message_en": "",
         "diploma_layout": {},
+        "diplomas_available": True,
+        "diploma_unavailable_message_pt": "Diploma indisponível. Volta mais tarde!",
+        "diploma_unavailable_message_en": "Diploma unavailable. Come back later!",
         "enrollment_price_eur": 0.50,
         "enrollment_price_gbp": 0.40,
         "parental_auth_pdf_pt": "",
@@ -892,7 +997,7 @@ async def admin_send_credential(body: SendCredentialReq, request: Request):
     quiz_name = (quiz.get("name_en") if body.lang == "en" else quiz.get("name_pt")) if quiz else ""
     site_url = body.site_url or os.environ.get("SITE_URL", "")
     subject, html, text = credential_email_html(body.lang, cred["username"], cred["password"], quiz_name, site_url)
-    ok = send_email(body.email, subject, html, text, lang=body.lang)
+    ok = await _send_email(body.email, subject, html, text, lang=body.lang, context="credential_single")
     if ok:
         await db.credentials.update_one({"id": body.credential_id}, {"$set": {"email": body.email}})
     return {"ok": ok}
@@ -913,7 +1018,7 @@ async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str 
             skipped += 1
             continue
         subject, html, text = credential_email_html(lang, c["username"], c["password"], quiz_name, target_url)
-        ok = send_email(c["email"], subject, html, text, lang=lang)
+        ok = await _send_email(c["email"], subject, html, text, lang=lang, context="credential_bulk")
         if ok:
             sent += 1
         else:
@@ -924,12 +1029,88 @@ async def admin_send_credentials_bulk(quiz_id: str, request: Request, lang: str 
 # ============= DIPLOMAS =============
 
 async def _ranking_and_score(part: dict) -> tuple[int, int, int]:
-    """Return (correct_count, ranking_position, ranking_total) for a participation."""
+    """Return (correct_count, ranking_position, ranking_total) for a participation.
+    Completed participants rank by ascending final time; timed-out ones always rank last."""
     quiz_id = part.get("quiz_id")
-    final = float(part.get("final_seconds", 0))
     total = await db.participations.count_documents({"quiz_id": quiz_id})
-    better = await db.participations.count_documents({"quiz_id": quiz_id, "final_seconds": {"$lt": final}})
+    completed_total = await db.participations.count_documents({"quiz_id": quiz_id, "timed_out": {"$ne": True}})
+    if part.get("timed_out"):
+        return int(part.get("correct_count", 0)), completed_total + 1, total
+    final = float(part.get("final_seconds", 0))
+    better = await db.participations.count_documents(
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "final_seconds": {"$lt": final}}
+    )
     return int(part.get("correct_count", 0)), better + 1, total
+
+
+async def _quiz_avg_seconds(quiz_id: str) -> Optional[float]:
+    """Average final time across participants who COMPLETED the quiz (excludes timed-out)."""
+    rows = await db.participations.find(
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}}, {"_id": 0, "final_seconds": 1}
+    ).to_list(100000)
+    vals = [float(r.get("final_seconds", 0)) for r in rows]
+    return round(sum(vals) / len(vals), 1) if vals else None
+
+
+# Diploma categories (auto-assigned by classification)
+DIPLOMA_CATEGORIES = ["top10", "top20", "top50", "above_avg", "below_avg", "timeout"]
+CATEGORY_DEFS = {
+    "top10":     {"pt": "Diploma Top 10", "en": "Top 10 Diploma"},
+    "top20":     {"pt": "Diploma Top 20", "en": "Top 20 Diploma"},
+    "top50":     {"pt": "Diploma Top 50", "en": "Top 50 Diploma"},
+    "above_avg": {"pt": "Resultado acima da média", "en": "Above-average result"},
+    "below_avg": {"pt": "Resultado abaixo da média", "en": "Below-average result"},
+    "timeout":   {"pt": "Tempo esgotado", "en": "Time ran out"},
+}
+
+
+def _diploma_category(part: dict, ranking: int, avg: Optional[float]) -> str:
+    if part.get("timed_out"):
+        return "timeout"
+    if ranking <= 10:
+        return "top10"
+    if ranking <= 20:
+        return "top20"
+    if ranking <= 50:
+        return "top50"
+    final = float(part.get("final_seconds", 0))
+    if avg is not None and final < avg:
+        return "above_avg"
+    return "below_avg"
+
+
+async def _diploma_style_for(category: str, settings_doc: dict, lang: str) -> dict:
+    """Merge a category's diploma config over the global diploma settings."""
+    cfg = await db.diploma_configs.find_one({"id": category}, {"_id": 0}) or {}
+
+    def cat(field):
+        return cfg.get(f"{field}_{lang}") or cfg.get(f"{field}_pt") or ""
+
+    def glob(field):
+        return settings_doc.get(f"diploma_{field}_{lang}") or settings_doc.get(f"diploma_{field}_pt", "")
+
+    label = CATEGORY_DEFS.get(category, {}).get(lang if lang in ("pt", "en") else "pt", "")
+    return {
+        "title": cat("title") or glob("title"),
+        "subtitle": cat("subtitle") or glob("subtitle") or label,
+        "footer": cat("footer") or glob("footer"),
+        "message": cat("message") or glob("message"),
+        "text_color": cfg.get("text_color") or settings_doc.get("diploma_text_color", "#0B1D3A"),
+        "template_path": cfg.get("template_path") or settings_doc.get("diploma_template_path", ""),
+        "logo_path": cfg.get("logo_path", ""),
+        "active": cfg.get("active", True),
+    }
+
+
+def _load_object_bytes(path: str):
+    if not path:
+        return None
+    try:
+        data, _ = get_object(path)
+        return data
+    except Exception:
+        return None
+
 
 
 async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes, str, str]:
@@ -938,15 +1119,13 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         raise HTTPException(404, "Participation not found")
     quiz = await db.quizzes.find_one({"id": part["quiz_id"]})
     settings_doc = await get_settings()
-    tpl_path = settings_doc.get("diploma_template_path", "")
-    tpl_bytes = None
-    if tpl_path:
-        try:
-            tpl_bytes, _ = get_object(tpl_path)
-        except Exception:
-            tpl_bytes = None
     quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
     score, ranking, ranking_total = await _ranking_and_score(part)
+    avg = await _quiz_avg_seconds(part["quiz_id"])
+    category = _diploma_category(part, ranking, avg)
+    style = await _diploma_style_for(category, settings_doc, lang)
+    tpl_bytes = _load_object_bytes(style["template_path"])
+    logo_bytes = _load_object_bytes(style["logo_path"])
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=part.get("participant_name", ""),
@@ -954,31 +1133,33 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         school=part.get("school", ""),
         quiz_name=quiz_name,
         lang=lang,
-        text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
-        title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
-        subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
-        footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
+        text_color=style["text_color"],
+        title=style["title"],
+        subtitle=style["subtitle"],
+        footer=style["footer"],
         ranking=ranking, ranking_total=ranking_total,
-        custom_text=settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
+        custom_text=style["message"],
         layout=settings_doc.get("diploma_layout") or {},
+        avg_seconds=avg,
+        logo_bytes=logo_bytes,
     )
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
 
 @api.get("/diploma/preview")
-async def preview_diploma(lang: str = "pt"):
-    """Generate a sample diploma with current settings (placeholder participant)."""
+async def preview_diploma(lang: str = "pt", category: str = "top10"):
+    """Generate a sample diploma for a given category with current settings."""
     settings_doc = await get_settings()
-    tpl_path = settings_doc.get("diploma_template_path", "")
-    tpl_bytes = None
-    if tpl_path:
-        try:
-            tpl_bytes, _ = get_object(tpl_path)
-        except Exception:
-            tpl_bytes = None
+    if category not in DIPLOMA_CATEGORIES:
+        category = "top10"
+    style = await _diploma_style_for(category, settings_doc, lang)
+    tpl_bytes = _load_object_bytes(style["template_path"])
+    logo_bytes = _load_object_bytes(style["logo_path"])
     sample_name = "Maria João Silva" if lang != "en" else "Mary Jane Smith"
     sample_school = "EB1 de Exemplo" if lang != "en" else "Sample School"
     sample_quiz = "Concurso de Natal 2026" if lang != "en" else "Xmas Contest 2026"
+    is_timeout = category == "timeout"
+    sample_rank = {"top10": 3, "top20": 15, "top50": 33, "above_avg": 60, "below_avg": 75, "timeout": 88}.get(category, 3)
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=sample_name,
@@ -986,13 +1167,16 @@ async def preview_diploma(lang: str = "pt"):
         school=sample_school,
         quiz_name=sample_quiz,
         lang=lang,
-        text_color=settings_doc.get("diploma_text_color", "#0B1D3A"),
-        title=settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
-        subtitle=settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
-        footer=settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
-        ranking=3, ranking_total=27,
-        custom_text=settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
+        text_color=style["text_color"],
+        title=style["title"],
+        subtitle=style["subtitle"],
+        footer=style["footer"],
+        ranking=None if is_timeout else sample_rank,
+        ranking_total=120,
+        custom_text=style["message"],
         layout=settings_doc.get("diploma_layout") or {},
+        avg_seconds=48.0,
+        logo_bytes=logo_bytes,
     )
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
@@ -1054,9 +1238,18 @@ async def get_diploma_info(participation_id: str, lang: str = "pt"):
     }
 
 
+async def _ensure_diplomas_available(lang: str = "pt"):
+    s = await get_settings()
+    if not s.get("diplomas_available", True):
+        msg = s.get(f"diploma_unavailable_message_{lang}") or s.get("diploma_unavailable_message_pt", "") \
+            or ("Diploma indisponível. Volta mais tarde!" if lang != "en" else "Diploma unavailable. Come back later!")
+        raise HTTPException(403, msg)
+
+
 @api.post("/diploma/student/lookup")
 async def student_diploma_lookup(body: StudentDiplomaReq, lang: str = "pt"):
     """Validate student credentials and return their participation id for sharing."""
+    await _ensure_diplomas_available(lang)
     username = (body.username or "").strip()
     password = (body.password or "").strip()
     cred = await db.credentials.find_one({"username": username, "password": password})
@@ -1072,6 +1265,7 @@ async def student_diploma_lookup(body: StudentDiplomaReq, lang: str = "pt"):
 @api.post("/diploma/student")
 async def student_diploma(body: StudentDiplomaReq, lang: str = "pt"):
     """Req 26: a student fetches their own diploma with username + password."""
+    await _ensure_diplomas_available(lang)
     username = (body.username or "").strip()
     password = (body.password or "").strip()
     cred = await db.credentials.find_one({"username": username, "password": password})
@@ -1091,6 +1285,7 @@ async def student_diploma(body: StudentDiplomaReq, lang: str = "pt"):
 @api.post("/diploma/teacher")
 async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
     """Req 27: a teacher fetches a single merged PDF with all their students' diplomas."""
+    await _ensure_diplomas_available(lang)
     teacher_email = (body.email or "").strip().lower()
     if not teacher_email or "@" not in teacher_email:
         raise HTTPException(400, "Email inválido" if lang != "en" else "Invalid email")
@@ -1112,38 +1307,50 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
         raise HTTPException(404, "Ainda não há diplomas (nenhum aluno concluiu o concurso)." if lang != "en"
                             else "No diplomas yet (no student has completed the contest).")
     settings_doc = await get_settings()
-    tpl_path = settings_doc.get("diploma_template_path", "")
-    tpl_bytes = None
-    if tpl_path:
-        try:
-            tpl_bytes, _ = get_object(tpl_path)
-        except Exception:
-            tpl_bytes = None
-    common = {
-        "template_bytes": tpl_bytes,
-        "lang": lang,
-        "text_color": settings_doc.get("diploma_text_color", "#0B1D3A"),
-        "title": settings_doc.get(f"diploma_title_{lang}", "") or settings_doc.get("diploma_title_pt", ""),
-        "subtitle": settings_doc.get(f"diploma_subtitle_{lang}", "") or settings_doc.get("diploma_subtitle_pt", ""),
-        "footer": settings_doc.get(f"diploma_footer_{lang}", "") or settings_doc.get("diploma_footer_pt", ""),
-        "custom_text": settings_doc.get(f"diploma_message_{lang}", "") or settings_doc.get("diploma_message_pt", ""),
-        "layout": settings_doc.get("diploma_layout") or {},
-    }
+    common = {"lang": lang, "layout": settings_doc.get("diploma_layout") or {}}
     quiz_cache: dict = {}
+    avg_cache: dict = {}
+    style_cache: dict = {}
+    bytes_cache: dict = {}
+
+    def load_cached(path):
+        if not path:
+            return None
+        if path not in bytes_cache:
+            bytes_cache[path] = _load_object_bytes(path)
+        return bytes_cache[path]
+
     entries = []
-    for p in sorted(latest.values(), key=lambda x: float(x.get("final_seconds", 0))):
+    completed = sorted([p for p in latest.values() if not p.get("timed_out")], key=lambda x: float(x.get("final_seconds", 0)))
+    timed = [p for p in latest.values() if p.get("timed_out")]
+    for p in completed + timed:
         qid = p.get("quiz_id")
         if qid not in quiz_cache:
             quiz_cache[qid] = await db.quizzes.find_one({"id": qid})
+            avg_cache[qid] = await _quiz_avg_seconds(qid)
         quiz = quiz_cache[qid]
+        avg = avg_cache[qid]
         quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
         score, ranking, ranking_total = await _ranking_and_score(p)
+        category = _diploma_category(p, ranking, avg)
+        if category not in style_cache:
+            style_cache[category] = await _diploma_style_for(category, settings_doc, lang)
+        style = style_cache[category]
         entries.append({
             "name": p.get("participant_name", ""),
             "final_seconds": float(p.get("final_seconds", 0)),
             "school": p.get("school", ""),
             "quiz_name": quiz_name,
-            "score": score, "ranking": ranking, "ranking_total": ranking_total,
+            "ranking": None if p.get("timed_out") else ranking,
+            "ranking_total": ranking_total,
+            "avg_seconds": avg,
+            "template_bytes": load_cached(style["template_path"]),
+            "logo_bytes": load_cached(style["logo_path"]),
+            "text_color": style["text_color"],
+            "title": style["title"],
+            "subtitle": style["subtitle"],
+            "footer": style["footer"],
+            "custom_text": style["message"],
         })
     pdf = generate_diplomas_pdf(entries, common)
     return Response(content=pdf, media_type="application/pdf",
@@ -1292,7 +1499,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
             payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
             payment_url=payment_url,
         )
-        send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC)
+        await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
     except Exception as e:
         logger.error("Enrollment confirmation email failed: %s", e)
     return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}
@@ -1348,7 +1555,7 @@ async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", 
     subject, html, text = class_credentials_email_html(
         lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds, enr.get("code", "")
     )
-    ok = send_email(enr["teacher_email"], subject, html, text, lang=lang)
+    ok = await _send_email(enr["teacher_email"], subject, html, text, lang=lang, context="enrollment_credentials")
     if ok:
         await db.enrollments.update_one(
             {"id": enrollment_id},
@@ -1366,6 +1573,23 @@ async def admin_send_enrollment_credentials(enrollment_id: str, request: Request
     if not enr.get("payment_confirmed"):
         raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
     return await _do_send_enrollment_credentials(enrollment_id, lang, site_url)
+
+
+@api.delete("/admin/enrollments")
+async def admin_delete_all_enrollments(request: Request):
+    await _ensure_admin(request)
+    creds = await db.credentials.find(
+        {"enrollment_id": {"$ne": None}}, {"_id": 0, "username": 1, "quiz_id": 1}
+    ).to_list(100000)
+    by_quiz: dict = {}
+    for c in creds:
+        if c.get("username"):
+            by_quiz.setdefault(c.get("quiz_id"), []).append(c["username"])
+    for qid, users in by_quiz.items():
+        await db.participations.delete_many({"quiz_id": qid, "username": {"$in": users}})
+    await db.credentials.delete_many({"enrollment_id": {"$ne": None}})
+    res = await db.enrollments.delete_many({})
+    return {"ok": True, "deleted": res.deleted_count}
 
 
 @api.delete("/admin/enrollments/{enrollment_id}")
@@ -2021,6 +2245,67 @@ async def admin_update_settings(body: SettingsUpdate, request: Request):
     if upd:
         await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
     return await get_settings()
+
+
+# ============= EMAIL LOGS (audit) =============
+
+@api.get("/admin/email-logs")
+async def admin_email_logs(request: Request, limit: int = 200):
+    await _ensure_admin(request)
+    items = await db.email_logs.find({}, {"_id": 0}).sort("created_at", -1).to_list(min(max(limit, 1), 1000))
+    total = await db.email_logs.count_documents({})
+    failed = await db.email_logs.count_documents({"ok": False})
+    return {"items": items, "total": total, "failed": failed}
+
+
+# ============= DIPLOMA CONFIGS (per category) =============
+
+class DiplomaConfigUpdate(BaseModel):
+    active: Optional[bool] = None
+    template_path: Optional[str] = None
+    logo_path: Optional[str] = None
+    title_pt: Optional[str] = None
+    title_en: Optional[str] = None
+    subtitle_pt: Optional[str] = None
+    subtitle_en: Optional[str] = None
+    footer_pt: Optional[str] = None
+    footer_en: Optional[str] = None
+    message_pt: Optional[str] = None
+    message_en: Optional[str] = None
+    text_color: Optional[str] = None
+
+
+@api.get("/admin/diploma-configs")
+async def admin_get_diploma_configs(request: Request):
+    await _ensure_admin(request)
+    out = []
+    for cat in DIPLOMA_CATEGORIES:
+        cfg = await db.diploma_configs.find_one({"id": cat}, {"_id": 0}) or {}
+        out.append({
+            "category": cat,
+            "label_pt": CATEGORY_DEFS[cat]["pt"],
+            "label_en": CATEGORY_DEFS[cat]["en"],
+            "active": cfg.get("active", True),
+            "template_path": cfg.get("template_path", ""),
+            "logo_path": cfg.get("logo_path", ""),
+            "title_pt": cfg.get("title_pt", ""), "title_en": cfg.get("title_en", ""),
+            "subtitle_pt": cfg.get("subtitle_pt", ""), "subtitle_en": cfg.get("subtitle_en", ""),
+            "footer_pt": cfg.get("footer_pt", ""), "footer_en": cfg.get("footer_en", ""),
+            "message_pt": cfg.get("message_pt", ""), "message_en": cfg.get("message_en", ""),
+            "text_color": cfg.get("text_color", ""),
+        })
+    return out
+
+
+@api.put("/admin/diploma-configs/{category}")
+async def admin_put_diploma_config(category: str, body: DiplomaConfigUpdate, request: Request):
+    await _ensure_admin(request)
+    if category not in DIPLOMA_CATEGORIES:
+        raise HTTPException(404, "Categoria inválida")
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    upd["id"] = category
+    await db.diploma_configs.update_one({"id": category}, {"$set": upd}, upsert=True)
+    return await db.diploma_configs.find_one({"id": category}, {"_id": 0})
 
 
 # ============= HEALTH =============

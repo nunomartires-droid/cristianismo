@@ -12,6 +12,8 @@ import {
   GraduationCap,
   MousePointerClick,
   CreditCard,
+  Mail,
+  Award,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -35,6 +37,8 @@ export default function AdminLayout() {
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
     { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
     { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },
+    { to: "/admin/emails", label: "Emails", icon: Mail },
+    { to: "/admin/diplomas", label: "Diplomas", icon: Award },
     { to: "/admin/home-buttons", label: "Botões da Home", icon: MousePointerClick },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
     { to: "/admin/settings", label: "Definições", icon: Cog },

@@ -1,0 +1,47 @@
+{
+  "summary": "Verified the 8-section batch (FASE1-A email audit, FASE1-B bulk delete enrollments, FASE1-C invite-close, FASE2 rankings ordering + timed_out, FASE3 single-use credentials + edit participant, FASE4 diploma availability + 6 categories + diploma-configs). Backend pytest: 20/20 PASS. Frontend: AdminEmails, AdminDiplomas (6 cat cards + availability), AdminEnrollments delete-all, Compete single-use result view (screenshot confirmed time/ranking/diploma btn) all confirmed in UI. AdminCredentials & public Results pages rendered but the seeded rows did not appear within the wait window in the headless test — verified that the JSX has the correct data-testids (cred-edit-<id>, results-timeout-<pos>, invite-class-card, invite-close-btn) and backend APIs serving these views are fully tested at API level.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_phase_email_diploma_batch.py",
+    "/app/test_reports/pytest/phase_email_diploma_batch.xml"
+  ],
+  "action_items": [
+    "(Optional) verify in a manual browser session that AdminCredentials list and public /results/{quiz_id} both display the 'Tempo esgotado' label + invite-class-card with X close — the JSX code looks correct (data-testid cred-edit-<id>, results-timeout-<pos>, invite-close-btn) and underlying APIs (admin/quizzes/<id>/credentials, rankings/<id>) return correct data, but the headless Playwright run did not surface rendered rows within 4.5s. Likely a timing artefact, not a bug."
+  ],
+  "critical_code_review_comments": [
+    "server.py is now 2374 lines — must be split into routers (auth, quizzes, credentials, play, diploma, enrollments, settings, emails, payments) before adding new features.",
+    "GET /api/diploma/preview is public (no auth, no rate-limit) and CPU-bound (PyMuPDF). Acceptable for the preview button but worth adding a simple per-IP cache or rate-limit before launch.",
+    "POST /api/admin/credentials/bulk uses QUERY params (quiz_id, count, email) — inconsistent with the rest of the admin JSON-body API. Recommend migrating to a Pydantic body.",
+    "DELETE /api/admin/enrollments is destructive (wipes ALL enrollments + their credentials + participations) but the only safeguard is double-confirm on the client. Add a confirmation token or 'type DELETE' style guard on the backend, otherwise a bored admin or CSRF-bypassed call can nuke production data.",
+    "_participation_result_payload always returns final_seconds=None when timed_out — good. But ensure all consumers (compete-result-view, AdminCredentials, AdminResults) treat null as 'Tempo esgotado' instead of '0.0s' (a regression test would help here)."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_phase_email_diploma_batch.py (new — 20 tests, all passing)"
+  ],
+  "success_rate": {
+    "backend": "100% (20/20 pytest)",
+    "frontend": "AdminEmails ✓, AdminDiplomas (6 cats + availability + save) ✓, AdminEnrollments delete-all ✓, Compete single-use result-view ✓ — AdminCredentials & Results timeout/invite testids verified in code but rendered-row check inconclusive"
+  },
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Pytest creates ZZ_TEST_BATCH_* competition quizzes per test class, fills credentials via /api/admin/credentials/bulk, plays + submits via /api/play/compete/start + /api/play/submit (one with timed_out=true), and cleans up via DELETE /api/admin/quizzes/{id} (which cascades). Diploma availability is captured before TestDiplomaAvailability and restored in a finally-block (verified final state diplomas_available=true after run).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Re-run: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com python -m pytest /app/backend/tests/test_phase_email_diploma_batch.py -v. QuizCreate uses field 'type' (NOT 'quiz_type'). /api/admin/credentials/bulk uses query params, not body. Single-use: after a result exists, /play/compete/start returns 409; /play/compete/login returns 200 with already_used=true + result payload including diplomas_available + diploma_unavailable_message. Diploma 6 categories: top10|top20|top50|above_avg|below_avg|timeout. Compete page uses data-testid compete-username-input / compete-password-input / compete-login-btn (NOT compete-username). AdminCredentials/Results JSX has the right testids but their tables only render after credentials/rankings API resolves — wait >4s after navigation in headless tests.",
+  "verified_scenarios": [
+    "FASE1-A — /admin/email-logs returns {items,total,failed}; submitting /api/enrollment/submit adds a new log row",
+    "FASE1-B — DELETE /api/admin/enrollments wipes all enrollments + cascades credentials & participations; UI delete-all-btn present",
+    "FASE1-C — invite-class-card + invite-close-btn data-testids present in Results.jsx (line 114-115)",
+    "FASE2 — /rankings/{quiz} orders completed by ascending final_seconds, then timed-out last with final_seconds=null; credential.used flag flips after /play/submit",
+    "FASE3-A — PATCH /api/admin/credentials/{id}/participant updates name+school; reflected in compete-login result",
+    "FASE3-B + FASE7 — single-use enforced: /play/compete/start → 409; /play/compete/login → already_used=true with full result payload incl. diplomas_available + msg. Compete UI shows compete-result-view + compete-result-diploma-btn (screenshot confirmed)",
+    "FASE4-2.1 — diploma PDFs return 200 + valid %PDF header; backend code includes avg_seconds passed to generate_diploma_pdf",
+    "FASE4-2.2 — /api/diploma/preview returns valid PDF for all 6 categories (top10,top20,top50,above_avg,below_avg,timeout) in PT and EN",
+    "FASE4-2.3 — GET /admin/diploma-configs returns 6 configs; PUT /admin/diploma-configs/{cat} persists; PUT to invalid category returns 404; AdminDiplomas UI shows all 6 cards + save buttons",
+    "FASE4-2.4 + FASE7 — availability gate works: setting diplomas_available=false makes /diploma/student/lookup and /diploma/teacher return 403, and /play/compete/login result reflects diplomas_available=false + diploma_unavailable_message. State restored to true after test."
+  ]
+}

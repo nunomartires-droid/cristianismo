@@ -123,9 +123,9 @@ export default function AdminResults() {
                 <td className="px-4 py-3" data-testid={`results-name-${i}`}>{r.participant_name}</td>
                 <td className="px-4 py-3" data-testid={`results-school-${i}`}>{r.school}</td>
                 <td className="px-4 py-3" data-testid={`results-email-${i}`}>{r.email}</td>
-                <td className="px-4 py-3 text-right">{fmt(r.resolution_seconds)}</td>
-                <td className="px-4 py-3 text-right">{fmt(r.penalty_seconds)}</td>
-                <td className="px-4 py-3 text-right font-bold text-[#005F73]">{fmt(r.final_seconds)}</td>
+                <td className="px-4 py-3 text-right">{r.timed_out ? "—" : fmt(r.resolution_seconds)}</td>
+                <td className="px-4 py-3 text-right">{r.timed_out ? "—" : fmt(r.penalty_seconds)}</td>
+                <td className="px-4 py-3 text-right font-bold text-[#005F73]">{r.timed_out ? <span className="text-[#9CA3AF] font-semibold">Tempo esgotado</span> : fmt(r.final_seconds)}</td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
                   <a href={`${process.env.REACT_APP_BACKEND_URL}/api/diploma/${r.id}?lang=pt`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md bg-[#FFD93D]/40 text-[#856404] hover:bg-[#FFD93D]/60"><FileDown size={12}/> PDF</a>
                   <button onClick={() => deleteOne(r.id)} className="ml-2 inline-flex items-center text-red-600 hover:text-red-700" title="Eliminar resultado" data-testid={`results-delete-${i}`}><Trash2 size={14}/></button>

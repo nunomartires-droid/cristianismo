@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye } from "lucide-react";
 
 const DIPLOMA_ELEMENTS = [
+  ["logo", "Logótipo (imagem)"],
   ["title", "Título"],
   ["subtitle", "Subtítulo"],
   ["awarded", "Etiqueta \u201cAtribuído a\u201d"],
@@ -13,11 +14,13 @@ const DIPLOMA_ELEMENTS = [
   ["message", "Texto do diploma"],
   ["quiz", "Nome do concurso"],
   ["time", "Tempo final"],
+  ["avgtime", "Tempo médio da prova"],
   ["ranking", "Posição no ranking"],
   ["footer", "Rodapé"],
 ];
 
 const DEFAULT_LAYOUT = {
+  logo:     { x: 0.5, y: 0.90,  size: 80, font: "regular", color: "", align: "center", visible: false },
   title:    { x: 0.5, y: 0.80,  size: 38, font: "bold",    color: "#FF6B6B", align: "center", visible: true },
   subtitle: { x: 0.5, y: 0.745, size: 17, font: "regular", color: "", align: "center", visible: true },
   awarded:  { x: 0.5, y: 0.655, size: 13, font: "italic",  color: "", align: "center", visible: true },
@@ -25,8 +28,9 @@ const DEFAULT_LAYOUT = {
   school:   { x: 0.5, y: 0.516, size: 14, font: "regular", color: "", align: "center", visible: true },
   message:  { x: 0.5, y: 0.46,  size: 12, font: "italic",  color: "", align: "center", visible: true },
   quiz:     { x: 0.5, y: 0.40,  size: 14, font: "bold",    color: "", align: "center", visible: true },
-  time:     { x: 0.5, y: 0.33,  size: 18, font: "bold",    color: "", align: "center", visible: true },
-  ranking:  { x: 0.5, y: 0.26,  size: 12, font: "bold",    color: "", align: "center", visible: true },
+  time:     { x: 0.5, y: 0.34,  size: 18, font: "bold",    color: "", align: "center", visible: true },
+  avgtime:  { x: 0.5, y: 0.295, size: 12, font: "regular", color: "", align: "center", visible: true },
+  ranking:  { x: 0.5, y: 0.24,  size: 12, font: "bold",    color: "", align: "center", visible: true },
   footer:   { x: 0.5, y: 0.108, size: 13, font: "italic",  color: "", align: "center", visible: true },
 };
 

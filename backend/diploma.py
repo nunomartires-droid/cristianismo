@@ -37,10 +37,11 @@ FONT_MAP = {
 }
 
 # Element order + per-element defaults (y is fraction of height from the bottom).
-ELEMENT_KEYS = ["title", "subtitle", "awarded", "name", "school",
-                "message", "quiz", "time", "ranking", "footer"]
+ELEMENT_KEYS = ["logo", "title", "subtitle", "awarded", "name", "school",
+                "message", "quiz", "time", "avgtime", "ranking", "footer"]
 
 DEFAULT_LAYOUT = {
+    "logo":     {"x": 0.5, "y": 0.90,  "size": 80, "font": "regular", "color": "",        "align": "center", "visible": False},
     "title":    {"x": 0.5, "y": 0.80,  "size": 38, "font": "bold",    "color": "#FF6B6B", "align": "center", "visible": True},
     "subtitle": {"x": 0.5, "y": 0.745, "size": 17, "font": "regular", "color": "",        "align": "center", "visible": True},
     "awarded":  {"x": 0.5, "y": 0.655, "size": 13, "font": "italic",  "color": "",        "align": "center", "visible": True},
@@ -48,8 +49,9 @@ DEFAULT_LAYOUT = {
     "school":   {"x": 0.5, "y": 0.516, "size": 14, "font": "regular", "color": "",        "align": "center", "visible": True},
     "message":  {"x": 0.5, "y": 0.46,  "size": 12, "font": "italic",  "color": "",        "align": "center", "visible": True},
     "quiz":     {"x": 0.5, "y": 0.40,  "size": 14, "font": "bold",    "color": "",        "align": "center", "visible": True},
-    "time":     {"x": 0.5, "y": 0.33,  "size": 18, "font": "bold",    "color": "",        "align": "center", "visible": True},
-    "ranking":  {"x": 0.5, "y": 0.26,  "size": 12, "font": "bold",    "color": "",        "align": "center", "visible": True},
+    "time":     {"x": 0.5, "y": 0.34,  "size": 18, "font": "bold",    "color": "",        "align": "center", "visible": True},
+    "avgtime":  {"x": 0.5, "y": 0.295, "size": 12, "font": "regular", "color": "",        "align": "center", "visible": True},
+    "ranking":  {"x": 0.5, "y": 0.24,  "size": 12, "font": "bold",    "color": "",        "align": "center", "visible": True},
     "footer":   {"x": 0.5, "y": 0.108, "size": 13, "font": "italic",  "color": "",        "align": "center", "visible": True},
 }
 
@@ -164,7 +166,7 @@ def _draw_frame(c, w, h, ink):
 
 def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
                  text_color, title, subtitle, footer, ranking, ranking_total,
-                 custom_text="", layout=None):
+                 custom_text="", layout=None, avg_seconds=None, logo_bytes=None):
     ink = text_color or "#0B1D3A"
     if template_bytes:
         try:
@@ -178,8 +180,25 @@ def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name
 
     L = _resolve_layout(layout)
 
+    # Optional logo image (drawn centred on its anchor, width = element size in points).
+    if logo_bytes and L["logo"].get("visible", True):
+        try:
+            limg = ImageReader(io.BytesIO(logo_bytes))
+            iw, ih = limg.getSize()
+            lw = float(L["logo"].get("size", 80))
+            lh = lw * (ih / iw) if iw else lw
+            lx = float(L["logo"].get("x", 0.5)) * w - lw / 2
+            ly = float(L["logo"].get("y", 0.9)) * h - lh / 2
+            c.drawImage(limg, lx, ly, width=lw, height=lh, preserveAspectRatio=True, mask='auto')
+        except Exception:
+            pass
+
     awarded = "Atribuído a" if lang != "en" else "Awarded to"
     time_label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{float(final_seconds):.1f}s"
+    avg_label = ""
+    if avg_seconds is not None:
+        avg_label = ("Tempo médio de resolução da prova: " if lang != "en"
+                     else "Average test completion time: ") + f"{float(avg_seconds):.1f}s"
     rank_text = ""
     if ranking is not None:
         pos = (f"{ranking}\u00ba" if lang != "en" else f"#{ranking}")
@@ -195,6 +214,7 @@ def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name
     _draw_element(c, w, h, L["message"], custom_text or "", ink, multiline=True)
     _draw_element(c, w, h, L["quiz"], quiz_name or "", ink)
     _draw_element(c, w, h, L["time"], time_label, ink)
+    _draw_element(c, w, h, L["avgtime"], avg_label, ink)
     _draw_element(c, w, h, L["ranking"], rank_text, ink)
     _draw_element(c, w, h, L["footer"], footer or "", ink)
 
@@ -212,14 +232,15 @@ def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds:
                          text_color: str = "#0B1D3A",
                          title: str = "", subtitle: str = "", footer: str = "",
                          ranking=None, ranking_total=None, custom_text="",
-                         layout: dict | None = None) -> bytes:
+                         layout: dict | None = None, avg_seconds=None,
+                         logo_bytes: bytes | None = None) -> bytes:
     buf = io.BytesIO()
     page = landscape(A4)  # 842 x 595 pt
     w, h = page
     c = canvas.Canvas(buf, pagesize=page)
     _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
                  text_color, title, subtitle, footer, ranking, ranking_total,
-                 custom_text, layout)
+                 custom_text, layout, avg_seconds, logo_bytes)
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -229,7 +250,7 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
     """Render one diploma page per entry into a single PDF.
 
     `entries` is a list of dicts with keys: name, final_seconds, school, quiz_name,
-    ranking, ranking_total. `common` holds shared style/text kwargs.
+    ranking, ranking_total, avg_seconds. `common` holds shared style/text kwargs.
     """
     buf = io.BytesIO()
     page = landscape(A4)
@@ -237,13 +258,17 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
     c = canvas.Canvas(buf, pagesize=page)
     for e in entries:
         _render_page(
-            c, w, h, common.get("template_bytes"),
+            c, w, h, e.get("template_bytes", common.get("template_bytes")),
             e.get("name", ""), float(e.get("final_seconds", 0)),
             e.get("school", ""), e.get("quiz_name", ""), common.get("lang", "pt"),
-            common.get("text_color", "#0B1D3A"),
-            common.get("title", ""), common.get("subtitle", ""), common.get("footer", ""),
-            e.get("ranking"), e.get("ranking_total"), common.get("custom_text", ""),
-            common.get("layout"),
+            e.get("text_color", common.get("text_color", "#0B1D3A")),
+            e.get("title", common.get("title", "")),
+            e.get("subtitle", common.get("subtitle", "")),
+            e.get("footer", common.get("footer", "")),
+            e.get("ranking"), e.get("ranking_total"),
+            e.get("custom_text", common.get("custom_text", "")),
+            common.get("layout"), e.get("avg_seconds"),
+            e.get("logo_bytes", common.get("logo_bytes")),
         )
         c.showPage()
     c.save()

@@ -3,28 +3,38 @@ import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
-import { LogIn } from "lucide-react";
+import { LogIn, Award, Trophy, Clock, Download } from "lucide-react";
+
+const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
 export default function Compete() {
   const navigate = useNavigate();
   const { t, lang } = useApp();
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const [quizId, setQuizId] = useState("");
   const [quizName, setQuizName] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [school, setSchool] = useState("");
-  const [step, setStep] = useState(1); // 1 = login, 2 = name+school
+  const [step, setStep] = useState(1); // 1 = login, 2 = name+school, 3 = already-used result
   const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null);
+  const tr = (pt, en) => (lang === "pt" ? pt : en);
 
   const doLogin = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await api.post("/play/compete/login", { username, password });
+      const { data } = await api.post("/play/compete/login", { username, password, lang });
       setQuizId(data.quiz_id);
       setQuizName(lang === "pt" ? data.quiz_name_pt : data.quiz_name_en);
-      setStep(2);
+      if (data.already_used && data.result) {
+        setResult(data.result);
+        setStep(3);
+      } else {
+        setStep(2);
+      }
     } catch (err) {
       toast.error(err.response?.data?.detail || "Erro");
     } finally {
@@ -41,7 +51,17 @@ export default function Compete() {
       sessionStorage.setItem("participant_name", name);
       navigate(`/play/competition/${quizId}`);
     } catch (err) {
-      toast.error(err.response?.data?.detail || "Erro");
+      const status = err.response?.status;
+      if (status === 409) {
+        // Already used between login and start — re-fetch the result view
+        try {
+          const { data } = await api.post("/play/compete/login", { username, password, lang });
+          if (data.result) { setResult(data.result); setStep(3); }
+        } catch {}
+        toast.error(tr("Estas credenciais já foram utilizadas.", "These credentials have already been used."));
+      } else {
+        toast.error(err.response?.data?.detail || "Erro");
+      }
     } finally {
       setBusy(false);
     }
@@ -54,7 +74,7 @@ export default function Compete() {
       </h1>
 
       <div className="rounded-3xl bg-white p-7 md:p-9 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5">
-        {step === 1 ? (
+        {step === 1 && (
           <form onSubmit={doLogin} className="space-y-4" data-testid="compete-login-form">
             <div>
               <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{t("compete_username")}</label>
@@ -86,7 +106,9 @@ export default function Compete() {
               <LogIn size={20} /> {t("compete_login")}
             </button>
           </form>
-        ) : (
+        )}
+
+        {step === 2 && (
           <form onSubmit={doStart} className="space-y-4" data-testid="compete-info-form">
             {quizName && (
               <p className="font-nunito text-sm text-[#0B1D3A]/70">
@@ -122,6 +144,50 @@ export default function Compete() {
               {t("compete_start")}
             </button>
           </form>
+        )}
+
+        {step === 3 && result && (
+          <div className="text-center" data-testid="compete-result-view">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#FFD93D] mb-4">
+              <Trophy size={30} className="text-[#0B1D3A]" />
+            </span>
+            <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]" data-testid="compete-result-name">{result.name}</h2>
+            <p className="font-nunito text-[#0B1D3A]/70 mb-1" data-testid="compete-result-school">{result.school}</p>
+            <p className="font-nunito text-sm text-[#0B1D3A]/50 mb-6">
+              {tr("Estas credenciais já foram utilizadas. Aqui está o teu resultado:", "These credentials have already been used. Here is your result:")}
+            </p>
+
+            <div className="grid grid-cols-2 gap-3 mb-6">
+              <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
+                <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Clock size={13}/> {tr("Tempo final", "Final time")}</p>
+                <p className="font-fredoka text-2xl font-bold text-[#005F73] mt-1" data-testid="compete-result-time">
+                  {result.timed_out ? tr("Tempo esgotado", "Time ran out") : fmt(result.final_seconds)}
+                </p>
+              </div>
+              <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
+                <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Award size={13}/> {tr("Classificação", "Ranking")}</p>
+                <p className="font-fredoka text-2xl font-bold text-[#FF6B6B] mt-1" data-testid="compete-result-ranking">
+                  {result.ranking}{result.ranking_total ? <span className="text-base text-[#0B1D3A]/50"> / {result.ranking_total}</span> : null}
+                </p>
+              </div>
+            </div>
+
+            {result.diplomas_available ? (
+              <a
+                href={`${backendUrl}/api/diploma/${result.participation_id}?lang=${lang}`}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="compete-result-diploma-btn"
+                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6B6B] text-white font-fredoka font-bold text-lg py-4 shadow-[0_8px_0_#C92A2A] active:translate-y-2 active:shadow-none transition-transform"
+              >
+                <Download size={20} /> {tr("Descarregar diploma", "Download diploma")}
+              </a>
+            ) : (
+              <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] p-4 text-[#856404] font-nunito font-semibold" data-testid="compete-result-unavailable">
+                {result.diploma_unavailable_message || tr("Diploma indisponível. Volta mais tarde!", "Diploma unavailable. Come back later!")}
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

@@ -45,6 +45,17 @@ export default function AdminEnrollments() {
     load();
   };
 
+  const removeAllEnrollments = async () => {
+    if (items.length === 0) return;
+    if (!window.confirm(`Eliminar TODAS as ${items.length} inscrições, juntamente com as credenciais e resultados associados? Esta ação é irreversível.`)) return;
+    if (!window.confirm("Tem mesmo a certeza? Confirme novamente para eliminar todas as inscrições.")) return;
+    try {
+      const { data } = await api.delete("/admin/enrollments");
+      toast.success(`${data.deleted} inscrição(ões) eliminada(s)`);
+      load();
+    } catch (e) { toast.error("Erro ao eliminar"); }
+  };
+
   const exportExcel = async () => {
     try {
       const res = await api.get("/admin/enrollments/export", { responseType: "blob" });
@@ -78,6 +89,7 @@ export default function AdminEnrollments() {
         <div className="flex gap-3">
           <button onClick={() => setShowConfig((s) => !s)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A]/5 text-[#0B1D3A] font-semibold" data-testid="enroll-config-toggle"><Cog size={16} /> Configurar formulário</button>
           <button onClick={exportExcel} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2D9C5A] text-white font-semibold" data-testid="enroll-export-btn"><FileSpreadsheet size={16} /> Exportar Excel</button>
+          <button onClick={removeAllEnrollments} disabled={items.length === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold disabled:opacity-40" data-testid="enroll-delete-all-btn"><Trash2 size={16} /> Eliminar todas</button>
         </div>
       </div>
 

@@ -25,10 +25,12 @@ export default function QuizPlay() {
   const [totalTime, setTotalTime] = useState(300);
   const [remaining, setRemaining] = useState(300);
   const [timeUp, setTimeUp] = useState(false);
+  const [grace, setGrace] = useState(false);
   const [showExit, setShowExit] = useState(false);
   const [wrongIdx, setWrongIdx] = useState([]); // option indices chosen wrong this question
   const [correctIdx, setCorrectIdx] = useState(null); // chosen correct option (green flash)
   const finishedRef = useRef(false);
+  const graceRef = useRef(false);
   const penaltyRef = useRef(0);
   const wrongRef = useRef(0);
   const correctRef = useRef(0);
@@ -75,6 +77,7 @@ export default function QuizPlay() {
           penalty_seconds: penaltyRef.current,
           wrong_attempts: wrongRef.current,
           correct_count: correctRef.current,
+          timed_out: timedOut,
         });
       } catch (e) {
         console.error(e);
@@ -104,8 +107,15 @@ export default function QuizPlay() {
       const left = totalTime - elapsed;
       if (left <= 0) {
         setRemaining(0);
-        setTimeUp(true);
-        finishQuiz(true);
+        // Time's up: dim the screen and allow a 3s tolerance before finalizing.
+        if (!graceRef.current) {
+          graceRef.current = true;
+          setGrace(true);
+          setTimeout(() => {
+            setTimeUp(true);
+            finishQuiz(true);
+          }, 3000);
+        }
       } else {
         setRemaining(left);
       }
@@ -115,7 +125,7 @@ export default function QuizPlay() {
   }, [loading, startTime, totalTime, timeUp, finishQuiz]);
 
   const onAnswer = (optIdx) => {
-    if (timeUp || correctIdx !== null) return;
+    if (timeUp || grace || correctIdx !== null) return;
     if (wrongIdx.includes(optIdx)) return;
     const q = questions[idx];
     if (optIdx === q.correct_index) {
@@ -277,6 +287,17 @@ export default function QuizPlay() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Time-up grace period: dim the screen for 3s before finalizing */}
+      {grace && !timeUp && (
+        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-[#1F2937]/85 backdrop-blur-sm px-6 text-center" data-testid="quiz-grace-overlay">
+          <Clock size={56} className="text-white/80 mb-4" />
+          <p className="font-fredoka text-3xl md:text-4xl font-bold text-white mb-2" data-testid="quiz-grace-message">
+            {L("quiz_time_up_message") || (lang === "pt" ? "O tempo terminou!" : "Time's up!")}
+          </p>
+          <p className="font-nunito text-white/70">{lang === "pt" ? "A finalizar..." : "Finishing..."}</p>
         </div>
       )}
     </div>

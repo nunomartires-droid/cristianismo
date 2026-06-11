@@ -23,7 +23,8 @@ def _config(lang: str) -> dict:
     }
 
 
-def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None) -> bool:
+def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None) -> tuple:
+    """Send an email via SMTP. Returns (ok: bool, error: Optional[str])."""
     cfg = _config(lang)
     host = os.environ.get("SMTP_HOST", "")
     port = int(os.environ.get("SMTP_PORT", "465"))
@@ -31,7 +32,7 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
 
     if not (host and cfg["user"] and cfg["password"]):
         logger.error("SMTP not configured for lang=%s", lang)
-        return False
+        return (False, f"SMTP não configurado (lang={lang})")
 
     msg = EmailMessage()
     msg["From"] = cfg["from"] or cfg["user"]
@@ -64,10 +65,10 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
                 s.login(cfg["user"], cfg["password"])
                 s.send_message(msg, to_addrs=recipients)
         logger.info("Email sent to %s (cc=%s, lang=%s)", to, cc, lang)
-        return True
+        return (True, None)
     except Exception as e:
         logger.error("SMTP send failed: %s", e)
-        return False
+        return (False, str(e))
 
 
 def credential_email_html(lang: str, username: str, password: str, quiz_name: str, site_url: str) -> tuple[str, str, str]:
