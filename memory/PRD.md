@@ -143,6 +143,19 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 
 
 
+## Implemented (Jun 2026) — Lote 9 requisitos (consistência, faturação, diplomas) ✅
+- ✅ (1) Tempos exibidos **exclusivamente em segundos** (QuizComplete deixou de mostrar minutos; restantes ecrãs já em `Xs`).
+- ✅ (2) Eliminar credencial → **apaga também o resultado** (participação) do aluno (match por quiz_id+username). `delete_all_credentials` apaga participações de competição do quiz.
+- ✅ (3) Eliminar concurso → cascata: questões + credenciais + participações + **inscrições**.
+- ✅ (4) Eliminar inscrição → cascata: credenciais + **participações** dos alunos dessa turma.
+- ✅ (5) Gestão de resultados no Backoffice (`/admin/results/{quizId}`): eliminar individual (`DELETE /api/admin/results/{id}`), em massa (`POST /api/admin/results/delete-bulk`) e **todos** (`DELETE /api/admin/quizzes/{id}/results`); UI com checkboxes + botões.
+- ✅ (6) Email de confirmação de inscrição indica **valor a pagar** (preço × nº alunos) + **todos os métodos** (Visa/Mastercard, MB WAY, Multibanco, PayPal, Transferência) + botão **"Pagar agora online"**.
+- ✅ (7) **Configuração avançada de diplomas**: editor por elemento (título, subtítulo, "atribuído a", nome, escola, texto, concurso, tempo, ranking, rodapé) com **x, y (fração), tamanho, fonte (normal/negrito/itálico), alinhamento, cor e visibilidade**. `diploma.py` reescrito com layout baseado em elementos (`DEFAULT_LAYOUT`, `_resolve_layout`, `_draw_element`); aplica-se ao modelo desenhado E ao modo template/imagem. Persistido em `settings.diploma_layout`.
+- ✅ (8) **Autorização parental** já NÃO é anexada aos emails de confirmação (lógica removida); uploads mantidos só para download manual.
+- ✅ (9) **Valor de inscrição predefinido** por aluno (Definições): `enrollment_price_eur` (0,50 €) e `enrollment_price_gbp` (0,40 £), usados quando o concurso não tem preço próprio. `_effective_price()` + `_enrollment_amount` (async) aplicados em payment-info, Stripe, PayPal e Ifthenpay.
+- ✅ Tested: 8/8 backend pytest (`test_req_batch9.py`), frontend 100%. 0 issues.
+- Nota técnica: server.py ~2089 linhas — recomenda-se dividir em routers antes do próximo lote.
+
 ### Older P1 (still open)
 - Teacher class-enrollment form + admin inscription listing/export (.xlsx/.csv).
 - Diploma generation: template upload + visual coord placement editor + per-student PDF/PNG render.
