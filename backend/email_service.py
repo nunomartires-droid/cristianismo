@@ -121,12 +121,60 @@ def _send_via_sendgrid(to: str, subject: str, body_html: str, body_text: str, la
         return (False, msg)
 
 
+def _send_via_resend(to: str, subject: str, body_html: str, body_text: str, lang: str,
+                     cc: str, attachments: list, config: dict) -> tuple:
+    """Send an email through the Resend API. Returns (ok: bool, error: Optional[str])."""
+    import base64
+    import resend
+
+    api_key = (config.get("resend_api_key") or os.environ.get("RESEND_API_KEY", "")).strip()
+    raw_from = _resolve_sender(lang, config)
+    from_email, _ = _parse_from(raw_from)
+
+    if not (api_key and (raw_from or from_email)):
+        logger.error("Resend not configured for lang=%s", lang)
+        return (False, f"Resend não configurado (lang={lang})")
+
+    params = {
+        "from": raw_from or from_email,
+        "to": [to],
+        "subject": subject,
+        "html": body_html,
+        "text": body_text or "Por favor, use um cliente HTML.",
+    }
+    if cc:
+        params["cc"] = [cc]
+
+    atts = []
+    for att in (attachments or []):
+        filename, content = att[0], att[1]
+        try:
+            atts.append({"filename": filename, "content": base64.b64encode(content).decode()})
+        except Exception as e:
+            logger.error("Failed to attach %s via Resend: %s", filename, e)
+    if atts:
+        params["attachments"] = atts
+
+    try:
+        resend.api_key = api_key
+        result = resend.Emails.send(params)
+        if isinstance(result, dict) and result.get("id"):
+            logger.info("Resend email sent to %s (cc=%s, lang=%s, id=%s)", to, cc, lang, result.get("id"))
+            return (True, None)
+        return (False, f"Resend resposta inesperada: {result}")
+    except Exception as e:
+        logger.error("Resend send failed: %s", e)
+        return (False, str(e))
+
+
 def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None, config: dict = None) -> tuple:
-    """Send an email via the configured provider (SMTP or SendGrid). Returns (ok: bool, error: Optional[str])."""
+    """Send an email via the configured provider (SMTP, SendGrid or Resend). Returns (ok: bool, error: Optional[str])."""
     config = config or {}
     provider = (config.get("provider") or os.environ.get("EMAIL_PROVIDER", "smtp")).lower()
     if provider == "sendgrid":
         return _send_via_sendgrid(to, subject, body_html, body_text, lang, cc, attachments, config)
+    if provider == "resend":
+        return _send_via_resend(to, subject, body_html, body_text, lang, cc, attachments, config)
 
     s_cfg = _resolve_smtp(lang, config)
     host, port, use_ssl = s_cfg["host"], s_cfg["port"], s_cfg["use_ssl"]
