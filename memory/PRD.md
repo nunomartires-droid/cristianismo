@@ -219,3 +219,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ SMTP_USE_SSL: default alterado para `false` (.env + fallback `email_service.py`).
 - ✅ Pré-visualização ao vivo dos botões da Home (`AdminHomeButtons.jsx`) usando `ClayCard`, com toggle PT/EN; estado dos botões fixos elevado ao pai.
 - Backlog P2 mantido: QR Code no PDF do diploma; bloquear links diretos de diplomas quando indisponíveis (bypass admin).
+
+## Correção — 12 Jun 2026: mensagem BO no download de diplomas em massa (professor)
+- BUG: ao descarregar diplomas em massa por email (modal professor), com diplomas indisponíveis no BO, mostrava "Ocorreu um erro" em vez da mensagem configurada.
+- CAUSA RAIZ: `submitTeacher` usava `fetch` cru; um interceptor global de monitorização (DEV) consome o body → `resp.json()` falhava ("body stream already read"). O fluxo do aluno funcionava por usar axios (XHR).
+- FIX: `DiplomaFetchModal.jsx` passou a usar axios. Nova validação JSON `/diploma/teacher/check` (backend) ANTES do download binário (responseType blob só no sucesso) — devolve detail limpo no erro e evita o crash do monitor com responseText em blob. Testado: mensagem do BO aparece, 0 page errors.
+- Nota: este é código novo; produção precisa de redeploy para refletir.

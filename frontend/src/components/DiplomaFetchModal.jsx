@@ -48,26 +48,26 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
     setError("");
     setLoading(true);
     try {
-      const resp = await fetch(`${API_BASE}/diploma/teacher?lang=${lang}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email: email.trim() }),
-      });
-      if (!resp.ok) {
-        let msg = teacherMessageFor(resp.status);
-        if (resp.status === 403) {
-          try { const j = await resp.json(); if (j.detail) msg = j.detail; } catch (_) {}
-        }
-        setError(msg); setLoading(false); return;
-      }
-      const blob = await resp.blob();
-      const objectUrl = window.URL.createObjectURL(blob);
+      // 1) JSON validation first (availability/email/has-diplomas) — clean error detail, no blob.
+      await api.post("/diploma/teacher/check", { email: email.trim() }, { params: { lang } });
+      // 2) Download the merged PDF (only reached on a 200, so responseType blob is safe here).
+      const resp = await api.post("/diploma/teacher", { email: email.trim() },
+        { params: { lang }, responseType: "blob" });
+      const objectUrl = window.URL.createObjectURL(resp.data);
       window.open(objectUrl, "_blank", "noopener");
       setTimeout(() => window.URL.revokeObjectURL(objectUrl), 60000);
       onClose();
-    } catch (_) {
-      setError(pt ? "Não foi possível obter os diplomas." : "Could not fetch the diplomas.");
+    } catch (err) {
+      const status = err.response?.status;
+      let msg = teacherMessageFor(status);
+      const data = err.response?.data;
+      if (data?.detail) {
+        msg = data.detail;
+      } else if (data && typeof data.text === "function") {
+        try { const j = JSON.parse(await data.text()); if (j.detail) msg = j.detail; } catch (_) {}
+      }
+      setError(msg);
+    } finally {
       setLoading(false);
     }
   };

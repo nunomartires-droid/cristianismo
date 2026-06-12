@@ -1379,6 +1379,26 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
                     headers={"Content-Disposition": 'inline; filename="diplomas-turma.pdf"'})
 
 
+@api.post("/diploma/teacher/check")
+async def teacher_diplomas_check(body: TeacherDiplomaReq, lang: str = "pt"):
+    """Lightweight JSON validation before the binary PDF download (availability + email + has diplomas)."""
+    await _ensure_diplomas_available(lang)
+    teacher_email = (body.email or "").strip().lower()
+    if not teacher_email or "@" not in teacher_email:
+        raise HTTPException(400, "Email inválido" if lang != "en" else "Invalid email")
+    creds = await db.credentials.find({"email": teacher_email}, {"_id": 0}).to_list(5000)
+    if not creds:
+        raise HTTPException(404, "Nenhuma turma encontrada para este email." if lang != "en"
+                            else "No class found for this email.")
+    usernames = list({c.get("username") for c in creds if c.get("username")})
+    count = await db.participations.count_documents({"username": {"$in": usernames}}) if usernames else 0
+    if not count:
+        raise HTTPException(404, "Ainda não há diplomas (nenhum aluno concluiu o concurso)." if lang != "en"
+                            else "No diplomas yet (no student has completed the contest).")
+    return {"ok": True}
+
+
+
 @api.post("/admin/quizzes/{quiz_id}/send-diplomas")
 async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
     await _ensure_admin(request)
