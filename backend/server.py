@@ -114,6 +114,7 @@ class ParticipantEdit(BaseModel):
 class StartCompetition(BaseModel):
     quiz_id: str
     username: str
+    password: str = ""
     name: str
     school: str
 
@@ -753,9 +754,12 @@ async def compete_login(body: CompeteLogin):
 
 @api.post("/play/compete/start")
 async def compete_start(body: StartCompetition):
-    cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": body.username})
+    query = {"quiz_id": body.quiz_id, "username": body.username}
+    if body.password:
+        query["password"] = body.password
+    cred = await db.credentials.find_one(query)
     if not cred:
-        raise HTTPException(401, "Credencial não encontrada")
+        raise HTTPException(401, "Credenciais inválidas")
     # Single-use: block replay if a result already exists for this credential.
     existing = await db.participations.find_one({"quiz_id": body.quiz_id, "username": body.username})
     if existing:

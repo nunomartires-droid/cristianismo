@@ -156,6 +156,15 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 8/8 backend pytest (`test_req_batch9.py`), frontend 100%. 0 issues.
 - Nota técnica: server.py ~2089 linhas — recomenda-se dividir em routers antes do próximo lote.
 
+## Implemented (Jun 2026) — Lote de 5 pontos (diplomas, botões, tolerância, credenciais) ✅
+- ✅ **1.1 Bug** — mensagem de diploma indisponível: o modal de obter diploma (aluno/professor) passa a mostrar a **mensagem configurada no BO** (403 com detalhe) em vez do erro genérico.
+- ✅ **2. Botões do Ecrã Principal** — o BO gere agora os **7 botões fixos** (texto PT/EN, cor de 5 opções, ativo/inativo, visível/oculto, ordem) via `home_fixed_buttons` + `GET /home-fixed-buttons` / `PUT /admin/home-fixed-buttons/{key}`. Botões adicionais ganharam **cor** e **visível**. Home renderiza a partir da config.
+- ✅ **3. Diploma "Tempo esgotado"** — remove **Ranking** e **Tempo Final** (mantém nome, escola, quiz, mensagem, tempo médio e template). Renderer ignora o elemento `time` quando `final_seconds=None`.
+- ✅ **4. Tolerância de 3s** — ao atingir o limite, o ecrã **escurece ligeiramente** (overlay não-bloqueante) e o quiz **continua jogável** 3s; concluir na tolerância regista **exatamente o tempo limite**; não concluir até limite+3s → **Time ran out**.
+- ✅ **5. Edição inline de credenciais** — Nome/Escola editáveis diretamente na linha (Guardar/Cancelar), sem prompts.
+- ✅ Segurança: `/play/compete/start` passa a validar a **password** da credencial (não só o utilizador).
+- ✅ Tested: 14/14 backend pytest (`test_batch_p1_p5.py`) + frontend (BO botões fixos, reflexo na Home, P1.1 save, P3 via PDF text, P5). **P4 (tolerância) precisa de verificação funcional manual** num quiz com tempo curto.
+
 ## Implemented (Jun 2026) — Configuração SMTP no Admin ✅
 - ✅ Credenciais de envio de email configuráveis no **BO → Emails**: host, porta, SSL/STARTTLS, contas PT e EN (utilizador, palavra-passe, remetente). Guardadas em `db.smtp_config` (doc id="smtp"), com **fallback para variáveis de ambiente**.
 - ✅ `email_service.send_email(..., config=)` usa a config da BD (precedência) ou env. `_send_email` injeta a config da BD em todos os envios.

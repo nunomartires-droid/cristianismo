@@ -46,7 +46,7 @@ export default function Compete() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, name, school });
+      const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, password, name, school });
       sessionStorage.setItem("participant_id", data.participant_id);
       sessionStorage.setItem("participant_name", name);
       navigate(`/play/competition/${quizId}`);
