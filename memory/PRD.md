@@ -261,6 +261,12 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
 - Produção: precisa redeploy.
 
+## Feature — 12 Jun 2026: Nevão (v2, simples) + som de vento ✅
+- Recriado o efeito "Nevão": rajada periódica de neve mais INTENSA (120 flocos grandes/rápidos) que se repete a cada X segundos e dura Y segundos — `blizzard_interval` / `blizzard_duration` configuráveis no Admin → Definições → Efeitos.
+- SOM SUAVE DE VENTO sintetizado via Web Audio (ruído rosa filtrado + LFO de rajada), sem precisar de ficheiro; faz fade-in/out com cada ciclo. Arranca após 1ª interação (regra de autoplay). Toggle `blizzard_wind` (default ON) no admin.
+- Removida a versão anterior (acumulação/derretimento) por opção do utilizador ("não estava a funcionar"). Sem capas/pingos.
+- Ficheiros: `BlizzardEffect.jsx` (reescrito), `index.css` (`blizzard-flake`/`blizz-in`), `App.js` (montagem), `AdminSettings.jsx` (toggle+campos+vento), `server.py` (campo `blizzard_wind`+default). Verificado: burst de 120 flocos no preview. Produção: precisa redeploy.
+
 ## Melhoria — 12 Jun 2026: "Nevão" realista (intensificação + forma + derretimento) ✅
 - Intensificação GRADUAL: flocos com animation-delay escalonado (0→3.4s) + camada `.blizzard-layer` com fade-in (`@keyframes blizz-in`). 110 flocos.
 - Acumulação ADAPTADA À FORMA: cada `.snow-cap` lê `border-top-left/right-radius` do botão (getComputedStyle) e aplica nos cantos superiores — segue pílula/clay/contorno. 7 capas.

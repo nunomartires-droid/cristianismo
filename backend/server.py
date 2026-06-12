@@ -228,6 +228,7 @@ class SettingsUpdate(BaseModel):
     blizzard_enabled: Optional[bool] = None
     blizzard_interval: Optional[int] = None
     blizzard_duration: Optional[int] = None
+    blizzard_wind: Optional[bool] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -1114,6 +1115,7 @@ async def get_settings():
         "blizzard_enabled": False,
         "blizzard_interval": 30,
         "blizzard_duration": 8,
+        "blizzard_wind": True,
     }
     if not doc:
         await db.settings.insert_one(defaults)

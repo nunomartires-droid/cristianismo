@@ -45,6 +45,25 @@ body {
   100% { transform: translateY(105vh) translateX(40px) rotate(360deg); }
 }
 
+/* Blizzard (Nevão) — periodic burst of heavier, faster flakes */
+.blizzard-layer { animation: blizz-in 1.2s ease-out both; }
+@keyframes blizz-in { from { opacity: 0.15; } to { opacity: 1; } }
+.blizzard-flake {
+  position: absolute;
+  top: -20px;
+  background: #ffffff;
+  border-radius: 9999px;
+  filter: blur(0.4px);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+  animation-name: blizzard-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes blizzard-fall {
+  0% { transform: translateY(-30px) translateX(0) rotate(0deg); }
+  100% { transform: translateY(112vh) translateX(-90px) rotate(420deg); }
+}
+
 /* Floating lights */
 .xmas-light {
   position: absolute;
