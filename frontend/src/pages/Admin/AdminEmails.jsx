@@ -31,8 +31,8 @@ export default function AdminEmails() {
   const loadCfg = async () => {
     try {
       const { data } = await api.get("/admin/smtp-config");
-      setCfg({ ...data, pt_pass: "", en_pass: "" });
-    } catch (e) { toast.error("Erro ao carregar configuração SMTP"); }
+      setCfg({ ...data, pt_pass: "", en_pass: "", sendgrid_api_key: "" });
+    } catch (e) { toast.error("Erro ao carregar configuração de email"); }
   };
   useEffect(() => { loadLogs(); loadCfg(); }, []);
 
@@ -42,13 +42,14 @@ export default function AdminEmails() {
     setSaving(true);
     try {
       const payload = { ...cfg };
-      // only send passwords if the admin typed a new one
+      // only send secrets if the admin typed a new one
       if (!payload.pt_pass) delete payload.pt_pass;
       if (!payload.en_pass) delete payload.en_pass;
-      delete payload.pt_pass_set; delete payload.en_pass_set; delete payload.using_db_config;
+      if (!payload.sendgrid_api_key) delete payload.sendgrid_api_key;
+      delete payload.pt_pass_set; delete payload.en_pass_set; delete payload.using_db_config; delete payload.sendgrid_key_set;
       const { data } = await api.put("/admin/smtp-config", payload);
-      setCfg({ ...data, pt_pass: "", en_pass: "" });
-      toast.success("Configuração SMTP guardada");
+      setCfg({ ...data, pt_pass: "", en_pass: "", sendgrid_api_key: "" });
+      toast.success("Configuração de email guardada");
     } catch (e) { toast.error("Erro ao guardar"); }
     setSaving(false);
   };
@@ -69,23 +70,42 @@ export default function AdminEmails() {
     <div data-testid="admin-emails-page" className="space-y-6">
       <div>
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Emails</h1>
-        <p className="text-sm text-[#0B1D3A]/60 mt-1">Configura as credenciais de envio (SMTP) e audita todos os envios.</p>
+        <p className="text-sm text-[#0B1D3A]/60 mt-1">Escolhe o fornecedor de envio (SMTP ou SendGrid), configura as credenciais e audita todos os envios.</p>
       </div>
 
       {/* SMTP configuration */}
       {cfg && (
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4" data-testid="smtp-config-card">
-          <h2 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><Server size={18} className="text-[#005F73]" /> Configuração de envio (SMTP)</h2>
-          <p className="text-xs text-[#0B1D3A]/55">Estes dados são guardados de forma segura na base de dados e usados em produção. As palavras-passe nunca são mostradas — deixa em branco para manter a atual.</p>
+          <h2 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><Server size={18} className="text-[#005F73]" /> Configuração de envio de email</h2>
+          <p className="text-xs text-[#0B1D3A]/55">Estes dados são guardados de forma segura na base de dados e usados em produção. As palavras-passe e a chave API nunca são mostradas — deixa em branco para manter a atual.</p>
 
+          <div className="rounded-xl bg-[#F1F5F9] p-4 space-y-3" data-testid="email-provider-card">
+            <label className="block text-xs font-semibold text-[#0B1D3A]">Fornecedor de email ativo
+              <select value={cfg.provider || "smtp"} onChange={(e) => setF("provider", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 bg-white text-sm" data-testid="email-provider-select">
+                <option value="smtp">SMTP (servidor próprio)</option>
+                <option value="sendgrid">SendGrid (API)</option>
+              </select>
+            </label>
+            {cfg.provider === "sendgrid" && (
+              <label className="block text-xs">Chave API do SendGrid
+                <input type="password" value={cfg.sendgrid_api_key || ""} onChange={(e) => setF("sendgrid_api_key", e.target.value)} placeholder={cfg.sendgrid_key_set ? "•••••••• (definida)" : "SG.xxxxx"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="sendgrid-api-key" />
+                <span className="block mt-1 text-[#0B1D3A]/50">O remetente (From) PT/EN abaixo tem de ser um remetente verificado no SendGrid.</span>
+              </label>
+            )}
+          </div>
+
+          {cfg.provider !== "sendgrid" && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <label className="block text-xs md:col-span-2">Servidor SMTP (host)<input value={cfg.host || ""} onChange={(e) => setF("host", e.target.value)} placeholder="mail.exemplo.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-host" /></label>
             <label className="block text-xs">Porta<input type="number" value={cfg.port || ""} onChange={(e) => setF("port", parseInt(e.target.value) || 0)} placeholder="465" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-port" /></label>
           </div>
+          )}
+          {cfg.provider !== "sendgrid" && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={!!cfg.use_ssl} onChange={(e) => setF("use_ssl", e.target.checked)} data-testid="smtp-ssl" />
             Usar SSL (porta 465). Desmarca para STARTTLS (porta 587).
           </label>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
             <div className="space-y-2 rounded-xl bg-[#F8FAFC] p-4">

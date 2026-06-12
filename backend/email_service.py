@@ -17,7 +17,7 @@ def _resolve_smtp(lang: str, config: dict = None) -> dict:
     if config.get("use_ssl") is not None:
         use_ssl = bool(config.get("use_ssl"))
     else:
-        use_ssl = os.environ.get("SMTP_USE_SSL", "true").lower() == "true"
+        use_ssl = os.environ.get("SMTP_USE_SSL", "false").lower() == "true"
     if lang == "en":
         user = config.get("en_user") or os.environ.get("SMTP_EN_USER", "")
         password = config.get("en_pass") or os.environ.get("SMTP_EN_PASS", "")
@@ -30,8 +30,86 @@ def _resolve_smtp(lang: str, config: dict = None) -> dict:
             "user": user, "password": password, "from": sender}
 
 
+def _resolve_sender(lang: str, config: dict = None) -> str:
+    """Resolve the From string (e.g. 'Name <addr@dom>') for the given language."""
+    config = config or {}
+    lang = (lang or "pt").lower()
+    if lang == "en":
+        return config.get("en_from") or os.environ.get("SMTP_EN_FROM", "") or config.get("en_user") or os.environ.get("SMTP_EN_USER", "")
+    return config.get("pt_from") or os.environ.get("SMTP_PT_FROM", "") or config.get("pt_user") or os.environ.get("SMTP_PT_USER", "")
+
+
+def _parse_from(raw: str) -> tuple:
+    """Parse 'Display Name <email@dom>' into (email, name). Returns (email, name|None)."""
+    raw = (raw or "").strip()
+    if "<" in raw and ">" in raw:
+        name = raw[:raw.index("<")].strip().strip('"')
+        email = raw[raw.index("<") + 1:raw.index(">")].strip()
+        return (email, name or None)
+    return (raw, None)
+
+
+def _send_via_sendgrid(to: str, subject: str, body_html: str, body_text: str, lang: str,
+                       cc: str, attachments: list, config: dict) -> tuple:
+    """Send an email through the SendGrid API. Returns (ok: bool, error: Optional[str])."""
+    import base64
+    from sendgrid import SendGridAPIClient
+    from sendgrid.helpers.mail import (Mail, Email, To, Cc, Content, Attachment,
+                                       FileContent, FileName, FileType, Disposition)
+
+    api_key = (config.get("sendgrid_api_key") or os.environ.get("SENDGRID_API_KEY", "")).strip()
+    raw_from = _resolve_sender(lang, config)
+    from_email, from_name = _parse_from(raw_from)
+
+    if not (api_key and from_email):
+        logger.error("SendGrid not configured for lang=%s", lang)
+        return (False, f"SendGrid não configurado (lang={lang})")
+
+    message = Mail(
+        from_email=Email(from_email, from_name) if from_name else Email(from_email),
+        to_emails=To(to),
+        subject=subject,
+    )
+    message.add_content(Content("text/plain", body_text or "Por favor, use um cliente HTML."))
+    message.add_content(Content("text/html", body_html))
+    if cc:
+        message.add_cc(Cc(cc))
+
+    for att in (attachments or []):
+        filename, content = att[0], att[1]
+        maintype = att[2] if len(att) > 2 else "application"
+        subtype = att[3] if len(att) > 3 else "pdf"
+        try:
+            encoded = base64.b64encode(content).decode()
+            a = Attachment(
+                FileContent(encoded),
+                FileName(filename),
+                FileType(f"{maintype}/{subtype}"),
+                Disposition("attachment"),
+            )
+            message.add_attachment(a)
+        except Exception as e:
+            logger.error("Failed to attach %s via SendGrid: %s", filename, e)
+
+    try:
+        sg = SendGridAPIClient(api_key)
+        resp = sg.send(message)
+        if 200 <= resp.status_code < 300:
+            logger.info("SendGrid email sent to %s (cc=%s, lang=%s, status=%s)", to, cc, lang, resp.status_code)
+            return (True, None)
+        return (False, f"SendGrid status {resp.status_code}")
+    except Exception as e:
+        logger.error("SendGrid send failed: %s", e)
+        return (False, str(e))
+
+
 def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None, config: dict = None) -> tuple:
-    """Send an email via SMTP. Returns (ok: bool, error: Optional[str])."""
+    """Send an email via the configured provider (SMTP or SendGrid). Returns (ok: bool, error: Optional[str])."""
+    config = config or {}
+    provider = (config.get("provider") or os.environ.get("EMAIL_PROVIDER", "smtp")).lower()
+    if provider == "sendgrid":
+        return _send_via_sendgrid(to, subject, body_html, body_text, lang, cc, attachments, config)
+
     s_cfg = _resolve_smtp(lang, config)
     host, port, use_ssl = s_cfg["host"], s_cfg["port"], s_cfg["use_ssl"]
     user, password, sender = s_cfg["user"], s_cfg["password"], s_cfg["from"]

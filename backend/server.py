@@ -2380,6 +2380,8 @@ async def admin_put_diploma_config(category: str, body: DiplomaConfigUpdate, req
 # ============= SMTP CONFIG (admin-managed email credentials) =============
 
 class SmtpConfigUpdate(BaseModel):
+    provider: Optional[str] = None
+    sendgrid_api_key: Optional[str] = None
     host: Optional[str] = None
     port: Optional[int] = None
     use_ssl: Optional[bool] = None
@@ -2402,6 +2404,8 @@ async def admin_get_smtp_config(request: Request):
     cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
     # Never expose stored passwords; only report whether they are set.
     return {
+        "provider": cfg.get("provider") or os.environ.get("EMAIL_PROVIDER", "smtp"),
+        "sendgrid_key_set": bool(cfg.get("sendgrid_api_key") or os.environ.get("SENDGRID_API_KEY")),
         "host": cfg.get("host", "") or os.environ.get("SMTP_HOST", ""),
         "port": cfg.get("port") or int(os.environ.get("SMTP_PORT", "465") or 465),
         "use_ssl": cfg.get("use_ssl", True),
@@ -2419,8 +2423,8 @@ async def admin_get_smtp_config(request: Request):
 async def admin_put_smtp_config(body: SmtpConfigUpdate, request: Request):
     await _ensure_admin(request)
     upd = {k: v for k, v in body.model_dump().items() if v is not None}
-    # Keep existing passwords when the field is left blank.
-    for pw in ("pt_pass", "en_pass"):
+    # Keep existing secrets when the field is left blank.
+    for pw in ("pt_pass", "en_pass", "sendgrid_api_key"):
         if pw in upd and upd[pw] == "":
             upd.pop(pw)
     upd["id"] = "smtp"

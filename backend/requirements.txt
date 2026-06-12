@@ -126,3 +126,4 @@ websockets==16.0
 yarl==1.24.2
 zipp==4.1.0
 PyMuPDF==1.27.2.3
+sendgrid==6.12.5

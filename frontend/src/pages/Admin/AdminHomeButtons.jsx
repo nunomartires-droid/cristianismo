@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Trash2, Edit, Save, X, FileText, Upload, ExternalLink } from "lucide-react";
+import { Plus, Trash2, Edit, Save, X, FileText, Upload, ExternalLink, GraduationCap, Trophy, Users, BookOpen, Medal, Award, Download, Eye } from "lucide-react";
+import ClayCard from "../../components/ClayCard";
 
 const COLORS = [
   { v: "coral", label: "Coral (vermelho)" },
@@ -21,10 +22,67 @@ const FIXED_LABELS = {
   teacher_diploma: "Professor — Diplomas",
 };
 
-function FixedButtons() {
-  const [rows, setRows] = useState([]);
-  const load = async () => { const { data } = await api.get("/home-fixed-buttons"); setRows(data || []); };
-  useEffect(() => { load(); }, []);
+const FIXED_META = {
+  train: { icon: GraduationCap, sub_pt: "Pratica quizzes para te divertires", sub_en: "Practice quizzes for fun" },
+  compete: { icon: Trophy, sub_pt: "Entra com a tua credencial", sub_en: "Log in with your credential" },
+  enroll: { icon: Users, sub_pt: "Inscreve a turma no concurso", sub_en: "Enroll your class in the contest" },
+  rules: { icon: BookOpen, sub_pt: "Lê as regras do concurso", sub_en: "Read the contest rules" },
+  results: { icon: Medal, sub_pt: "Vê o ranking dos melhores", sub_en: "See the top rankings" },
+  student_diploma: { icon: Award, sub_pt: "Entra com a tua credencial", sub_en: "Log in with your credential" },
+  teacher_diploma: { icon: Download, sub_pt: "Indica o teu email", sub_en: "Enter your email" },
+};
+
+const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
+
+function HomePreview({ fixedRows, customItems }) {
+  const [lang, setLang] = useState("pt");
+  const visibleFixed = (fixedRows || [])
+    .filter((b) => b.active !== false && b.visible !== false && FIXED_META[b.key])
+    .slice()
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+  const visibleCustom = (customItems || [])
+    .filter((b) => b.active !== false)
+    .slice()
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  return (
+    <div className="rounded-2xl border border-[#0B1D3A]/10 mb-8 overflow-hidden" data-testid="home-buttons-preview">
+      <div className="flex items-center justify-between px-4 py-3 bg-[#0B1D3A] text-white">
+        <span className="font-outfit font-bold flex items-center gap-2"><Eye size={16} /> Pré-visualização ao vivo</span>
+        <div className="inline-flex rounded-full bg-white/15 p-0.5 text-xs font-semibold">
+          <button onClick={() => setLang("pt")} className={`px-3 py-1 rounded-full ${lang === "pt" ? "bg-white text-[#0B1D3A]" : "text-white"}`} data-testid="preview-lang-pt">PT</button>
+          <button onClick={() => setLang("en")} className={`px-3 py-1 rounded-full ${lang === "en" ? "bg-white text-[#0B1D3A]" : "text-white"}`} data-testid="preview-lang-en">EN</button>
+        </div>
+      </div>
+      <div className="bg-[#FDFBF7] p-5">
+        <p className="text-xs text-[#0B1D3A]/55 mb-4">Reflete a ordem, cor e visibilidade atuais. Botões fixos requerem "Guardar" para atualizar; os adicionais atualizam ao gravar.</p>
+        <div className="flex flex-wrap justify-center gap-4">
+          {visibleFixed.map((b) => (
+            <div key={b.key} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
+              <ClayCard color={b.color} icon={FIXED_META[b.key].icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? FIXED_META[b.key].sub_pt : FIXED_META[b.key].sub_en} onClick={() => {}} />
+            </div>
+          ))}
+          {visibleCustom.map((b, i) => (
+            <div key={b.id || `c${i}`} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
+              <ClayCard
+                color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
+                icon={FileText}
+                title={lang === "pt" ? b.label_pt : b.label_en}
+                subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}
+                onClick={() => {}}
+              />
+            </div>
+          ))}
+          {visibleFixed.length === 0 && visibleCustom.length === 0 && (
+            <p className="text-sm text-[#0B1D3A]/50 py-6">Nenhum botão visível de momento.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FixedButtons({ rows, setRows, reload }) {
   const change = (i, k, v) => setRows((r) => r.map((row, idx) => (idx === i ? { ...row, [k]: v } : row)));
   const save = async (row) => {
     try {
@@ -33,7 +91,7 @@ function FixedButtons() {
         active: row.active, visible: row.visible, order: row.order,
       });
       toast.success("Botão fixo guardado");
-      load();
+      reload();
     } catch (e) { toast.error("Erro ao guardar"); }
   };
   return (
@@ -85,6 +143,7 @@ const EMPTY = {
 
 export default function AdminHomeButtons() {
   const [items, setItems] = useState([]);
+  const [fixedRows, setFixedRows] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -95,7 +154,11 @@ export default function AdminHomeButtons() {
     const { data } = await api.get("/admin/home-buttons");
     setItems(data || []);
   };
-  useEffect(() => { load(); }, []);
+  const loadFixed = async () => {
+    const { data } = await api.get("/home-fixed-buttons");
+    setFixedRows(data || []);
+  };
+  useEffect(() => { load(); loadFixed(); }, []);
 
   const reset = () => { setForm(EMPTY); setEditingId(null); if (fileRef.current) fileRef.current.value = ""; };
 
@@ -137,7 +200,9 @@ export default function AdminHomeButtons() {
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-1">Botões do Ecrã Principal</h1>
       <p className="text-sm text-[#0B1D3A]/55 mb-6">Gere aqui todos os botões da página inicial — fixos e adicionais.</p>
 
-      <FixedButtons />
+      <HomePreview fixedRows={fixedRows} customItems={items} />
+
+      <FixedButtons rows={fixedRows} setRows={setFixedRows} reload={loadFixed} />
 
       <h2 className="font-outfit font-bold text-[#0B1D3A] mb-1">Botões adicionais</h2>
       <p className="text-sm text-[#0B1D3A]/55 mb-4">Botões personalizados que podem abrir um texto ou um documento PDF.</p>

@@ -213,3 +213,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Re-send diplomas via email.
 - Diploma generation history + batch ZIP export.
 - Production hardening (CORS explicit origins, secure cookies on HTTPS, brute-force lockout collection wired).
+
+## Atualização — 12 Jun 2026 (fork)
+- ✅ SendGrid: integração adicionada (`email_service.py` `_send_via_sendgrid`), seletor de fornecedor (SMTP/SendGrid) + campo seguro de API Key no Admin (`AdminEmails.jsx`). Backend `smtp-config` GET/PUT e `/test` agora suportam `provider` e `sendgrid_api_key`. Verificado via curl (routing OK, 401 esperado com chave falsa).
+- ✅ SMTP_USE_SSL: default alterado para `false` (.env + fallback `email_service.py`).
+- ✅ Pré-visualização ao vivo dos botões da Home (`AdminHomeButtons.jsx`) usando `ClayCard`, com toggle PT/EN; estado dos botões fixos elevado ao pai.
+- Backlog P2 mantido: QR Code no PDF do diploma; bloquear links diretos de diplomas quando indisponíveis (bypass admin).
