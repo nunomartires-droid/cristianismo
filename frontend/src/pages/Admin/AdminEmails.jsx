@@ -31,7 +31,7 @@ export default function AdminEmails() {
   const loadCfg = async () => {
     try {
       const { data } = await api.get("/admin/smtp-config");
-      setCfg({ ...data, pt_pass: "", en_pass: "", sendgrid_api_key: "", resend_api_key: "" });
+      setCfg({ ...data, pt_pass: "", en_pass: "", sendgrid_api_key: "" });
     } catch (e) { toast.error("Erro ao carregar configuração de email"); }
   };
   useEffect(() => { loadLogs(); loadCfg(); }, []);
@@ -46,10 +46,9 @@ export default function AdminEmails() {
       if (!payload.pt_pass) delete payload.pt_pass;
       if (!payload.en_pass) delete payload.en_pass;
       if (!payload.sendgrid_api_key) delete payload.sendgrid_api_key;
-      if (!payload.resend_api_key) delete payload.resend_api_key;
-      delete payload.pt_pass_set; delete payload.en_pass_set; delete payload.using_db_config; delete payload.sendgrid_key_set; delete payload.resend_key_set;
+      delete payload.pt_pass_set; delete payload.en_pass_set; delete payload.using_db_config; delete payload.sendgrid_key_set;
       const { data } = await api.put("/admin/smtp-config", payload);
-      setCfg({ ...data, pt_pass: "", en_pass: "", sendgrid_api_key: "", resend_api_key: "" });
+      setCfg({ ...data, pt_pass: "", en_pass: "", sendgrid_api_key: "" });
       toast.success("Configuração de email guardada");
     } catch (e) { toast.error("Erro ao guardar"); }
     setSaving(false);
@@ -71,7 +70,7 @@ export default function AdminEmails() {
     <div data-testid="admin-emails-page" className="space-y-6">
       <div>
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Emails</h1>
-        <p className="text-sm text-[#0B1D3A]/60 mt-1">Escolhe o fornecedor de envio (SMTP, SendGrid ou Resend), configura as credenciais e audita todos os envios.</p>
+        <p className="text-sm text-[#0B1D3A]/60 mt-1">Escolhe o fornecedor de envio (SMTP ou SendGrid), configura as credenciais e audita todos os envios.</p>
       </div>
 
       {/* SMTP configuration */}
@@ -85,15 +84,8 @@ export default function AdminEmails() {
               <select value={cfg.provider || "smtp"} onChange={(e) => setF("provider", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 bg-white text-sm" data-testid="email-provider-select">
                 <option value="smtp">SMTP (servidor próprio)</option>
                 <option value="sendgrid">SendGrid (API)</option>
-                <option value="resend">Resend (API)</option>
               </select>
             </label>
-            {cfg.provider === "resend" && (
-              <label className="block text-xs">Chave API do Resend
-                <input type="password" value={cfg.resend_api_key || ""} onChange={(e) => setF("resend_api_key", e.target.value)} placeholder={cfg.resend_key_set ? "•••••••• (definida)" : "re_xxxxx"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="resend-api-key" />
-                <span className="block mt-1 text-[#0B1D3A]/50">O domínio do remetente (From) PT/EN tem de estar verificado no Resend (registos DNS). Em modo de teste só envia para o teu próprio email.</span>
-              </label>
-            )}
             {cfg.provider === "sendgrid" && (
               <>
               <label className="block text-xs">Chave API do SendGrid
