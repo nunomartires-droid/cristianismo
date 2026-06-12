@@ -3,7 +3,8 @@ import { useApp } from "../contexts/AppContext";
 import { Music, VolumeX } from "lucide-react";
 
 // Site-wide background music. Plays a per-language looped track at a low volume.
-// Default ON; starts after the first user interaction (browser autoplay policy).
+// Default ON. Browsers block audio with sound until the first user gesture, so we
+// attempt to play immediately on load and keep retrying on every interaction.
 export default function BackgroundMusic() {
   const { settings, lang } = useApp();
   const audioRef = useRef(null);
@@ -11,7 +12,6 @@ export default function BackgroundMusic() {
     const v = localStorage.getItem("bgMusicOn");
     return v === null ? true : v === "true";
   });
-  const [started, setStarted] = useState(false);
 
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const path = lang === "en" ? settings?.music_path_en : settings?.music_path_pt;
@@ -19,30 +19,28 @@ export default function BackgroundMusic() {
   const volume = Math.min(1, Math.max(0, (settings?.music_volume ?? 20) / 100));
   const enabled = !!settings?.music_enabled && !!src && userOn;
 
-  // Unlock playback on the first interaction anywhere on the page.
-  useEffect(() => {
-    const onInteract = () => setStarted(true);
-    window.addEventListener("pointerdown", onInteract, { once: true });
-    window.addEventListener("keydown", onInteract, { once: true });
-    window.addEventListener("touchstart", onInteract, { once: true });
-    return () => {
-      window.removeEventListener("pointerdown", onInteract);
-      window.removeEventListener("keydown", onInteract);
-      window.removeEventListener("touchstart", onInteract);
-    };
-  }, []);
-
-  // Control play/pause/volume whenever the relevant inputs change.
+  // Try to play whenever the source/enabled/volume changes (best-effort autoplay).
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
     a.volume = volume;
-    if (enabled && started) {
+    if (enabled) {
       a.play().catch(() => {});
     } else {
       a.pause();
     }
-  }, [enabled, started, volume, src]);
+  }, [enabled, volume, src]);
+
+  // Retry on the first user gesture (required by browser autoplay policies).
+  useEffect(() => {
+    const tryPlay = () => {
+      const a = audioRef.current;
+      if (a && enabled && a.paused) a.play().catch(() => {});
+    };
+    const events = ["pointerdown", "click", "keydown", "touchstart", "scroll"];
+    events.forEach((e) => window.addEventListener(e, tryPlay, { passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, tryPlay));
+  }, [enabled]);
 
   if (!settings?.music_enabled || !src) return null;
 
@@ -50,12 +48,16 @@ export default function BackgroundMusic() {
     const next = !userOn;
     setUserOn(next);
     localStorage.setItem("bgMusicOn", String(next));
-    if (next) setStarted(true);
+    const a = audioRef.current;
+    if (a) {
+      if (next) a.play().catch(() => {});
+      else a.pause();
+    }
   };
 
   return (
     <>
-      <audio ref={audioRef} src={src} loop preload="auto" />
+      <audio ref={audioRef} src={src} loop preload="auto" autoPlay />
       <button
         onClick={toggle}
         data-testid="bg-music-toggle"
