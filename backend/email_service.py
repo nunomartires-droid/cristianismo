@@ -92,7 +92,9 @@ def _send_via_sendgrid(to: str, subject: str, body_html: str, body_text: str, la
             logger.error("Failed to attach %s via SendGrid: %s", filename, e)
 
     try:
-        sg = SendGridAPIClient(api_key)
+        region = (config.get("sendgrid_region") or os.environ.get("SENDGRID_REGION", "global")).lower()
+        host = "https://api.eu.sendgrid.com" if region == "eu" else "https://api.sendgrid.com"
+        sg = SendGridAPIClient(api_key, host=host)
         resp = sg.send(message)
         if 200 <= resp.status_code < 300:
             logger.info("SendGrid email sent to %s (cc=%s, lang=%s, status=%s)", to, cc, lang, resp.status_code)

@@ -87,10 +87,19 @@ export default function AdminEmails() {
               </select>
             </label>
             {cfg.provider === "sendgrid" && (
+              <>
               <label className="block text-xs">Chave API do SendGrid
                 <input type="password" value={cfg.sendgrid_api_key || ""} onChange={(e) => setF("sendgrid_api_key", e.target.value)} placeholder={cfg.sendgrid_key_set ? "•••••••• (definida)" : "SG.xxxxx"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="sendgrid-api-key" />
                 <span className="block mt-1 text-[#0B1D3A]/50">O remetente (From) PT/EN abaixo tem de ser um remetente verificado no SendGrid.</span>
               </label>
+              <label className="block text-xs font-semibold text-[#0B1D3A]">Região da conta SendGrid
+                <select value={cfg.sendgrid_region || "global"} onChange={(e) => setF("sendgrid_region", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 bg-white text-sm" data-testid="sendgrid-region-select">
+                  <option value="global">Global (EUA) — api.sendgrid.com</option>
+                  <option value="eu">Europa (EU) — api.eu.sendgrid.com</option>
+                </select>
+                <span className="block mt-1 text-[#0B1D3A]/50">Se a conta foi criada com residência de dados na Europa, escolhe "Europa (EU)". Caso contrário dá erro 401.</span>
+              </label>
+              </>
             )}
           </div>
 

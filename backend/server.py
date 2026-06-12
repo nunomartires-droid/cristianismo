@@ -2382,6 +2382,7 @@ async def admin_put_diploma_config(category: str, body: DiplomaConfigUpdate, req
 class SmtpConfigUpdate(BaseModel):
     provider: Optional[str] = None
     sendgrid_api_key: Optional[str] = None
+    sendgrid_region: Optional[str] = None
     host: Optional[str] = None
     port: Optional[int] = None
     use_ssl: Optional[bool] = None
@@ -2406,6 +2407,7 @@ async def admin_get_smtp_config(request: Request):
     return {
         "provider": cfg.get("provider") or os.environ.get("EMAIL_PROVIDER", "smtp"),
         "sendgrid_key_set": bool(cfg.get("sendgrid_api_key") or os.environ.get("SENDGRID_API_KEY")),
+        "sendgrid_region": cfg.get("sendgrid_region") or os.environ.get("SENDGRID_REGION", "global"),
         "host": cfg.get("host", "") or os.environ.get("SMTP_HOST", ""),
         "port": cfg.get("port") or int(os.environ.get("SMTP_PORT", "465") or 465),
         "use_ssl": cfg.get("use_ssl", True),
