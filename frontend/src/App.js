@@ -6,6 +6,7 @@ import SnowEffect from "./components/SnowEffect";
 import SparkleEffect from "./components/SparkleEffect";
 import FireworksEffect from "./components/FireworksEffect";
 import BackgroundMusic from "./components/BackgroundMusic";
+import BlizzardEffect from "./components/BlizzardEffect";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
@@ -44,6 +45,7 @@ function Shell({ children }) {
       <SnowEffect />
       <SparkleEffect />
       <FireworksEffect />
+      <BlizzardEffect />
       <BackgroundMusic />
       <Header />
       <main className="relative z-10">{children}</main>

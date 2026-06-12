@@ -225,6 +225,9 @@ class SettingsUpdate(BaseModel):
     music_volume: Optional[int] = None
     music_path_pt: Optional[str] = None
     music_path_en: Optional[str] = None
+    blizzard_enabled: Optional[bool] = None
+    blizzard_interval: Optional[int] = None
+    blizzard_duration: Optional[int] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -1108,6 +1111,9 @@ async def get_settings():
         "music_volume": 20,
         "music_path_pt": "",
         "music_path_en": "",
+        "blizzard_enabled": False,
+        "blizzard_interval": 30,
+        "blizzard_duration": 8,
     }
     if not doc:
         await db.settings.insert_one(defaults)

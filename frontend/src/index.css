@@ -45,6 +45,46 @@ body {
   100% { transform: translateY(105vh) translateX(40px) rotate(360deg); }
 }
 
+/* Blizzard (Nevão) — heavier, bigger, faster flakes */
+.blizzard-flake {
+  position: absolute;
+  top: -20px;
+  background: #ffffff;
+  border-radius: 9999px;
+  filter: blur(0.4px);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.95);
+  animation-name: blizzard-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes blizzard-fall {
+  0% { transform: translateY(-30px) translateX(0) rotate(0deg); }
+  100% { transform: translateY(112vh) translateX(-90px) rotate(420deg); }
+}
+
+/* Snow piling on top of the home buttons */
+.snow-cap {
+  position: fixed;
+  background: linear-gradient(#ffffff, #eaf1ff);
+  border-radius: 45% 45% 6px 6px / 90% 90% 6px 6px;
+  box-shadow: 0 2px 7px rgba(170, 195, 230, 0.5), inset 0 -3px 5px rgba(205, 220, 245, 0.7);
+  pointer-events: none;
+  z-index: 61;
+  transform-origin: bottom center;
+  transform: scaleY(0);
+  opacity: 0;
+}
+.snow-cap.accumulate { animation: snow-grow var(--cap-dur, 8s) ease-out forwards; }
+.snow-cap.melt { animation: snow-melt var(--cap-melt, 3s) ease-in forwards; }
+@keyframes snow-grow {
+  0% { transform: scaleY(0); opacity: 0.25; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+@keyframes snow-melt {
+  0% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(0); opacity: 0; }
+}
+
 /* Floating lights */
 .xmas-light {
   position: absolute;

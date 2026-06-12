@@ -132,6 +132,19 @@ export default function AdminSettings() {
         <Toggle label="Confetis (no final do quiz)" field="confetti_enabled" icon={PartyPopper} color="#FF6B6B" testId="toggle-confetti-effect" />
         <Toggle label="Fogo de artifício" field="fireworks_enabled" icon={Rocket} color="#FF8C42" testId="toggle-fireworks-effect" />
         <Toggle label="Estrelinhas de Natal" field="sparkles_enabled" icon={SparkleIcon} color="#FFD93D" testId="toggle-sparkles-effect" />
+        <Toggle label="Nevão (tempestade de neve periódica)" field="blizzard_enabled" icon={Snowflake} color="#38BDF8" testId="toggle-blizzard-effect" />
+        {form.blizzard_enabled && (
+          <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label className="block text-sm font-semibold">Repetir a cada (segundos)
+              <input type="number" min="8" value={form.blizzard_interval ?? 30} onChange={(e) => set("blizzard_interval", parseInt(e.target.value) || 8)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="blizzard-interval" />
+              <span className="text-xs text-[#0B1D3A]/50 font-normal">Intervalo entre cada nevão.</span>
+            </label>
+            <label className="block text-sm font-semibold">Duração do nevão (segundos)
+              <input type="number" min="3" value={form.blizzard_duration ?? 8} onChange={(e) => set("blizzard_duration", parseInt(e.target.value) || 3)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="blizzard-duration" />
+              <span className="text-xs text-[#0B1D3A]/50 font-normal">Tempo de neve intensa antes de derreter.</span>
+            </label>
+          </div>
+        )}
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Música de Fundo</h2>
         <Toggle label="Música de fundo ativa" field="music_enabled" icon={Music} color="#C1121F" testId="toggle-music-enabled" />

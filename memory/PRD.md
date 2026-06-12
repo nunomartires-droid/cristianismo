@@ -260,3 +260,8 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - 4) MÚSICA DE FUNDO: Admin → Definições → "Música de Fundo" (toggle music_enabled default ON, slider music_volume default 20%, uploads separados PT/EN music_path_pt/en). Componente BackgroundMusic.jsx no Shell: loop, muda por idioma, arranca após 1ª interação, botão flutuante (canto inf. esquerdo) ligar/desligar (localStorage). Backend: storage.py MIME aceita mp3/m4a/ogg/wav/aac; settings com campos de música. Testado: upload áudio (200), serve, settings, botão e secção.
 - PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
 - Produção: precisa redeploy.
+
+## Feature — 12 Jun 2026: Efeito especial "Nevão" (snowstorm periódica)
+- Admin → Definições → Efeitos: toggle "Nevão" (blizzard_enabled, default OFF) + campos "Repetir a cada (s)" (blizzard_interval, default 30) e "Duração (s)" (blizzard_duration, default 8).
+- Quando ativo: ciclo periódico — neve intensa (95 flocos grandes/rápidos) acumula montes de neve no topo de cada botão da Home (.home-btn), depois derrete e volta ao normal; repete a cada X segundos.
+- Componente BlizzardEffect.jsx (montado no Shell) + CSS em index.css (.blizzard-flake, .snow-cap, snow-grow/snow-melt). Capas posicionadas via getBoundingClientRect (reposiciona em scroll/resize). Testado: 95 flocos + 7 capas, 0 erros. Produção: precisa redeploy.
