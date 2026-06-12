@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Save, Upload, Eye, Award, ToggleLeft, ToggleRight } from "lucide-react";
+import { Save, Upload, Eye, Award, ToggleLeft, ToggleRight, CheckCircle2, AlertTriangle } from "lucide-react";
 
 const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
@@ -121,6 +121,25 @@ export default function AdminDiplomas() {
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Gestão de Diplomas</h1>
         <p className="text-sm text-[#0B1D3A]/60 mt-1">Configura cada categoria de diploma, atribuída automaticamente pela classificação. As posições dos textos definem-se em Definições → Diplomas.</p>
       </div>
+
+      {/* Status banner */}
+      {settings.diplomas_available ? (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#2D9C5A]/30 bg-[#2D9C5A]/10 px-5 py-4" data-testid="diploma-status-banner">
+          <CheckCircle2 size={22} className="text-[#2D9C5A] shrink-0" />
+          <div>
+            <p className="font-outfit font-bold text-[#2D9C5A]">Diplomas: DISPONÍVEIS</p>
+            <p className="text-xs text-[#0B1D3A]/60">Alunos e professores conseguem descarregar os diplomas neste momento.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#E63946]/30 bg-[#E63946]/10 px-5 py-4" data-testid="diploma-status-banner">
+          <AlertTriangle size={22} className="text-[#E63946] shrink-0" />
+          <div>
+            <p className="font-outfit font-bold text-[#E63946]">Diplomas: INDISPONÍVEIS</p>
+            <p className="text-xs text-[#0B1D3A]/60">Os utilizadores veem a mensagem definida abaixo em vez do diploma. (O admin mantém o acesso.)</p>
+          </div>
+        </div>
+      )}
 
       {/* Availability */}
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3" data-testid="diploma-availability">
