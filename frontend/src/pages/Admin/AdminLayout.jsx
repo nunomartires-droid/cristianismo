@@ -14,6 +14,7 @@ import {
   CreditCard,
   Mail,
   Award,
+  FlaskConical,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -40,6 +41,7 @@ export default function AdminLayout() {
     { to: "/admin/emails", label: "Emails", icon: Mail },
     { to: "/admin/diplomas", label: "Diplomas", icon: Award },
     { to: "/admin/home-buttons", label: "Botões da Home", icon: MousePointerClick },
+    { to: "/admin/test-zone", label: "Zona de Testes", icon: FlaskConical },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
     { to: "/admin/settings", label: "Definições", icon: Cog },
   ];

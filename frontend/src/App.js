@@ -33,6 +33,7 @@ import AdminPayments from "./pages/Admin/AdminPayments";
 import AdminHomeButtons from "./pages/Admin/AdminHomeButtons";
 import AdminEmails from "./pages/Admin/AdminEmails";
 import AdminDiplomas from "./pages/Admin/AdminDiplomas";
+import AdminTestZone from "./pages/Admin/AdminTestZone";
 
 import "./App.css";
 
@@ -84,6 +85,7 @@ function AppRoutes() {
         <Route path="emails" element={<AdminEmails />} />
         <Route path="diplomas" element={<AdminDiplomas />} />
         <Route path="home-buttons" element={<AdminHomeButtons />} />
+        <Route path="test-zone" element={<AdminTestZone />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>
     </Routes>

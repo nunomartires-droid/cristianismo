@@ -3,6 +3,7 @@ import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
 import { Copy, Mail, MessageCircle, GraduationCap, Check, X } from "lucide-react";
+import Flag from "../components/Flag";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -90,15 +91,17 @@ export default function Results() {
                 <tr className="text-left text-[#0B1D3A]/60 text-sm uppercase font-bold border-b border-[#0B1D3A]/10">
                   <th className="py-3">{t("results_pos")}</th>
                   <th className="py-3">{t("results_name")}</th>
+                  <th className="py-3">{tr("País", "Country")}</th>
                   {settings.show_school_in_ranking && <th className="py-3">{t("results_school")}</th>}
                   <th className="py-3 text-right">{t("results_final_time")}</th>
                 </tr>
               </thead>
               <tbody>
-                {rankings.map((r) => (
-                  <tr key={r.position} className="border-b border-[#0B1D3A]/5 hover:bg-[#FDFBF7]">
+                {rankings.map((r, idx) => (
+                  <tr key={`${r.position}-${idx}`} className="border-b border-[#0B1D3A]/5 hover:bg-[#FDFBF7]">
                     <td className="py-3 font-fredoka font-bold text-lg text-[#FF6B6B]">{r.position}</td>
                     <td className="py-3 font-fredoka font-bold text-[#0B1D3A]">{r.name}</td>
+                    <td className="py-3"><Flag code={r.nationality} lang={lang} /></td>
                     {settings.show_school_in_ranking && <td className="py-3 text-[#0B1D3A]/70">{r.school}</td>}
                     <td className="py-3 text-right font-fredoka font-bold text-[#005F73]">{r.timed_out ? <span className="text-[#9CA3AF]" data-testid={`results-timeout-${r.position}`}>{tr("Tempo esgotado", "Time ran out")}</span> : fmt(r.final_seconds)}</td>
                   </tr>

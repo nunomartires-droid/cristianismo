@@ -3,6 +3,8 @@ import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { ArrowLeft, Download, FileDown, Trash2 } from "lucide-react";
+import Flag from "../../components/Flag";
+import { countryName } from "../../lib/countries";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -48,13 +50,14 @@ export default function AdminResults() {
   };
 
   const exportCSV = () => {
-    const headers = ["pos", "quiz", "username", "name", "school", "email", "resolution", "penalty", "final"];
+    const headers = ["pos", "quiz", "username", "name", "school", "nationality", "email", "resolution", "penalty", "final"];
     const rows = displayed.map((r, i) => [
       i + 1,
       r.quiz_name_pt || "",
       r.username || "",
       r.participant_name || "",
       r.school || "",
+      countryName(r.nationality, "pt") || r.nationality || "",
       r.email || "",
       r.resolution_seconds,
       r.penalty_seconds,
@@ -107,6 +110,7 @@ export default function AdminResults() {
               <th className="text-left px-4 py-3">Utilizador</th>
               <th className="text-left px-4 py-3">Nome</th>
               <th className="text-left px-4 py-3">Escola</th>
+              <th className="text-left px-4 py-3">Nacionalidade</th>
               <th className="text-left px-4 py-3">Email</th>
               <th className="text-right px-4 py-3">Resolução</th>
               <th className="text-right px-4 py-3">Penalizações</th>
@@ -122,6 +126,7 @@ export default function AdminResults() {
                 <td className="px-4 py-3 font-mono text-[#0B1D3A]/70" data-testid={`results-username-${i}`}>{r.username || "—"}</td>
                 <td className="px-4 py-3" data-testid={`results-name-${i}`}>{r.participant_name}</td>
                 <td className="px-4 py-3" data-testid={`results-school-${i}`}>{r.school}</td>
+                <td className="px-4 py-3" data-testid={`results-nationality-${i}`}>{r.nationality ? <Flag code={r.nationality} showName /> : "—"}</td>
                 <td className="px-4 py-3" data-testid={`results-email-${i}`}>{r.email}</td>
                 <td className="px-4 py-3 text-right">{r.timed_out ? "—" : fmt(r.resolution_seconds)}</td>
                 <td className="px-4 py-3 text-right">{r.timed_out ? "—" : fmt(r.penalty_seconds)}</td>
@@ -132,7 +137,7 @@ export default function AdminResults() {
                 </td>
               </tr>
             ))}
-            {displayed.length === 0 && <tr><td colSpan="10" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
+            {displayed.length === 0 && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem participações ainda.</td></tr>}
           </tbody>
         </table>
       </div>

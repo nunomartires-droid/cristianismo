@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown, Pencil, Save, X } from "lucide-react";
+import Flag from "../../components/Flag";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -192,6 +193,7 @@ export default function AdminCredentials() {
               <SortTh label="Email" k="email" />
               <SortTh label="Nome" k="result_name" />
               <SortTh label="Escola" k="result_school" />
+              <th className="text-left px-4 py-3 font-semibold">Nacionalidade</th>
               <SortTh label="Quiz" k="result_quiz" />
               <SortTh label="Tempo" k="result_time" align="right" />
               <SortTh label="Certas" k="result_correct" align="right" />
@@ -216,6 +218,7 @@ export default function AdminCredentials() {
                     ? <input value={editSchool} onChange={(e) => setEditSchool(e.target.value)} className="w-32 px-2 py-1 rounded border border-[#005F73]/40" data-testid={`cred-edit-school-${c.id}`} />
                     : (c.result_school || "—")}
                 </td>
+                <td className="px-4 py-3 text-[#0B1D3A]/70">{c.result_nationality ? <Flag code={c.result_nationality} showName /> : "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.result_quiz || "—"}</td>
                 <td className="px-4 py-3 text-right font-semibold text-[#005F73]">{c.result_timed_out ? <span className="text-[#9CA3AF]">Tempo esgotado</span> : (c.result_time != null ? fmt(c.result_time) : "—")}</td>
                 <td className="px-4 py-3 text-right text-[#2D9C5A] font-semibold">{c.result_time != null ? (c.result_correct ?? 0) : "—"}</td>
@@ -239,7 +242,7 @@ export default function AdminCredentials() {
                 </td>
               </tr>
             ))}
-            {displayed.length === 0 && <tr><td colSpan="11" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}
+            {displayed.length === 0 && <tr><td colSpan="12" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem credenciais.</td></tr>}
           </tbody>
         </table>
       </div>

@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 14 covered: (1) Competition ranking ties (1,2,2,4) + timed-out last + nationality field on every row; (2) Nationality persistence across /play/compete/start -> /play/submit -> /play/compete/login (used result) + admin credentials.result_nationality + admin results.nationality + public rankings.nationality; (3) Test Zone CRUD: count/generate (random + specific code 'pt')/delete + diploma PDF render for generated test users; (4) Bug-fix regression: POST /api/diploma/teacher/check returns 403 with the Backoffice-configured PT/EN message. 9/9 backend pytest PASS. Frontend Playwright verified: /results renders flagcdn.com flags in ranking table; /compete step 2 shows the required Nationality select (default 'Afeganistão' / value 'af') alongside name + school; Admin -> Zona de Testes UI: count label 0 -> Generate -> '3 utilizadores de teste' -> Delete (auto-confirm) -> '0 utilizadores de teste' with 'Eliminados: 3' toast.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter14_nationality_testzone.py",
+    "/app/test_reports/pytest/iter14_results.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "server.py is now 2638 lines — splitting routers (auth, quizzes, credentials, play, diploma, enrollments, settings, emails, payments, test_users, home_buttons) is overdue.",
+    "/play/compete/start still does not validate password against the credential when body.password is empty (line 836: query['password']=body.password is only set when truthy). Anyone who guesses just a username could register a participant. Recommend always requiring password for compete/start (StartCompetition.password should be non-empty and matched against credential).",
+    "POST /admin/test-users/generate accepts nationality as an arbitrary string (lowercased); there is no validation against COUNTRY_CODES. Passing 'xx' would silently store an invalid ISO code. Recommend validating value is in COUNTRY_CODES or 'random'.",
+    "Rankings truncation: ranked = ranked[:top_n] is applied AFTER appending timed-out participants, so if completed >= top_n, timed-out participants are dropped from the public ranking. If product wants timed-out to *always* appear last regardless of top_n, slice completed first then append timed-out (current behaviour is consistent with 'top N overall' which is debatable but not a bug).",
+    "test_users_delete uses `is_test: True` filter on all 3 collections — good. But credentials counter uses count of is_test docs as `start_idx` for sequential TESTE{n} numbering; if a user runs Generate twice, names re-collide with previous run only after Delete; otherwise n continues. OK.",
+    "Flag.jsx srcSet retina source uses 48x36 but base img is 24x18 width/height — fine for HiDPI; consider lazy='lazy' (already set) and explicit width/height to avoid CLS (already set). LGTM."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter14_nationality_testzone.py (new — 9 tests, all passing)"
+  ],
+  "success_rate": {
+    "backend": "100% (9/9 pytest)",
+    "frontend": "100% (3/3 flows verified: /results flags, /compete nationality select, /admin/test-zone generate+delete)"
+  },
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Pytest creates ZZ_TEST_ITER14_*, ZZ_TIES_*, ZZ_NAT_* competition quizzes (with 1-2 questions) and tears them down via DELETE /api/admin/quizzes/{id}. The frontend seed (FE_TEST_<suffix>) used for Compete/Results verification was deleted afterwards (DELETE /api/admin/test-users + DELETE /api/admin/quizzes/{id}). Diploma availability settings are saved & restored. Final state confirmed: diplomas_available=True with prior PT/EN messages restored.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Compete model: StartCompetition takes nationality (lowercased ISO alpha-2). /api/rankings/{quiz_id} positions follow competition ranking with ties (e.g., 1,2,2,4), timed-out appended at position len(completed)+1. /api/admin/test-users/{generate,count,delete} requires admin cookie. Test Zone frontend default selects first competition quiz on mount; the quiz <select> only lists quizzes of type=competition. The Compete step-2 nationality default is 'af' (first alphabetically PT 'Afeganistão'). Flag component renders <img src=https://flagcdn.com/24x18/{code}.png> + retina srcset.",
+  "verified_scenarios": [
+    "Backend — 5 participants with final_seconds [10,20,20,30] + 1 timed-out -> /api/rankings positions = [1,2,2,4,5] with timed_out=true last; all rows include 'nationality'.",
+    "Backend — POST /play/compete/start with nationality='br' -> POST /play/submit copies 'br' to participation -> POST /play/compete/login result.nationality='br' -> admin credentials result_nationality='br' -> admin results.nationality='br' -> public rankings[0].nationality='br'.",
+    "Backend — POST /admin/test-users/generate {count:8,random} -> count=8, all credentials.is_test=true with 2-char ISO codes; results & rankings populated. DELETE /admin/test-users?quiz_id removes from all 3 collections (credentials/participants/participations). GET /api/diploma/{participation_id} returns 200 application/pdf (%PDF magic header).",
+    "Backend — POST /admin/test-users/generate with nationality='pt' -> all generated creds have result_nationality='pt'.",
+    "Backend — diplomas_available=false + diploma_unavailable_message_pt/en saved -> POST /api/diploma/teacher/check?lang=pt returns 403 detail=PT msg; ?lang=en returns 403 detail=EN msg.",
+    "Frontend /results — selected competition quiz, ranking table renders 6 rows each with <img src=https://flagcdn.com/24x18/{cc}.png> in 'PAÍS' column.",
+    "Frontend /compete — credential login succeeds, step 2 shows compete-name-input + compete-school-input + compete-nationality-select (required) with first option 'Afeganistão' value='af'.",
+    "Frontend /admin/test-zone — testzone-count-label updates 0 -> 3 after Generate (toast 'Gerados 3'), then back to 0 after Delete (toast 'Eliminados: 3 utilizadores de teste') with confirm dialog auto-accepted."
+  ],
+  "rca of the issue": "No new issues found; all features behave per spec."
+}

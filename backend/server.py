@@ -24,6 +24,7 @@ from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
 from email_service import send_email, credential_email_html, class_credentials_email_html, enrollment_confirmation_email_html
 from diploma import generate_diploma_pdf, generate_diplomas_pdf
+from countries import COUNTRY_CODES
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -117,6 +118,7 @@ class StartCompetition(BaseModel):
     password: str = ""
     name: str
     school: str
+    nationality: str = ""
 
 
 class SubmitResult(BaseModel):
@@ -589,6 +591,7 @@ async def list_credentials(quiz_id: str, request: Request):
         if p:
             d["result_name"] = p.get("participant_name", "")
             d["result_school"] = p.get("school", "")
+            d["result_nationality"] = p.get("nationality", "")
             d["result_time"] = p.get("final_seconds")
             d["result_timed_out"] = bool(p.get("timed_out"))
             d["result_wrong"] = p.get("wrong_attempts", 0)
@@ -706,6 +709,79 @@ async def delete_all_credentials(quiz_id: str, request: Request):
     return {"ok": True}
 
 
+# ============= TEST ZONE (test users) =============
+
+class TestUsersGenerate(BaseModel):
+    quiz_id: str
+    count: int = 10
+    min_seconds: float = 40.0
+    max_seconds: float = 60.0
+    nationality: str = "random"  # ISO alpha-2 code or "random"
+
+
+@api.get("/admin/test-users/count")
+async def test_users_count(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    count = await db.credentials.count_documents({"quiz_id": quiz_id, "is_test": True})
+    return {"count": count}
+
+
+@api.post("/admin/test-users/generate")
+async def test_users_generate(body: TestUsersGenerate, request: Request):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": body.quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz não encontrado")
+    count = max(1, min(int(body.count), 500))
+    lo = float(min(body.min_seconds, body.max_seconds))
+    hi = float(max(body.min_seconds, body.max_seconds))
+    nat = (body.nationality or "random").strip().lower()
+    nq = await db.questions.count_documents({"quiz_id": body.quiz_id})
+    # Continue numbering after existing test users for this quiz.
+    start_idx = await db.credentials.count_documents({"quiz_id": body.quiz_id, "is_test": True})
+    taken: set = set()
+    created = 0
+    for i in range(count):
+        n = start_idx + i + 1
+        u, p = await _gen_unique_credential(body.quiz_id, taken)
+        chosen_nat = random.choice(COUNTRY_CODES) if nat in ("", "random") else nat
+        final_time = round(random.uniform(lo, hi), 1)
+        cred_id = _gen_id()
+        name = f"TESTE{n}"
+        school = f"ESCOLA{n}"
+        await db.credentials.insert_one({
+            "id": cred_id, "quiz_id": body.quiz_id, "email": "teste@teste.local",
+            "username": u, "password": p, "used": True, "is_test": True,
+            "nationality": chosen_nat, "created_at": _now_iso(),
+        })
+        part_id = _gen_id()
+        await db.participants.insert_one({
+            "id": part_id, "credential_id": cred_id, "quiz_id": body.quiz_id,
+            "name": name, "school": school, "nationality": chosen_nat,
+            "email": "teste@teste.local", "username": u, "is_test": True,
+            "started_at": _now_iso(),
+        })
+        await db.participations.insert_one({
+            "id": _gen_id(), "quiz_id": body.quiz_id, "participant_id": part_id,
+            "participant_name": name, "school": school, "nationality": chosen_nat,
+            "email": "teste@teste.local", "username": u, "is_test": True,
+            "resolution_seconds": final_time, "penalty_seconds": 0.0,
+            "wrong_attempts": random.randint(0, 3), "correct_count": nq,
+            "final_seconds": final_time, "timed_out": False, "submitted_at": _now_iso(),
+        })
+        created += 1
+    return {"created": created}
+
+
+@api.delete("/admin/test-users")
+async def test_users_delete(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    r1 = await db.participations.delete_many({"quiz_id": quiz_id, "is_test": True})
+    await db.participants.delete_many({"quiz_id": quiz_id, "is_test": True})
+    r2 = await db.credentials.delete_many({"quiz_id": quiz_id, "is_test": True})
+    return {"deleted_results": r1.deleted_count, "deleted_credentials": r2.deleted_count}
+
+
 # ============= COMPETITION PLAY =============
 
 async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
@@ -718,6 +794,7 @@ async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
         "participation_id": part["id"],
         "name": part.get("participant_name", ""),
         "school": part.get("school", ""),
+        "nationality": part.get("nationality", ""),
         "timed_out": bool(part.get("timed_out")),
         "final_seconds": None if part.get("timed_out") else part.get("final_seconds"),
         "ranking": ranking,
@@ -773,10 +850,15 @@ async def compete_start(body: StartCompetition):
         "quiz_id": body.quiz_id,
         "name": body.name.strip(),
         "school": body.school.strip(),
+        "nationality": (body.nationality or "").strip().lower(),
         "email": cred.get("email", ""),
         "username": body.username,
         "started_at": _now_iso(),
     })
+    await db.credentials.update_one(
+        {"id": cred["id"]},
+        {"$set": {"nationality": (body.nationality or "").strip().lower()}},
+    )
     return {"participant_id": participant_id}
 
 
@@ -801,6 +883,7 @@ async def submit_result(body: SubmitResult):
         if p:
             doc["participant_name"] = p["name"]
             doc["school"] = p.get("school", "")
+            doc["nationality"] = p.get("nationality", "")
             doc["email"] = p.get("email", "")
             doc["username"] = p.get("username", "")
     await db.participations.insert_one(doc)
@@ -825,15 +908,27 @@ async def get_rankings(quiz_id: str):
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}
     ).sort("submitted_at", 1).to_list(100000)
-    ordered = completed + timed
+    # Competition ranking: equal final time => same position; next respects real count (1,1,3).
+    ranked = []
+    prev_seconds = None
+    pos = 0
+    for i, d in enumerate(completed):
+        fs = float(d.get("final_seconds", 0))
+        if prev_seconds is None or fs != prev_seconds:
+            pos = i + 1
+            prev_seconds = fs
+        ranked.append((pos, d, False))
+    timed_pos = len(completed) + 1
+    for d in timed:
+        ranked.append((timed_pos, d, True))
     if top_n and int(top_n) > 0:
-        ordered = ordered[: int(top_n)]
+        ranked = ranked[: int(top_n)]
     out = []
-    for pos, d in enumerate(ordered, 1):
-        is_timed = bool(d.get("timed_out"))
+    for position, d, is_timed in ranked:
         item = {
-            "position": pos,
+            "position": position,
             "name": d.get("participant_name", ""),
+            "nationality": d.get("nationality", ""),
             "timed_out": is_timed,
             "final_seconds": None if is_timed else d.get("final_seconds", 0),
         }

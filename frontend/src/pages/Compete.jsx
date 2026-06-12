@@ -4,6 +4,8 @@ import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
 import { LogIn, Award, Trophy, Clock, Download } from "lucide-react";
+import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
+import Flag from "../components/Flag";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -17,6 +19,7 @@ export default function Compete() {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [school, setSchool] = useState("");
+  const [nationality, setNationality] = useState(DEFAULT_COUNTRY);
   const [step, setStep] = useState(1); // 1 = login, 2 = name+school, 3 = already-used result
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -46,7 +49,7 @@ export default function Compete() {
     e.preventDefault();
     setBusy(true);
     try {
-      const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, password, name, school });
+      const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, password, name, school, nationality });
       sessionStorage.setItem("participant_id", data.participant_id);
       sessionStorage.setItem("participant_name", name);
       navigate(`/play/competition/${quizId}`);
@@ -135,6 +138,20 @@ export default function Compete() {
                 data-testid="compete-school-input"
               />
             </div>
+            <div>
+              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{tr("Nacionalidade", "Nationality")}</label>
+              <select
+                value={nationality}
+                onChange={(e) => setNationality(e.target.value)}
+                required
+                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito bg-white"
+                data-testid="compete-nationality-select"
+              >
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>{lang === "pt" ? c.pt : c.en}</option>
+                ))}
+              </select>
+            </div>
             <button
               type="submit"
               disabled={busy}
@@ -152,7 +169,10 @@ export default function Compete() {
               <Trophy size={30} className="text-[#0B1D3A]" />
             </span>
             <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]" data-testid="compete-result-name">{result.name}</h2>
-            <p className="font-nunito text-[#0B1D3A]/70 mb-1" data-testid="compete-result-school">{result.school}</p>
+            <p className="font-nunito text-[#0B1D3A]/70 mb-1 flex items-center justify-center gap-2" data-testid="compete-result-school">
+              {result.school}
+              {result.nationality && <Flag code={result.nationality} lang={lang} />}
+            </p>
             <p className="font-nunito text-sm text-[#0B1D3A]/50 mb-6">
               {tr("Estas credenciais já foram utilizadas. Aqui está o teu resultado:", "These credentials have already been used. Here is your result:")}
             </p>
