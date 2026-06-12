@@ -20,6 +20,7 @@ export default function AdminEmails() {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [selected, setSelected] = useState(new Set());
+  const [filter, setFilter] = useState("all"); // all | ok | failed
 
   const loadLogs = async () => {
     setLoading(true);
@@ -73,8 +74,9 @@ export default function AdminEmails() {
     n.has(id) ? n.delete(id) : n.add(id);
     return n;
   });
-  const allSelected = data.items.length > 0 && selected.size === data.items.length;
-  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(data.items.map((e) => e.id)));
+  const visible = data.items.filter((e) => filter === "all" || (filter === "ok" ? e.ok : !e.ok));
+  const allSelected = visible.length > 0 && visible.every((e) => selected.has(e.id));
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(visible.map((e) => e.id)));
 
   const deleteOne = async (id) => {
     if (!window.confirm("Eliminar este registo de envio?")) return;
@@ -94,7 +96,7 @@ export default function AdminEmails() {
     } catch (e) { toast.error("Erro ao eliminar"); }
   };
   const exportCsv = () => {
-    const rows = (selected.size > 0 ? data.items.filter((e) => selected.has(e.id)) : data.items);
+    const rows = (selected.size > 0 ? visible.filter((e) => selected.has(e.id)) : visible);
     if (rows.length === 0) { toast.error("Sem registos para exportar"); return; }
     const headers = ["estado", "data", "para", "cc", "tipo", "assunto", "erro"];
     const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
@@ -193,7 +195,14 @@ export default function AdminEmails() {
 
       {/* Logs */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h2 className="font-outfit font-bold text-[#0B1D3A]">Registo de envios</h2>
+        <div className="flex items-center gap-3 flex-wrap">
+          <h2 className="font-outfit font-bold text-[#0B1D3A]">Registo de envios</h2>
+          <div className="inline-flex rounded-lg bg-[#F1F5F9] p-0.5 text-xs font-semibold" data-testid="emails-filter">
+            {[["all", "Todos"], ["ok", "Enviados"], ["failed", "Falhas"]].map(([v, label]) => (
+              <button key={v} onClick={() => { setFilter(v); setSelected(new Set()); }} className={`px-3 py-1.5 rounded-md transition-colors ${filter === v ? "bg-white shadow-sm text-[#0B1D3A]" : "text-[#0B1D3A]/55"}`} data-testid={`emails-filter-${v}`}>{label}</button>
+            ))}
+          </div>
+        </div>
         <div className="flex items-center gap-2">
           <button onClick={exportCsv} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-semibold text-sm" data-testid="emails-export-btn">
             <Download size={16} /> Exportar{selected.size > 0 ? ` (${selected.size})` : ""}
@@ -237,7 +246,7 @@ export default function AdminEmails() {
             </tr>
           </thead>
           <tbody>
-            {data.items.map((e, i) => (
+            {visible.map((e, i) => (
               <tr key={e.id} className={`border-t border-[#0B1D3A]/5 ${selected.has(e.id) ? "bg-[#005F73]/5" : ""}`} data-testid={`email-row-${i}`}>
                 <td className="px-4 py-3"><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleOne(e.id)} data-testid={`email-select-${i}`} /></td>
                 <td className="px-4 py-3">
@@ -253,7 +262,7 @@ export default function AdminEmails() {
                 <td className="px-4 py-3"><button onClick={() => deleteOne(e.id)} className="text-[#E63946] hover:bg-red-50 p-1.5 rounded" title="Eliminar" data-testid={`email-delete-${i}`}><Trash2 size={15} /></button></td>
               </tr>
             ))}
-            {data.items.length === 0 && <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Mail size={24} className="mx-auto mb-2 opacity-40"/>Sem registos de email ainda.</td></tr>}
+            {visible.length === 0 && <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Mail size={24} className="mx-auto mb-2 opacity-40"/>Sem registos de email{filter === "ok" ? " enviados" : filter === "failed" ? " com falha" : ""}.</td></tr>}
           </tbody>
         </table>
       </div>
