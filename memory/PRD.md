@@ -231,3 +231,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Backend: FIXED_BUTTON_DEFS com subtitle_pt/en por defeito; FixedButtonUpdate + _fixed_buttons_list retornam subtítulos.
 - Frontend: AdminHomeButtons (colunas editáveis + preview), Home.jsx usa b.subtitle_pt/en (fallback para default). Testado via curl (persiste) e UI.
 - Produção: precisa de redeploy.
+
+## Lote grande — 12 Jun 2026: Empates no ranking, Nacionalidade e Zona de Testes
+- 1) RANKING com EMPATES (competição 1,2,2,4): get_rankings reescrito; tempos iguais partilham posição, seguinte respeita a contagem real; timed-out por último.
+- 2/3) NACIONALIDADE: combo box obrigatório no login Competir (lista mundial via /lib/countries.js, default 1º alfabético). Guardada em participant/participation/credential. Mostrada com bandeira (flagcdn.com, componente Flag.jsx) em: ranking público, vista de resultado do aluno, tabela de credenciais (admin), tabela de resultados (admin) + CSV. Sem bandeira no diploma (por opção do user).
+- 4-9) ZONA DE TESTES (Admin → /admin/test-zone): gera utilizadores de teste (quiz, quantidade, tempo mín/máx, nacionalidade ou aleatória) com nomes TESTE{n}/ESCOLA{n}, resultado aleatório, diploma automático e is_test=true. Integram-se em credenciais/participantes/resultados/ranking/diplomas. Eliminação em massa por quiz (DELETE /admin/test-users). Endpoints: POST/GET/DELETE /api/admin/test-users*.
+- 10) Mensagem BO no download de diplomas em massa — já corrigido (endpoint /diploma/teacher/check).
+- Backend countries.py (COUNTRY_CODES) para nacionalidade aleatória. Testado: iteration_14.json 100% (9/9 backend, 3/3 frontend).
+- Produção: precisa de redeploy.
