@@ -59,7 +59,7 @@ function HomePreview({ fixedRows, customItems }) {
         <div className="flex flex-wrap justify-center gap-4">
           {visibleFixed.map((b) => (
             <div key={b.key} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
-              <ClayCard color={b.color} icon={FIXED_META[b.key].icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? FIXED_META[b.key].sub_pt : FIXED_META[b.key].sub_en} onClick={() => {}} />
+              <ClayCard color={b.color} icon={FIXED_META[b.key].icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt || FIXED_META[b.key].sub_pt) : (b.subtitle_en || FIXED_META[b.key].sub_en)} onClick={() => {}} />
             </div>
           ))}
           {visibleCustom.map((b, i) => (
@@ -87,8 +87,9 @@ function FixedButtons({ rows, setRows, reload }) {
   const save = async (row) => {
     try {
       await api.put(`/admin/home-fixed-buttons/${row.key}`, {
-        label_pt: row.label_pt, label_en: row.label_en, color: row.color,
-        active: row.active, visible: row.visible, order: row.order,
+        label_pt: row.label_pt, label_en: row.label_en,
+        subtitle_pt: row.subtitle_pt ?? "", subtitle_en: row.subtitle_en ?? "",
+        color: row.color, active: row.active, visible: row.visible, order: row.order,
       });
       toast.success("Botão fixo guardado");
       reload();
@@ -106,6 +107,8 @@ function FixedButtons({ rows, setRows, reload }) {
             <th className="text-left px-3 py-3">Botão</th>
             <th className="text-left px-3 py-3">Texto (PT)</th>
             <th className="text-left px-3 py-3">Texto (EN)</th>
+            <th className="text-left px-3 py-3">Subtítulo (PT)</th>
+            <th className="text-left px-3 py-3">Subtítulo (EN)</th>
             <th className="text-left px-3 py-3">Cor</th>
             <th className="text-left px-3 py-3">Ordem</th>
             <th className="text-left px-3 py-3">Ativo</th>
@@ -119,6 +122,8 @@ function FixedButtons({ rows, setRows, reload }) {
               <td className="px-3 py-2 font-semibold text-[#0B1D3A] whitespace-nowrap">{FIXED_LABELS[b.key] || b.key}</td>
               <td className="px-3 py-2"><input value={b.label_pt} onChange={(e) => change(i, "label_pt", e.target.value)} className="w-44 px-2 py-1.5 rounded border border-[#0B1D3A]/15" data-testid={`fixed-${b.key}-label-pt`} /></td>
               <td className="px-3 py-2"><input value={b.label_en} onChange={(e) => change(i, "label_en", e.target.value)} className="w-44 px-2 py-1.5 rounded border border-[#0B1D3A]/15" /></td>
+              <td className="px-3 py-2"><input value={b.subtitle_pt || ""} onChange={(e) => change(i, "subtitle_pt", e.target.value)} className="w-44 px-2 py-1.5 rounded border border-[#0B1D3A]/15" data-testid={`fixed-${b.key}-subtitle-pt`} /></td>
+              <td className="px-3 py-2"><input value={b.subtitle_en || ""} onChange={(e) => change(i, "subtitle_en", e.target.value)} className="w-44 px-2 py-1.5 rounded border border-[#0B1D3A]/15" /></td>
               <td className="px-3 py-2">
                 <select value={b.color} onChange={(e) => change(i, "color", e.target.value)} className="px-2 py-1.5 rounded border border-[#0B1D3A]/15 bg-white" data-testid={`fixed-${b.key}-color`}>
                   {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}

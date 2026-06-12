@@ -103,7 +103,7 @@ export default function Home() {
           const m = FIXED_META[b.key];
           return (
             <div key={b.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-              <ClayCard color={b.color} icon={m.icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? m.sub_pt : m.sub_en} onClick={m.run} testId={m.testId} />
+              <ClayCard color={b.color} icon={m.icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
             </div>
           );
         })}

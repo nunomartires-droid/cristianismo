@@ -280,6 +280,8 @@ class HomeButtonUpdate(BaseModel):
 class FixedButtonUpdate(BaseModel):
     label_pt: Optional[str] = None
     label_en: Optional[str] = None
+    subtitle_pt: Optional[str] = None
+    subtitle_en: Optional[str] = None
     color: Optional[str] = None
     active: Optional[bool] = None
     visible: Optional[bool] = None
@@ -2248,13 +2250,13 @@ async def list_home_buttons():
 
 # ----- Fixed (built-in) main-screen buttons -----
 FIXED_BUTTON_DEFS = [
-    {"key": "train", "label_pt": "Sou aluno e quero treinar", "label_en": "I'm a student and want to train", "color": "coral"},
-    {"key": "compete", "label_pt": "Sou aluno e quero participar no NATALMÁTICO 26", "label_en": "I'm a student and want to compete in X-MATHS 26", "color": "teal"},
-    {"key": "enroll", "label_pt": "Sou professor e quero inscrever a minha turma", "label_en": "I'm a teacher and want to enroll my class", "color": "pine"},
-    {"key": "rules", "label_pt": "Sou professor e quero saber as regras", "label_en": "I'm a teacher and want to know the rules", "color": "gold"},
-    {"key": "results", "label_pt": "Quero saber os resultados", "label_en": "I want to know the results", "color": "midnight"},
-    {"key": "student_diploma", "label_pt": "Sou aluno e quero o meu diploma", "label_en": "I am a student and want my diploma", "color": "gold"},
-    {"key": "teacher_diploma", "label_pt": "Sou professor e quero os diplomas dos meus alunos", "label_en": "I am a teacher and want my students' diplomas", "color": "pine"},
+    {"key": "train", "label_pt": "Sou aluno e quero treinar", "label_en": "I'm a student and want to train", "color": "coral", "subtitle_pt": "Pratica quizzes para te divertires", "subtitle_en": "Practice quizzes for fun"},
+    {"key": "compete", "label_pt": "Sou aluno e quero participar no NATALMÁTICO 26", "label_en": "I'm a student and want to compete in X-MATHS 26", "color": "teal", "subtitle_pt": "Entra com a tua credencial", "subtitle_en": "Log in with your credential"},
+    {"key": "enroll", "label_pt": "Sou professor e quero inscrever a minha turma", "label_en": "I'm a teacher and want to enroll my class", "color": "pine", "subtitle_pt": "Inscreve a turma no concurso", "subtitle_en": "Enroll your class in the contest"},
+    {"key": "rules", "label_pt": "Sou professor e quero saber as regras", "label_en": "I'm a teacher and want to know the rules", "color": "gold", "subtitle_pt": "Lê as regras do concurso", "subtitle_en": "Read the contest rules"},
+    {"key": "results", "label_pt": "Quero saber os resultados", "label_en": "I want to know the results", "color": "midnight", "subtitle_pt": "Vê o ranking dos melhores", "subtitle_en": "See the top rankings"},
+    {"key": "student_diploma", "label_pt": "Sou aluno e quero o meu diploma", "label_en": "I am a student and want my diploma", "color": "gold", "subtitle_pt": "Entra com a tua credencial", "subtitle_en": "Log in with your credential"},
+    {"key": "teacher_diploma", "label_pt": "Sou professor e quero os diplomas dos meus alunos", "label_en": "I am a teacher and want my students' diplomas", "color": "pine", "subtitle_pt": "Indica o teu email", "subtitle_en": "Enter your email"},
 ]
 
 
@@ -2266,6 +2268,8 @@ async def _fixed_buttons_list():
             "key": d["key"],
             "label_pt": cfg.get("label_pt") or d["label_pt"],
             "label_en": cfg.get("label_en") or d["label_en"],
+            "subtitle_pt": cfg.get("subtitle_pt") if cfg.get("subtitle_pt") is not None else d["subtitle_pt"],
+            "subtitle_en": cfg.get("subtitle_en") if cfg.get("subtitle_en") is not None else d["subtitle_en"],
             "color": cfg.get("color") or d["color"],
             "active": cfg.get("active", True),
             "visible": cfg.get("visible", True),

@@ -225,3 +225,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - CAUSA RAIZ: `submitTeacher` usava `fetch` cru; um interceptor global de monitorização (DEV) consome o body → `resp.json()` falhava ("body stream already read"). O fluxo do aluno funcionava por usar axios (XHR).
 - FIX: `DiplomaFetchModal.jsx` passou a usar axios. Nova validação JSON `/diploma/teacher/check` (backend) ANTES do download binário (responseType blob só no sucesso) — devolve detail limpo no erro e evita o crash do monitor com responseText em blob. Testado: mensagem do BO aparece, 0 page errors.
 - Nota: este é código novo; produção precisa de redeploy para refletir.
+
+## Feature — 12 Jun 2026: subtítulo editável dos botões fixos da Home
+- Adicionados campos Subtítulo (PT/EN) a TODOS os botões fixos (train, compete, enroll, rules, results, student_diploma, teacher_diploma).
+- Backend: FIXED_BUTTON_DEFS com subtitle_pt/en por defeito; FixedButtonUpdate + _fixed_buttons_list retornam subtítulos.
+- Frontend: AdminHomeButtons (colunas editáveis + preview), Home.jsx usa b.subtitle_pt/en (fallback para default). Testado via curl (persiste) e UI.
+- Produção: precisa de redeploy.
