@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { RefreshCw, CheckCircle2, XCircle, Mail } from "lucide-react";
+import { RefreshCw, CheckCircle2, XCircle, Mail, Save, Send, Server } from "lucide-react";
 
 const CONTEXT_LABELS = {
   bo_credentials: "Credenciais (backoffice)",
@@ -9,13 +9,18 @@ const CONTEXT_LABELS = {
   credential_bulk: "Credenciais em lote",
   enrollment_confirmation: "Confirmação de inscrição",
   enrollment_credentials: "Credenciais da inscrição",
+  smtp_test: "Teste de SMTP",
 };
 
 export default function AdminEmails() {
   const [data, setData] = useState({ items: [], total: 0, failed: 0 });
   const [loading, setLoading] = useState(false);
+  const [cfg, setCfg] = useState(null);
+  const [testTo, setTestTo] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
 
-  const load = async () => {
+  const loadLogs = async () => {
     setLoading(true);
     try {
       const { data } = await api.get("/admin/email-logs");
@@ -23,21 +28,99 @@ export default function AdminEmails() {
     } catch (e) { toast.error("Erro ao carregar registos"); }
     setLoading(false);
   };
-  useEffect(() => { load(); }, []);
+  const loadCfg = async () => {
+    try {
+      const { data } = await api.get("/admin/smtp-config");
+      setCfg({ ...data, pt_pass: "", en_pass: "" });
+    } catch (e) { toast.error("Erro ao carregar configuração SMTP"); }
+  };
+  useEffect(() => { loadLogs(); loadCfg(); }, []);
+
+  const setF = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
+
+  const saveCfg = async () => {
+    setSaving(true);
+    try {
+      const payload = { ...cfg };
+      // only send passwords if the admin typed a new one
+      if (!payload.pt_pass) delete payload.pt_pass;
+      if (!payload.en_pass) delete payload.en_pass;
+      delete payload.pt_pass_set; delete payload.en_pass_set; delete payload.using_db_config;
+      const { data } = await api.put("/admin/smtp-config", payload);
+      setCfg({ ...data, pt_pass: "", en_pass: "" });
+      toast.success("Configuração SMTP guardada");
+    } catch (e) { toast.error("Erro ao guardar"); }
+    setSaving(false);
+  };
+
+  const sendTest = async (lang) => {
+    if (!testTo.includes("@")) { toast.error("Indique um email de destino válido"); return; }
+    setTesting(true);
+    try {
+      const { data } = await api.post("/admin/smtp-config/test", { to: testTo, lang });
+      if (data.ok) toast.success("Email de teste enviado com sucesso! ✅");
+      else toast.error(`Falha: ${data.error || "erro desconhecido"}`);
+      loadLogs();
+    } catch (e) { toast.error("Erro ao enviar teste"); }
+    setTesting(false);
+  };
 
   return (
-    <div data-testid="admin-emails-page">
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-        <div>
-          <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Registo de Emails</h1>
-          <p className="text-sm text-[#0B1D3A]/60 mt-1">Auditoria de todos os envios — sucesso e falhas.</p>
+    <div data-testid="admin-emails-page" className="space-y-6">
+      <div>
+        <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Emails</h1>
+        <p className="text-sm text-[#0B1D3A]/60 mt-1">Configura as credenciais de envio (SMTP) e audita todos os envios.</p>
+      </div>
+
+      {/* SMTP configuration */}
+      {cfg && (
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4" data-testid="smtp-config-card">
+          <h2 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><Server size={18} className="text-[#005F73]" /> Configuração de envio (SMTP)</h2>
+          <p className="text-xs text-[#0B1D3A]/55">Estes dados são guardados de forma segura na base de dados e usados em produção. As palavras-passe nunca são mostradas — deixa em branco para manter a atual.</p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label className="block text-xs md:col-span-2">Servidor SMTP (host)<input value={cfg.host || ""} onChange={(e) => setF("host", e.target.value)} placeholder="mail.exemplo.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-host" /></label>
+            <label className="block text-xs">Porta<input type="number" value={cfg.port || ""} onChange={(e) => setF("port", parseInt(e.target.value) || 0)} placeholder="465" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-port" /></label>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!cfg.use_ssl} onChange={(e) => setF("use_ssl", e.target.checked)} data-testid="smtp-ssl" />
+            Usar SSL (porta 465). Desmarca para STARTTLS (porta 587).
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+            <div className="space-y-2 rounded-xl bg-[#F8FAFC] p-4">
+              <p className="font-semibold text-sm text-[#0B1D3A]">Conta Português (PT)</p>
+              <label className="block text-xs">Utilizador<input value={cfg.pt_user || ""} onChange={(e) => setF("pt_user", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-pt-user" /></label>
+              <label className="block text-xs">Palavra-passe<input type="password" value={cfg.pt_pass || ""} onChange={(e) => setF("pt_pass", e.target.value)} placeholder={cfg.pt_pass_set ? "•••••••• (definida)" : "não definida"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-pt-pass" /></label>
+              <label className="block text-xs">Remetente (From)<input value={cfg.pt_from || ""} onChange={(e) => setF("pt_from", e.target.value)} placeholder="NATALMÁTICO <natal@exemplo.com>" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-pt-from" /></label>
+            </div>
+            <div className="space-y-2 rounded-xl bg-[#F8FAFC] p-4">
+              <p className="font-semibold text-sm text-[#0B1D3A]">Conta Inglês (EN)</p>
+              <label className="block text-xs">Utilizador<input value={cfg.en_user || ""} onChange={(e) => setF("en_user", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-en-user" /></label>
+              <label className="block text-xs">Palavra-passe<input type="password" value={cfg.en_pass || ""} onChange={(e) => setF("en_pass", e.target.value)} placeholder={cfg.en_pass_set ? "•••••••• (definida)" : "não definida"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-en-pass" /></label>
+              <label className="block text-xs">Remetente (From)<input value={cfg.en_from || ""} onChange={(e) => setF("en_from", e.target.value)} placeholder="X-MATHS Challenge <maths@exemplo.com>" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-en-from" /></label>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3 pt-2 border-t border-[#0B1D3A]/5">
+            <button onClick={saveCfg} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-semibold text-sm disabled:opacity-50" data-testid="smtp-save-btn"><Save size={15} /> {saving ? "A guardar..." : "Guardar configuração"}</button>
+            <div className="flex items-end gap-2">
+              <label className="block text-xs">Email de teste<input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder="o-teu@email.com" className="mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="smtp-test-to" /></label>
+              <button onClick={() => sendTest("pt")} disabled={testing} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF6B6B] text-white font-semibold text-sm disabled:opacity-50" data-testid="smtp-test-btn"><Send size={15} /> {testing ? "A enviar..." : "Enviar teste"}</button>
+            </div>
+          </div>
         </div>
-        <button onClick={load} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold" data-testid="emails-refresh-btn">
+      )}
+
+      {/* Logs */}
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <h2 className="font-outfit font-bold text-[#0B1D3A]">Registo de envios</h2>
+        <button onClick={loadLogs} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold" data-testid="emails-refresh-btn">
           <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Atualizar
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-4 mb-6">
+      <div className="grid grid-cols-3 gap-4">
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
           <p className="text-xs text-[#0B1D3A]/60 uppercase font-bold">Total</p>
           <p className="font-fredoka text-3xl font-bold text-[#0B1D3A]" data-testid="emails-total">{data.total}</p>

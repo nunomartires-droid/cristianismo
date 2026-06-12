@@ -156,6 +156,14 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ✅ Tested: 8/8 backend pytest (`test_req_batch9.py`), frontend 100%. 0 issues.
 - Nota técnica: server.py ~2089 linhas — recomenda-se dividir em routers antes do próximo lote.
 
+## Implemented (Jun 2026) — Configuração SMTP no Admin ✅
+- ✅ Credenciais de envio de email configuráveis no **BO → Emails**: host, porta, SSL/STARTTLS, contas PT e EN (utilizador, palavra-passe, remetente). Guardadas em `db.smtp_config` (doc id="smtp"), com **fallback para variáveis de ambiente**.
+- ✅ `email_service.send_email(..., config=)` usa a config da BD (precedência) ou env. `_send_email` injeta a config da BD em todos os envios.
+- ✅ Endpoints: `GET/PUT /api/admin/smtp-config` (passwords nunca devolvidas — só `*_pass_set`; em branco mantém a atual) e `POST /api/admin/smtp-config/test` (envio de teste + registo em email_logs).
+- ✅ Botão **"Enviar teste"** na UI para validar a configuração imediatamente.
+- ✅ Tested via curl e2e (env fallback, PUT BD, teste OK, blank password mantém) + screenshot. Resolve o problema de produção sem depender de env vars no deploy.
+- Nota: as passwords ficam guardadas em texto na BD (GET nunca as expõe). Aceitável para esta app.
+
 ## Implemented (Jun 2026) — Lote de 8 secções (4 fases) ✅
 **Fase 1 — Emails & correções rápidas**
 - ✅ Registo de TODOS os envios de email em `db.email_logs` (sucesso/falha + erro) com nova página BO **Emails** (`/admin/emails`). `send_email` passou a devolver `(ok, error)`; wrapper `_send_email` regista contexto.

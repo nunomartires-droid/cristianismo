@@ -8,34 +8,40 @@ from email.message import EmailMessage
 logger = logging.getLogger(__name__)
 
 
-def _config(lang: str) -> dict:
+def _resolve_smtp(lang: str, config: dict = None) -> dict:
+    """Resolve SMTP settings: DB config (admin) takes precedence, env vars are the fallback."""
+    config = config or {}
     lang = (lang or "pt").lower()
+    host = (config.get("host") or os.environ.get("SMTP_HOST", "")).strip()
+    port = int(config.get("port") or os.environ.get("SMTP_PORT", "465") or 465)
+    if config.get("use_ssl") is not None:
+        use_ssl = bool(config.get("use_ssl"))
+    else:
+        use_ssl = os.environ.get("SMTP_USE_SSL", "true").lower() == "true"
     if lang == "en":
-        return {
-            "user": os.environ.get("SMTP_EN_USER", ""),
-            "password": os.environ.get("SMTP_EN_PASS", ""),
-            "from": os.environ.get("SMTP_EN_FROM", ""),
-        }
-    return {
-        "user": os.environ.get("SMTP_PT_USER", ""),
-        "password": os.environ.get("SMTP_PT_PASS", ""),
-        "from": os.environ.get("SMTP_PT_FROM", ""),
-    }
+        user = config.get("en_user") or os.environ.get("SMTP_EN_USER", "")
+        password = config.get("en_pass") or os.environ.get("SMTP_EN_PASS", "")
+        sender = config.get("en_from") or os.environ.get("SMTP_EN_FROM", "")
+    else:
+        user = config.get("pt_user") or os.environ.get("SMTP_PT_USER", "")
+        password = config.get("pt_pass") or os.environ.get("SMTP_PT_PASS", "")
+        sender = config.get("pt_from") or os.environ.get("SMTP_PT_FROM", "")
+    return {"host": host, "port": port, "use_ssl": use_ssl,
+            "user": user, "password": password, "from": sender}
 
 
-def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None) -> tuple:
+def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None, config: dict = None) -> tuple:
     """Send an email via SMTP. Returns (ok: bool, error: Optional[str])."""
-    cfg = _config(lang)
-    host = os.environ.get("SMTP_HOST", "")
-    port = int(os.environ.get("SMTP_PORT", "465"))
-    use_ssl = os.environ.get("SMTP_USE_SSL", "true").lower() == "true"
+    s_cfg = _resolve_smtp(lang, config)
+    host, port, use_ssl = s_cfg["host"], s_cfg["port"], s_cfg["use_ssl"]
+    user, password, sender = s_cfg["user"], s_cfg["password"], s_cfg["from"]
 
-    if not (host and cfg["user"] and cfg["password"]):
+    if not (host and user and password):
         logger.error("SMTP not configured for lang=%s", lang)
         return (False, f"SMTP não configurado (lang={lang})")
 
     msg = EmailMessage()
-    msg["From"] = cfg["from"] or cfg["user"]
+    msg["From"] = sender or user
     msg["To"] = to
     if cc:
         msg["Cc"] = cc
@@ -57,12 +63,12 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
         if use_ssl:
             ctx = ssl.create_default_context()
             with smtplib.SMTP_SSL(host, port, context=ctx, timeout=20) as s:
-                s.login(cfg["user"], cfg["password"])
+                s.login(user, password)
                 s.send_message(msg, to_addrs=recipients)
         else:
             with smtplib.SMTP(host, port, timeout=20) as s:
                 s.starttls(context=ssl.create_default_context())
-                s.login(cfg["user"], cfg["password"])
+                s.login(user, password)
                 s.send_message(msg, to_addrs=recipients)
         logger.info("Email sent to %s (cc=%s, lang=%s)", to, cc, lang)
         return (True, None)

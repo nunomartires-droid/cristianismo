@@ -296,8 +296,11 @@ async def _ensure_admin(req: Request) -> dict:
 async def _send_email(to: str, subject: str, body_html: str, body_text: str = "",
                       lang: str = "pt", cc: str = "", attachments: list = None,
                       context: str = "") -> bool:
-    """Send an email and record the outcome in db.email_logs for auditing."""
-    ok, error = send_email(to, subject, body_html, body_text, lang=lang, cc=cc, attachments=attachments)
+    """Send an email and record the outcome in db.email_logs for auditing.
+    Uses the admin SMTP config from the DB (falls back to environment variables)."""
+    smtp_cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
+    ok, error = send_email(to, subject, body_html, body_text, lang=lang, cc=cc,
+                           attachments=attachments, config=smtp_cfg)
     try:
         await db.email_logs.insert_one({
             "id": _gen_id(), "to": to, "cc": cc or "", "subject": subject,
@@ -2306,6 +2309,76 @@ async def admin_put_diploma_config(category: str, body: DiplomaConfigUpdate, req
     upd["id"] = category
     await db.diploma_configs.update_one({"id": category}, {"$set": upd}, upsert=True)
     return await db.diploma_configs.find_one({"id": category}, {"_id": 0})
+
+
+# ============= SMTP CONFIG (admin-managed email credentials) =============
+
+class SmtpConfigUpdate(BaseModel):
+    host: Optional[str] = None
+    port: Optional[int] = None
+    use_ssl: Optional[bool] = None
+    pt_user: Optional[str] = None
+    pt_pass: Optional[str] = None
+    pt_from: Optional[str] = None
+    en_user: Optional[str] = None
+    en_pass: Optional[str] = None
+    en_from: Optional[str] = None
+
+
+class SmtpTestReq(BaseModel):
+    to: str
+    lang: str = "pt"
+
+
+@api.get("/admin/smtp-config")
+async def admin_get_smtp_config(request: Request):
+    await _ensure_admin(request)
+    cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
+    # Never expose stored passwords; only report whether they are set.
+    return {
+        "host": cfg.get("host", "") or os.environ.get("SMTP_HOST", ""),
+        "port": cfg.get("port") or int(os.environ.get("SMTP_PORT", "465") or 465),
+        "use_ssl": cfg.get("use_ssl", True),
+        "pt_user": cfg.get("pt_user", "") or os.environ.get("SMTP_PT_USER", ""),
+        "pt_from": cfg.get("pt_from", "") or os.environ.get("SMTP_PT_FROM", ""),
+        "en_user": cfg.get("en_user", "") or os.environ.get("SMTP_EN_USER", ""),
+        "en_from": cfg.get("en_from", "") or os.environ.get("SMTP_EN_FROM", ""),
+        "pt_pass_set": bool(cfg.get("pt_pass") or os.environ.get("SMTP_PT_PASS")),
+        "en_pass_set": bool(cfg.get("en_pass") or os.environ.get("SMTP_EN_PASS")),
+        "using_db_config": bool(cfg),
+    }
+
+
+@api.put("/admin/smtp-config")
+async def admin_put_smtp_config(body: SmtpConfigUpdate, request: Request):
+    await _ensure_admin(request)
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    # Keep existing passwords when the field is left blank.
+    for pw in ("pt_pass", "en_pass"):
+        if pw in upd and upd[pw] == "":
+            upd.pop(pw)
+    upd["id"] = "smtp"
+    await db.smtp_config.update_one({"id": "smtp"}, {"$set": upd}, upsert=True)
+    return await admin_get_smtp_config(request)
+
+
+@api.post("/admin/smtp-config/test")
+async def admin_test_smtp(body: SmtpTestReq, request: Request):
+    await _ensure_admin(request)
+    smtp_cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
+    subject = "Teste SMTP — NATALMÁTICO" if body.lang != "en" else "SMTP test — X-MATHS Challenge"
+    html = ("<div style='font-family:Arial,sans-serif'><h2 style='color:#FF6B6B'>NATALMÁTICO</h2>"
+            "<p>Este é um email de teste. Se o recebeu, a configuração SMTP está a funcionar! 🎉</p></div>")
+    ok, error = send_email(body.to, subject, html, "Teste de configuração SMTP.", lang=body.lang, config=smtp_cfg)
+    try:
+        await db.email_logs.insert_one({
+            "id": _gen_id(), "to": body.to, "cc": "", "subject": subject,
+            "lang": body.lang, "context": "smtp_test", "ok": bool(ok),
+            "error": error or "", "created_at": _now_iso(),
+        })
+    except Exception:
+        pass
+    return {"ok": bool(ok), "error": error or ""}
 
 
 # ============= HEALTH =============
