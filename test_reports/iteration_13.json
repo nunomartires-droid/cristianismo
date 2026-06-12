@@ -1,0 +1,45 @@
+{
+  "summary": "Tested new 5-point batch P1.1 (diploma unavailable message), P2 (fixed + additional home buttons w/ color & visible), P3 (timeout diploma omits 'Tempo final'+ranking, keeps 'Tempo médio'), P4 (timed_out submission persists with final_seconds=null + ranking last), P5 (PATCH /admin/credentials/{id}/participant inline edit). 14/14 backend pytest PASS. Frontend Playwright confirmed: fixed-buttons-section + all 7 fixed rows + hb-color + hb-visible present in BO; modifying 'train' fixed button label saves and reflects on the Home page (then reverted); P1.1 admin-side save flow works ('Disponibilidade guardada' toast). P1.1 end-to-end modal-message display from Home was attempted but inconclusive (selector issue filling the 8-digit/4-digit credential inputs).",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_batch_p1_p5.py",
+    "/app/test_reports/pytest/batch_p1_p5.xml"
+  ],
+  "action_items": [
+    "(Optional) Manual UI confirm: open Home → 'Sou aluno e quero o meu diploma' while diplomas_available=false, submit valid 8/4-digit credentials → confirm the CONFIGURED PT/EN message is rendered in the modal (not the generic 'Ocorreu um erro. Tenta novamente.'). Backend behaviour is already verified (403 with msg in detail). The 'Disponibilidade guardada' green toast confirmed save on the admin side.",
+    "(Cleanup, non-blocking) The setting `diploma_unavailable_message_pt` currently has a leftover 'ZZ_TEST PT msg b22d47' from the test run. diplomas_available is back to TRUE so users are unaffected, but the BO will show this stale text under Diplomas → Disponibilidade. Recommend overwriting with the production PT/EN copy.",
+    "P4 — Frontend tolerance window logic was not exercised through a live browser quiz (would need a quiz with very short global_time). Code paths are in place (quiz-grace-overlay, quiz-grace-banner, finishQuiz caps resolution to totalTime when !timedOut). Recommend a manual run on a short-time competition quiz to confirm the dim overlay appears for 3s and recorded time is capped."
+  ],
+  "critical_code_review_comments": [
+    "server.py is now 2509 lines — splitting into routers (auth, quizzes, credentials, play, diploma, enrollments, settings, emails, payments, home_buttons) is overdue.",
+    "Home fixed-button cleanup race: PUT /api/admin/home-fixed-buttons/{key} upserts on `id` (the key) — works correctly. But on Home, the public list /api/home-fixed-buttons returns even buttons with active=false or visible=false (frontend filters). Recommend pre-filtering in backend `_fixed_buttons_list` for consistency with /api/home-buttons (which DOES filter active+visible).",
+    "diploma availability `_ensure_diplomas_available` runs BEFORE credential validation — good (UX-correct: tells user the system is closed rather than 'invalid creds'). Confirmed by tests.",
+    "QuizPlay.jsx: tolerance window uses `setTimeout(... 3000)` with `if (!finishedRef.current)` guard — correct against double-fire. But the answer click handler still gates on `timeUp || correctIdx !== null` and not on the grace flag, so answers during grace are accepted, which matches spec. Looks good.",
+    "/play/compete/start (StartCompetition) does NOT validate password against the credential — only `username` is checked. Anyone who knows a username can start. Security: tighten to verify password too."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_batch_p1_p5.py (new — 14 tests, all passing)"
+  ],
+  "success_rate": {
+    "backend": "100% (14/14 pytest)",
+    "frontend": "P2 fixed-buttons UI + Home reflection PASS; P1.1 admin save PASS; P1.1 modal-msg display INCONCLUSIVE (selector); P5 already verified in iteration_12; P3 verified via PDF text extraction"
+  },
+  "test_credentials": "admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Pytest creates ZZ_TEST_BATCHP_* competition quizzes per test (with name_pt/name_en + global_time_seconds), bulk credentials, and cleans up via DELETE /api/admin/quizzes/{id}. Diploma availability captured & restored. Final state confirmed: diplomas_available=True. NOTE: diploma_unavailable_message_pt has leftover ZZ_TEST text (harmless while availability=true).",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "QuizCreate uses fields name_pt/name_en (NOT title_pt/title_en) and global_time_seconds (NOT time_limit_seconds). StartCompetition takes only quiz_id/username/name/school (no password). Rankings response keys: name, school, final_seconds, timed_out, position (NOT participant_name). /api/admin/home-fixed-buttons/{key} accepts FixedButtonUpdate(label_pt/label_en/color/active/visible/order). All 5 palette colors: coral, teal, gold, pine, midnight. Fixed keys: train, compete, enroll, rules, results, student_diploma, teacher_diploma. Pytest cmd: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com python -m pytest backend/tests/test_batch_p1_p5.py -v.",
+  "verified_scenarios": [
+    "P1.1 — PUT /api/admin/settings with diplomas_available=false + custom PT/EN messages causes /diploma/student/lookup, /diploma/student, /diploma/teacher to return 403 with the configured message in `detail` (lang=pt and lang=en branches both tested).",
+    "P2 — GET /api/home-fixed-buttons returns 7 fixed buttons with palette colors. PUT /api/admin/home-fixed-buttons/{key} persists label_pt/color/visible/order changes (verified via subsequent GET). Invalid key → 404. Unauthenticated PUT → 401/403. Additional home buttons accept color+visible on POST; PUT updates color+visible; invisible items filtered from public /api/home-buttons. UI: fixed-buttons-section + 7 fixed-row-* + hb-color/hb-visible all present in BO. Changing 'train' PT label saved + reflected on Home.",
+    "P3 — /api/diploma/preview?lang=pt&category=timeout PDF text contains 'Tempo médio' but NOT 'Tempo final' nor 'Posição no ranking'. EN equivalent contains neither 'Final time' nor 'Ranking position'. Other categories (top10) still contain both.",
+    "P4 — POST /api/play/submit with timed_out=true persists participation; ranking endpoint returns final_seconds=null + timed_out=true. Non-timeout submission persists final_seconds=12.3 normally.",
+    "P5 — PATCH /api/admin/credentials/{id}/participant after the student has played updates participant name+school (verified via /api/admin/quizzes/{id}/credentials list). Returns 400 if student has not played yet, 404 if credential not found.",
+    "Cleanup: diplomas_available restored to true at end of run."
+  ]
+}

@@ -257,7 +257,9 @@ class HomeButtonCreate(BaseModel):
     content_pt: str = ""
     content_en: str = ""
     pdf_path: str = ""
+    color: str = "coral"
     active: bool = True
+    visible: bool = True
     order: int = 0
 
 
@@ -268,7 +270,18 @@ class HomeButtonUpdate(BaseModel):
     content_pt: Optional[str] = None
     content_en: Optional[str] = None
     pdf_path: Optional[str] = None
+    color: Optional[str] = None
     active: Optional[bool] = None
+    visible: Optional[bool] = None
+    order: Optional[int] = None
+
+
+class FixedButtonUpdate(BaseModel):
+    label_pt: Optional[str] = None
+    label_en: Optional[str] = None
+    color: Optional[str] = None
+    active: Optional[bool] = None
+    visible: Optional[bool] = None
     order: Optional[int] = None
 
 
@@ -1129,10 +1142,11 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
     style = await _diploma_style_for(category, settings_doc, lang)
     tpl_bytes = _load_object_bytes(style["template_path"])
     logo_bytes = _load_object_bytes(style["logo_path"])
+    is_timeout = bool(part.get("timed_out"))
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=part.get("participant_name", ""),
-        final_seconds=float(part.get("final_seconds", 0)),
+        final_seconds=None if is_timeout else float(part.get("final_seconds", 0)),
         school=part.get("school", ""),
         quiz_name=quiz_name,
         lang=lang,
@@ -1140,7 +1154,8 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         title=style["title"],
         subtitle=style["subtitle"],
         footer=style["footer"],
-        ranking=ranking, ranking_total=ranking_total,
+        ranking=None if is_timeout else ranking,
+        ranking_total=ranking_total,
         custom_text=style["message"],
         layout=settings_doc.get("diploma_layout") or {},
         avg_seconds=avg,
@@ -1166,7 +1181,7 @@ async def preview_diploma(lang: str = "pt", category: str = "top10"):
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=sample_name,
-        final_seconds=42.5,
+        final_seconds=None if is_timeout else 42.5,
         school=sample_school,
         quiz_name=sample_quiz,
         lang=lang,
@@ -1341,7 +1356,7 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
         style = style_cache[category]
         entries.append({
             "name": p.get("participant_name", ""),
-            "final_seconds": float(p.get("final_seconds", 0)),
+            "final_seconds": None if p.get("timed_out") else float(p.get("final_seconds", 0)),
             "school": p.get("school", ""),
             "quiz_name": quiz_name,
             "ranking": None if p.get("timed_out") else ranking,
@@ -2201,8 +2216,55 @@ async def admin_export_credentials(quiz_id: str, request: Request):
 
 @api.get("/home-buttons")
 async def list_home_buttons():
-    items = await db.home_buttons.find({"active": True}, {"_id": 0}).sort("order", 1).to_list(200)
+    items = await db.home_buttons.find(
+        {"active": {"$ne": False}, "visible": {"$ne": False}}, {"_id": 0}
+    ).sort("order", 1).to_list(200)
     return [_clean(d) for d in items]
+
+
+# ----- Fixed (built-in) main-screen buttons -----
+FIXED_BUTTON_DEFS = [
+    {"key": "train", "label_pt": "Sou aluno e quero treinar", "label_en": "I'm a student and want to train", "color": "coral"},
+    {"key": "compete", "label_pt": "Sou aluno e quero participar no NATALMÁTICO 26", "label_en": "I'm a student and want to compete in X-MATHS 26", "color": "teal"},
+    {"key": "enroll", "label_pt": "Sou professor e quero inscrever a minha turma", "label_en": "I'm a teacher and want to enroll my class", "color": "pine"},
+    {"key": "rules", "label_pt": "Sou professor e quero saber as regras", "label_en": "I'm a teacher and want to know the rules", "color": "gold"},
+    {"key": "results", "label_pt": "Quero saber os resultados", "label_en": "I want to know the results", "color": "midnight"},
+    {"key": "student_diploma", "label_pt": "Sou aluno e quero o meu diploma", "label_en": "I am a student and want my diploma", "color": "gold"},
+    {"key": "teacher_diploma", "label_pt": "Sou professor e quero os diplomas dos meus alunos", "label_en": "I am a teacher and want my students' diplomas", "color": "pine"},
+]
+
+
+async def _fixed_buttons_list():
+    out = []
+    for i, d in enumerate(FIXED_BUTTON_DEFS):
+        cfg = await db.home_fixed_buttons.find_one({"id": d["key"]}, {"_id": 0}) or {}
+        out.append({
+            "key": d["key"],
+            "label_pt": cfg.get("label_pt") or d["label_pt"],
+            "label_en": cfg.get("label_en") or d["label_en"],
+            "color": cfg.get("color") or d["color"],
+            "active": cfg.get("active", True),
+            "visible": cfg.get("visible", True),
+            "order": cfg.get("order", i),
+        })
+    out.sort(key=lambda x: x["order"])
+    return out
+
+
+@api.get("/home-fixed-buttons")
+async def list_home_fixed_buttons():
+    return await _fixed_buttons_list()
+
+
+@api.put("/admin/home-fixed-buttons/{key}")
+async def admin_update_fixed_button(key: str, body: FixedButtonUpdate, request: Request):
+    await _ensure_admin(request)
+    if key not in [d["key"] for d in FIXED_BUTTON_DEFS]:
+        raise HTTPException(404, "Botão fixo inválido")
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    upd["id"] = key
+    await db.home_fixed_buttons.update_one({"id": key}, {"$set": upd}, upsert=True)
+    return {"ok": True}
 
 
 @api.get("/admin/home-buttons")

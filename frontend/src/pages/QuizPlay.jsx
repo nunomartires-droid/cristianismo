@@ -65,7 +65,9 @@ export default function QuizPlay() {
     async (timedOut = false) => {
       if (finishedRef.current) return;
       finishedRef.current = true;
-      const resolution = (Date.now() - startTime) / 1000;
+      const rawResolution = (Date.now() - startTime) / 1000;
+      // Tolerance rule: if completed during the grace window, cap the recorded time at the limit.
+      const resolution = timedOut ? rawResolution : Math.min(rawResolution, totalTime);
       const participantId = sessionStorage.getItem("participant_id");
       const participantName = sessionStorage.getItem("participant_name");
       try {
@@ -96,7 +98,7 @@ export default function QuizPlay() {
       );
       if (!timedOut) navigate("/complete");
     },
-    [startTime, quizId, mode, navigate]
+    [startTime, quizId, mode, navigate, totalTime]
   );
 
   // Global countdown
@@ -107,13 +109,17 @@ export default function QuizPlay() {
       const left = totalTime - elapsed;
       if (left <= 0) {
         setRemaining(0);
-        // Time's up: dim the screen and allow a 3s tolerance before finalizing.
+        // Time limit reached: enter the 3s tolerance window. The quiz stays fully
+        // playable (only a slight dim) and answers remain valid. If the player has
+        // not finished by the end of the window, the quiz ends as "time ran out".
         if (!graceRef.current) {
           graceRef.current = true;
           setGrace(true);
           setTimeout(() => {
-            setTimeUp(true);
-            finishQuiz(true);
+            if (!finishedRef.current) {
+              setTimeUp(true);
+              finishQuiz(true);
+            }
           }, 3000);
         }
       } else {
@@ -125,7 +131,7 @@ export default function QuizPlay() {
   }, [loading, startTime, totalTime, timeUp, finishQuiz]);
 
   const onAnswer = (optIdx) => {
-    if (timeUp || grace || correctIdx !== null) return;
+    if (timeUp || correctIdx !== null) return;
     if (wrongIdx.includes(optIdx)) return;
     const q = questions[idx];
     if (optIdx === q.correct_index) {
@@ -290,14 +296,12 @@ export default function QuizPlay() {
         </div>
       )}
 
-      {/* Time-up grace period: dim the screen for 3s before finalizing */}
+      {/* Tolerance window: slightly dim the screen but keep the quiz fully playable */}
       {grace && !timeUp && (
-        <div className="fixed inset-0 z-40 flex flex-col items-center justify-center bg-[#1F2937]/85 backdrop-blur-sm px-6 text-center" data-testid="quiz-grace-overlay">
-          <Clock size={56} className="text-white/80 mb-4" />
-          <p className="font-fredoka text-3xl md:text-4xl font-bold text-white mb-2" data-testid="quiz-grace-message">
-            {L("quiz_time_up_message") || (lang === "pt" ? "O tempo terminou!" : "Time's up!")}
-          </p>
-          <p className="font-nunito text-white/70">{lang === "pt" ? "A finalizar..." : "Finishing..."}</p>
+        <div className="fixed inset-0 z-30 pointer-events-none bg-[#0B1D3A]/25" data-testid="quiz-grace-overlay">
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-[#0B1D3A]/90 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg" data-testid="quiz-grace-banner">
+            <Clock size={15} /> {lang === "pt" ? "Tempo extra — termina depressa!" : "Extra time — finish quickly!"}
+          </div>
         </div>
       )}
     </div>

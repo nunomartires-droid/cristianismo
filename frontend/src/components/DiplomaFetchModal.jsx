@@ -35,6 +35,7 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
     } catch (err) {
       const status = err.response?.status;
       if (status === 401) setError(pt ? "Credenciais inválidas." : "Invalid credentials.");
+      else if (status === 403) setError(err.response?.data?.detail || (pt ? "Diploma indisponível. Volta mais tarde!" : "Diploma unavailable. Come back later!"));
       else if (status === 404) setError(pt ? "Ainda não concluíste nenhum concurso." : "You have not completed any contest yet.");
       else setError(pt ? "Ocorreu um erro. Tenta novamente." : "An error occurred. Please try again.");
     } finally {
@@ -53,7 +54,13 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
         credentials: "include",
         body: JSON.stringify({ email: email.trim() }),
       });
-      if (!resp.ok) { setError(teacherMessageFor(resp.status)); setLoading(false); return; }
+      if (!resp.ok) {
+        let msg = teacherMessageFor(resp.status);
+        if (resp.status === 403) {
+          try { const j = await resp.json(); if (j.detail) msg = j.detail; } catch (_) {}
+        }
+        setError(msg); setLoading(false); return;
+      }
       const blob = await resp.blob();
       const objectUrl = window.URL.createObjectURL(blob);
       window.open(objectUrl, "_blank", "noopener");

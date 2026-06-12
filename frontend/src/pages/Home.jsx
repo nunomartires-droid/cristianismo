@@ -16,11 +16,13 @@ export default function Home() {
   const { t, lang, settings } = useApp();
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const [customButtons, setCustomButtons] = useState([]);
+  const [fixedButtons, setFixedButtons] = useState([]);
   const [textModal, setTextModal] = useState(null);
   const [diplomaMode, setDiplomaMode] = useState(null);
 
   useEffect(() => {
     api.get("/home-buttons").then((r) => setCustomButtons(r.data || [])).catch(() => {});
+    api.get("/home-fixed-buttons").then((r) => setFixedButtons(r.data || [])).catch(() => {});
   }, []);
 
   const onCustomClick = (b) => {
@@ -44,30 +46,17 @@ export default function Home() {
   const showText = settings.show_logo_text !== false;
   const position = settings.countdown_position || "below_tagline";
 
-  const ctas = [
-    { key: "home_cta_train", to: "/train", color: "coral", icon: GraduationCap, testId: "student-train-cta", sub: lang === "pt" ? "Pratica quizzes para te divertires" : "Practice quizzes for fun" },
-    { key: "home_cta_compete", to: "/compete", color: "teal", icon: Trophy, testId: "student-compete-cta", sub: lang === "pt" ? "Entra com a tua credencial" : "Log in with your credential" },
-    { key: "home_cta_enroll", to: "/enroll", color: "pine", icon: Users, testId: "teacher-enroll-cta", sub: lang === "pt" ? "Inscreve a turma no concurso" : "Enroll your class in the contest" },
-    { key: "home_cta_rules", to: "/rules", color: "gold", icon: BookOpen, testId: "teacher-rules-cta", sub: lang === "pt" ? "Lê as regras do concurso" : "Read the contest rules" },
-    { key: "home_cta_results", to: "/results", color: "midnight", icon: Medal, testId: "view-results-cta", sub: lang === "pt" ? "Vê o ranking dos melhores" : "See the top rankings" },
-  ];
+  const FIXED_META = {
+    train: { icon: GraduationCap, testId: "student-train-cta", sub_pt: "Pratica quizzes para te divertires", sub_en: "Practice quizzes for fun", run: () => navigate("/train") },
+    compete: { icon: Trophy, testId: "student-compete-cta", sub_pt: "Entra com a tua credencial", sub_en: "Log in with your credential", run: () => navigate("/compete") },
+    enroll: { icon: Users, testId: "teacher-enroll-cta", sub_pt: "Inscreve a turma no concurso", sub_en: "Enroll your class in the contest", run: () => navigate("/enroll") },
+    rules: { icon: BookOpen, testId: "teacher-rules-cta", sub_pt: "Lê as regras do concurso", sub_en: "Read the contest rules", run: () => navigate("/rules") },
+    results: { icon: Medal, testId: "view-results-cta", sub_pt: "Vê o ranking dos melhores", sub_en: "See the top rankings", run: () => navigate("/results") },
+    student_diploma: { icon: Award, testId: "student-diploma-cta", sub_pt: "Entra com a tua credencial", sub_en: "Log in with your credential", run: () => setDiplomaMode("student") },
+    teacher_diploma: { icon: Download, testId: "teacher-diploma-cta", sub_pt: "Indica o teu email", sub_en: "Enter your email", run: () => setDiplomaMode("teacher") },
+  };
 
-  const diplomaCtas = [
-    {
-      key: "home_cta_student_diploma",
-      label: t("home_cta_student_diploma", lang === "pt" ? "Sou aluno e quero o meu diploma" : "I am a student and want my diploma"),
-      color: "gold", icon: Award, testId: "student-diploma-cta",
-      sub: lang === "pt" ? "Entra com a tua credencial" : "Log in with your credential",
-      mode: "student",
-    },
-    {
-      key: "home_cta_teacher_diploma",
-      label: t("home_cta_teacher_diploma", lang === "pt" ? "Sou professor e quero os diplomas dos meus alunos" : "I am a teacher and want my students' diplomas"),
-      color: "pine", icon: Download, testId: "teacher-diploma-cta",
-      sub: lang === "pt" ? "Indica o teu email" : "Enter your email",
-      mode: "teacher",
-    },
-  ];
+  const visibleFixed = fixedButtons.filter((b) => b.active !== false && b.visible !== false && FIXED_META[b.key]);
 
   const cd = <Countdown />;
 
@@ -110,26 +99,24 @@ export default function Home() {
       </div>
 
       <div className="flex flex-wrap justify-center gap-5 md:gap-7">
-        {ctas.map((c) => (
-          <div key={c.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-            <ClayCard color={c.color} icon={c.icon} title={t(c.key)} subtitle={c.sub} onClick={() => navigate(c.to)} testId={c.testId} />
-          </div>
-        ))}
+        {visibleFixed.map((b) => {
+          const m = FIXED_META[b.key];
+          return (
+            <div key={b.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
+              <ClayCard color={b.color} icon={m.icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? m.sub_pt : m.sub_en} onClick={m.run} testId={m.testId} />
+            </div>
+          );
+        })}
         {customButtons.map((b, i) => (
           <div key={b.id} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
             <ClayCard
-              color={EXTRA_COLORS[i % EXTRA_COLORS.length]}
+              color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
               icon={FileText}
               title={lang === "pt" ? b.label_pt : b.label_en}
               subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}
               onClick={() => onCustomClick(b)}
               testId={`home-custom-btn-${b.id}`}
             />
-          </div>
-        ))}
-        {diplomaCtas.map((c) => (
-          <div key={c.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-            <ClayCard color={c.color} icon={c.icon} title={c.label} subtitle={c.sub} onClick={() => setDiplomaMode(c.mode)} testId={c.testId} />
           </div>
         ))}
       </div>

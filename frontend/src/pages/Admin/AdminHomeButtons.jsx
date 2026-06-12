@@ -3,9 +3,84 @@ import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit, Save, X, FileText, Upload, ExternalLink } from "lucide-react";
 
+const COLORS = [
+  { v: "coral", label: "Coral (vermelho)" },
+  { v: "teal", label: "Azul-petróleo" },
+  { v: "gold", label: "Dourado" },
+  { v: "pine", label: "Verde-pinho" },
+  { v: "midnight", label: "Azul-escuro" },
+];
+
+const FIXED_LABELS = {
+  train: "Aluno — Treinar",
+  compete: "Aluno — Competir",
+  enroll: "Professor — Inscrever turma",
+  rules: "Professor — Regras",
+  results: "Resultados",
+  student_diploma: "Aluno — Diploma",
+  teacher_diploma: "Professor — Diplomas",
+};
+
+function FixedButtons() {
+  const [rows, setRows] = useState([]);
+  const load = async () => { const { data } = await api.get("/home-fixed-buttons"); setRows(data || []); };
+  useEffect(() => { load(); }, []);
+  const change = (i, k, v) => setRows((r) => r.map((row, idx) => (idx === i ? { ...row, [k]: v } : row)));
+  const save = async (row) => {
+    try {
+      await api.put(`/admin/home-fixed-buttons/${row.key}`, {
+        label_pt: row.label_pt, label_en: row.label_en, color: row.color,
+        active: row.active, visible: row.visible, order: row.order,
+      });
+      toast.success("Botão fixo guardado");
+      load();
+    } catch (e) { toast.error("Erro ao guardar"); }
+  };
+  return (
+    <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto mb-8" data-testid="fixed-buttons-section">
+      <div className="px-4 pt-4">
+        <h2 className="font-outfit font-bold text-[#0B1D3A]">Botões fixos</h2>
+        <p className="text-xs text-[#0B1D3A]/55 mb-3">Botões principais do site. Podes mudar o texto, a cor, a ordem e ocultá-los — a ação mantém-se.</p>
+      </div>
+      <table className="w-full text-sm">
+        <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
+          <tr>
+            <th className="text-left px-3 py-3">Botão</th>
+            <th className="text-left px-3 py-3">Texto (PT)</th>
+            <th className="text-left px-3 py-3">Texto (EN)</th>
+            <th className="text-left px-3 py-3">Cor</th>
+            <th className="text-left px-3 py-3">Ordem</th>
+            <th className="text-left px-3 py-3">Ativo</th>
+            <th className="text-left px-3 py-3">Visível</th>
+            <th className="text-right px-3 py-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((b, i) => (
+            <tr key={b.key} className="border-t border-[#0B1D3A]/5" data-testid={`fixed-row-${b.key}`}>
+              <td className="px-3 py-2 font-semibold text-[#0B1D3A] whitespace-nowrap">{FIXED_LABELS[b.key] || b.key}</td>
+              <td className="px-3 py-2"><input value={b.label_pt} onChange={(e) => change(i, "label_pt", e.target.value)} className="w-44 px-2 py-1.5 rounded border border-[#0B1D3A]/15" data-testid={`fixed-${b.key}-label-pt`} /></td>
+              <td className="px-3 py-2"><input value={b.label_en} onChange={(e) => change(i, "label_en", e.target.value)} className="w-44 px-2 py-1.5 rounded border border-[#0B1D3A]/15" /></td>
+              <td className="px-3 py-2">
+                <select value={b.color} onChange={(e) => change(i, "color", e.target.value)} className="px-2 py-1.5 rounded border border-[#0B1D3A]/15 bg-white" data-testid={`fixed-${b.key}-color`}>
+                  {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+                </select>
+              </td>
+              <td className="px-3 py-2"><input type="number" value={b.order} onChange={(e) => change(i, "order", parseInt(e.target.value) || 0)} className="w-16 px-2 py-1.5 rounded border border-[#0B1D3A]/15" /></td>
+              <td className="px-3 py-2 text-center"><input type="checkbox" checked={!!b.active} onChange={(e) => change(i, "active", e.target.checked)} data-testid={`fixed-${b.key}-active`} /></td>
+              <td className="px-3 py-2 text-center"><input type="checkbox" checked={!!b.visible} onChange={(e) => change(i, "visible", e.target.checked)} data-testid={`fixed-${b.key}-visible`} /></td>
+              <td className="px-3 py-2 text-right"><button onClick={() => save(b)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-[#005F73] text-white text-xs font-semibold" data-testid={`fixed-${b.key}-save`}><Save size={13} /> Guardar</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 const EMPTY = {
   label_pt: "", label_en: "", content_type: "text",
-  content_pt: "", content_en: "", pdf_path: "", active: true, order: 0,
+  content_pt: "", content_en: "", pdf_path: "", color: "coral", active: true, visible: true, order: 0,
 };
 
 export default function AdminHomeButtons() {
@@ -60,7 +135,12 @@ export default function AdminHomeButtons() {
   return (
     <div data-testid="admin-home-buttons-page">
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-1">Botões do Ecrã Principal</h1>
-      <p className="text-sm text-[#0B1D3A]/55 mb-6">Botões adicionais que aparecem na página inicial. Podem abrir um texto personalizado ou um documento PDF.</p>
+      <p className="text-sm text-[#0B1D3A]/55 mb-6">Gere aqui todos os botões da página inicial — fixos e adicionais.</p>
+
+      <FixedButtons />
+
+      <h2 className="font-outfit font-bold text-[#0B1D3A] mb-1">Botões adicionais</h2>
+      <p className="text-sm text-[#0B1D3A]/55 mb-4">Botões personalizados que podem abrir um texto ou um documento PDF.</p>
 
       <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-4" data-testid="home-button-form">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -72,19 +152,29 @@ export default function AdminHomeButtons() {
           </label>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
           <label className="text-sm font-semibold">Tipo de conteúdo
             <select value={form.content_type} onChange={(e) => set("content_type", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-content-type">
               <option value="text">Texto personalizado</option>
               <option value="pdf">Documento PDF</option>
             </select>
           </label>
+          <label className="text-sm font-semibold">Cor
+            <select value={form.color} onChange={(e) => set("color", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-color">
+              {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+            </select>
+          </label>
           <label className="text-sm font-semibold">Ordem
             <input type="number" value={form.order} onChange={(e) => set("order", parseInt(e.target.value) || 0)} className={`${inputCls} mt-1`} data-testid="hb-order" />
           </label>
-          <label className="flex items-center gap-2 text-sm font-semibold pb-2">
-            <input type="checkbox" checked={!!form.active} onChange={(e) => set("active", e.target.checked)} data-testid="hb-active" /> Ativo
-          </label>
+          <div className="flex items-center gap-4 pb-2">
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" checked={!!form.active} onChange={(e) => set("active", e.target.checked)} data-testid="hb-active" /> Ativo
+            </label>
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              <input type="checkbox" checked={!!form.visible} onChange={(e) => set("visible", e.target.checked)} data-testid="hb-visible" /> Visível
+            </label>
+          </div>
         </div>
 
         {form.content_type === "text" ? (

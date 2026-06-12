@@ -194,7 +194,9 @@ def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name
             pass
 
     awarded = "Atribuído a" if lang != "en" else "Awarded to"
-    time_label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{float(final_seconds):.1f}s"
+    time_label = ""
+    if final_seconds is not None:
+        time_label = ("Tempo final: " if lang != "en" else "Final time: ") + f"{float(final_seconds):.1f}s"
     avg_label = ""
     if avg_seconds is not None:
         avg_label = ("Tempo médio de resolução da prova: " if lang != "en"
@@ -257,9 +259,11 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
     w, h = page
     c = canvas.Canvas(buf, pagesize=page)
     for e in entries:
+        _fs = e.get("final_seconds")
+        _fs = float(_fs) if _fs is not None else None
         _render_page(
             c, w, h, e.get("template_bytes", common.get("template_bytes")),
-            e.get("name", ""), float(e.get("final_seconds", 0)),
+            e.get("name", ""), _fs,
             e.get("school", ""), e.get("quiz_name", ""), common.get("lang", "pt"),
             e.get("text_color", common.get("text_color", "#0B1D3A")),
             e.get("title", common.get("title", "")),

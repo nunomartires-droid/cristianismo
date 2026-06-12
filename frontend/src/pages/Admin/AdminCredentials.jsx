@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown, Pencil } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown, Pencil, Save, X } from "lucide-react";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -15,6 +15,9 @@ export default function AdminCredentials() {
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState("username");
   const [sortDir, setSortDir] = useState("asc");
+  const [editId, setEditId] = useState(null);
+  const [editName, setEditName] = useState("");
+  const [editSchool, setEditSchool] = useState("");
 
   const load = async () => {
     const { data } = await api.get(`/admin/quizzes/${quizId}/credentials`);
@@ -46,15 +49,16 @@ export default function AdminCredentials() {
     load();
   };
 
-  const editParticipant = async (c) => {
+  const startEdit = (c) => {
     if (c.result_name == null && c.result_school == null) { toast.error("Este aluno ainda não participou"); return; }
-    const name = window.prompt("Nome do aluno:", c.result_name || "");
-    if (name === null) return;
-    const school = window.prompt("Escola:", c.result_school || "");
-    if (school === null) return;
+    setEditId(c.id); setEditName(c.result_name || ""); setEditSchool(c.result_school || "");
+  };
+  const cancelEdit = () => { setEditId(null); };
+  const saveEdit = async (c) => {
     try {
-      await api.patch(`/admin/credentials/${c.id}/participant`, { name, school });
+      await api.patch(`/admin/credentials/${c.id}/participant`, { name: editName, school: editSchool });
       toast.success("Nome/Escola atualizados");
+      setEditId(null);
       load();
     } catch (e) { toast.error(e.response?.data?.detail || "Erro"); }
   };
@@ -202,8 +206,16 @@ export default function AdminCredentials() {
                 <td className="px-4 py-3 font-mono">{c.username}</td>
                 <td className="px-4 py-3 font-mono">{c.password}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.email || "—"}</td>
-                <td className="px-4 py-3">{c.result_name || "—"}</td>
-                <td className="px-4 py-3">{c.result_school || "—"}</td>
+                <td className="px-4 py-3">
+                  {editId === c.id
+                    ? <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-32 px-2 py-1 rounded border border-[#005F73]/40" data-testid={`cred-edit-name-${c.id}`} />
+                    : (c.result_name || "—")}
+                </td>
+                <td className="px-4 py-3">
+                  {editId === c.id
+                    ? <input value={editSchool} onChange={(e) => setEditSchool(e.target.value)} className="w-32 px-2 py-1 rounded border border-[#005F73]/40" data-testid={`cred-edit-school-${c.id}`} />
+                    : (c.result_school || "—")}
+                </td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.result_quiz || "—"}</td>
                 <td className="px-4 py-3 text-right font-semibold text-[#005F73]">{c.result_timed_out ? <span className="text-[#9CA3AF]">Tempo esgotado</span> : (c.result_time != null ? fmt(c.result_time) : "—")}</td>
                 <td className="px-4 py-3 text-right text-[#2D9C5A] font-semibold">{c.result_time != null ? (c.result_correct ?? 0) : "—"}</td>
@@ -211,9 +223,18 @@ export default function AdminCredentials() {
                 <td className="px-4 py-3 text-right font-bold text-[#0B1D3A]">{c.result_ranking != null ? `${c.result_ranking}º` : "—"}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="inline-flex gap-2 items-center">
-                    <button onClick={() => editParticipant(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 text-[#0B1D3A] hover:bg-[#0B1D3A]/10" title="Editar nome/escola" data-testid={`cred-edit-${c.id}`}><Pencil size={14}/></button>
-                    <button onClick={() => sendEmail(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20" title="Enviar por email"><Mail size={14}/></button>
-                    <button onClick={() => remove(c.id)} className="text-red-600"><Trash2 size={14}/></button>
+                    {editId === c.id ? (
+                      <>
+                        <button onClick={() => saveEdit(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#2D9C5A] text-white" title="Guardar" data-testid={`cred-save-${c.id}`}><Save size={14}/></button>
+                        <button onClick={cancelEdit} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 text-[#0B1D3A]" title="Cancelar" data-testid={`cred-cancel-${c.id}`}><X size={14}/></button>
+                      </>
+                    ) : (
+                      <>
+                        <button onClick={() => startEdit(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 text-[#0B1D3A] hover:bg-[#0B1D3A]/10" title="Editar nome/escola" data-testid={`cred-edit-${c.id}`}><Pencil size={14}/></button>
+                        <button onClick={() => sendEmail(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20" title="Enviar por email"><Mail size={14}/></button>
+                        <button onClick={() => remove(c.id)} className="text-red-600"><Trash2 size={14}/></button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>
