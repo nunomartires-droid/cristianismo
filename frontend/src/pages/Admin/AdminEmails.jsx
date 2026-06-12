@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { RefreshCw, CheckCircle2, XCircle, Mail, Save, Send, Server } from "lucide-react";
+import { RefreshCw, CheckCircle2, XCircle, Mail, Save, Send, Server, Trash2, Download } from "lucide-react";
 
 const CONTEXT_LABELS = {
   bo_credentials: "Credenciais (backoffice)",
@@ -19,12 +19,14 @@ export default function AdminEmails() {
   const [testTo, setTestTo] = useState("");
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [selected, setSelected] = useState(new Set());
 
   const loadLogs = async () => {
     setLoading(true);
     try {
       const { data } = await api.get("/admin/email-logs");
       setData(data);
+      setSelected(new Set());
     } catch (e) { toast.error("Erro ao carregar registos"); }
     setLoading(false);
   };
@@ -64,6 +66,54 @@ export default function AdminEmails() {
       loadLogs();
     } catch (e) { toast.error("Erro ao enviar teste"); }
     setTesting(false);
+  };
+
+  const toggleOne = (id) => setSelected((s) => {
+    const n = new Set(s);
+    n.has(id) ? n.delete(id) : n.add(id);
+    return n;
+  });
+  const allSelected = data.items.length > 0 && selected.size === data.items.length;
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(data.items.map((e) => e.id)));
+
+  const deleteOne = async (id) => {
+    if (!window.confirm("Eliminar este registo de envio?")) return;
+    try {
+      await api.delete(`/admin/email-logs/${id}`);
+      toast.success("Registo eliminado");
+      loadLogs();
+    } catch (e) { toast.error("Erro ao eliminar"); }
+  };
+  const deleteSelected = async () => {
+    if (selected.size === 0) return;
+    if (!window.confirm(`Eliminar ${selected.size} registo(s) selecionado(s)?`)) return;
+    try {
+      const { data: r } = await api.post("/admin/email-logs/delete", { ids: Array.from(selected) });
+      toast.success(`${r.deleted} registo(s) eliminado(s)`);
+      loadLogs();
+    } catch (e) { toast.error("Erro ao eliminar"); }
+  };
+  const exportCsv = () => {
+    const rows = (selected.size > 0 ? data.items.filter((e) => selected.has(e.id)) : data.items);
+    if (rows.length === 0) { toast.error("Sem registos para exportar"); return; }
+    const headers = ["estado", "data", "para", "cc", "tipo", "assunto", "erro"];
+    const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [headers.join(",")].concat(rows.map((e) => [
+      e.ok ? "OK" : "Falha",
+      (e.created_at || "").slice(0, 19).replace("T", " "),
+      e.to || "",
+      e.cc || "",
+      CONTEXT_LABELS[e.context] || e.context || "",
+      e.subject || "",
+      e.error || "",
+    ].map(esc).join(",")));
+    const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `registo-envios-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -144,9 +194,17 @@ export default function AdminEmails() {
       {/* Logs */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="font-outfit font-bold text-[#0B1D3A]">Registo de envios</h2>
-        <button onClick={loadLogs} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold" data-testid="emails-refresh-btn">
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Atualizar
-        </button>
+        <div className="flex items-center gap-2">
+          <button onClick={exportCsv} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-semibold text-sm" data-testid="emails-export-btn">
+            <Download size={16} /> Exportar{selected.size > 0 ? ` (${selected.size})` : ""}
+          </button>
+          <button onClick={deleteSelected} disabled={selected.size === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold text-sm disabled:opacity-40" data-testid="emails-delete-selected-btn">
+            <Trash2 size={16} /> Eliminar{selected.size > 0 ? ` (${selected.size})` : ""}
+          </button>
+          <button onClick={loadLogs} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold text-sm" data-testid="emails-refresh-btn">
+            <RefreshCw size={16} className={loading ? "animate-spin" : ""} /> Atualizar
+          </button>
+        </div>
       </div>
 
       <div className="grid grid-cols-3 gap-4">
@@ -168,17 +226,20 @@ export default function AdminEmails() {
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
+              <th className="px-4 py-3 w-10"><input type="checkbox" checked={allSelected} onChange={toggleAll} data-testid="emails-select-all" /></th>
               <th className="text-left px-4 py-3">Estado</th>
               <th className="text-left px-4 py-3">Data</th>
               <th className="text-left px-4 py-3">Para</th>
               <th className="text-left px-4 py-3">Tipo</th>
               <th className="text-left px-4 py-3">Assunto</th>
               <th className="text-left px-4 py-3">Erro</th>
+              <th className="text-left px-4 py-3 w-12"></th>
             </tr>
           </thead>
           <tbody>
             {data.items.map((e, i) => (
-              <tr key={e.id} className="border-t border-[#0B1D3A]/5" data-testid={`email-row-${i}`}>
+              <tr key={e.id} className={`border-t border-[#0B1D3A]/5 ${selected.has(e.id) ? "bg-[#005F73]/5" : ""}`} data-testid={`email-row-${i}`}>
+                <td className="px-4 py-3"><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleOne(e.id)} data-testid={`email-select-${i}`} /></td>
                 <td className="px-4 py-3">
                   {e.ok
                     ? <span className="inline-flex items-center gap-1 text-xs text-[#2D9C5A] font-semibold"><CheckCircle2 size={14}/> OK</span>
@@ -189,9 +250,10 @@ export default function AdminEmails() {
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{CONTEXT_LABELS[e.context] || e.context || "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{e.subject}</td>
                 <td className="px-4 py-3 text-[#E63946] text-xs max-w-xs truncate" title={e.error}>{e.error || ""}</td>
+                <td className="px-4 py-3"><button onClick={() => deleteOne(e.id)} className="text-[#E63946] hover:bg-red-50 p-1.5 rounded" title="Eliminar" data-testid={`email-delete-${i}`}><Trash2 size={15} /></button></td>
               </tr>
             ))}
-            {data.items.length === 0 && <tr><td colSpan="6" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Mail size={24} className="mx-auto mb-2 opacity-40"/>Sem registos de email ainda.</td></tr>}
+            {data.items.length === 0 && <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Mail size={24} className="mx-auto mb-2 opacity-40"/>Sem registos de email ainda.</td></tr>}
           </tbody>
         </table>
       </div>

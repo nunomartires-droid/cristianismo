@@ -247,3 +247,8 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - CORES: 15 predefinidas harmonizadas com o fundo do site (sem hex personalizado, por opção do user).
 - Aplicável a botões fixos + adicionais. Seletores no Admin → Botões da Home (colunas Formato/Efeito nos fixos; campos no formulário dos adicionais) com pré-visualização ao vivo. Backend: campos format/effect em HomeButtonCreate/Update, FixedButtonUpdate e _fixed_buttons_list (default clay/lift).
 - Testado: persistência (curl fixos+adicionais), render Home (7 botões, 0 erros), preview ao vivo. Produção: precisa redeploy.
+
+## Feature — 12 Jun 2026: Registo de envios (emails) com seleção/eliminar/exportar
+- AdminEmails.jsx: checkbox por linha + selecionar todos; eliminar individual (ícone) e em lote (botão); exportar CSV (selecionados ou todos, com BOM UTF-8).
+- Backend: POST /api/admin/email-logs/delete {ids[]} e DELETE /api/admin/email-logs/{id}.
+- Testado: endpoints (curl), UI (screenshot, contadores Exportar/Eliminar refletem seleção, 0 erros). Produção: precisa redeploy.
