@@ -1,2 +1,144 @@
 /* No global App.css overrides needed; everything is Tailwind. */
 .App { min-height: 100vh; }
+
+/* ============================================================
+   Home buttons — configurable formats + effects (ClayCard)
+   Colors are driven by CSS vars set inline: --btn-bg/--btn-dark/--btn-text
+   ============================================================ */
+.home-btn {
+  --btn-bg: #FF6B6B;
+  --btn-dark: #C92A2A;
+  --btn-text: #FFFFFF;
+  position: relative;
+  width: 100%;
+  text-align: left;
+  color: var(--btn-text);
+  border: 0;
+  cursor: pointer;
+  transition: transform .18s ease, box-shadow .22s ease, background-color .2s ease;
+  overflow: hidden;
+}
+.home-btn .btn-icon {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(4px);
+  color: inherit;
+}
+
+/* ---------- Formats ---------- */
+.fmt-clay { background: var(--btn-bg); border-radius: 1.5rem; box-shadow: 0 10px 0 var(--btn-dark); }
+.fmt-clay:active { transform: translateY(8px); box-shadow: none; }
+
+.fmt-flat { background: var(--btn-bg); border-radius: 1rem; box-shadow: 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
+
+.fmt-pill { background: var(--btn-bg); border-radius: 999px; box-shadow: 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
+
+.fmt-gradient { border-radius: 1.5rem; background: linear-gradient(135deg, var(--btn-bg), var(--btn-dark)); box-shadow: 0 12px 30px -12px var(--btn-dark); }
+
+.fmt-outline {
+  background: transparent;
+  border-radius: 1rem;
+  border: 2.5px solid var(--btn-bg);
+  color: var(--btn-bg);
+  box-shadow: 0 6px 18px -12px var(--btn-dark);
+}
+.fmt-outline .btn-icon { background: color-mix(in srgb, var(--btn-bg) 16%, transparent); }
+
+.fmt-glass {
+  background: color-mix(in srgb, var(--btn-bg) 24%, transparent);
+  border-radius: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 32px -12px rgba(11, 29, 58, 0.35);
+  color: #0B1D3A;
+}
+.fmt-glass .btn-icon { background: color-mix(in srgb, var(--btn-bg) 35%, #ffffff); }
+
+/* ---------- Effects ---------- */
+.fx-lift:hover { transform: translateY(-4px); }
+.fmt-clay.fx-lift:hover { transform: translateY(-4px); }
+.fmt-clay.fx-lift:active { transform: translateY(8px); box-shadow: none; }
+
+.fx-glow:hover { box-shadow: 0 0 28px 2px var(--btn-bg), 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
+
+.fx-zoom:hover { transform: scale(1.035); }
+
+.fx-tilt:hover { transform: rotate(-1.6deg) scale(1.012); }
+
+.fx-wiggle:hover { animation: btn-wiggle .5s ease; }
+@keyframes btn-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-2.2deg); } 75% { transform: rotate(2.2deg); } }
+
+.fx-float { animation: btn-float 3.2s ease-in-out infinite; }
+@keyframes btn-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+.fx-pulse { animation: btn-pulse 2.2s ease-in-out infinite; }
+@keyframes btn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.022); } }
+
+.fx-jelly:hover { animation: btn-jelly .6s ease; }
+@keyframes btn-jelly {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.06, 0.92); }
+  45% { transform: scale(0.94, 1.06); }
+  62% { transform: scale(1.03, 0.97); }
+  100% { transform: scale(1, 1); }
+}
+
+.fx-bounce-icon:hover .btn-icon { animation: btn-bounce .6s ease infinite; }
+@keyframes btn-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+/* Shine sweep */
+.fx-shine::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  z-index: 0;
+}
+.fx-shine:hover::after { animation: btn-shine .85s ease; }
+@keyframes btn-shine { to { left: 150%; } }
+
+/* Sparkle twinkles */
+.fx-sparkle::before,
+.fx-sparkle::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: radial-gradient(circle, #fff 0%, rgba(255, 255, 255, 0) 70%);
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+}
+.fx-sparkle::before { top: 14px; right: 22px; animation: btn-twinkle 1.8s ease-in-out infinite; }
+.fx-sparkle::after { bottom: 18px; right: 48px; width: 6px; height: 6px; animation: btn-twinkle 1.8s ease-in-out .9s infinite; }
+@keyframes btn-twinkle { 0%, 100% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1.2); } }
+
+/* Running gradient border */
+@property --br-angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+.fx-border-run { overflow: visible; }
+.fx-border-run::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  padding: 3px;
+  background: conic-gradient(from var(--br-angle), var(--btn-bg), #ffffff, var(--btn-dark), var(--btn-bg));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: btn-borderrun 3.2s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+@keyframes btn-borderrun { to { --br-angle: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-btn, .home-btn * { animation: none !important; }
+}

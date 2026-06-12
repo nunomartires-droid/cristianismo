@@ -2,15 +2,9 @@ import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit, Save, X, FileText, Upload, ExternalLink, GraduationCap, Trophy, Users, BookOpen, Medal, Award, Download, Eye } from "lucide-react";
-import ClayCard from "../../components/ClayCard";
+import ClayCard, { BUTTON_COLORS, BUTTON_FORMATS, BUTTON_EFFECTS } from "../../components/ClayCard";
 
-const COLORS = [
-  { v: "coral", label: "Coral (vermelho)" },
-  { v: "teal", label: "Azul-petróleo" },
-  { v: "gold", label: "Dourado" },
-  { v: "pine", label: "Verde-pinho" },
-  { v: "midnight", label: "Azul-escuro" },
-];
+const COLORS = Object.entries(BUTTON_COLORS).map(([v, c]) => ({ v, label: c.label }));
 
 const FIXED_LABELS = {
   train: "Aluno — Treinar",
@@ -59,13 +53,15 @@ function HomePreview({ fixedRows, customItems }) {
         <div className="flex flex-wrap justify-center gap-4">
           {visibleFixed.map((b) => (
             <div key={b.key} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
-              <ClayCard color={b.color} icon={FIXED_META[b.key].icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt || FIXED_META[b.key].sub_pt) : (b.subtitle_en || FIXED_META[b.key].sub_en)} onClick={() => {}} />
+              <ClayCard color={b.color} format={b.format} effect={b.effect} icon={FIXED_META[b.key].icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt || FIXED_META[b.key].sub_pt) : (b.subtitle_en || FIXED_META[b.key].sub_en)} onClick={() => {}} />
             </div>
           ))}
           {visibleCustom.map((b, i) => (
             <div key={b.id || `c${i}`} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.7rem)]">
               <ClayCard
                 color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
+                format={b.format}
+                effect={b.effect}
                 icon={FileText}
                 title={lang === "pt" ? b.label_pt : b.label_en}
                 subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}
@@ -89,7 +85,8 @@ function FixedButtons({ rows, setRows, reload }) {
       await api.put(`/admin/home-fixed-buttons/${row.key}`, {
         label_pt: row.label_pt, label_en: row.label_en,
         subtitle_pt: row.subtitle_pt ?? "", subtitle_en: row.subtitle_en ?? "",
-        color: row.color, active: row.active, visible: row.visible, order: row.order,
+        color: row.color, format: row.format || "clay", effect: row.effect || "lift",
+        active: row.active, visible: row.visible, order: row.order,
       });
       toast.success("Botão fixo guardado");
       reload();
@@ -110,6 +107,8 @@ function FixedButtons({ rows, setRows, reload }) {
             <th className="text-left px-3 py-3">Subtítulo (PT)</th>
             <th className="text-left px-3 py-3">Subtítulo (EN)</th>
             <th className="text-left px-3 py-3">Cor</th>
+            <th className="text-left px-3 py-3">Formato</th>
+            <th className="text-left px-3 py-3">Efeito</th>
             <th className="text-left px-3 py-3">Ordem</th>
             <th className="text-left px-3 py-3">Ativo</th>
             <th className="text-left px-3 py-3">Visível</th>
@@ -129,6 +128,16 @@ function FixedButtons({ rows, setRows, reload }) {
                   {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
                 </select>
               </td>
+              <td className="px-3 py-2">
+                <select value={b.format || "clay"} onChange={(e) => change(i, "format", e.target.value)} className="px-2 py-1.5 rounded border border-[#0B1D3A]/15 bg-white" data-testid={`fixed-${b.key}-format`}>
+                  {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </td>
+              <td className="px-3 py-2">
+                <select value={b.effect || "lift"} onChange={(e) => change(i, "effect", e.target.value)} className="px-2 py-1.5 rounded border border-[#0B1D3A]/15 bg-white" data-testid={`fixed-${b.key}-effect`}>
+                  {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </td>
               <td className="px-3 py-2"><input type="number" value={b.order} onChange={(e) => change(i, "order", parseInt(e.target.value) || 0)} className="w-16 px-2 py-1.5 rounded border border-[#0B1D3A]/15" /></td>
               <td className="px-3 py-2 text-center"><input type="checkbox" checked={!!b.active} onChange={(e) => change(i, "active", e.target.checked)} data-testid={`fixed-${b.key}-active`} /></td>
               <td className="px-3 py-2 text-center"><input type="checkbox" checked={!!b.visible} onChange={(e) => change(i, "visible", e.target.checked)} data-testid={`fixed-${b.key}-visible`} /></td>
@@ -143,7 +152,7 @@ function FixedButtons({ rows, setRows, reload }) {
 
 const EMPTY = {
   label_pt: "", label_en: "", content_type: "text",
-  content_pt: "", content_en: "", pdf_path: "", color: "coral", active: true, visible: true, order: 0,
+  content_pt: "", content_en: "", pdf_path: "", color: "coral", format: "clay", effect: "lift", active: true, visible: true, order: 0,
 };
 
 export default function AdminHomeButtons() {
@@ -222,7 +231,7 @@ export default function AdminHomeButtons() {
           </label>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <label className="text-sm font-semibold">Tipo de conteúdo
             <select value={form.content_type} onChange={(e) => set("content_type", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-content-type">
               <option value="text">Texto personalizado</option>
@@ -236,6 +245,19 @@ export default function AdminHomeButtons() {
           </label>
           <label className="text-sm font-semibold">Ordem
             <input type="number" value={form.order} onChange={(e) => set("order", parseInt(e.target.value) || 0)} className={`${inputCls} mt-1`} data-testid="hb-order" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <label className="text-sm font-semibold">Formato
+            <select value={form.format} onChange={(e) => set("format", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-format">
+              {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Efeito
+            <select value={form.effect} onChange={(e) => set("effect", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-effect">
+              {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
           </label>
           <div className="flex items-center gap-4 pb-2">
             <label className="flex items-center gap-2 text-sm font-semibold">

@@ -261,6 +261,8 @@ class HomeButtonCreate(BaseModel):
     content_en: str = ""
     pdf_path: str = ""
     color: str = "coral"
+    format: str = "clay"
+    effect: str = "lift"
     active: bool = True
     visible: bool = True
     order: int = 0
@@ -274,6 +276,8 @@ class HomeButtonUpdate(BaseModel):
     content_en: Optional[str] = None
     pdf_path: Optional[str] = None
     color: Optional[str] = None
+    format: Optional[str] = None
+    effect: Optional[str] = None
     active: Optional[bool] = None
     visible: Optional[bool] = None
     order: Optional[int] = None
@@ -285,6 +289,8 @@ class FixedButtonUpdate(BaseModel):
     subtitle_pt: Optional[str] = None
     subtitle_en: Optional[str] = None
     color: Optional[str] = None
+    format: Optional[str] = None
+    effect: Optional[str] = None
     active: Optional[bool] = None
     visible: Optional[bool] = None
     order: Optional[int] = None
@@ -2366,6 +2372,8 @@ async def _fixed_buttons_list():
             "subtitle_pt": cfg.get("subtitle_pt") if cfg.get("subtitle_pt") is not None else d["subtitle_pt"],
             "subtitle_en": cfg.get("subtitle_en") if cfg.get("subtitle_en") is not None else d["subtitle_en"],
             "color": cfg.get("color") or d["color"],
+            "format": cfg.get("format") or "clay",
+            "effect": cfg.get("effect") or "lift",
             "active": cfg.get("active", True),
             "visible": cfg.get("visible", True),
             "order": cfg.get("order", i),

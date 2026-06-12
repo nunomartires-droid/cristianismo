@@ -103,7 +103,7 @@ export default function Home() {
           const m = FIXED_META[b.key];
           return (
             <div key={b.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-              <ClayCard color={b.color} icon={m.icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
+              <ClayCard color={b.color} format={b.format} effect={b.effect} icon={m.icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
             </div>
           );
         })}
@@ -111,6 +111,8 @@ export default function Home() {
           <div key={b.id} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
             <ClayCard
               color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
+              format={b.format}
+              effect={b.effect}
               icon={FileText}
               title={lang === "pt" ? b.label_pt : b.label_en}
               subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}

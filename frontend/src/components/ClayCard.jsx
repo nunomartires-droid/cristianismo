@@ -1,52 +1,73 @@
 import React from "react";
 
-// Clay-button card. Variants set color tokens. Renders as a button.
+// Color palette harmonised with the site's cream/Christmas background.
+// Each entry: bg (base), dark (shadow/gradient), text (readable on bg).
+export const BUTTON_COLORS = {
+  coral: { label: "Coral", bg: "#FF6B6B", dark: "#C92A2A", text: "#FFFFFF" },
+  holly: { label: "Vermelho-azevinho", bg: "#C1121F", dark: "#780000", text: "#FFFFFF" },
+  gold: { label: "Dourado", bg: "#FFD93D", dark: "#B8860B", text: "#0B1D3A" },
+  pine: { label: "Verde-pinho", bg: "#2D6A4F", dark: "#13402D", text: "#FFFFFF" },
+  midnight: { label: "Azul-escuro", bg: "#0B1D3A", dark: "#020610", text: "#FFFFFF" },
+  teal: { label: "Azul-petróleo", bg: "#005F73", dark: "#003847", text: "#FFFFFF" },
+  purple: { label: "Roxo", bg: "#7C3AED", dark: "#4C1D95", text: "#FFFFFF" },
+  sky: { label: "Azul-céu", bg: "#0EA5E9", dark: "#075985", text: "#FFFFFF" },
+  orange: { label: "Laranja", bg: "#F97316", dark: "#C2410C", text: "#FFFFFF" },
+  pink: { label: "Rosa-doce", bg: "#F472B6", dark: "#BE185D", text: "#FFFFFF" },
+  mint: { label: "Menta", bg: "#34D399", dark: "#059669", text: "#06281E" },
+  emerald: { label: "Esmeralda", bg: "#10B981", dark: "#065F46", text: "#FFFFFF" },
+  burgundy: { label: "Borgonha", bg: "#7F1D1D", dark: "#450A0A", text: "#FFFFFF" },
+  silver: { label: "Prata", bg: "#CBD5E1", dark: "#94A3B8", text: "#0B1D3A" },
+  snow: { label: "Branco-neve", bg: "#FFFFFF", dark: "#CBD5E1", text: "#0B1D3A" },
+};
+
+export const BUTTON_FORMATS = [
+  { v: "clay", label: "Clay 3D" },
+  { v: "flat", label: "Plano" },
+  { v: "outline", label: "Contorno" },
+  { v: "pill", label: "Pílula" },
+  { v: "glass", label: "Vidro" },
+  { v: "gradient", label: "Gradiente" },
+];
+
+export const BUTTON_EFFECTS = [
+  { v: "none", label: "Nenhum" },
+  { v: "lift", label: "Elevar" },
+  { v: "glow", label: "Brilho" },
+  { v: "shine", label: "Reflexo" },
+  { v: "pulse", label: "Pulsar" },
+  { v: "bounce-icon", label: "Ícone saltita" },
+  { v: "wiggle", label: "Abanar" },
+  { v: "tilt", label: "Inclinar" },
+  { v: "zoom", label: "Zoom" },
+  { v: "float", label: "Flutuar" },
+  { v: "jelly", label: "Gelatina" },
+  { v: "sparkle", label: "Cintilar" },
+  { v: "border-run", label: "Borda animada" },
+];
+
 export default function ClayCard({
   onClick,
   color = "coral",
+  format = "clay",
+  effect = "lift",
   icon: Icon,
   title,
   subtitle,
   className = "",
   testId,
 }) {
-  const palette = {
-    coral: {
-      bg: "bg-[#FF6B6B]",
-      shadow: "shadow-[0_10px_0_#C92A2A]",
-      text: "text-white",
-    },
-    teal: {
-      bg: "bg-[#005F73]",
-      shadow: "shadow-[0_10px_0_#003847]",
-      text: "text-white",
-    },
-    gold: {
-      bg: "bg-[#FFD93D]",
-      shadow: "shadow-[0_10px_0_#B8860B]",
-      text: "text-[#0B1D3A]",
-    },
-    pine: {
-      bg: "bg-[#2D6A4F]",
-      shadow: "shadow-[0_10px_0_#13402D]",
-      text: "text-white",
-    },
-    midnight: {
-      bg: "bg-[#0B1D3A]",
-      shadow: "shadow-[0_10px_0_#020610]",
-      text: "text-white",
-    },
-  };
-  const p = palette[color] || palette.coral;
+  const c = BUTTON_COLORS[color] || BUTTON_COLORS.coral;
+  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text };
   return (
     <button
       onClick={onClick}
       data-testid={testId}
-      className={`group relative w-full text-left rounded-3xl ${p.bg} ${p.shadow} ${p.text} px-6 py-7 md:px-8 md:py-8 transition-transform active:translate-y-2 active:shadow-none hover:-translate-y-1 ${className}`}
+      style={style}
+      className={`home-btn fmt-${format} fx-${effect} px-6 py-7 md:px-8 md:py-8 ${className}`}
     >
-      <div className="flex items-start gap-4">
+      <div className="relative z-[1] flex items-start gap-4">
         {Icon && (
-          <span className="inline-flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-sm">
+          <span className="btn-icon inline-flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-2xl shrink-0">
             <Icon size={28} strokeWidth={2.5} />
           </span>
         )}
