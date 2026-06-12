@@ -11,22 +11,30 @@ export default function BlizzardEffect() {
   const intervalMs = Math.max(8, Number(settings?.blizzard_interval ?? 30)) * 1000;
   const durationMs = Math.max(3, Number(settings?.blizzard_duration ?? 8)) * 1000;
 
-  const [active, setActive] = useState(false);
   const [audioReady, setAudioReady] = useState(false);
   const audioRef = useRef(null); // { ctx, gain }
 
-  // Periodic cycle: snow burst ON for durationMs, then OFF, repeating every intervalMs.
+  // Crescendo/decrescendo ramp length (ms): a smooth fade-in at the start and
+  // fade-out at the end of each burst (capped, but never longer than the burst).
+  const ramp = Math.min(2500, Math.max(1200, Math.round(durationMs * 0.35)));
+
+  const [mounted, setMounted] = useState(false); // layer rendered (incl. fade-out tail)
+  const [on, setOn] = useState(false);           // opacity target 1 (crescendo) / 0 (decrescendo)
+
+  // Periodic cycle: mount -> crescendo -> hold -> decrescendo -> unmount, repeating.
   useEffect(() => {
-    if (!enabled) { setActive(false); return; }
-    let t;
+    if (!enabled) { setMounted(false); setOn(false); return; }
+    let t1, t2, t3;
     const run = () => {
-      setActive(true);
-      t = setTimeout(() => setActive(false), durationMs);
+      setMounted(true);
+      t1 = setTimeout(() => setOn(true), 40);                       // start crescendo
+      t2 = setTimeout(() => setOn(false), Math.max(ramp, durationMs - ramp)); // decrescendo
+      t3 = setTimeout(() => setMounted(false), durationMs + 80);    // unmount after fade-out
     };
     run();
     const iv = setInterval(run, intervalMs);
-    return () => { clearInterval(iv); clearTimeout(t); };
-  }, [enabled, intervalMs, durationMs]);
+    return () => { clearInterval(iv); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
+  }, [enabled, intervalMs, durationMs, ramp]);
 
   // Build a soft, gusty wind sound from filtered noise (Web Audio). Needs a user gesture.
   useEffect(() => {
@@ -82,17 +90,17 @@ export default function BlizzardEffect() {
     };
   }, [enabled, windOn]);
 
-  // Fade the wind in/out with the snow burst.
+  // Fade the wind in/out together with the snow crescendo/decrescendo.
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
     const { ctx, gain } = a;
     const now = ctx.currentTime;
-    const target = (active && windOn && enabled) ? 0.06 : 0.0001;
+    const target = (on && windOn && enabled) ? 0.06 : 0.0001;
     gain.gain.cancelScheduledValues(now);
     gain.gain.setValueAtTime(Math.max(gain.gain.value, 0.0001), now);
-    gain.gain.exponentialRampToValueAtTime(target, now + (active ? 1.4 : 1.0));
-  }, [active, windOn, enabled, audioReady]);
+    gain.gain.exponentialRampToValueAtTime(target, now + ramp / 1000);
+  }, [on, windOn, enabled, audioReady, ramp]);
 
   // Tear down the audio graph on unmount.
   useEffect(() => () => {
@@ -112,9 +120,13 @@ export default function BlizzardEffect() {
     []
   );
 
-  if (!enabled || !active) return null;
+  if (!enabled || !mounted) return null;
   return (
-    <div className="blizzard-layer pointer-events-none fixed inset-0 z-[60] overflow-hidden" data-testid="blizzard-effect">
+    <div
+      className="blizzard-layer pointer-events-none fixed inset-0 z-[60] overflow-hidden"
+      data-testid="blizzard-effect"
+      style={{ opacity: on ? 1 : 0, transition: `opacity ${ramp}ms ease-in-out` }}
+    >
       {flakes.map((f, i) => (
         <span
           key={i}
