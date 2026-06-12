@@ -101,8 +101,24 @@ def _send_via_sendgrid(to: str, subject: str, body_html: str, body_text: str, la
             return (True, None)
         return (False, f"SendGrid status {resp.status_code}")
     except Exception as e:
-        logger.error("SendGrid send failed: %s", e)
-        return (False, str(e))
+        # Surface the actual SendGrid error body (e.g. "IP Address is not whitelisted").
+        detail = ""
+        body = getattr(e, "body", None)
+        if body:
+            try:
+                raw = body.decode() if isinstance(body, (bytes, bytearray)) else str(body)
+                import json as _json
+                parsed = _json.loads(raw)
+                errs = parsed.get("errors") if isinstance(parsed, dict) else None
+                if errs:
+                    detail = "; ".join(x.get("message", "") for x in errs if x.get("message"))
+                else:
+                    detail = raw
+            except Exception:
+                detail = str(body)
+        msg = f"{e}" + (f" — {detail}" if detail else "")
+        logger.error("SendGrid send failed: %s", msg)
+        return (False, msg)
 
 
 def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang: str = "pt", cc: str = "", attachments: list = None, config: dict = None) -> tuple:
