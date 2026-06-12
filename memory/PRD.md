@@ -261,6 +261,12 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
 - Produção: precisa redeploy.
 
+## Melhoria — 12 Jun 2026: "Nevão" realista (intensificação + forma + derretimento) ✅
+- Intensificação GRADUAL: flocos com animation-delay escalonado (0→3.4s) + camada `.blizzard-layer` com fade-in (`@keyframes blizz-in`). 110 flocos.
+- Acumulação ADAPTADA À FORMA: cada `.snow-cap` lê `border-top-left/right-radius` do botão (getComputedStyle) e aplica nos cantos superiores — segue pílula/clay/contorno. 7 capas.
+- DERRETIMENTO com PINGOS: `snow-melt` (translateY+scaleY) + 4 `.snow-drip` por botão (`drip-fall`) que escorrem. Confirmado: 7 capas `melt` + 28 pingos.
+- Ficheiros: `BlizzardEffect.jsx` (fases idle/blizzard/melting, meltMs=3500, drips), `index.css`. Verificado por screenshot real (accumulate + melt). Produção: precisa redeploy.
+
 ## Feature — 12 Jun 2026: Efeito especial "Nevão" (snowstorm periódica)
 - Admin → Definições → Efeitos: toggle "Nevão" (blizzard_enabled, default OFF) + campos "Repetir a cada (s)" (blizzard_interval, default 30) e "Duração (s)" (blizzard_duration, default 8).
 - Quando ativo: ciclo periódico — neve intensa (95 flocos grandes/rápidos) acumula montes de neve no topo de cada botão da Home (.home-btn), depois derrete e volta ao normal; repete a cada X segundos.
