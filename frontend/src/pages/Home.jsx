@@ -115,7 +115,7 @@ export default function Home() {
               effect={b.effect}
               icon={FileText}
               title={lang === "pt" ? b.label_pt : b.label_en}
-              subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}
+              subtitle={(lang === "pt" ? b.subtitle_pt : b.subtitle_en) || (b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information"))}
               onClick={() => onCustomClick(b)}
               testId={`home-custom-btn-${b.id}`}
             />

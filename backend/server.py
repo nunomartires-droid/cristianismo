@@ -221,6 +221,10 @@ class SettingsUpdate(BaseModel):
     quiz_exit_continue_en: Optional[str] = None
     quiz_exit_quit_pt: Optional[str] = None
     quiz_exit_quit_en: Optional[str] = None
+    music_enabled: Optional[bool] = None
+    music_volume: Optional[int] = None
+    music_path_pt: Optional[str] = None
+    music_path_en: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -256,6 +260,8 @@ class EnrollmentSubmit(BaseModel):
 class HomeButtonCreate(BaseModel):
     label_pt: str
     label_en: str
+    subtitle_pt: str = ""
+    subtitle_en: str = ""
     content_type: str = "text"  # text | pdf
     content_pt: str = ""
     content_en: str = ""
@@ -271,6 +277,8 @@ class HomeButtonCreate(BaseModel):
 class HomeButtonUpdate(BaseModel):
     label_pt: Optional[str] = None
     label_en: Optional[str] = None
+    subtitle_pt: Optional[str] = None
+    subtitle_en: Optional[str] = None
     content_type: Optional[str] = None
     content_pt: Optional[str] = None
     content_en: Optional[str] = None
@@ -1096,6 +1104,10 @@ async def get_settings():
         "quiz_exit_continue_en": "Continue",
         "quiz_exit_quit_pt": "Desistir",
         "quiz_exit_quit_en": "Give up",
+        "music_enabled": True,
+        "music_volume": 20,
+        "music_path_pt": "",
+        "music_path_en": "",
     }
     if not doc:
         await db.settings.insert_one(defaults)

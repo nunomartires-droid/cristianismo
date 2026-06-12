@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import SnowEffect from "./components/SnowEffect";
 import SparkleEffect from "./components/SparkleEffect";
 import FireworksEffect from "./components/FireworksEffect";
+import BackgroundMusic from "./components/BackgroundMusic";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
@@ -43,6 +44,7 @@ function Shell({ children }) {
       <SnowEffect />
       <SparkleEffect />
       <FireworksEffect />
+      <BackgroundMusic />
       <Header />
       <main className="relative z-10">{children}</main>
       <Footer />

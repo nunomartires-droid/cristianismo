@@ -66,4 +66,9 @@ MIME_TYPES = {
     "gif": "image/gif",
     "webp": "image/webp",
     "pdf": "application/pdf",
+    "mp3": "audio/mpeg",
+    "m4a": "audio/mp4",
+    "ogg": "audio/ogg",
+    "wav": "audio/wav",
+    "aac": "audio/aac",
 }

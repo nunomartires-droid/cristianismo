@@ -142,3 +142,13 @@
 @media (prefers-reduced-motion: reduce) {
   .home-btn, .home-btn * { animation: none !important; }
 }
+
+/* Compact admin tables — fit all columns of Credenciais/Resultados on one screen */
+.compact-table { font-size: 0.72rem; line-height: 1.1; }
+.compact-table th,
+.compact-table td { padding: 0.4rem 0.5rem !important; white-space: nowrap; }
+.compact-table th { font-weight: 600; }
+.compact-table td input,
+.compact-table td select { font-size: 0.72rem; padding: 0.2rem 0.35rem; }
+.compact-table .truncate,
+.compact-table td { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }

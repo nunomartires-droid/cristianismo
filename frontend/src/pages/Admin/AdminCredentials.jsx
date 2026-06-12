@@ -185,7 +185,7 @@ export default function AdminCredentials() {
       </div>
 
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full compact-table">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
               <SortTh label="Username" k="username" />

@@ -24,6 +24,22 @@
         <title>Emergent | Fullstack App</title>
         <script>window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);</script>
         <script src="https://assets.emergent.sh/scripts/emergent-main.js"></script>
+        <script>
+          (function () {
+            var h = location.hostname;
+            var isPreview = h.indexOf("preview.emergentagent.com") !== -1 || h === "localhost" || h === "127.0.0.1";
+            if (!isPreview) {
+              var hide = function () {
+                var el = document.getElementById("emergent-badge");
+                if (el) el.style.display = "none";
+              };
+              var s = document.createElement("style");
+              s.innerHTML = "#emergent-badge{display:none !important;}";
+              document.addEventListener("DOMContentLoaded", function () { document.head.appendChild(s); hide(); });
+              window.addEventListener("load", hide);
+            }
+          })();
+        </script>
     </head>
     <body>
         <noscript>You need to enable JavaScript to run this app.</noscript>

@@ -64,7 +64,7 @@ function HomePreview({ fixedRows, customItems }) {
                 effect={b.effect}
                 icon={FileText}
                 title={lang === "pt" ? b.label_pt : b.label_en}
-                subtitle={b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information")}
+                subtitle={(lang === "pt" ? b.subtitle_pt : b.subtitle_en) || (b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information"))}
                 onClick={() => {}}
               />
             </div>
@@ -151,7 +151,7 @@ function FixedButtons({ rows, setRows, reload }) {
 }
 
 const EMPTY = {
-  label_pt: "", label_en: "", content_type: "text",
+  label_pt: "", label_en: "", subtitle_pt: "", subtitle_en: "", content_type: "text",
   content_pt: "", content_en: "", pdf_path: "", color: "coral", format: "clay", effect: "lift", active: true, visible: true, order: 0,
 };
 
@@ -228,6 +228,15 @@ export default function AdminHomeButtons() {
           </label>
           <label className="text-sm font-semibold">Button text (EN)
             <input value={form.label_en} onChange={(e) => set("label_en", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-label-en" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Subtítulo (PT)
+            <input value={form.subtitle_pt} onChange={(e) => set("subtitle_pt", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-subtitle-pt" placeholder="Ex.: Abrir documento PDF" />
+          </label>
+          <label className="text-sm font-semibold">Subtitle (EN)
+            <input value={form.subtitle_en} onChange={(e) => set("subtitle_en", e.target.value)} className={`${inputCls} mt-1`} data-testid="hb-subtitle-en" placeholder="E.g.: Open PDF document" />
           </label>
         </div>
 

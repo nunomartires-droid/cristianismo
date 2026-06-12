@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye } from "lucide-react";
+import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, Music, Volume2 } from "lucide-react";
 
 const DIPLOMA_ELEMENTS = [
   ["logo", "Logótipo (imagem)"],
@@ -132,6 +132,45 @@ export default function AdminSettings() {
         <Toggle label="Confetis (no final do quiz)" field="confetti_enabled" icon={PartyPopper} color="#FF6B6B" testId="toggle-confetti-effect" />
         <Toggle label="Fogo de artifício" field="fireworks_enabled" icon={Rocket} color="#FF8C42" testId="toggle-fireworks-effect" />
         <Toggle label="Estrelinhas de Natal" field="sparkles_enabled" icon={SparkleIcon} color="#FFD93D" testId="toggle-sparkles-effect" />
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Música de Fundo</h2>
+        <Toggle label="Música de fundo ativa" field="music_enabled" icon={Music} color="#C1121F" testId="toggle-music-enabled" />
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
+          <label className="block text-sm">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 font-semibold"><Volume2 size={16} className="text-[#C1121F]" /> Volume</span>
+              <span className="text-[#0B1D3A]/60 font-mono" data-testid="music-volume-value">{form.music_volume ?? 20}%</span>
+            </div>
+            <input type="range" min="0" max="100" step="5" value={form.music_volume ?? 20}
+              onChange={(e) => set("music_volume", parseInt(e.target.value))}
+              className="w-full mt-2 accent-[#C1121F]" data-testid="music-volume-slider" />
+            <span className="text-xs text-[#0B1D3A]/50">Recomendado: 15–30% (moderado/baixo).</span>
+          </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+              <p className="text-sm font-semibold mb-1">🇵🇹 Música (Português)</p>
+              <input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "music_path_pt")} className="text-sm" data-testid="music-upload-pt" />
+              {form.music_path_pt && (
+                <div className="mt-2 flex items-center gap-2">
+                  <audio controls src={`${backendUrl}/api/files/${form.music_path_pt}`} className="h-8 max-w-[180px]" />
+                  <button onClick={() => set("music_path_pt", "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+                </div>
+              )}
+            </div>
+            <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+              <p className="text-sm font-semibold mb-1">🇬🇧 Música (English)</p>
+              <input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "music_path_en")} className="text-sm" data-testid="music-upload-en" />
+              {form.music_path_en && (
+                <div className="mt-2 flex items-center gap-2">
+                  <audio controls src={`${backendUrl}/api/files/${form.music_path_en}`} className="h-8 max-w-[180px]" />
+                  <button onClick={() => set("music_path_en", "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+                </div>
+              )}
+            </div>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/50">A música toca em loop e muda automaticamente conforme o idioma. Por restrição dos browsers, começa após a 1ª interação na página. Os visitantes podem ligar/desligar no botão flutuante (canto inferior esquerdo). Formatos: mp3, m4a, ogg, wav.</p>
+        </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logo e Texto</h2>
         <Toggle label="Mostrar imagem do logotipo" field="show_logo_image" icon={Eye} color="#0B1D3A" testId="toggle-show-logo-image" />

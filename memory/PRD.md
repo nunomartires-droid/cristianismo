@@ -252,3 +252,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - AdminEmails.jsx: checkbox por linha + selecionar todos; eliminar individual (ícone) e em lote (botão); exportar CSV (selecionados ou todos, com BOM UTF-8).
 - Backend: POST /api/admin/email-logs/delete {ids[]} e DELETE /api/admin/email-logs/{id}.
 - Testado: endpoints (curl), UI (screenshot, contadores Exportar/Eliminar refletem seleção, 0 erros). Produção: precisa redeploy.
+
+## Lote — 12 Jun 2026: subtítulo adicionais, tabelas compactas, badge prod, música de fundo
+- 1) Botões ADICIONAIS: subtítulo editável (PT/EN) — campos no backend (HomeButtonCreate/Update), inputs no admin, render na Home com fallback. Testado (persiste).
+- 2) Tabelas de Credenciais e Resultados COMPACTAS (classe .compact-table em App.css) — todas as colunas cabem no ecrã a 1440px. Verificado.
+- 3) BADGE Emergent escondido em PRODUÇÃO (script condicional em public/index.html: esconde #emergent-badge quando hostname != preview/localhost). Mantém-se no preview.
+- 4) MÚSICA DE FUNDO: Admin → Definições → "Música de Fundo" (toggle music_enabled default ON, slider music_volume default 20%, uploads separados PT/EN music_path_pt/en). Componente BackgroundMusic.jsx no Shell: loop, muda por idioma, arranca após 1ª interação, botão flutuante (canto inf. esquerdo) ligar/desligar (localStorage). Backend: storage.py MIME aceita mp3/m4a/ogg/wav/aac; settings com campos de música. Testado: upload áudio (200), serve, settings, botão e secção.
+- PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
+- Produção: precisa redeploy.
