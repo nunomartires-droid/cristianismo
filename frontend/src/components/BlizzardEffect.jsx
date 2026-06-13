@@ -10,6 +10,11 @@ export default function BlizzardEffect() {
   const windOn = settings?.blizzard_wind !== false; // default ON
   const intervalMs = Math.max(8, Number(settings?.blizzard_interval ?? 30)) * 1000;
   const durationMs = Math.max(3, Number(settings?.blizzard_duration ?? 8)) * 1000;
+  const startDelayMs = Math.max(0, Number(settings?.blizzard_start_delay ?? 0)) * 1000;
+  const randomOn = !!settings?.blizzard_random;
+  const randomMaxMs = Math.max(0, Number(settings?.blizzard_random_max ?? 10)) * 1000;
+  const INTENSITY = { light: 70, medium: 130, strong: 220 };
+  const flakeCount = INTENSITY[settings?.blizzard_intensity] || INTENSITY.medium;
 
   const [audioReady, setAudioReady] = useState(false);
   const audioRef = useRef(null); // { ctx, gain }
@@ -21,20 +26,32 @@ export default function BlizzardEffect() {
   const [mounted, setMounted] = useState(false); // layer rendered (incl. fade-out tail)
   const [on, setOn] = useState(false);           // opacity target 1 (crescendo) / 0 (decrescendo)
 
-  // Periodic cycle: mount -> crescendo -> hold -> decrescendo -> unmount, repeating.
+  // Periodic cycle: optional start delay, then mount -> crescendo -> hold ->
+  // decrescendo -> unmount, repeating every interval (optionally randomized).
   useEffect(() => {
     if (!enabled) { setMounted(false); setOn(false); return; }
-    let t1, t2, t3;
-    const run = () => {
-      setMounted(true);
-      t1 = setTimeout(() => setOn(true), 40);                       // start crescendo
-      t2 = setTimeout(() => setOn(false), Math.max(ramp, durationMs - ramp)); // decrescendo
-      t3 = setTimeout(() => setMounted(false), durationMs + 80);    // unmount after fade-out
+    let stopped = false;
+    const timers = [];
+    const push = (fn, ms) => { const id = setTimeout(fn, ms); timers.push(id); return id; };
+
+    const nextGap = () => {
+      if (!randomOn || randomMaxMs <= 0) return intervalMs;
+      const jitter = (Math.random() * 2 - 1) * randomMaxMs; // -max .. +max
+      return Math.max(8000, intervalMs + jitter);
     };
-    run();
-    const iv = setInterval(run, intervalMs);
-    return () => { clearInterval(iv); clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
-  }, [enabled, intervalMs, durationMs, ramp]);
+
+    const runBurst = () => {
+      if (stopped) return;
+      setMounted(true);
+      push(() => setOn(true), 40);                                  // crescendo
+      push(() => setOn(false), Math.max(ramp, durationMs - ramp));  // decrescendo
+      push(() => setMounted(false), durationMs + 80);               // unmount
+      push(runBurst, nextGap());                                    // schedule next cycle
+    };
+
+    push(runBurst, startDelayMs);
+    return () => { stopped = true; timers.forEach(clearTimeout); };
+  }, [enabled, intervalMs, durationMs, ramp, startDelayMs, randomOn, randomMaxMs]);
 
   // Build a soft, gusty wind sound from filtered noise (Web Audio). Needs a user gesture.
   useEffect(() => {
@@ -109,15 +126,16 @@ export default function BlizzardEffect() {
   }, []);
 
   // Heavier, faster flakes; staggered delays make each burst build up in intensity.
+  // Count is driven by the configured intensity (light / medium / strong).
   const flakes = useMemo(
-    () => Array.from({ length: 120 }).map((_, i) => ({
+    () => Array.from({ length: flakeCount }).map((_, i) => ({
       left: Math.random() * 100,
       size: 6 + Math.random() * 12,
       duration: 2.2 + Math.random() * 2.6,
-      delay: -0.4 + (i / 120) * 2.6 + Math.random() * 0.4,
+      delay: -0.4 + (i / flakeCount) * 2.6 + Math.random() * 0.4,
       opacity: 0.5 + Math.random() * 0.5,
     })),
-    []
+    [flakeCount]
   );
 
   if (!enabled || !mounted) return null;

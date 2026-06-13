@@ -238,6 +238,10 @@ class SettingsUpdate(BaseModel):
     blizzard_interval: Optional[int] = None
     blizzard_duration: Optional[int] = None
     blizzard_wind: Optional[bool] = None
+    blizzard_start_delay: Optional[int] = None
+    blizzard_random: Optional[bool] = None
+    blizzard_random_max: Optional[int] = None
+    blizzard_intensity: Optional[str] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -1294,6 +1298,10 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "blizzard_interval": 30,
         "blizzard_duration": 8,
         "blizzard_wind": True,
+        "blizzard_start_delay": 0,
+        "blizzard_random": False,
+        "blizzard_random_max": 10,
+        "blizzard_intensity": "medium",
     }
     if not doc:
         await db.settings.insert_one(defaults)
