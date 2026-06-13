@@ -261,6 +261,12 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
 - Produção: precisa redeploy.
 
+## Feature — 13 Jun 2026: Countdown "Centro" + Header lockup + Termos/Privacidade ✅
+- COUNTDOWN: nova posição `center` ("Centrado horizontalmente no ecrã"), renderizada via `flex justify-center` em Home.jsx (após o subtítulo); funciona em desktop e telemóvel.
+- HEADER: nome NATALMÁTICO/X-MATHS passa a mostrar-se sempre junto ao logo (removido `!isHome`), com a marca EUDACTICA/EDITORES à direita (separador vertical) → lockup `logo | NATALMÁTICO | EUDACTICA/EDITORES`.
+- LEGAL: Termos & Condições e Política de Privacidade simplificados (PT/EN, RGPD) em `settings.terms_content_*` / `privacy_content_*` (defaults no backend). Páginas públicas `/terms` e `/privacy` (LegalPage.jsx), links no rodapé (Footer.jsx), editor no Admin (Definições). Componente `TermsAcceptance.jsx` (checkbox obrigatório, links em nova aba) adicionado aos formulários de Inscrição (EnrollTeacher) e Competir (Compete, passo 2) — submissão bloqueada sem aceitação.
+- Verificado: header text 'NATALMÁTICO | EUDACTICA | EDITORES', countdown-center presente, footer links, enroll checkbox, página /terms a renderizar. Produção: precisa redeploy.
+
 ## Feature — 13 Jun 2026: indicador de música (equalizer) + marca junto ao logo ✅
 - BOTÃO DA MÚSICA: barras de equalizador a pulsar (.eq/.eq-bar em index.css) enquanto a faixa toca; estado `playing` via eventos onPlay/onPlaying/onPause do <audio>. Pausa → nota musical; desligado → som cortado.
 - MARCA JUNTO AO LOGO: bloco de 2 linhas (título + subtítulo) ao lado do logo do cabeçalho, editável PT/EN. Campos `header_brand_title_pt/en` e `header_brand_subtitle_pt/en` (backend SettingsUpdate+defaults; Admin Definições → Logo e Texto; Header.jsx renderiza com separador vertical). Preenchido por defeito: EUDACTICA / EDITORES (PT), EUDACTICA / PUBLISHERS (EN).

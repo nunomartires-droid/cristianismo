@@ -251,6 +251,7 @@ export default function AdminSettings() {
               <select value={form.countdown_position || "below_tagline"} onChange={(e) => set("countdown_position", e.target.value)}
                 className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-position-select">
                 <option value="below_badge">Centrado abaixo da badge "Edição"</option>
+                <option value="center">Centrado horizontalmente no ecrã</option>
                 <option value="below_logo">Abaixo do logo</option>
                 <option value="below_tagline">Abaixo do subtítulo</option>
                 <option value="below_buttons">Abaixo dos botões</option>
@@ -432,6 +433,23 @@ export default function AdminSettings() {
           <label className="block text-sm md:col-span-2">Link da marca (abre em novo separador) — opcional
             <input value={form.header_brand_url || ""} onChange={(e) => set("header_brand_url", e.target.value)} placeholder="https://eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
+        </div>
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Termos e Política de Privacidade</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <label className="block text-sm">Termos e Condições (PT)
+            <textarea value={form.terms_content_pt || ""} onChange={(e) => set("terms_content_pt", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="terms-pt"/>
+          </label>
+          <label className="block text-sm">Terms & Conditions (EN)
+            <textarea value={form.terms_content_en || ""} onChange={(e) => set("terms_content_en", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="terms-en"/>
+          </label>
+          <label className="block text-sm">Política de Privacidade (PT)
+            <textarea value={form.privacy_content_pt || ""} onChange={(e) => set("privacy_content_pt", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="privacy-pt"/>
+          </label>
+          <label className="block text-sm">Privacy Policy (EN)
+            <textarea value={form.privacy_content_en || ""} onChange={(e) => set("privacy_content_en", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="privacy-en"/>
+          </label>
+          <p className="text-xs text-[#0B1D3A]/50">Visível em /terms e /privacy e nos links do rodapé. A aceitação é obrigatória nos formulários de inscrição e de competição.</p>
         </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Contactos no cabeçalho (Email / WhatsApp)</h2>

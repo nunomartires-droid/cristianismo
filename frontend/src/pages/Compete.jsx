@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { LogIn, Award, Trophy, Clock, Download } from "lucide-react";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import Flag from "../components/Flag";
+import TermsAcceptance from "../components/TermsAcceptance";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -20,6 +21,7 @@ export default function Compete() {
   const [name, setName] = useState("");
   const [school, setSchool] = useState("");
   const [nationality, setNationality] = useState(DEFAULT_COUNTRY);
+  const [accepted, setAccepted] = useState(false);
   const [step, setStep] = useState(1); // 1 = login, 2 = name+school, 3 = already-used result
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
@@ -47,6 +49,10 @@ export default function Compete() {
 
   const doStart = async (e) => {
     e.preventDefault();
+    if (!accepted) {
+      toast.error(tr("Tem de aceitar os Termos e a Política de Privacidade.", "You must accept the Terms and Privacy Policy."));
+      return;
+    }
     setBusy(true);
     try {
       const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, password, name, school, nationality });
@@ -151,6 +157,9 @@ export default function Compete() {
                   <option key={c.code} value={c.code}>{lang === "pt" ? c.pt : c.en}</option>
                 ))}
               </select>
+            </div>
+            <div className="pt-1">
+              <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="compete-terms" />
             </div>
             <button
               type="submit"

@@ -96,6 +96,7 @@ export default function Home() {
         </p>
 
         {position === "below_tagline" && cd}
+        {position === "center" && <div className="flex justify-center mt-4" data-testid="countdown-center">{cd}</div>}
       </div>
 
       <div className="flex flex-wrap justify-center gap-5 md:gap-7">

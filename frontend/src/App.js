@@ -20,6 +20,7 @@ import Results from "./pages/Results";
 import EnrollTeacher from "./pages/EnrollTeacher";
 import EnrollPayment from "./pages/EnrollPayment";
 import DiplomaView from "./pages/DiplomaView";
+import LegalPage from "./pages/LegalPage";
 
 import AdminLogin from "./pages/Admin/AdminLogin";
 import AdminLayout from "./pages/Admin/AdminLayout";
@@ -75,6 +76,8 @@ function AppRoutes() {
       <Route path="/enroll" element={<Shell><EnrollTeacher /></Shell>} />
       <Route path="/enroll/payment/:id" element={<Shell><EnrollPayment /></Shell>} />
       <Route path="/diploma/view/:id" element={<Shell><DiplomaView /></Shell>} />
+      <Route path="/terms" element={<Shell><LegalPage type="terms" /></Shell>} />
+      <Route path="/privacy" element={<Shell><LegalPage type="privacy" /></Shell>} />
 
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>

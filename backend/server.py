@@ -179,6 +179,10 @@ class SettingsUpdate(BaseModel):
     header_brand_subtitle_pt: Optional[str] = None
     header_brand_subtitle_en: Optional[str] = None
     header_brand_url: Optional[str] = None
+    terms_content_pt: Optional[str] = None
+    terms_content_en: Optional[str] = None
+    privacy_content_pt: Optional[str] = None
+    privacy_content_en: Optional[str] = None
     diploma_template_path: Optional[str] = None
     diploma_name_y_pct: Optional[float] = None
     diploma_time_y_pct: Optional[float] = None
@@ -1095,6 +1099,146 @@ async def get_settings():
         "header_brand_subtitle_pt": "",
         "header_brand_subtitle_en": "",
         "header_brand_url": "",
+        "terms_content_pt": """TERMOS E CONDIÇÕES — NATALMÁTICO
+
+Última atualização: junho de 2026
+
+1. Aceitação
+Ao utilizar a plataforma NATALMÁTICO (o "Serviço"), propriedade da EUDACTICA Editores, aceita estes Termos e Condições. Se não concordar, não utilize o Serviço.
+
+2. Descrição do Serviço
+O NATALMÁTICO é uma plataforma educativa de desafios de matemática destinada a crianças dos 7 aos 12 anos, com modos de treino (livre) e de concurso (com credenciais).
+
+3. Inscrições e Credenciais
+As inscrições de turmas são efetuadas por professores ou encarregados de educação. As credenciais geradas são pessoais e destinam-se a um único aluno. É proibido partilhar credenciais com terceiros.
+
+4. Pagamentos
+Alguns concursos têm um valor de inscrição por aluno, indicado antes do pagamento. Os pagamentos são processados por fornecedores externos (ex.: Stripe, PayPal, Multibanco). As credenciais são enviadas após a confirmação do pagamento.
+
+5. Reembolsos
+Pedidos de reembolso podem ser solicitados até 14 dias após o pagamento, desde que o aluno não tenha iniciado o concurso.
+
+6. Utilização Adequada
+O utilizador compromete-se a não usar o Serviço para fins ilícitos, a não tentar aceder a áreas restritas e a não perturbar o funcionamento da plataforma.
+
+7. Propriedade Intelectual
+Todos os conteúdos (questões, imagens, marcas e código) são propriedade da EUDACTICA Editores e estão protegidos por lei. É proibida a sua reprodução sem autorização.
+
+8. Responsabilidade do Professor/Encarregado
+O adulto responsável garante que tem autorização para inscrever os alunos e para o tratamento dos respetivos dados, nos termos da Política de Privacidade.
+
+9. Limitação de Responsabilidade
+O Serviço é fornecido "tal como está". A EUDACTICA não se responsabiliza por interrupções, perdas de dados ou indisponibilidades resultantes de fatores externos.
+
+10. Alterações
+Estes Termos podem ser atualizados. As alterações entram em vigor após a publicação nesta página.
+
+11. Contacto
+Para qualquer questão: natalmatico@eudactica.com""",
+        "terms_content_en": """TERMS & CONDITIONS — X-MATHS Challenge
+
+Last updated: June 2026
+
+1. Acceptance
+By using the X-MATHS Challenge platform (the "Service"), owned by EUDACTICA Editores, you accept these Terms & Conditions. If you do not agree, please do not use the Service.
+
+2. Service Description
+X-MATHS Challenge is an educational maths-challenge platform for children aged 7 to 12, with training mode (free) and contest mode (with credentials).
+
+3. Enrollments and Credentials
+Class enrollments are made by teachers or guardians. Generated credentials are personal and intended for a single student. Sharing credentials with third parties is not allowed.
+
+4. Payments
+Some contests have an enrollment fee per student, shown before payment. Payments are processed by external providers (e.g., Stripe, PayPal). Credentials are sent after payment confirmation.
+
+5. Refunds
+Refund requests may be made within 14 days of payment, provided the student has not started the contest.
+
+6. Acceptable Use
+You agree not to use the Service for unlawful purposes, not to access restricted areas, and not to disrupt the platform.
+
+7. Intellectual Property
+All content (questions, images, trademarks and code) belongs to EUDACTICA Editores and is protected by law. Reproduction without authorization is prohibited.
+
+8. Teacher/Guardian Responsibility
+The responsible adult confirms they are authorized to enroll the students and to process their data under the Privacy Policy.
+
+9. Limitation of Liability
+The Service is provided "as is". EUDACTICA is not liable for interruptions, data loss or unavailability caused by external factors.
+
+10. Changes
+These Terms may be updated. Changes take effect once published on this page.
+
+11. Contact
+For any questions: natalmatico@eudactica.com""",
+        "privacy_content_pt": """POLÍTICA DE PRIVACIDADE — NATALMÁTICO
+
+Última atualização: junho de 2026
+
+A EUDACTICA Editores respeita a sua privacidade e a dos seus alunos. Esta política explica como tratamos os dados pessoais, em conformidade com o RGPD.
+
+1. Dados que recolhemos
+- Do professor/encarregado: nome, email e escola.
+- Do aluno: nome, escola, nacionalidade e resultados do concurso (tempo, classificação).
+Não recolhemos dados sensíveis nem mais informação do que a necessária.
+
+2. Finalidade
+Utilizamos os dados para: gerir inscrições e credenciais, realizar os concursos, gerar classificações e diplomas, e comunicar informações relevantes.
+
+3. Menores
+A inscrição de menores é feita por um adulto responsável (professor ou encarregado de educação), que confirma ter autorização para o efeito.
+
+4. Base legal
+O tratamento assenta no consentimento e no interesse legítimo da realização da atividade educativa.
+
+5. Partilha de dados
+Não vendemos dados pessoais. Partilhamos apenas com fornecedores necessários (ex.: processadores de pagamento e envio de email), com garantias de confidencialidade.
+
+6. Conservação
+Conservamos os dados apenas pelo tempo necessário às finalidades descritas e, depois, eliminamo-los ou anonimizamo-los.
+
+7. Os seus direitos
+Pode solicitar o acesso, retificação, eliminação ou limitação dos seus dados, contactando-nos.
+
+8. Áudio e armazenamento local
+O site pode usar som ambiente e armazenamento local (ex.: preferências de música/idioma). Não usamos cookies de publicidade.
+
+9. Contacto
+Para exercer os seus direitos ou esclarecer dúvidas: natalmatico@eudactica.com""",
+        "privacy_content_en": """PRIVACY POLICY — X-MATHS Challenge
+
+Last updated: June 2026
+
+EUDACTICA Editores respects your privacy and that of your students. This policy explains how we process personal data, in compliance with the GDPR.
+
+1. Data we collect
+- From the teacher/guardian: name, email and school.
+- From the student: name, school, nationality and contest results (time, ranking).
+We do not collect sensitive data or more information than necessary.
+
+2. Purpose
+We use data to: manage enrollments and credentials, run the contests, generate rankings and diplomas, and communicate relevant information.
+
+3. Minors
+Enrollment of minors is done by a responsible adult (teacher or guardian) who confirms they are authorized to do so.
+
+4. Legal basis
+Processing is based on consent and the legitimate interest of running the educational activity.
+
+5. Data sharing
+We do not sell personal data. We share only with necessary providers (e.g., payment and email providers), under confidentiality safeguards.
+
+6. Retention
+We keep data only as long as needed for the described purposes, then delete or anonymize it.
+
+7. Your rights
+You may request access, rectification, erasure or restriction of your data by contacting us.
+
+8. Audio and local storage
+The site may use ambient sound and local storage (e.g., music/language preferences). We do not use advertising cookies.
+
+9. Contact
+To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "diploma_template_path": "",
         "diploma_name_y_pct": 0.55,
         "diploma_time_y_pct": 0.40,

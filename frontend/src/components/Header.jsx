@@ -47,8 +47,8 @@ export default function Header() {
               <Sparkles className="text-white" strokeWidth={2.5} />
             </span>
           )}
-          {!isHome && settings.show_logo_text !== false && (
-            <span className="font-fredoka text-2xl md:text-3xl font-bold text-[#0B1D3A] tracking-tight">
+          {settings.show_logo_text !== false && (
+            <span className="font-fredoka text-xl md:text-2xl lg:text-3xl font-bold text-[#0B1D3A] tracking-tight whitespace-nowrap">
               {t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
             </span>
           )}

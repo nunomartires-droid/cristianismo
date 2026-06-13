@@ -4,6 +4,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
 import { Send, Users } from "lucide-react";
+import TermsAcceptance from "../components/TermsAcceptance";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
@@ -19,6 +20,7 @@ export default function EnrollTeacher() {
     num_students: 25,
   });
   const [extra, setExtra] = useState({});
+  const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -33,6 +35,10 @@ export default function EnrollTeacher() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!accepted) {
+      toast.error(tr("Tem de aceitar os Termos e a Política de Privacidade.", "You must accept the Terms and Privacy Policy."));
+      return;
+    }
     setSubmitting(true);
     try {
       const { data } = await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra, lang });
@@ -125,6 +131,10 @@ export default function EnrollTeacher() {
             <span className="block text-xs text-[#0B1D3A]/60 mt-0.5">{tr("para", "for")} {form.num_students} {tr("alunos", "students")}</span>
           </div>
         )}
+
+        <div className="pt-1">
+          <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="enroll-terms" />
+        </div>
 
         <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#FF6B6B] hover:bg-[#e85a5a] text-white font-fredoka font-bold text-lg transition-colors disabled:opacity-60" data-testid="enroll-submit-btn">
           <Send size={18} /> {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
