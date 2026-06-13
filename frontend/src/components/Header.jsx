@@ -39,51 +39,53 @@ export default function Header() {
         </div>
       )}
       <header className="sticky top-0 z-40 px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
-        <Link to="/" className="flex items-center gap-3 group" data-testid="header-logo">
-          {headerLogoUrl ? (
-            <HeaderLogoRing src={headerLogoUrl} variant={settings.header_logo_ring_variant || "rainbow"} />
-          ) : (
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
-              <Sparkles className="text-white" strokeWidth={2.5} />
-            </span>
-          )}
+        <div className="flex items-center gap-3">
+          <Link to="/" className="flex items-center group shrink-0" data-testid="header-logo">
+            {headerLogoUrl ? (
+              <HeaderLogoRing src={headerLogoUrl} variant={settings.header_logo_ring_variant || "rainbow"} />
+            ) : (
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
+                <Sparkles className="text-white" strokeWidth={2.5} />
+              </span>
+            )}
+          </Link>
+          {(brandTitle || brandSubtitle) && (() => {
+            const inner = (
+              <>
+                {brandTitle && (
+                  <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide group-hover/brand:text-[#C1121F] transition-colors">
+                    {brandTitle}
+                  </span>
+                )}
+                {brandSubtitle && (
+                  <span className="font-nunito text-[10px] md:text-xs font-semibold text-[#0B1D3A]/60 tracking-[0.22em] mt-0.5">
+                    {brandSubtitle}
+                  </span>
+                )}
+              </>
+            );
+            const cls = "hidden sm:flex flex-col justify-center leading-none";
+            return brandUrl ? (
+              <a href={brandUrl} target="_blank" rel="noreferrer" className={`group/brand ${cls} hover:opacity-90`} data-testid="header-brand" title={brandTitle || ""}>
+                {inner}
+              </a>
+            ) : (
+              <span className={`group/brand ${cls}`} data-testid="header-brand">
+                {inner}
+              </span>
+            );
+          })()}
           {settings.show_logo_text !== false && (
-            <span className="font-fredoka text-xl md:text-2xl lg:text-3xl font-bold text-[#0B1D3A] tracking-tight whitespace-nowrap">
+            <Link to="/" data-testid="header-app-name" className="font-fredoka text-xl md:text-2xl lg:text-3xl font-bold text-[#0B1D3A] tracking-tight whitespace-nowrap pl-3 border-l border-[#0B1D3A]/15">
               {t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
-            </span>
+            </Link>
           )}
           {extraText && (
             <span className="hidden md:inline-block font-nunito text-sm font-semibold text-[#0B1D3A]/70 ml-2 max-w-xs truncate">
               {extraText}
             </span>
           )}
-        </Link>
-        {(brandTitle || brandSubtitle) && (() => {
-          const inner = (
-            <>
-              {brandTitle && (
-                <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide group-hover/brand:text-[#C1121F] transition-colors">
-                  {brandTitle}
-                </span>
-              )}
-              {brandSubtitle && (
-                <span className="font-nunito text-[10px] md:text-xs font-semibold text-[#0B1D3A]/60 tracking-[0.22em] mt-0.5">
-                  {brandSubtitle}
-                </span>
-              )}
-            </>
-          );
-          const cls = "hidden sm:flex flex-col justify-center leading-none pl-3 border-l border-[#0B1D3A]/15";
-          return brandUrl ? (
-            <a href={brandUrl} target="_blank" rel="noreferrer" className={`group/brand ${cls} hover:opacity-90`} data-testid="header-brand" title={brandTitle || ""}>
-              {inner}
-            </a>
-          ) : (
-            <span className={`group/brand ${cls}`} data-testid="header-brand">
-              {inner}
-            </span>
-          );
-        })()}
+        </div>
         {settings.countdown_position === "right_of_logo" && (
           <div className="hidden md:block flex-shrink-0" data-testid="countdown-right-of-logo">
             <Countdown />
