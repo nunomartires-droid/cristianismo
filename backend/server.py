@@ -174,6 +174,10 @@ class SettingsUpdate(BaseModel):
     header_ticker_en: Optional[str] = None
     header_extra_text_pt: Optional[str] = None
     header_extra_text_en: Optional[str] = None
+    header_brand_title_pt: Optional[str] = None
+    header_brand_title_en: Optional[str] = None
+    header_brand_subtitle_pt: Optional[str] = None
+    header_brand_subtitle_en: Optional[str] = None
     diploma_template_path: Optional[str] = None
     diploma_name_y_pct: Optional[float] = None
     diploma_time_y_pct: Optional[float] = None
@@ -1085,6 +1089,10 @@ async def get_settings():
         "header_ticker_en": "Welcome to X-MATHS Challenge 2026! School enrollments open • Contest on December 15th",
         "header_extra_text_pt": "",
         "header_extra_text_en": "",
+        "header_brand_title_pt": "",
+        "header_brand_title_en": "",
+        "header_brand_subtitle_pt": "",
+        "header_brand_subtitle_en": "",
         "diploma_template_path": "",
         "diploma_name_y_pct": 0.55,
         "diploma_time_y_pct": 0.40,

@@ -261,6 +261,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
 - Produção: precisa redeploy.
 
+## Feature — 13 Jun 2026: indicador de música (equalizer) + marca junto ao logo ✅
+- BOTÃO DA MÚSICA: barras de equalizador a pulsar (.eq/.eq-bar em index.css) enquanto a faixa toca; estado `playing` via eventos onPlay/onPlaying/onPause do <audio>. Pausa → nota musical; desligado → som cortado.
+- MARCA JUNTO AO LOGO: bloco de 2 linhas (título + subtítulo) ao lado do logo do cabeçalho, editável PT/EN. Campos `header_brand_title_pt/en` e `header_brand_subtitle_pt/en` (backend SettingsUpdate+defaults; Admin Definições → Logo e Texto; Header.jsx renderiza com separador vertical). Preenchido por defeito: EUDACTICA / EDITORES (PT), EUDACTICA / PUBLISHERS (EN).
+- Verificado no browser (innerText 'EUDACTICA\nEDITORES', barras visíveis com música a tocar). Produção: precisa redeploy.
+
 ## Correção — 13 Jun 2026: música de fundo não arrancava (HTTP Range) ✅
 - BUG: a música não arrancava de forma fiável ao interagir (scroll/click). Causa: `/api/files/{path}` devolvia sempre `200` com o ficheiro inteiro e sem `Accept-Ranges`; o Chrome pede media com Range e, sem `206`, **aborta** o pedido (`net::ERR_ABORTED`) → áudio não toca.
 - FIX: `serve_file` passou a honrar Range → `206 Partial Content` com `Content-Range` + `Accept-Ranges: bytes` (e `200`+`Accept-Ranges` no pedido completo). Beneficia áudio/vídeo/PDF.

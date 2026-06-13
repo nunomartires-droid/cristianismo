@@ -17,6 +17,8 @@ export default function Header() {
   const headerLogoPath = lang === "en" ? settings.header_logo_path_en : settings.header_logo_path_pt;
   const headerLogoUrl = headerLogoPath && settings.show_logo_image !== false ? `${backendUrl}/api/files/${headerLogoPath}` : null;
   const extraText = lang === "en" ? settings.header_extra_text_en : settings.header_extra_text_pt;
+  const brandTitle = lang === "en" ? settings.header_brand_title_en : settings.header_brand_title_pt;
+  const brandSubtitle = lang === "en" ? settings.header_brand_subtitle_en : settings.header_brand_subtitle_pt;
   const ticker = lang === "en" ? settings.header_ticker_en : settings.header_ticker_pt;
   const tickerOn = !!settings.header_ticker_enabled && !!ticker;
 
@@ -52,6 +54,20 @@ export default function Header() {
           {extraText && (
             <span className="hidden md:inline-block font-nunito text-sm font-semibold text-[#0B1D3A]/70 ml-2 max-w-xs truncate">
               {extraText}
+            </span>
+          )}
+          {(brandTitle || brandSubtitle) && (
+            <span className="hidden sm:flex flex-col justify-center leading-none ml-2 pl-3 border-l border-[#0B1D3A]/15" data-testid="header-brand">
+              {brandTitle && (
+                <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide">
+                  {brandTitle}
+                </span>
+              )}
+              {brandSubtitle && (
+                <span className="font-nunito text-[10px] md:text-xs font-semibold text-[#0B1D3A]/60 tracking-[0.22em] mt-0.5">
+                  {brandSubtitle}
+                </span>
+              )}
             </span>
           )}
         </Link>

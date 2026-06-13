@@ -8,6 +8,7 @@ import { Music, VolumeX } from "lucide-react";
 export default function BackgroundMusic() {
   const { settings, lang } = useApp();
   const audioRef = useRef(null);
+  const [playing, setPlaying] = useState(false);
   const [userOn, setUserOn] = useState(() => {
     const v = localStorage.getItem("bgMusicOn");
     return v === null ? true : v === "true";
@@ -57,7 +58,16 @@ export default function BackgroundMusic() {
 
   return (
     <>
-      <audio ref={audioRef} src={src} loop preload="auto" autoPlay />
+      <audio
+        ref={audioRef}
+        src={src}
+        loop
+        preload="auto"
+        autoPlay
+        onPlay={() => setPlaying(true)}
+        onPlaying={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+      />
       <button
         onClick={toggle}
         data-testid="bg-music-toggle"
@@ -65,7 +75,18 @@ export default function BackgroundMusic() {
         title={userOn ? "Desligar música de fundo" : "Ligar música de fundo"}
         className={`fixed bottom-4 left-4 z-[9998] h-12 w-12 rounded-full shadow-lg flex items-center justify-center transition-transform hover:scale-110 ${userOn ? "bg-[#C1121F] text-white" : "bg-white text-[#0B1D3A] border border-[#0B1D3A]/15"}`}
       >
-        {userOn ? <Music size={20} className="animate-pulse" /> : <VolumeX size={20} />}
+        {userOn && playing ? (
+          <span className="eq" data-testid="bg-music-eq" aria-hidden="true">
+            <span className="eq-bar" />
+            <span className="eq-bar" />
+            <span className="eq-bar" />
+            <span className="eq-bar" />
+          </span>
+        ) : userOn ? (
+          <Music size={20} className="animate-pulse" />
+        ) : (
+          <VolumeX size={20} />
+        )}
       </button>
     </>
   );
