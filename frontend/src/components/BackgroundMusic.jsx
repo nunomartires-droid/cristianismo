@@ -19,6 +19,9 @@ export default function BackgroundMusic() {
   const src = path ? `${backendUrl}/api/files/${path}` : "";
   const volume = Math.min(1, Math.max(0, (settings?.music_volume ?? 20) / 100));
   const enabled = !!settings?.music_enabled && !!src && userOn;
+  // Keep the latest `enabled` available to native media events (avoids stale closures).
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
 
   // Try to play whenever the source/enabled/volume changes (best-effort autoplay).
   useEffect(() => {
@@ -63,9 +66,22 @@ export default function BackgroundMusic() {
         src={src}
         loop
         preload="auto"
-        autoPlay
-        onPlay={() => setPlaying(true)}
-        onPlaying={() => setPlaying(true)}
+        onPlay={() => {
+          // Guard against stray/native autoplay (e.g. the audio channel being
+          // unlocked by the Nevão wind on mobile) while the user has music OFF.
+          if (!enabledRef.current) {
+            audioRef.current?.pause();
+            return;
+          }
+          setPlaying(true);
+        }}
+        onPlaying={() => {
+          if (!enabledRef.current) {
+            audioRef.current?.pause();
+            return;
+          }
+          setPlaying(true);
+        }}
         onPause={() => setPlaying(false)}
       />
       <button
