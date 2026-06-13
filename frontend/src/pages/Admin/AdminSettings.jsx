@@ -429,6 +429,9 @@ export default function AdminSettings() {
           <label className="block text-sm">Brand subtitle (EN)
             <input value={form.header_brand_subtitle_en || ""} onChange={(e) => set("header_brand_subtitle_en", e.target.value)} placeholder="PUBLISHERS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
+          <label className="block text-sm md:col-span-2">Link da marca (abre em novo separador) — opcional
+            <input value={form.header_brand_url || ""} onChange={(e) => set("header_brand_url", e.target.value)} placeholder="https://eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
         </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Contactos no cabeçalho (Email / WhatsApp)</h2>

@@ -264,6 +264,7 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 ## Feature — 13 Jun 2026: indicador de música (equalizer) + marca junto ao logo ✅
 - BOTÃO DA MÚSICA: barras de equalizador a pulsar (.eq/.eq-bar em index.css) enquanto a faixa toca; estado `playing` via eventos onPlay/onPlaying/onPause do <audio>. Pausa → nota musical; desligado → som cortado.
 - MARCA JUNTO AO LOGO: bloco de 2 linhas (título + subtítulo) ao lado do logo do cabeçalho, editável PT/EN. Campos `header_brand_title_pt/en` e `header_brand_subtitle_pt/en` (backend SettingsUpdate+defaults; Admin Definições → Logo e Texto; Header.jsx renderiza com separador vertical). Preenchido por defeito: EUDACTICA / EDITORES (PT), EUDACTICA / PUBLISHERS (EN).
+- (13 Jun) MARCA CLICÁVEL: campo `header_brand_url` (opcional) torna o bloco um link `<a target="_blank">` para o site da editora (default https://eudactica.com); hover destaca o título. Bloco movido para fora do `<Link>` do logo para evitar âncoras aninhadas.
 - Verificado no browser (innerText 'EUDACTICA\nEDITORES', barras visíveis com música a tocar). Produção: precisa redeploy.
 
 ## Correção — 13 Jun 2026: música de fundo não arrancava (HTTP Range) ✅

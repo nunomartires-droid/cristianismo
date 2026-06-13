@@ -178,6 +178,7 @@ class SettingsUpdate(BaseModel):
     header_brand_title_en: Optional[str] = None
     header_brand_subtitle_pt: Optional[str] = None
     header_brand_subtitle_en: Optional[str] = None
+    header_brand_url: Optional[str] = None
     diploma_template_path: Optional[str] = None
     diploma_name_y_pct: Optional[float] = None
     diploma_time_y_pct: Optional[float] = None
@@ -1093,6 +1094,7 @@ async def get_settings():
         "header_brand_title_en": "",
         "header_brand_subtitle_pt": "",
         "header_brand_subtitle_en": "",
+        "header_brand_url": "",
         "diploma_template_path": "",
         "diploma_name_y_pct": 0.55,
         "diploma_time_y_pct": 0.40,

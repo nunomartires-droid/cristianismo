@@ -19,6 +19,7 @@ export default function Header() {
   const extraText = lang === "en" ? settings.header_extra_text_en : settings.header_extra_text_pt;
   const brandTitle = lang === "en" ? settings.header_brand_title_en : settings.header_brand_title_pt;
   const brandSubtitle = lang === "en" ? settings.header_brand_subtitle_en : settings.header_brand_subtitle_pt;
+  const brandUrl = settings.header_brand_url || "";
   const ticker = lang === "en" ? settings.header_ticker_en : settings.header_ticker_pt;
   const tickerOn = !!settings.header_ticker_enabled && !!ticker;
 
@@ -56,10 +57,12 @@ export default function Header() {
               {extraText}
             </span>
           )}
-          {(brandTitle || brandSubtitle) && (
-            <span className="hidden sm:flex flex-col justify-center leading-none ml-2 pl-3 border-l border-[#0B1D3A]/15" data-testid="header-brand">
+        </Link>
+        {(brandTitle || brandSubtitle) && (() => {
+          const inner = (
+            <>
               {brandTitle && (
-                <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide">
+                <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide group-hover/brand:text-[#C1121F] transition-colors">
                   {brandTitle}
                 </span>
               )}
@@ -68,9 +71,19 @@ export default function Header() {
                   {brandSubtitle}
                 </span>
               )}
+            </>
+          );
+          const cls = "hidden sm:flex flex-col justify-center leading-none pl-3 border-l border-[#0B1D3A]/15";
+          return brandUrl ? (
+            <a href={brandUrl} target="_blank" rel="noreferrer" className={`group/brand ${cls} hover:opacity-90`} data-testid="header-brand" title={brandTitle || ""}>
+              {inner}
+            </a>
+          ) : (
+            <span className={`group/brand ${cls}`} data-testid="header-brand">
+              {inner}
             </span>
-          )}
-        </Link>
+          );
+        })()}
         {settings.countdown_position === "right_of_logo" && (
           <div className="hidden md:block flex-shrink-0" data-testid="countdown-right-of-logo">
             <Countdown />
