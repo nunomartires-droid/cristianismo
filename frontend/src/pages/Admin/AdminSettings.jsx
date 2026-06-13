@@ -529,6 +529,22 @@ export default function AdminSettings() {
             <label className="block text-sm">Fundo da faixa<input type="color" value={form.footer_bg_color || "#0B1D3A"} onChange={(e) => set("footer_bg_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
             <label className="block text-sm">Cor do texto<input type="color" value={form.footer_text_color || "#FFFFFF"} onChange={(e) => set("footer_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
           </div>
+          <div className="pt-3 mt-1 border-t border-[#0B1D3A]/10 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="block text-sm">Email de contacto<input value={form.footer_email || ""} onChange={(e) => set("footer_email", e.target.value)} placeholder="info@eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-email-input"/></label>
+            <label className="block text-sm">Telefone<input value={form.footer_phone || ""} onChange={(e) => set("footer_phone", e.target.value)} placeholder="+351 965548578" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-phone-input"/></label>
+            <label className="block text-sm">WhatsApp (só dígitos)<input value={form.footer_whatsapp || ""} onChange={(e) => set("footer_whatsapp", e.target.value)} placeholder="351965548578" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-whatsapp-input"/></label>
+            <label className="block text-sm">Livro de Reclamações (URL)<input value={form.footer_reclamacoes_url || ""} onChange={(e) => set("footer_reclamacoes_url", e.target.value)} placeholder="https://www.livroreclamacoes.pt/" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-reclamacoes-input"/></label>
+            <label className="block text-sm">Instagram (URL)<input value={form.social_instagram || ""} onChange={(e) => set("social_instagram", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="social-instagram-input"/></label>
+            <label className="block text-sm">Facebook (URL)<input value={form.social_facebook || ""} onChange={(e) => set("social_facebook", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="social-facebook-input"/></label>
+            <label className="block text-sm">YouTube (URL)<input value={form.social_youtube || ""} onChange={(e) => set("social_youtube", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="social-youtube-input"/></label>
+          </div>
+          <div className="pt-3 mt-1 border-t border-[#0B1D3A]/10 grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="block text-sm">Newsletter — Título (PT)<input value={form.newsletter_title_pt || ""} onChange={(e) => set("newsletter_title_pt", e.target.value)} placeholder="Newsletter" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Newsletter — Title (EN)<input value={form.newsletter_title_en || ""} onChange={(e) => set("newsletter_title_en", e.target.value)} placeholder="Newsletter" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Newsletter — Subtítulo (PT)<input value={form.newsletter_subtitle_pt || ""} onChange={(e) => set("newsletter_subtitle_pt", e.target.value)} placeholder="Um passo à frente!" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Newsletter — Subtitle (EN)<input value={form.newsletter_subtitle_en || ""} onChange={(e) => set("newsletter_subtitle_en", e.target.value)} placeholder="One step ahead!" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/50">O "Texto" acima aparece como copyright no fundo do rodapé. Os subscritores da newsletter ficam acessíveis em GET /api/admin/newsletter.</p>
         </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Diplomas</h2>

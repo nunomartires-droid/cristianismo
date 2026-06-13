@@ -169,6 +169,17 @@ class SettingsUpdate(BaseModel):
     footer_text_en: Optional[str] = None
     footer_bg_color: Optional[str] = None
     footer_text_color: Optional[str] = None
+    footer_email: Optional[str] = None
+    footer_phone: Optional[str] = None
+    footer_whatsapp: Optional[str] = None
+    footer_reclamacoes_url: Optional[str] = None
+    social_instagram: Optional[str] = None
+    social_facebook: Optional[str] = None
+    social_youtube: Optional[str] = None
+    newsletter_title_pt: Optional[str] = None
+    newsletter_title_en: Optional[str] = None
+    newsletter_subtitle_pt: Optional[str] = None
+    newsletter_subtitle_en: Optional[str] = None
     header_ticker_enabled: Optional[bool] = None
     header_ticker_pt: Optional[str] = None
     header_ticker_en: Optional[str] = None
@@ -1097,6 +1108,17 @@ async def get_settings():
         "footer_text_en": "© EUDACTICA All rights reserved. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_bg_color": "#0B1D3A",
         "footer_text_color": "#FFFFFF",
+        "footer_email": "info@eudactica.com",
+        "footer_phone": "+351 965548578",
+        "footer_whatsapp": "351965548578",
+        "footer_reclamacoes_url": "https://www.livroreclamacoes.pt/",
+        "social_instagram": "https://instagram.com/eudactica",
+        "social_facebook": "https://facebook.com/eudactica",
+        "social_youtube": "https://youtube.com/@eudactica",
+        "newsletter_title_pt": "Newsletter",
+        "newsletter_title_en": "Newsletter",
+        "newsletter_subtitle_pt": "Um passo à frente!",
+        "newsletter_subtitle_en": "One step ahead!",
         "header_ticker_enabled": False,
         "header_ticker_pt": "Bem-vindo ao NATALMÁTICO 2026! Inscrições abertas para escolas • Concurso a 15 de Dezembro",
         "header_ticker_en": "Welcome to X-MATHS Challenge 2026! School enrollments open • Contest on December 15th",
@@ -2548,6 +2570,41 @@ async def admin_export_credentials(quiz_id: str, request: Request):
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": 'attachment; filename="participantes.xlsx"'},
     )
+
+
+# ============= NEWSLETTER =============
+
+class NewsletterSubscribe(BaseModel):
+    email: str
+    consent: bool = True
+    source: Optional[str] = "footer"
+
+
+@api.post("/newsletter/subscribe")
+async def newsletter_subscribe(body: NewsletterSubscribe):
+    email = (body.email or "").strip().lower()
+    if "@" not in email or "." not in email:
+        raise HTTPException(400, "Email inválido")
+    if not body.consent:
+        raise HTTPException(400, "É necessário aceitar para subscrever")
+    existing = await db.newsletter_subscribers.find_one({"email": email})
+    if existing:
+        return {"ok": True, "already": True}
+    await db.newsletter_subscribers.insert_one({
+        "id": str(uuid.uuid4()),
+        "email": email,
+        "source": body.source or "footer",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+    return {"ok": True, "already": False}
+
+
+@api.get("/admin/newsletter")
+async def admin_newsletter_list(request: Request):
+    await _ensure_admin(request)
+    items = await db.newsletter_subscribers.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    return items
+
 
 
 # ============= HOME BUTTONS (custom main-screen buttons) =============
