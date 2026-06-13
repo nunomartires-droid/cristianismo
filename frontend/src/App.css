@@ -54,6 +54,44 @@
 }
 .fmt-glass .btn-icon { background: color-mix(in srgb, var(--btn-bg) 35%, #ffffff); }
 
+/* Neon — dark glassy fill with a glowing neon edge */
+.fmt-neon {
+  background: color-mix(in srgb, var(--btn-dark) 85%, #000);
+  border-radius: 1.25rem;
+  border: 2px solid var(--btn-bg);
+  color: #ffffff;
+  box-shadow: 0 0 18px -2px var(--btn-bg), inset 0 0 16px -6px var(--btn-bg);
+}
+.fmt-neon .btn-icon { background: color-mix(in srgb, var(--btn-bg) 30%, transparent); box-shadow: 0 0 12px -2px var(--btn-bg); }
+
+/* Frost — icy frosted panel */
+.fmt-frost {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--btn-bg) 30%, #ffffff), color-mix(in srgb, var(--btn-bg) 12%, #ffffff));
+  border-radius: 1.5rem;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #0B1D3A;
+  box-shadow: 0 10px 30px -14px rgba(11, 29, 58, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.fmt-frost .btn-icon { background: color-mix(in srgb, var(--btn-bg) 45%, #ffffff); }
+
+/* Candy — diagonal candy-cane stripes over the base colour */
+.fmt-candy {
+  border-radius: 1.5rem;
+  background-color: var(--btn-bg);
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.22) 0 14px, transparent 14px 28px);
+  box-shadow: 0 10px 0 var(--btn-dark);
+}
+.fmt-candy:active { transform: translateY(8px); box-shadow: none; }
+
+/* Soft — neumorphic raised surface */
+.fmt-soft {
+  border-radius: 1.5rem;
+  background: var(--btn-bg);
+  box-shadow: 8px 8px 18px color-mix(in srgb, var(--btn-dark) 60%, transparent), -7px -7px 16px color-mix(in srgb, #ffffff 28%, transparent);
+}
+
 /* ---------- Effects ---------- */
 .fx-lift:hover { transform: translateY(-4px); }
 .fmt-clay.fx-lift:hover { transform: translateY(-4px); }
@@ -138,6 +176,42 @@
   z-index: 0;
 }
 @keyframes btn-borderrun { to { --br-angle: 360deg; } }
+
+/* Shimmer — continuous light sweep */
+.fx-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -130%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  pointer-events: none;
+  z-index: 0;
+  animation: btn-shimmer 2.8s ease-in-out infinite;
+}
+@keyframes btn-shimmer { 0% { left: -130%; } 60%, 100% { left: 165%; } }
+
+/* Glow pulse — looping halo */
+.fx-glow-pulse { animation: btn-glowpulse 2.4s ease-in-out infinite; }
+@keyframes btn-glowpulse {
+  0%, 100% { box-shadow: 0 0 0 0 transparent, 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
+  50% { box-shadow: 0 0 26px 2px var(--btn-bg), 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
+}
+
+/* Heartbeat — double beat */
+.fx-heartbeat { animation: btn-heartbeat 1.8s ease-in-out infinite; }
+@keyframes btn-heartbeat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.045); } 24% { transform: scale(1); } 32% { transform: scale(1.03); } }
+
+/* Swing — pendulum on hover */
+.fx-swing { transform-origin: top center; }
+.fx-swing:hover { animation: btn-swing .7s ease; }
+@keyframes btn-swing { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(2.6deg); } 50% { transform: rotate(-2deg); } 80% { transform: rotate(1deg); } }
+
+/* Spin icon on hover */
+.fx-spin-icon:hover .btn-icon { animation: btn-spin .7s ease; }
+@keyframes btn-spin { to { transform: rotate(360deg); } }
 
 @media (prefers-reduced-motion: reduce) {
   .home-btn, .home-btn * { animation: none !important; }

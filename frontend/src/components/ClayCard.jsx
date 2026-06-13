@@ -27,6 +27,10 @@ export const BUTTON_FORMATS = [
   { v: "pill", label: "Pílula" },
   { v: "glass", label: "Vidro" },
   { v: "gradient", label: "Gradiente" },
+  { v: "neon", label: "Néon" },
+  { v: "frost", label: "Geada" },
+  { v: "candy", label: "Bengala doce" },
+  { v: "soft", label: "Suave (relevo)" },
 ];
 
 export const BUTTON_EFFECTS = [
@@ -43,6 +47,11 @@ export const BUTTON_EFFECTS = [
   { v: "jelly", label: "Gelatina" },
   { v: "sparkle", label: "Cintilar" },
   { v: "border-run", label: "Borda animada" },
+  { v: "shimmer", label: "Brilho contínuo" },
+  { v: "glow-pulse", label: "Halo pulsante" },
+  { v: "heartbeat", label: "Batida" },
+  { v: "swing", label: "Balançar" },
+  { v: "spin-icon", label: "Ícone roda" },
 ];
 
 export default function ClayCard({
