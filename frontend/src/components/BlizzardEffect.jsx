@@ -19,9 +19,9 @@ export default function BlizzardEffect() {
   const [audioReady, setAudioReady] = useState(false);
   const audioRef = useRef(null); // { ctx, gain }
 
-  // Crescendo/decrescendo ramp length (ms): a smooth fade-in at the start and
-  // fade-out at the end of each burst (capped, but never longer than the burst).
-  const ramp = Math.min(2500, Math.max(1200, Math.round(durationMs * 0.35)));
+  // Crescendo/decrescendo ramp length (ms): how slowly the snow fades in and out.
+  // Fully configurable in the admin ("Suavidade de entrada/saída").
+  const ramp = Math.max(300, Math.round(Number(settings?.blizzard_fade ?? 3) * 1000));
 
   const [mounted, setMounted] = useState(false); // layer rendered (incl. fade-out tail)
   const [on, setOn] = useState(false);           // opacity target 1 (crescendo) / 0 (decrescendo)
@@ -43,10 +43,12 @@ export default function BlizzardEffect() {
     const runBurst = () => {
       if (stopped) return;
       setMounted(true);
-      push(() => setOn(true), 40);                                  // crescendo
-      push(() => setOn(false), Math.max(ramp, durationMs - ramp));  // decrescendo
-      push(() => setMounted(false), durationMs + 80);               // unmount
-      push(runBurst, nextGap());                                    // schedule next cycle
+      // Full timeline: fade-in (ramp) -> intense hold (durationMs) -> fade-out (ramp).
+      const offAt = ramp + durationMs;
+      push(() => setOn(true), 40);                          // crescendo
+      push(() => setOn(false), offAt);                      // decrescendo
+      push(() => setMounted(false), offAt + ramp + 120);    // unmount after fade-out
+      push(runBurst, nextGap());                            // schedule next cycle
     };
 
     push(runBurst, startDelayMs);

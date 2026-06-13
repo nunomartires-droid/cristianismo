@@ -242,6 +242,7 @@ class SettingsUpdate(BaseModel):
     blizzard_random: Optional[bool] = None
     blizzard_random_max: Optional[int] = None
     blizzard_intensity: Optional[str] = None
+    blizzard_fade: Optional[float] = None
 
 
 class SendCredentialReq(BaseModel):
@@ -1302,6 +1303,7 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "blizzard_random": False,
         "blizzard_random_max": 10,
         "blizzard_intensity": "medium",
+        "blizzard_fade": 3,
     }
     if not doc:
         await db.settings.insert_one(defaults)

@@ -156,6 +156,10 @@ export default function AdminSettings() {
                 </select>
                 <span className="text-xs text-[#0B1D3A]/50 font-normal">Densidade da neve durante o nevão.</span>
               </label>
+              <label className="block text-sm font-semibold">Suavidade de entrada/saída (segundos)
+                <input type="number" min="0.3" step="0.5" value={form.blizzard_fade ?? 3} onChange={(e) => set("blizzard_fade", parseFloat(e.target.value) || 0.3)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="blizzard-fade" />
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">Quanto maior, mais lentamente a neve surge e desaparece (crescendo/decrescendo).</span>
+              </label>
             </div>
             <div className="rounded-xl border border-[#0B1D3A]/10 p-4 space-y-3">
               <Toggle label="Intervalo aleatório (varia o tempo entre nevões)" field="blizzard_random" icon={Snowflake} color="#7C3AED" testId="toggle-blizzard-random" />
