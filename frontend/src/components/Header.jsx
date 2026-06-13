@@ -75,7 +75,7 @@ export default function Header() {
               </span>
             );
           })()}
-          {settings.show_logo_text !== false && (
+          {!isHome && settings.show_logo_text !== false && (
             <Link to="/" data-testid="header-app-name" className="font-fredoka text-xl md:text-2xl lg:text-3xl font-bold text-[#0B1D3A] tracking-tight whitespace-nowrap pl-3 border-l border-[#0B1D3A]/15">
               {t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
             </Link>
