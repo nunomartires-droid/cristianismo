@@ -64,7 +64,7 @@ export default function Header() {
                 )}
               </>
             );
-            const cls = "hidden sm:flex flex-col justify-center leading-none";
+            const cls = "flex flex-col justify-center leading-none";
             return brandUrl ? (
               <a href={brandUrl} target="_blank" rel="noreferrer" className={`group/brand ${cls} hover:opacity-90`} data-testid="header-brand" title={brandTitle || ""}>
                 {inner}
