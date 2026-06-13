@@ -261,6 +261,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - PENDENTE: ficheiros de áudio reais (PT "NATALMÁTICO TEMA PT", EN "X-MATH VIDEO") não vieram nos anexos — utilizador tem de os carregar no admin.
 - Produção: precisa redeploy.
 
+## Correção — 13 Jun 2026: música de fundo não arrancava (HTTP Range) ✅
+- BUG: a música não arrancava de forma fiável ao interagir (scroll/click). Causa: `/api/files/{path}` devolvia sempre `200` com o ficheiro inteiro e sem `Accept-Ranges`; o Chrome pede media com Range e, sem `206`, **aborta** o pedido (`net::ERR_ABORTED`) → áudio não toca.
+- FIX: `serve_file` passou a honrar Range → `206 Partial Content` com `Content-Range` + `Accept-Ranges: bytes` (e `200`+`Accept-Ranges` no pedido completo). Beneficia áudio/vídeo/PDF.
+- Verificado: curl (206 com Content-Range; 200 com Accept-Ranges) + browser (audio.paused=false, currentTime a progredir, readyState=4). Produção: precisa redeploy.
+
 ## Feature — 12 Jun 2026: Nevão (v2, simples) + som de vento ✅
 - Recriado o efeito "Nevão": rajada periódica de neve mais INTENSA (120 flocos grandes/rápidos) que se repete a cada X segundos e dura Y segundos — `blizzard_interval` / `blizzard_duration` configuráveis no Admin → Definições → Efeitos.
 - SOM SUAVE DE VENTO sintetizado via Web Audio (ruído rosa filtrado + LFO de rajada), sem precisar de ficheiro; faz fade-in/out com cada ciclo. Arranca após 1ª interação (regra de autoplay). Toggle `blizzard_wind` (default ON) no admin.

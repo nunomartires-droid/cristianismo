@@ -516,7 +516,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
 
 
 @api.get("/files/{path:path}")
-async def serve_file(path: str):
+async def serve_file(path: str, request: Request):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
     if not rec:
         raise HTTPException(404, "Not found")
@@ -525,7 +525,31 @@ async def serve_file(path: str):
     except Exception as e:
         logger.error(f"Fetch failed: {e}")
         raise HTTPException(500, "Fetch failed")
-    return Response(content=data, media_type=rec.get("content_type", ct))
+    media = rec.get("content_type", ct)
+    total = len(data)
+    # Honour HTTP Range requests (browsers require 206 for <audio>/<video> playback,
+    # otherwise media requests get aborted and audio fails to start reliably).
+    headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400"}
+    range_header = request.headers.get("range")
+    if range_header and range_header.strip().lower().startswith("bytes="):
+        try:
+            rng = range_header.split("=", 1)[1].split(",")[0]
+            start_s, end_s = (rng.split("-") + [""])[:2]
+            start = int(start_s) if start_s.strip() else 0
+            end = int(end_s) if end_s.strip() else total - 1
+        except Exception:
+            start, end = 0, total - 1
+        start = max(0, start)
+        end = min(end, total - 1)
+        if start > end:
+            start = 0
+            end = total - 1
+        chunk = data[start:end + 1]
+        headers["Content-Range"] = f"bytes {start}-{end}/{total}"
+        headers["Content-Length"] = str(len(chunk))
+        return Response(content=chunk, status_code=206, media_type=media, headers=headers)
+    headers["Content-Length"] = str(total)
+    return Response(content=data, media_type=media, headers=headers)
 
 
 # ============= CREDENTIALS (Competition) =============
