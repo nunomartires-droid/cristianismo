@@ -287,6 +287,7 @@ class HomeButtonCreate(BaseModel):
     color: str = "coral"
     format: str = "clay"
     effect: str = "lift"
+    icon: str = ""
     active: bool = True
     visible: bool = True
     order: int = 0
@@ -304,6 +305,7 @@ class HomeButtonUpdate(BaseModel):
     color: Optional[str] = None
     format: Optional[str] = None
     effect: Optional[str] = None
+    icon: Optional[str] = None
     active: Optional[bool] = None
     visible: Optional[bool] = None
     order: Optional[int] = None
@@ -317,6 +319,7 @@ class FixedButtonUpdate(BaseModel):
     color: Optional[str] = None
     format: Optional[str] = None
     effect: Optional[str] = None
+    icon: Optional[str] = None
     active: Optional[bool] = None
     visible: Optional[bool] = None
     order: Optional[int] = None
@@ -2582,6 +2585,7 @@ async def _fixed_buttons_list():
             "color": cfg.get("color") or d["color"],
             "format": cfg.get("format") or "clay",
             "effect": cfg.get("effect") or "lift",
+            "icon": cfg.get("icon") or "",
             "active": cfg.get("active", True),
             "visible": cfg.get("visible", True),
             "order": cfg.get("order", i),

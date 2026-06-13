@@ -7,6 +7,7 @@ import ChristmasBackdrop from "../components/ChristmasBackdrop";
 import StylizedLogo from "../components/StylizedLogo";
 import Countdown from "../components/Countdown";
 import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X, Award, Download } from "lucide-react";
+import { getButtonIcon } from "../lib/buttonIcons";
 import DiplomaFetchModal from "../components/DiplomaFetchModal";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
@@ -104,7 +105,7 @@ export default function Home() {
           const m = FIXED_META[b.key];
           return (
             <div key={b.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-              <ClayCard color={b.color} format={b.format} effect={b.effect} icon={m.icon} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
+              <ClayCard color={b.color} format={b.format} effect={b.effect} icon={getButtonIcon(b.icon, m.icon)} title={lang === "pt" ? b.label_pt : b.label_en} subtitle={lang === "pt" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
             </div>
           );
         })}
@@ -114,7 +115,7 @@ export default function Home() {
               color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
               format={b.format}
               effect={b.effect}
-              icon={FileText}
+              icon={getButtonIcon(b.icon, FileText)}
               title={lang === "pt" ? b.label_pt : b.label_en}
               subtitle={(lang === "pt" ? b.subtitle_pt : b.subtitle_en) || (b.content_type === "pdf" ? (lang === "pt" ? "Abrir documento PDF" : "Open PDF document") : (lang === "pt" ? "Ver informação" : "View information"))}
               onClick={() => onCustomClick(b)}
