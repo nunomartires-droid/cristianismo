@@ -24,17 +24,37 @@ export default function IntroSplash() {
 
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
+  const firstRef = React.useRef(true);
+  const langRef = React.useRef(lang);
 
+  // Decide when to show: on first load (respecting frequency) and ALWAYS whenever
+  // the language is switched.
   useEffect(() => {
     if (!enabled || !src) return;
-    if (frequency === "session" && sessionStorage.getItem("introShown") === "1") return;
-    setShow(true);
-    sessionStorage.setItem("introShown", "1");
-    if (requireClick) return; // stay until the user clicks
+    const langChanged = langRef.current !== lang;
+    langRef.current = lang;
+
+    if (firstRef.current) {
+      firstRef.current = false;
+      if (frequency === "session" && sessionStorage.getItem("introShown") === "1") return;
+      sessionStorage.setItem("introShown", "1");
+      setExiting(false);
+      setShow(true);
+      return;
+    }
+    if (langChanged) {
+      setExiting(false);
+      setShow(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enabled, src, lang]);
+
+  // Auto-dismiss after the configured duration (unless it must wait for a click).
+  useEffect(() => {
+    if (!show || exiting || requireClick) return;
     const t = setTimeout(() => setExiting(true), durationMs);
     return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, src]);
+  }, [show, exiting, requireClick, durationMs]);
 
   // Once the exit starts, unmount after the animation finishes.
   useEffect(() => {
