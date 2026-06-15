@@ -213,6 +213,57 @@
 .fx-spin-icon:hover .btn-icon { animation: btn-spin .7s ease; }
 @keyframes btn-spin { to { transform: rotate(360deg); } }
 
+/* ===== Intro splash (entry overlay) ===== */
+.intro-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4vw;
+  background: rgba(5, 10, 25, var(--ov, 0.8));
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  cursor: pointer;
+  animation: intro-ov-in 0.45s ease both;
+}
+.intro-overlay-out { animation: intro-ov-out 0.7s ease forwards; }
+@keyframes intro-ov-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes intro-ov-out { from { opacity: 1; } to { opacity: 0; } }
+
+.intro-img {
+  max-width: min(86vw, 640px);
+  max-height: 82vh;
+  object-fit: contain;
+  filter: drop-shadow(0 22px 55px rgba(0, 0, 0, 0.55));
+  will-change: transform, opacity, filter;
+}
+
+/* Enter effects */
+.intro-enter-zoom-in { animation: intro-zoom-in 0.75s cubic-bezier(0.18, 0.9, 0.32, 1.2) both; }
+@keyframes intro-zoom-in { 0% { transform: scale(0.12); opacity: 0; } 60% { opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+.intro-enter-fade { animation: intro-fade-in 0.75s ease both; }
+@keyframes intro-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.intro-enter-drop { animation: intro-drop 0.8s cubic-bezier(0.2, 0.8, 0.2, 1.2) both; }
+@keyframes intro-drop { 0% { transform: translateY(-65vh) scale(0.8); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
+.intro-enter-pop { animation: intro-pop 0.8s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes intro-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* Exit effects (override the enter animation) */
+.intro-exit-explosion { animation: intro-explosion 0.72s ease-in forwards !important; }
+@keyframes intro-explosion {
+  0% { transform: scale(1); opacity: 1; filter: brightness(1) blur(0); }
+  35% { transform: scale(1.22); opacity: 1; filter: brightness(1.7) blur(0); }
+  100% { transform: scale(2.7) rotate(4deg); opacity: 0; filter: brightness(2.6) blur(10px); }
+}
+.intro-exit-zoom-out { animation: intro-zoom-out 0.6s ease-in forwards !important; }
+@keyframes intro-zoom-out { to { transform: scale(0); opacity: 0; } }
+.intro-exit-fade { animation: intro-fade-out 0.6s ease forwards !important; }
+@keyframes intro-fade-out { to { opacity: 0; } }
+.intro-exit-fall { animation: intro-fall 0.75s ease-in forwards !important; }
+@keyframes intro-fall { to { transform: translateY(75vh) rotate(14deg); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) {
   .home-btn, .home-btn * { animation: none !important; }
 }

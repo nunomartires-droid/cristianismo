@@ -7,6 +7,7 @@ import SparkleEffect from "./components/SparkleEffect";
 import FireworksEffect from "./components/FireworksEffect";
 import BackgroundMusic from "./components/BackgroundMusic";
 import BlizzardEffect from "./components/BlizzardEffect";
+import IntroSplash from "./components/IntroSplash";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 
@@ -47,6 +48,7 @@ function Shell({ children }) {
       <SparkleEffect />
       <FireworksEffect />
       <BlizzardEffect />
+      <IntroSplash />
       <BackgroundMusic />
       <Header />
       <main className="relative z-10">{children}</main>

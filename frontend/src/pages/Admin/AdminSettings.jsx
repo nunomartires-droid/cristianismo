@@ -547,6 +547,48 @@ export default function AdminSettings() {
           <p className="text-xs text-[#0B1D3A]/50">O "Texto" acima aparece como copyright no fundo do rodapé. Os subscritores da newsletter ficam acessíveis em GET /api/admin/newsletter.</p>
         </div>
 
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Intro de entrada (imagem + zoom/explosão)</h2>
+        <Toggle label="Ativar intro de entrada" field="intro_enabled" icon={ImageIcon} color="#7C3AED" testId="toggle-intro-enabled" />
+        {form.intro_enabled && (
+          <div className="space-y-3">
+            <BgUploader label="Imagem da intro (PT)" field="intro_image_path_pt" ref_={null} />
+            <BgUploader label="Intro image (EN) — opcional (usa PT se vazio)" field="intro_image_path_en" ref_={null} />
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="block text-sm font-semibold">Duração (segundos)
+                <input type="number" min="0.5" step="0.5" value={form.intro_duration ?? 3} onChange={(e) => set("intro_duration", parseFloat(e.target.value) || 0.5)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-duration" />
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">Tempo visível antes de explodir.</span>
+              </label>
+              <label className="block text-sm font-semibold">Escurecimento do fundo (%)
+                <input type="number" min="0" max="100" value={form.intro_overlay ?? 80} onChange={(e) => set("intro_overlay", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay" />
+              </label>
+              <label className="block text-sm font-semibold">Efeito de entrada
+                <select value={form.intro_enter_effect || "zoom-in"} onChange={(e) => set("intro_enter_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-enter">
+                  <option value="zoom-in">Zoom in (predefinido)</option>
+                  <option value="fade">Aparecer (fade)</option>
+                  <option value="drop">Cair de cima</option>
+                  <option value="pop">Pop (saltar)</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">Efeito de saída
+                <select value={form.intro_exit_effect || "explosion"} onChange={(e) => set("intro_exit_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-exit">
+                  <option value="explosion">Explosão (predefinido)</option>
+                  <option value="zoom-out">Zoom out</option>
+                  <option value="fade">Desaparecer (fade)</option>
+                  <option value="fall">Cair</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">Frequência
+                <select value={form.intro_frequency || "session"} onChange={(e) => set("intro_frequency", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-frequency">
+                  <option value="session">Uma vez por sessão</option>
+                  <option value="always">Sempre que entra</option>
+                </select>
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">"Uma vez por sessão" evita repetir ao navegar.</span>
+              </label>
+            </div>
+            <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido desaparece com o efeito escolhido. Clicar dispensa-a de imediato.</p>
+          </div>
+        )}
+
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Diplomas</h2>
         <BgUploader label="Template do diploma (imagem A4 paisagem)" field="diploma_template_path" ref_={null} />
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">

@@ -180,6 +180,14 @@ class SettingsUpdate(BaseModel):
     newsletter_title_en: Optional[str] = None
     newsletter_subtitle_pt: Optional[str] = None
     newsletter_subtitle_en: Optional[str] = None
+    intro_enabled: Optional[bool] = None
+    intro_image_path_pt: Optional[str] = None
+    intro_image_path_en: Optional[str] = None
+    intro_duration: Optional[float] = None
+    intro_enter_effect: Optional[str] = None
+    intro_exit_effect: Optional[str] = None
+    intro_overlay: Optional[int] = None
+    intro_frequency: Optional[str] = None
     header_ticker_enabled: Optional[bool] = None
     header_ticker_pt: Optional[str] = None
     header_ticker_en: Optional[str] = None
@@ -1119,6 +1127,14 @@ async def get_settings():
         "newsletter_title_en": "Newsletter",
         "newsletter_subtitle_pt": "Um passo à frente!",
         "newsletter_subtitle_en": "One step ahead!",
+        "intro_enabled": False,
+        "intro_image_path_pt": "",
+        "intro_image_path_en": "",
+        "intro_duration": 3,
+        "intro_enter_effect": "zoom-in",
+        "intro_exit_effect": "explosion",
+        "intro_overlay": 80,
+        "intro_frequency": "session",
         "header_ticker_enabled": False,
         "header_ticker_pt": "Bem-vindo ao NATALMÁTICO 2026! Inscrições abertas para escolas • Concurso a 15 de Dezembro",
         "header_ticker_en": "Welcome to X-MATHS Challenge 2026! School enrollments open • Contest on December 15th",
