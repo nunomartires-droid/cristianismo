@@ -228,7 +228,7 @@
   cursor: pointer;
   animation: intro-ov-in 0.45s ease both;
 }
-.intro-overlay-out { animation: intro-ov-out 0.7s ease forwards; }
+.intro-overlay-out { animation: intro-ov-out 0.5s ease 0.45s forwards; }
 @keyframes intro-ov-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes intro-ov-out { from { opacity: 1; } to { opacity: 0; } }
 
@@ -251,11 +251,45 @@
 @keyframes intro-pop { 0% { transform: scale(0); } 70% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
 /* Exit effects (override the enter animation) */
-.intro-exit-explosion { animation: intro-explosion 0.72s ease-in forwards !important; }
+.intro-exit-explosion { animation: intro-explosion 0.62s cubic-bezier(0.3, 0, 0.2, 1) forwards !important; }
 @keyframes intro-explosion {
   0% { transform: scale(1); opacity: 1; filter: brightness(1) blur(0); }
-  35% { transform: scale(1.22); opacity: 1; filter: brightness(1.7) blur(0); }
-  100% { transform: scale(2.7) rotate(4deg); opacity: 0; filter: brightness(2.6) blur(10px); }
+  22% { transform: scale(1.18); opacity: 1; filter: brightness(2.2) blur(0); }
+  100% { transform: scale(3.1) rotate(5deg); opacity: 0; filter: brightness(3) blur(14px); }
+}
+
+/* Explosion flash + flying shards */
+.intro-flash {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 60px;
+  height: 60px;
+  border-radius: 9999px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(255, 217, 61, 0.7) 38%, rgba(255, 107, 107, 0.25) 60%, transparent 72%);
+  pointer-events: none;
+  animation: intro-flash 0.6s ease-out forwards;
+}
+@keyframes intro-flash {
+  0% { transform: translate(-50%, -50%) scale(0.15); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(24); opacity: 0; }
+}
+.intro-shard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  pointer-events: none;
+  box-shadow: 0 0 10px -2px rgba(255, 255, 255, 0.7);
+  transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(1);
+  animation: intro-shard 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+}
+@keyframes intro-shard {
+  0% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -50%) rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(0.2); opacity: 0; }
 }
 .intro-exit-zoom-out { animation: intro-zoom-out 0.6s ease-in forwards !important; }
 @keyframes intro-zoom-out { to { transform: scale(0); opacity: 0; } }

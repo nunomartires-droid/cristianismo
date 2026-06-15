@@ -47,6 +47,22 @@ export default function IntroSplash() {
         className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
         data-testid="intro-splash-image"
       />
+      {exiting && exit === "explosion" && (
+        <>
+          <span className="intro-flash" />
+          {Array.from({ length: 16 }).map((_, i) => (
+            <span
+              key={i}
+              className="intro-shard"
+              style={{
+                "--a": `${(360 / 16) * i}deg`,
+                "--d": `${150 + (i % 3) * 60}px`,
+                background: i % 3 === 0 ? "#FFD93D" : i % 3 === 1 ? "#FF6B6B" : "#ffffff",
+              }}
+            />
+          ))}
+        </>
+      )}
     </div>
   );
 }
