@@ -188,6 +188,10 @@ class SettingsUpdate(BaseModel):
     intro_exit_effect: Optional[str] = None
     intro_overlay: Optional[int] = None
     intro_frequency: Optional[str] = None
+    intro_button_enabled: Optional[bool] = None
+    intro_button_text_pt: Optional[str] = None
+    intro_button_text_en: Optional[str] = None
+    intro_require_click: Optional[bool] = None
     header_ticker_enabled: Optional[bool] = None
     header_ticker_pt: Optional[str] = None
     header_ticker_en: Optional[str] = None
@@ -1135,6 +1139,10 @@ async def get_settings():
         "intro_exit_effect": "explosion",
         "intro_overlay": 80,
         "intro_frequency": "session",
+        "intro_button_enabled": True,
+        "intro_button_text_pt": "Entrar",
+        "intro_button_text_en": "Enter",
+        "intro_require_click": False,
         "header_ticker_enabled": False,
         "header_ticker_pt": "Bem-vindo ao NATALMÁTICO 2026! Inscrições abertas para escolas • Concurso a 15 de Dezembro",
         "header_ticker_en": "Welcome to X-MATHS Challenge 2026! School enrollments open • Contest on December 15th",

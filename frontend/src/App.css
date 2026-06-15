@@ -219,8 +219,10 @@
   inset: 0;
   z-index: 99999;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   padding: 4vw;
   background: rgba(5, 10, 25, var(--ov, 0.8));
   backdrop-filter: blur(3px);
@@ -297,6 +299,28 @@
 @keyframes intro-fade-out { to { opacity: 0; } }
 .intro-exit-fall { animation: intro-fall 0.75s ease-in forwards !important; }
 @keyframes intro-fall { to { transform: translateY(75vh) rotate(14deg); opacity: 0; } }
+
+/* "Entrar" button on the intro — makes the click affordance obvious */
+.intro-enter-btn {
+  margin-top: 30px;
+  padding: 14px 44px;
+  border: none;
+  border-radius: 9999px;
+  background: #FFD93D;
+  color: #0B1D3A;
+  font-family: "Fredoka", system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  box-shadow: 0 8px 0 #C99700, 0 14px 32px -8px rgba(0, 0, 0, 0.55);
+  animation: intro-btn-pulse 1.4s ease-in-out infinite;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  z-index: 2;
+}
+.intro-enter-btn:hover { transform: translateY(-2px); background: #ffe35c; }
+.intro-enter-btn:active { transform: translateY(4px); box-shadow: 0 4px 0 #C99700; }
+@keyframes intro-btn-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 
 @media (prefers-reduced-motion: reduce) {
   .home-btn, .home-btn * { animation: none !important; }

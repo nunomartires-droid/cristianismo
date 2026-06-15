@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
 
 // Entry "splash": a darkened overlay with an uploaded image that zooms in, then
-// after N seconds disappears with an explosion effect. Fully configurable in the BO.
+// disappears with an explosion. A pulsing "Entrar" button makes it clear the user
+// can click to enter. Optionally it waits for that click. Fully configurable in the BO.
 export default function IntroSplash() {
   const { settings, lang } = useApp();
   const enabled = !!settings?.intro_enabled;
@@ -15,6 +16,11 @@ export default function IntroSplash() {
   const exit = settings?.intro_exit_effect || "explosion";
   const overlay = Math.min(100, Math.max(0, Number(settings?.intro_overlay ?? 80))) / 100;
   const frequency = settings?.intro_frequency || "session";
+  const requireClick = !!settings?.intro_require_click;
+  const showBtn = settings?.intro_button_enabled !== false;
+  const btnText = lang === "en"
+    ? (settings?.intro_button_text_en || "Enter")
+    : (settings?.intro_button_text_pt || "Entrar");
 
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -24,11 +30,18 @@ export default function IntroSplash() {
     if (frequency === "session" && sessionStorage.getItem("introShown") === "1") return;
     setShow(true);
     sessionStorage.setItem("introShown", "1");
-    const t1 = setTimeout(() => setExiting(true), durationMs);
-    const t2 = setTimeout(() => setShow(false), durationMs + 750);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    if (requireClick) return; // stay until the user clicks
+    const t = setTimeout(() => setExiting(true), durationMs);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, src]);
+
+  // Once the exit starts, unmount after the animation finishes.
+  useEffect(() => {
+    if (!exiting) return;
+    const t = setTimeout(() => setShow(false), 950);
+    return () => clearTimeout(t);
+  }, [exiting]);
 
   if (!show) return null;
 
@@ -47,6 +60,16 @@ export default function IntroSplash() {
         className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
         data-testid="intro-splash-image"
       />
+      {showBtn && !exiting && (
+        <button
+          type="button"
+          className="intro-enter-btn"
+          onClick={(e) => { e.stopPropagation(); dismiss(); }}
+          data-testid="intro-enter-btn"
+        >
+          {btnText}
+        </button>
+      )}
       {exiting && exit === "explosion" && (
         <>
           <span className="intro-flash" />

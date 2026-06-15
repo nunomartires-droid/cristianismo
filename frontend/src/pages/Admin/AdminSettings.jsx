@@ -584,8 +584,16 @@ export default function AdminSettings() {
                 </select>
                 <span className="text-xs text-[#0B1D3A]/50 font-normal">"Uma vez por sessão" evita repetir ao navegar.</span>
               </label>
+              <label className="block text-sm font-semibold">Texto do botão (PT)
+                <input value={form.intro_button_text_pt ?? "Entrar"} onChange={(e) => set("intro_button_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-pt" />
+              </label>
+              <label className="block text-sm font-semibold">Button text (EN)
+                <input value={form.intro_button_text_en ?? "Enter"} onChange={(e) => set("intro_button_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-en" />
+              </label>
             </div>
-            <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido desaparece com o efeito escolhido. Clicar dispensa-a de imediato.</p>
+            <Toggle label="Mostrar botão Entrar (pulsante)" field="intro_button_enabled" icon={ImageIcon} color="#FFD93D" testId="toggle-intro-button" />
+            <Toggle label="Aguardar clique (não desaparece sozinho)" field="intro_require_click" icon={ImageIcon} color="#C1121F" testId="toggle-intro-require-click" />
+            <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido (ou ao clicar) desaparece com o efeito escolhido. O botão "Entrar" deixa claro que se pode clicar. Com "Aguardar clique" ativo, só sai por clique.</p>
           </div>
         )}
 
