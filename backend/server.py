@@ -1664,11 +1664,10 @@ async def student_diploma(body: StudentDiplomaReq, lang: str = "pt"):
                     headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
 
 
-@api.post("/diploma/teacher")
-async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
-    """Req 27: a teacher fetches a single merged PDF with all their students' diplomas."""
+async def _teacher_entries(email: str, lang: str):
+    """Build the diploma entries for all of a teacher's students (shared by PDF/PNG)."""
     await _ensure_diplomas_available(lang)
-    teacher_email = (body.email or "").strip().lower()
+    teacher_email = (email or "").strip().lower()
     if not teacher_email or "@" not in teacher_email:
         raise HTTPException(400, "Email inválido" if lang != "en" else "Invalid email")
     creds = await db.credentials.find({"email": teacher_email}, {"_id": 0}).to_list(5000)
@@ -1734,9 +1733,50 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
             "footer": style["footer"],
             "custom_text": style["message"],
         })
+    return entries, common
+
+
+@api.post("/diploma/teacher")
+async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
+    """Req 27: a teacher fetches a single merged PDF with all their students' diplomas."""
+    entries, common = await _teacher_entries(body.email, lang)
     pdf = generate_diplomas_pdf(entries, common)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diplomas-turma.pdf"'})
+
+
+@api.get("/diploma/teacher/pdf")
+async def teacher_diplomas_pdf(email: str, lang: str = "pt"):
+    """Direct-download merged PDF (used by an <a download> link, avoids popup blockers)."""
+    entries, common = await _teacher_entries(email, lang)
+    pdf = generate_diplomas_pdf(entries, common)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="diplomas-turma.pdf"'})
+
+
+@api.get("/diploma/teacher/png")
+async def teacher_diplomas_png(email: str, lang: str = "pt"):
+    """All diplomas as PNGs, bundled in a ZIP (one image per student)."""
+    import io, zipfile, re
+    entries, common = await _teacher_entries(email, lang)
+    pdf = generate_diplomas_pdf(entries, common)
+    import fitz  # PyMuPDF
+    doc = fitz.open(stream=pdf, filetype="pdf")
+    buf = io.BytesIO()
+    used = set()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for i in range(doc.page_count):
+            pix = doc.load_page(i).get_pixmap(matrix=fitz.Matrix(2.0, 2.0))
+            raw = entries[i]["name"] if i < len(entries) else f"diploma-{i+1}"
+            safe = re.sub(r"[^A-Za-z0-9_-]+", "_", (raw or f"diploma-{i+1}")).strip("_") or f"diploma-{i+1}"
+            fname = f"{i+1:02d}-{safe}.png"
+            if fname in used:
+                fname = f"{i+1:02d}-{safe}-{i}.png"
+            used.add(fname)
+            z.writestr(fname, pix.tobytes("png"))
+    doc.close()
+    return Response(content=buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": 'attachment; filename="diplomas-turma-png.zip"'})
 
 
 @api.post("/diploma/teacher/check")

@@ -10,6 +10,7 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [share, setShare] = useState(null); // { id, name } for student share panel
+  const [teacherReady, setTeacherReady] = useState(null); // teacher email validated -> show download panel
 
   const pt = lang === "pt";
   const isStudent = mode === "student";
@@ -48,15 +49,9 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
     setError("");
     setLoading(true);
     try {
-      // 1) JSON validation first (availability/email/has-diplomas) — clean error detail, no blob.
+      // Validate first (availability / email / has diplomas) — then show the download panel.
       await api.post("/diploma/teacher/check", { email: email.trim() }, { params: { lang } });
-      // 2) Download the merged PDF (only reached on a 200, so responseType blob is safe here).
-      const resp = await api.post("/diploma/teacher", { email: email.trim() },
-        { params: { lang }, responseType: "blob" });
-      const objectUrl = window.URL.createObjectURL(resp.data);
-      window.open(objectUrl, "_blank", "noopener");
-      setTimeout(() => window.URL.revokeObjectURL(objectUrl), 60000);
-      onClose();
+      setTeacherReady(email.trim());
     } catch (err) {
       const status = err.response?.status;
       let msg = teacherMessageFor(status);
@@ -112,7 +107,45 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
           <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">{title}</h2>
         </div>
 
-        {share ? (
+        {teacherReady ? (
+          <div className="space-y-4" data-testid="teacher-download-panel">
+            <p className="font-nunito text-sm text-[#0B1D3A]/70">
+              {pt
+                ? "Diplomas encontrados! Descarrega todos os diplomas da tua turma:"
+                : "Diplomas found! Download all your class diplomas:"}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <a
+                href={`${API_BASE}/diploma/teacher/pdf?email=${encodeURIComponent(teacherReady)}&lang=${lang}`}
+                target="_blank" rel="noreferrer" download
+                data-testid="teacher-download-pdf"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#005F73] text-white font-fredoka font-bold py-3 hover:bg-[#00485a] transition-colors"
+              >
+                <FileDown size={18} /> PDF
+              </a>
+              <a
+                href={`${API_BASE}/diploma/teacher/png?email=${encodeURIComponent(teacherReady)}&lang=${lang}`}
+                target="_blank" rel="noreferrer" download
+                data-testid="teacher-download-png"
+                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#0B1D3A] text-white font-fredoka font-bold py-3 hover:bg-[#13294f] transition-colors"
+              >
+                <ImageIcon size={18} /> PNG (.zip)
+              </a>
+            </div>
+            <p className="font-nunito text-xs text-[#0B1D3A]/50">
+              {pt
+                ? "PDF: um único ficheiro com todos os diplomas. PNG: um .zip com uma imagem por aluno."
+                : "PDF: one file with all diplomas. PNG: a .zip with one image per student."}
+            </p>
+            <button
+              onClick={() => { setTeacherReady(null); setEmail(""); }}
+              data-testid="teacher-download-back"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-2xl border-2 border-[#0B1D3A]/15 text-[#0B1D3A] font-bold py-2.5 hover:bg-[#0B1D3A]/5 transition-colors"
+            >
+              {pt ? "Outro email" : "Another email"}
+            </button>
+          </div>
+        ) : share ? (
           <div className="space-y-4" data-testid="diploma-share-panel">
             <img src={imgUrl} alt="diploma" className="w-full rounded-2xl border border-[#0B1D3A]/10 shadow-sm" data-testid="diploma-share-image" />
             <div className="grid grid-cols-2 gap-3">
