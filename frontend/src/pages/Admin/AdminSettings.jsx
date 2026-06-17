@@ -315,6 +315,17 @@ export default function AdminSettings() {
                 className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/>
             </label>
           </div>
+          <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+            <p className="text-sm font-semibold mb-2">Indicadores a mostrar</p>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {[["countdown_show_days","Dias"],["countdown_show_hours","Horas"],["countdown_show_minutes","Minutos"],["countdown_show_seconds","Segundos"]].map(([field, lbl]) => (
+                <label key={field} className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-[#0B1D3A]/10 px-3 py-2">
+                  <input type="checkbox" checked={form[field] !== false} onChange={(e) => set(field, e.target.checked)} className="h-4 w-4 accent-[#005F73]" data-testid={`toggle-${field}`} />
+                  {lbl}
+                </label>
+              ))}
+            </div>
+          </div>
           <label className="block text-sm">Etiqueta (PT)
             <input value={form.countdown_label_pt || ""} onChange={(e) => set("countdown_label_pt", e.target.value)}
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>

@@ -59,18 +59,26 @@ export default function Countdown() {
     </div>
   );
 
+  const units = [
+    { key: "days", value: now.days, show: settings.countdown_show_days !== false },
+    { key: "hours", value: now.hours, show: settings.countdown_show_hours !== false },
+    { key: "minutes", value: now.minutes, show: settings.countdown_show_minutes !== false },
+    { key: "seconds", value: now.seconds, show: settings.countdown_show_seconds !== false },
+  ].filter((u) => u.show);
+
   return (
     <div className={`inline-flex flex-col items-center ${sz.outer} rounded-2xl bg-white/90 backdrop-blur-md border-2 shadow-md`}
          style={{ borderColor: labelColor }} data-testid="countdown-widget">
       <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>
       <div className={`flex items-start ${sz.gap}`}>
-        <Cell value={now.days} unit="days" />
-        <span className={`${font} ${sz.sep} font-bold leading-none pt-1`} style={{ color: numBg, opacity: 0.4 }}>:</span>
-        <Cell value={now.hours} unit="hours" />
-        <span className={`${font} ${sz.sep} font-bold leading-none pt-1`} style={{ color: numBg, opacity: 0.4 }}>:</span>
-        <Cell value={now.minutes} unit="minutes" />
-        <span className={`${font} ${sz.sep} font-bold leading-none pt-1`} style={{ color: numBg, opacity: 0.4 }}>:</span>
-        <Cell value={now.seconds} unit="seconds" />
+        {units.map((u, i) => (
+          <React.Fragment key={u.key}>
+            {i > 0 && (
+              <span className={`${font} ${sz.sep} font-bold leading-none pt-1`} style={{ color: numBg, opacity: 0.4 }}>:</span>
+            )}
+            <Cell value={u.value} unit={u.key} />
+          </React.Fragment>
+        ))}
       </div>
     </div>
   );

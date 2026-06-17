@@ -165,6 +165,10 @@ class SettingsUpdate(BaseModel):
     countdown_label_color: Optional[str] = None
     countdown_number_color: Optional[str] = None
     countdown_number_bg: Optional[str] = None
+    countdown_show_days: Optional[bool] = None
+    countdown_show_hours: Optional[bool] = None
+    countdown_show_minutes: Optional[bool] = None
+    countdown_show_seconds: Optional[bool] = None
     footer_text_pt: Optional[str] = None
     footer_text_en: Optional[str] = None
     footer_bg_color: Optional[str] = None
@@ -1116,6 +1120,10 @@ async def get_settings():
         "countdown_label_color": "#FF6B6B",
         "countdown_number_color": "#FFD93D",
         "countdown_number_bg": "#0B1D3A",
+        "countdown_show_days": True,
+        "countdown_show_hours": True,
+        "countdown_show_minutes": True,
+        "countdown_show_seconds": True,
         "footer_text_pt": "© EUDACTICA Todos os direitos reservados. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_text_en": "© EUDACTICA All rights reserved. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_bg_color": "#0B1D3A",
