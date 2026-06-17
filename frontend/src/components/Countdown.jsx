@@ -72,24 +72,24 @@ export default function Countdown() {
     { key: "seconds", value: now.seconds, show: showSeconds },
   ].filter((u) => u.show);
 
-  // Coherent circle size per selected widget size
+  // Coherent circular white-box size per selected widget size
   const CIRCLE = {
-    xxxs: "w-14 h-14", xxs: "w-16 h-16", xs: "w-20 h-20", sm: "w-24 h-24",
-    md: "w-28 h-28", lg: "w-32 h-32", xl: "w-40 h-40",
+    xxxs: "w-24 h-24", xxs: "w-28 h-28", xs: "w-32 h-32", sm: "w-40 h-40",
+    md: "w-48 h-48", lg: "w-56 h-56", xl: "w-64 h-64",
   };
   const circleSize = CIRCLE[settings.countdown_size] || CIRCLE.md;
 
   if (isDaysOnly) {
+    // The WHITE BOX itself becomes a circle; the title label sits OUTSIDE (above) it.
     return (
-      <div className={`inline-flex flex-col items-center ${sz.outer} rounded-2xl bg-white/90 backdrop-blur-md border-2 shadow-md`}
-           style={{ borderColor: labelColor }} data-testid="countdown-widget">
+      <div className="inline-flex flex-col items-center" data-testid="countdown-widget">
         <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>
-        <div className="flex flex-col items-center" data-testid="countdown-days">
-          <div className={`${circleSize} rounded-full aspect-square ${font} font-bold ${sz.num} leading-none tabular-nums flex items-center justify-center shadow-inner`}
-               style={{ background: numBg, color: numColor }}>
+        <div className={`${circleSize} rounded-full aspect-square bg-white/90 backdrop-blur-md border-2 shadow-md flex flex-col items-center justify-center`}
+             style={{ borderColor: labelColor }} data-testid="countdown-days">
+          <div className={`${font} font-bold ${sz.num} leading-none tabular-nums`} style={{ color: numBg }}>
             {now.days}
           </div>
-          <span className={`mt-2 ${sz.label} ${font} font-bold uppercase tracking-wider leading-none`} style={{ color: labelColor }}>
+          <span className={`mt-1 ${sz.label} ${font} font-bold uppercase tracking-wider leading-none`} style={{ color: labelColor }}>
             {lang === "en" ? "Days" : "Dias"}
           </span>
         </div>
