@@ -169,6 +169,23 @@ class SettingsUpdate(BaseModel):
     countdown_show_hours: Optional[bool] = None
     countdown_show_minutes: Optional[bool] = None
     countdown_show_seconds: Optional[bool] = None
+    countdown_days_label_pt: Optional[str] = None
+    countdown_days_label_en: Optional[str] = None
+    countdown_days_label_color: Optional[str] = None
+    countdown_finished_msg_pt: Optional[str] = None
+    countdown_finished_msg_en: Optional[str] = None
+    countdown_reminder1_enabled: Optional[bool] = None
+    countdown_reminder1_days: Optional[int] = None
+    countdown_reminder1_pt: Optional[str] = None
+    countdown_reminder1_en: Optional[str] = None
+    countdown_reminder2_enabled: Optional[bool] = None
+    countdown_reminder2_days: Optional[int] = None
+    countdown_reminder2_pt: Optional[str] = None
+    countdown_reminder2_en: Optional[str] = None
+    countdown_reminder3_enabled: Optional[bool] = None
+    countdown_reminder3_days: Optional[int] = None
+    countdown_reminder3_pt: Optional[str] = None
+    countdown_reminder3_en: Optional[str] = None
     footer_text_pt: Optional[str] = None
     footer_text_en: Optional[str] = None
     footer_bg_color: Optional[str] = None
@@ -1124,6 +1141,23 @@ async def get_settings():
         "countdown_show_hours": True,
         "countdown_show_minutes": True,
         "countdown_show_seconds": True,
+        "countdown_days_label_pt": "Dias",
+        "countdown_days_label_en": "Days",
+        "countdown_days_label_color": "#FF6B6B",
+        "countdown_finished_msg_pt": "Dia do concurso! 🎄",
+        "countdown_finished_msg_en": "Contest day! 🎄",
+        "countdown_reminder1_enabled": False,
+        "countdown_reminder1_days": 15,
+        "countdown_reminder1_pt": "Faltam 15 dias para o concurso! Não te esqueças de te inscreveres. 🎄",
+        "countdown_reminder1_en": "15 days left until the contest! Don't forget to sign up. 🎄",
+        "countdown_reminder2_enabled": False,
+        "countdown_reminder2_days": 7,
+        "countdown_reminder2_pt": "Falta apenas 1 semana! Prepara-te para o NATALMÁTICO. ⭐",
+        "countdown_reminder2_en": "Only 1 week to go! Get ready for the contest. ⭐",
+        "countdown_reminder3_enabled": False,
+        "countdown_reminder3_days": 1,
+        "countdown_reminder3_pt": "É amanhã! Última oportunidade para participares. 🔔",
+        "countdown_reminder3_en": "It's tomorrow! Last chance to take part. 🔔",
         "footer_text_pt": "© EUDACTICA Todos os direitos reservados. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_text_en": "© EUDACTICA All rights reserved. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_bg_color": "#0B1D3A",

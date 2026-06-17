@@ -334,6 +334,68 @@ export default function AdminSettings() {
             <input value={form.countdown_label_en || ""} onChange={(e) => set("countdown_label_en", e.target.value)}
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
+          <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+            <p className="text-sm font-semibold mb-2">Texto "Dias" (mostrado por baixo do número)</p>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="block text-sm">Texto (PT)
+                <input value={form.countdown_days_label_pt ?? ""} onChange={(e) => set("countdown_days_label_pt", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-pt"/>
+              </label>
+              <label className="block text-sm">Text (EN)
+                <input value={form.countdown_days_label_en ?? ""} onChange={(e) => set("countdown_days_label_en", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-en"/>
+              </label>
+              <label className="block text-sm">Cor do texto
+                <input type="color" value={form.countdown_days_label_color || "#FF6B6B"} onChange={(e) => set("countdown_days_label_color", e.target.value)}
+                  className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-color"/>
+              </label>
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+            <p className="text-sm font-semibold mb-2">Mensagem no fim do prazo (quando a contagem chega a zero)</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block text-sm">Mensagem (PT)
+                <input value={form.countdown_finished_msg_pt ?? ""} onChange={(e) => set("countdown_finished_msg_pt", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-finished-pt"/>
+              </label>
+              <label className="block text-sm">Message (EN)
+                <input value={form.countdown_finished_msg_en ?? ""} onChange={(e) => set("countdown_finished_msg_en", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-finished-en"/>
+              </label>
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#0B1D3A]/10 p-3 space-y-4">
+            <p className="text-sm font-semibold">Avisos automáticos (banner junto à contagem)</p>
+            <p className="text-xs text-[#0B1D3A]/50">Cada aviso aparece quando faltarem N dias (ou menos). Mostra-se sempre o aviso mais próximo do prazo.</p>
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="rounded-lg bg-[#0B1D3A]/[0.03] p-3 space-y-2">
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" checked={!!form[`countdown_reminder${i}_enabled`]}
+                      onChange={(e) => set(`countdown_reminder${i}_enabled`, e.target.checked)}
+                      className="h-4 w-4 accent-[#005F73]" data-testid={`reminder${i}-enabled`} />
+                    Ativar aviso {i}
+                  </label>
+                  <label className="flex items-center gap-2 text-sm">
+                    Dias antes
+                    <input type="number" min="0" value={form[`countdown_reminder${i}_days`] ?? ""}
+                      onChange={(e) => set(`countdown_reminder${i}_days`, e.target.value === "" ? null : parseInt(e.target.value, 10))}
+                      className="w-20 px-2 py-1 rounded-lg border border-[#0B1D3A]/15" data-testid={`reminder${i}-days`} />
+                  </label>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <label className="block text-sm">Mensagem (PT)
+                    <input value={form[`countdown_reminder${i}_pt`] ?? ""} onChange={(e) => set(`countdown_reminder${i}_pt`, e.target.value)}
+                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`reminder${i}-pt`} />
+                  </label>
+                  <label className="block text-sm">Message (EN)
+                    <input value={form[`countdown_reminder${i}_en`] ?? ""} onChange={(e) => set(`countdown_reminder${i}_en`, e.target.value)}
+                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`reminder${i}-en`} />
+                  </label>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Ranking público</h2>
