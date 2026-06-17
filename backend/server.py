@@ -172,6 +172,12 @@ class SettingsUpdate(BaseModel):
     countdown_days_label_pt: Optional[str] = None
     countdown_days_label_en: Optional[str] = None
     countdown_days_label_color: Optional[str] = None
+    countdown_number_font: Optional[str] = None
+    countdown_number_size_px: Optional[int] = None
+    countdown_days_label_font: Optional[str] = None
+    countdown_days_label_size_px: Optional[int] = None
+    countdown_message_font: Optional[str] = None
+    countdown_message_size_px: Optional[int] = None
     countdown_finished_msg_pt: Optional[str] = None
     countdown_finished_msg_en: Optional[str] = None
     countdown_reminder1_enabled: Optional[bool] = None
@@ -1144,6 +1150,12 @@ async def get_settings():
         "countdown_days_label_pt": "Dias",
         "countdown_days_label_en": "Days",
         "countdown_days_label_color": "#FF6B6B",
+        "countdown_number_font": "",
+        "countdown_number_size_px": 0,
+        "countdown_days_label_font": "",
+        "countdown_days_label_size_px": 0,
+        "countdown_message_font": "",
+        "countdown_message_size_px": 0,
         "countdown_finished_msg_pt": "Dia do concurso! 🎄",
         "countdown_finished_msg_en": "Contest day! 🎄",
         "countdown_reminder1_enabled": False,

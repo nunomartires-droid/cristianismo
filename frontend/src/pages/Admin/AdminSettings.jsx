@@ -335,6 +335,26 @@ export default function AdminSettings() {
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
           <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+            <p className="text-sm font-semibold mb-2">Número grande (ex: "12") — tipo de letra e tamanho</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block text-sm">Tipo de letra
+                <select value={form.countdown_number_font || ""} onChange={(e) => set("countdown_number_font", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-number-font">
+                  <option value="">(herdar global)</option>
+                  <option value="fredoka">Fredoka (arredondada)</option>
+                  <option value="outfit">Outfit (moderna)</option>
+                  <option value="nunito">Nunito (suave)</option>
+                  <option value="manrope">Manrope (clean)</option>
+                </select>
+              </label>
+              <label className="block text-sm">Tamanho (px) — 0 = automático
+                <input type="number" min="0" value={form.countdown_number_size_px ?? 0}
+                  onChange={(e) => set("countdown_number_size_px", e.target.value === "" ? 0 : parseInt(e.target.value, 10))}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-number-size"/>
+              </label>
+            </div>
+          </div>
+          <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
             <p className="text-sm font-semibold mb-2">Texto "Dias" (mostrado por baixo do número)</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <label className="block text-sm">Texto (PT)
@@ -348,6 +368,21 @@ export default function AdminSettings() {
               <label className="block text-sm">Cor do texto
                 <input type="color" value={form.countdown_days_label_color || "#FF6B6B"} onChange={(e) => set("countdown_days_label_color", e.target.value)}
                   className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-color"/>
+              </label>
+              <label className="block text-sm">Tipo de letra
+                <select value={form.countdown_days_label_font || ""} onChange={(e) => set("countdown_days_label_font", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-font">
+                  <option value="">(herdar global)</option>
+                  <option value="fredoka">Fredoka (arredondada)</option>
+                  <option value="outfit">Outfit (moderna)</option>
+                  <option value="nunito">Nunito (suave)</option>
+                  <option value="manrope">Manrope (clean)</option>
+                </select>
+              </label>
+              <label className="block text-sm">Tamanho (px) — 0 = automático
+                <input type="number" min="0" value={form.countdown_days_label_size_px ?? 0}
+                  onChange={(e) => set("countdown_days_label_size_px", e.target.value === "" ? 0 : parseInt(e.target.value, 10))}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-size"/>
               </label>
             </div>
           </div>
@@ -367,6 +402,23 @@ export default function AdminSettings() {
           <div className="rounded-xl border border-[#0B1D3A]/10 p-3 space-y-4">
             <p className="text-sm font-semibold">Avisos automáticos (banner junto à contagem)</p>
             <p className="text-xs text-[#0B1D3A]/50">Cada aviso aparece quando faltarem N dias (ou menos). Mostra-se sempre o aviso mais próximo do prazo.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="block text-sm">Tipo de letra das mensagens
+                <select value={form.countdown_message_font || ""} onChange={(e) => set("countdown_message_font", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-message-font">
+                  <option value="">(herdar global)</option>
+                  <option value="fredoka">Fredoka (arredondada)</option>
+                  <option value="outfit">Outfit (moderna)</option>
+                  <option value="nunito">Nunito (suave)</option>
+                  <option value="manrope">Manrope (clean)</option>
+                </select>
+              </label>
+              <label className="block text-sm">Tamanho das mensagens (px) — 0 = automático
+                <input type="number" min="0" value={form.countdown_message_size_px ?? 0}
+                  onChange={(e) => set("countdown_message_size_px", e.target.value === "" ? 0 : parseInt(e.target.value, 10))}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-message-size"/>
+              </label>
+            </div>
             {[1, 2, 3].map((i) => (
               <div key={i} className="rounded-lg bg-[#0B1D3A]/[0.03] p-3 space-y-2">
                 <div className="flex items-center justify-between gap-3 flex-wrap">

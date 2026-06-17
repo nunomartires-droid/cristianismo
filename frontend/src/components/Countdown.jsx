@@ -49,14 +49,30 @@ export default function Countdown() {
     ? (settings.countdown_days_label_en || "Days")
     : (settings.countdown_days_label_pt || "Dias");
 
-  // Finished message (editable)
+  // Per-element font family + exact px size (0/empty => inherit scale defaults)
+  const numFont = FONTS[settings.countdown_number_font] || font;
+  const numPx = Number(settings.countdown_number_size_px) || 0;
+  const numSizeCls = numPx > 0 ? "" : sz.num;
+  const numSizeStyle = numPx > 0 ? { fontSize: `${numPx}px` } : {};
+
+  const dlFont = FONTS[settings.countdown_days_label_font] || font;
+  const dlPx = Number(settings.countdown_days_label_size_px) || 0;
+  const dlSizeCls = dlPx > 0 ? "" : sz.label;
+  const dlSizeStyle = dlPx > 0 ? { fontSize: `${dlPx}px` } : {};
+
+  const msgFont = FONTS[settings.countdown_message_font] || font;
+  const msgPx = Number(settings.countdown_message_size_px) || 0;
+  const msgSizeCls = msgPx > 0 ? "" : sz.title;
+  const msgSizeStyle = msgPx > 0 ? { fontSize: `${msgPx}px` } : {};
+
+  // Finished message (editable, custom font/size)
   if (now.finished) {
     const finishedMsg = lang === "en"
       ? (settings.countdown_finished_msg_en || "Contest day! 🎄")
       : (settings.countdown_finished_msg_pt || "Dia do concurso! 🎄");
     return (
-      <div className={`inline-flex items-center ${sz.outer} rounded-full bg-[#FF6B6B] text-white ${font} font-bold ${sz.title}`}
-           data-testid="countdown-finished-msg">
+      <div className={`inline-flex items-center ${sz.outer} rounded-full bg-[#FF6B6B] text-white ${msgFont} font-bold ${msgSizeCls}`}
+           style={msgSizeStyle} data-testid="countdown-finished-msg">
         {finishedMsg}
       </div>
     );
@@ -74,20 +90,20 @@ export default function Countdown() {
     .sort((a, b) => a.days - b.days)[0];
 
   const Reminder = () => activeReminder ? (
-    <div className={`mt-3 ${sz.outer} rounded-full ${font} font-bold ${sz.title} text-center shadow-md animate-pulse`}
-         style={{ background: labelColor, color: "#FFFFFF" }} data-testid="countdown-reminder-banner">
+    <div className={`mt-3 ${sz.outer} rounded-full ${msgFont} font-bold ${msgSizeCls} text-center shadow-md animate-pulse`}
+         style={{ background: labelColor, color: "#FFFFFF", ...msgSizeStyle }} data-testid="countdown-reminder-banner">
       🔔 {activeReminder.text}
     </div>
   ) : null;
 
   const Cell = ({ value, unit }) => (
     <div className="flex flex-col items-center min-w-0" data-testid={`countdown-${unit}`}>
-      <div className={`${sz.pad} rounded-xl ${font} font-bold ${sz.num} leading-none tabular-nums flex items-center justify-center`}
-           style={{ background: numBg, color: numColor, minWidth: "2.2em" }}>
+      <div className={`${sz.pad} rounded-xl ${numFont} font-bold ${numSizeCls} leading-none tabular-nums flex items-center justify-center`}
+           style={{ background: numBg, color: numColor, minWidth: "2.2em", ...numSizeStyle }}>
         {pad(value)}
       </div>
-      <span className={`mt-1 ${sz.label} ${font} font-bold uppercase tracking-wider leading-none`}
-            style={{ color: unit === "days" ? daysLabelColor : "rgba(11,29,58,0.7)" }}>
+      <span className={`mt-1 ${unit === "days" ? dlFont : font} font-bold uppercase tracking-wider leading-none ${unit === "days" ? dlSizeCls : sz.label}`}
+            style={unit === "days" ? { color: daysLabelColor, ...dlSizeStyle } : { color: "rgba(11,29,58,0.7)" }}>
         {unit === "days" ? daysLabel : unit === "hours" ? (lang === "en" ? "Hrs" : "Hrs")
           : unit === "minutes" ? "Min" : (lang === "en" ? "Sec" : "Seg")}
       </span>
@@ -115,10 +131,10 @@ export default function Countdown() {
         <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>
         <div className={`${circleSize} shrink-0 rounded-full bg-white/90 backdrop-blur-md border-2 shadow-md flex flex-col items-center justify-center`}
              style={{ borderColor: labelColor, aspectRatio: "1 / 1" }} data-testid="countdown-days">
-          <div className={`${font} font-bold ${sz.num} leading-none tabular-nums`} style={{ color: numBg }}>
+          <div className={`${numFont} font-bold ${numSizeCls} leading-none tabular-nums`} style={{ color: numBg, ...numSizeStyle }}>
             {now.days}
           </div>
-          <span className={`mt-1 ${sz.label} ${font} font-bold uppercase tracking-wider leading-none`} style={{ color: daysLabelColor }}>
+          <span className={`mt-1 ${dlFont} font-bold uppercase tracking-wider leading-none ${dlSizeCls}`} style={{ color: daysLabelColor, ...dlSizeStyle }}>
             {daysLabel}
           </span>
         </div>
