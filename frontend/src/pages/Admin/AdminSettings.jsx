@@ -3,6 +3,7 @@ import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, Music, Volume2 } from "lucide-react";
+import Countdown from "../../components/Countdown";
 
 const DIPLOMA_ELEMENTS = [
   ["logo", "Logótipo (imagem)"],
@@ -37,6 +38,7 @@ const DEFAULT_LAYOUT = {
 export default function AdminSettings() {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
+  const [previewLang, setPreviewLang] = useState("pt");
   const ptRef = useRef(null);
   const enRef = useRef(null);
 
@@ -261,6 +263,23 @@ export default function AdminSettings() {
         <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Contagem Decrescente</h2>
+        <div className="rounded-2xl p-5 border border-[#0B1D3A]/5 mb-3"
+             style={{ background: "linear-gradient(180deg, #FFE0B5 0%, #FF9AA2 100%)" }} data-testid="countdown-live-preview">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-sm font-semibold text-[#0B1D3A]/80">Pré-visualização ao vivo</p>
+            <div className="flex gap-1 bg-white/70 rounded-full p-1">
+              {["pt", "en"].map((l) => (
+                <button key={l} type="button" onClick={() => setPreviewLang(l)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold uppercase transition-colors ${previewLang === l ? "bg-[#0B1D3A] text-white" : "text-[#0B1D3A]/60"}`}
+                  data-testid={`preview-lang-${l}`}>{l}</button>
+              ))}
+            </div>
+          </div>
+          <div className="flex justify-center py-2">
+            <Countdown previewSettings={form} previewLang={previewLang} forceShow />
+          </div>
+          <p className="text-[11px] text-[#0B1D3A]/50 mt-2 text-center">Atualiza em tempo real conforme editas em baixo. Os avisos só aparecem quando faltarem os dias definidos.</p>
+        </div>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={!!form.countdown_enabled} onChange={(e) => set("countdown_enabled", e.target.checked)} data-testid="countdown-enabled-checkbox" />

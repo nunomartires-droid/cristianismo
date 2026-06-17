@@ -28,8 +28,10 @@ const CIRCLE = {
   md: "w-48 h-48", lg: "w-56 h-56", xl: "w-64 h-64",
 };
 
-export default function Countdown() {
-  const { settings, lang } = useApp();
+export default function Countdown({ previewSettings, previewLang, forceShow } = {}) {
+  const ctx = useApp();
+  const settings = previewSettings || ctx.settings;
+  const lang = previewLang || ctx.lang;
   const [now, setNow] = useState(calc(settings.countdown_target_iso));
   useEffect(() => {
     setNow(calc(settings.countdown_target_iso));
@@ -37,7 +39,7 @@ export default function Countdown() {
     return () => clearInterval(id);
   }, [settings.countdown_target_iso]);
 
-  if (!settings.countdown_enabled || !now) return null;
+  if ((!settings.countdown_enabled && !forceShow) || !now) return null;
   const sz = SIZES[settings.countdown_size] || SIZES.md;
   const font = FONTS[settings.countdown_font] || FONTS.fredoka;
   const numColor = settings.countdown_number_color || "#FFD93D";
