@@ -59,12 +59,43 @@ export default function Countdown() {
     </div>
   );
 
+  const showDays = settings.countdown_show_days !== false;
+  const showHours = settings.countdown_show_hours !== false;
+  const showMinutes = settings.countdown_show_minutes !== false;
+  const showSeconds = settings.countdown_show_seconds !== false;
+  const isDaysOnly = showDays && !showHours && !showMinutes && !showSeconds;
+
   const units = [
-    { key: "days", value: now.days, show: settings.countdown_show_days !== false },
-    { key: "hours", value: now.hours, show: settings.countdown_show_hours !== false },
-    { key: "minutes", value: now.minutes, show: settings.countdown_show_minutes !== false },
-    { key: "seconds", value: now.seconds, show: settings.countdown_show_seconds !== false },
+    { key: "days", value: now.days, show: showDays },
+    { key: "hours", value: now.hours, show: showHours },
+    { key: "minutes", value: now.minutes, show: showMinutes },
+    { key: "seconds", value: now.seconds, show: showSeconds },
   ].filter((u) => u.show);
+
+  // Coherent circle size per selected widget size
+  const CIRCLE = {
+    xxxs: "w-14 h-14", xxs: "w-16 h-16", xs: "w-20 h-20", sm: "w-24 h-24",
+    md: "w-28 h-28", lg: "w-32 h-32", xl: "w-40 h-40",
+  };
+  const circleSize = CIRCLE[settings.countdown_size] || CIRCLE.md;
+
+  if (isDaysOnly) {
+    return (
+      <div className={`inline-flex flex-col items-center ${sz.outer} rounded-2xl bg-white/90 backdrop-blur-md border-2 shadow-md`}
+           style={{ borderColor: labelColor }} data-testid="countdown-widget">
+        <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>
+        <div className="flex flex-col items-center" data-testid="countdown-days">
+          <div className={`${circleSize} rounded-full aspect-square ${font} font-bold ${sz.num} leading-none tabular-nums flex items-center justify-center shadow-inner`}
+               style={{ background: numBg, color: numColor }}>
+            {now.days}
+          </div>
+          <span className={`mt-2 ${sz.label} ${font} font-bold uppercase tracking-wider leading-none`} style={{ color: labelColor }}>
+            {lang === "en" ? "Days" : "Dias"}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`inline-flex flex-col items-center ${sz.outer} rounded-2xl bg-white/90 backdrop-blur-md border-2 shadow-md`}
