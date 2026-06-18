@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
+import { useAccount } from "../contexts/AccountContext";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
@@ -8,6 +9,7 @@ import TermsAcceptance from "../components/TermsAcceptance";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
+  const { account } = useAccount();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [config, setConfig] = useState(null);
@@ -30,6 +32,17 @@ export default function EnrollTeacher() {
       if (qs.length > 0) setForm((f) => ({ ...f, quiz_id: f.quiz_id || qs[0].id }));
     }).catch(() => setConfig({ open: false, extra_fields: [], quizzes: [] }));
   }, []);
+
+  // Prefill from logged-in account (teacher/parent)
+  useEffect(() => {
+    if (account) {
+      setForm((f) => ({
+        ...f,
+        teacher_name: f.teacher_name || account.name || "",
+        teacher_email: f.teacher_email || account.email || "",
+      }));
+    }
+  }, [account]);
 
   const tr = (pt, en) => (lang === "pt" ? pt : en);
 

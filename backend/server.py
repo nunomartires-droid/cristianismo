@@ -19,7 +19,7 @@ from starlette.middleware.cors import CORSMiddleware
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 
-from auth import hash_password, verify_password, create_access_token, get_current_admin
+from auth import hash_password, verify_password, create_access_token, get_current_admin, get_current_account
 from storage import init_storage, put_object, get_object, APP_NAME, MIME_TYPES
 from default_texts import DEFAULT_TEXTS
 from email_service import send_email, credential_email_html, class_credentials_email_html, enrollment_confirmation_email_html
@@ -48,6 +48,19 @@ api = APIRouter(prefix="/api")
 # ============= MODELS =============
 
 class LoginReq(BaseModel):
+    email: str
+    password: str
+
+
+class AccountRegister(BaseModel):
+    name: str
+    email: str
+    password: str
+    role: str = "teacher"  # "teacher" | "parent"
+    accept_terms: bool = False
+
+
+class AccountLogin(BaseModel):
     email: str
     password: str
 
@@ -443,6 +456,68 @@ async def login(body: LoginReq, response: Response):
 async def logout(response: Response):
     response.delete_cookie("access_token", path="/")
     return {"ok": True}
+
+
+# ============= TEACHER / PARENT ACCOUNTS =============
+
+def _account_public(acc: dict) -> dict:
+    return {
+        "id": acc["id"],
+        "name": acc.get("name", ""),
+        "email": acc.get("email", ""),
+        "role": acc.get("role", "teacher"),
+        "providers": acc.get("providers", []),
+        "created_at": acc.get("created_at"),
+    }
+
+
+@api.post("/account/register")
+async def account_register(body: AccountRegister):
+    email = body.email.strip().lower()
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Email inválido")
+    if len(body.password) < 6:
+        raise HTTPException(status_code=400, detail="A palavra-passe deve ter pelo menos 6 caracteres")
+    if not body.accept_terms:
+        raise HTTPException(status_code=400, detail="É necessário aceitar os termos")
+    role = body.role if body.role in ("teacher", "parent") else "teacher"
+    existing = await db.accounts.find_one({"email": email})
+    if existing:
+        raise HTTPException(status_code=409, detail="Já existe uma conta com este email")
+    acc = {
+        "id": _gen_id(),
+        "name": body.name.strip(),
+        "email": email,
+        "password_hash": hash_password(body.password),
+        "role": role,
+        "providers": ["password"],
+        "accept_terms": True,
+        "created_at": _now_iso(),
+        "last_login_at": _now_iso(),
+    }
+    await db.accounts.insert_one(acc)
+    token = create_access_token(acc["id"], email, role=role)
+    return {"token": token, "account": _account_public(acc)}
+
+
+@api.post("/account/login")
+async def account_login(body: AccountLogin):
+    email = body.email.strip().lower()
+    acc = await db.accounts.find_one({"email": email})
+    if not acc or not acc.get("password_hash") or not verify_password(body.password, acc["password_hash"]):
+        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+    await db.accounts.update_one({"id": acc["id"]}, {"$set": {"last_login_at": _now_iso()}})
+    token = create_access_token(acc["id"], email, role=acc.get("role", "teacher"))
+    return {"token": token, "account": _account_public(acc)}
+
+
+@api.get("/account/me")
+async def account_me(request: Request):
+    current = await get_current_account(request)
+    acc = await db.accounts.find_one({"id": current["id"]})
+    if not acc:
+        raise HTTPException(status_code=404, detail="Conta não encontrada")
+    return _account_public(acc)
 
 
 @api.get("/auth/me")
@@ -3102,6 +3177,9 @@ async def ensure_indexes():
     try:
         # users — auth lookups by email
         await db.users.create_index("email")
+        # teacher/parent accounts
+        await db.accounts.create_index("email")
+        await db.accounts.create_index("id")
         # quizzes — fetched by id constantly; listed by type/active and ordered
         await db.quizzes.create_index("id")
         await db.quizzes.create_index([("type", 1), ("active", 1)])

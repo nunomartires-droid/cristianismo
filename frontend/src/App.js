@@ -22,6 +22,9 @@ import EnrollTeacher from "./pages/EnrollTeacher";
 import EnrollPayment from "./pages/EnrollPayment";
 import DiplomaView from "./pages/DiplomaView";
 import LegalPage from "./pages/LegalPage";
+import AccountAuth from "./pages/AccountAuth";
+import AccountDashboard from "./pages/AccountDashboard";
+import { AccountProvider } from "./contexts/AccountContext";
 
 import AdminLogin from "./pages/Admin/AdminLogin";
 import AdminLayout from "./pages/Admin/AdminLayout";
@@ -81,6 +84,8 @@ function AppRoutes() {
       <Route path="/diploma/view/:id" element={<Shell><DiplomaView /></Shell>} />
       <Route path="/terms" element={<Shell><LegalPage type="terms" /></Shell>} />
       <Route path="/privacy" element={<Shell><LegalPage type="privacy" /></Shell>} />
+      <Route path="/account" element={<Shell><AccountAuth /></Shell>} />
+      <Route path="/account/dashboard" element={<Shell><AccountDashboard /></Shell>} />
 
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>
@@ -106,10 +111,12 @@ function AppRoutes() {
 function App() {
   return (
     <AppProvider>
-      <BrowserRouter>
-        <AppRoutes />
-        <Toaster richColors position="top-center" />
-      </BrowserRouter>
+      <AccountProvider>
+        <BrowserRouter>
+          <AppRoutes />
+          <Toaster richColors position="top-center" />
+        </BrowserRouter>
+      </AccountProvider>
     </AppProvider>
   );
 }
