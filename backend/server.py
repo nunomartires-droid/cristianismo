@@ -520,6 +520,39 @@ async def account_me(request: Request):
     return _account_public(acc)
 
 
+@api.get("/account/enrollments")
+async def account_enrollments(request: Request):
+    """Classes enrolled by the logged-in teacher/parent (matched by email) + diploma readiness."""
+    current = await get_current_account(request)
+    email = (current.get("email") or "").strip().lower()
+    enrs = await db.enrollments.find({"teacher_email": email}, {"_id": 0}).sort("created_at", -1).to_list(500)
+    items = [{
+        "id": e.get("id"),
+        "code": e.get("code", ""),
+        "class_name": e.get("class_name", ""),
+        "school": e.get("school", ""),
+        "quiz_name_pt": e.get("quiz_name_pt", ""),
+        "quiz_name_en": e.get("quiz_name_en", ""),
+        "num_students": e.get("num_students", 0),
+        "payment_confirmed": bool(e.get("payment_confirmed")),
+        "credentials_sent": bool(e.get("credentials_sent")),
+        "created_at": e.get("created_at"),
+    } for e in enrs]
+    # Diploma readiness for this teacher
+    settings_doc = await get_settings()
+    diplomas_available = settings_doc.get("diplomas_available", True) is not False
+    creds = await db.credentials.find({"email": email}, {"_id": 0, "username": 1}).to_list(5000)
+    usernames = list({c.get("username") for c in creds if c.get("username")})
+    diploma_count = await db.participations.count_documents(
+        {"username": {"$in": usernames}, "timed_out": {"$ne": True}}
+    ) if usernames else 0
+    return {
+        "enrollments": items,
+        "diplomas_available": diplomas_available,
+        "diploma_count": diploma_count,
+    }
+
+
 @api.get("/auth/me")
 async def me(request: Request):
     user = await _ensure_admin(request)
