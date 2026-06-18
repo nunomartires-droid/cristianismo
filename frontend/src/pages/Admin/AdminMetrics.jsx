@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import api from "../../lib/api";
 import { Activity, Database, Users, ListChecks, Clock, RefreshCw, AlertTriangle } from "lucide-react";
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const fmtSec = (s) => (s == null ? "—" : `${Number(s).toFixed(1)}s`);
 
@@ -99,6 +100,29 @@ export default function AdminMetrics() {
               label="Inscrições" value={data.totals.enrollments} />
             <StatCard testid="metric-total-quizzes" icon={ListChecks} color="text-[#FFB703]"
               label="Quizzes" value={data.totals.quizzes} />
+          </div>
+
+          <h2 className="font-outfit font-bold text-[#0B1D3A] mb-3">Submissões nas últimas 24 h (por hora)</h2>
+          <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-4 mb-8" data-testid="metrics-timeline-chart">
+            <ResponsiveContainer width="100%" height={240}>
+              <AreaChart data={data.timeline || []} margin={{ top: 10, right: 10, left: -18, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="subFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#FF6B6B" stopOpacity={0.35} />
+                    <stop offset="100%" stopColor="#FF6B6B" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#0B1D3A12" vertical={false} />
+                <XAxis dataKey="hour" tick={{ fontSize: 11, fill: "#0B1D3A99" }} interval={2} tickLine={false} axisLine={false} />
+                <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#0B1D3A99" }} tickLine={false} axisLine={false} width={36} />
+                <Tooltip
+                  contentStyle={{ borderRadius: 12, border: "1px solid #0B1D3A15", fontSize: 13 }}
+                  labelFormatter={(l) => `${l}`}
+                  formatter={(v) => [v, "Submissões"]}
+                />
+                <Area type="monotone" dataKey="count" stroke="#FF6B6B" strokeWidth={2.5} fill="url(#subFill)" />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
 
           <h2 className="font-outfit font-bold text-[#0B1D3A] mb-3">Por prova</h2>

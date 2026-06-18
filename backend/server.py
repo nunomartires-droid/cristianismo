@@ -3038,6 +3038,25 @@ async def admin_metrics(request: Request):
         "last_24h": await db.participations.count_documents({"submitted_at": {"$gte": iso_24h}}),
     }
 
+    # Hourly submission histogram for the last 24h (always 24 buckets, zero-filled)
+    hour_now = now.replace(minute=0, second=0, microsecond=0)
+    pipeline = [
+        {"$match": {"submitted_at": {"$gte": iso_24h}}},
+        {"$addFields": {"_dt": {"$toDate": "$submitted_at"}}},
+        {"$group": {"_id": {"$dateToString": {"format": "%Y-%m-%dT%H", "date": "$_dt"}}, "count": {"$sum": 1}}},
+    ]
+    raw = {}
+    try:
+        async for row in db.participations.aggregate(pipeline):
+            raw[row["_id"]] = row["count"]
+    except Exception:
+        raw = {}
+    timeline = []
+    for i in range(24):
+        bucket = hour_now - timedelta(hours=23 - i)
+        key = bucket.strftime("%Y-%m-%dT%H")
+        timeline.append({"hour": bucket.strftime("%H:00"), "count": raw.get(key, 0)})
+
     quizzes = await db.quizzes.find(
         {}, {"_id": 0, "id": 1, "name_pt": 1, "name_en": 1, "type": 1, "active": 1}
     ).sort("order", 1).to_list(500)
@@ -3068,6 +3087,7 @@ async def admin_metrics(request: Request):
         "db": {"ok": db_ok, "ping_ms": ping_ms},
         "totals": totals,
         "activity": activity,
+        "timeline": timeline,
         "per_quiz": per_quiz,
     }
 
