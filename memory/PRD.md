@@ -23,6 +23,13 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Backend: FastAPI + Motor (MongoDB), bcrypt + PyJWT, Emergent Object Storage.
 - Frontend: React + react-router + Tailwind + Shadcn (admin) + lucide-react + canvas-confetti + sonner.
 - Hosting: Emergent preview (Kubernetes ingress).
+## Feature — 18 Jun 2026: Login social + contas de professor/encarregado (Fase 0 concluída) ✅
+- **Sistema de contas professor/encarregado** (email/password + JWT próprio): `POST /api/account/register|login`, `GET /api/account/me`. Coleção `accounts`. Página `/account` (entrar/criar) + `/account/dashboard` (protegida). Ícone de conta no Header. Pré-preenchimento do formulário de inscrição (/enroll) com dados da conta.
+- **Segurança RBAC:** `auth.py` agora inclui `role` no JWT; `get_current_admin` exige role=admin (default p/ tokens antigos), novo `get_current_account` exige role teacher/parent. Tokens de conta NÃO acedem ao admin (403) e vice-versa. Testado: backend 14/14 pytest, frontend 100% (iteration_15.json).
+- **Botões sociais (Google/Facebook/Apple)** renderizados como placeholders "(brevemente)" em `SocialAuthButtons.jsx` — aguardam credenciais.
+- **Plano faseado restante:** Fase 1 Google (playbook verificado obtido; precisa Client ID+Secret do utilizador + redirect URIs `…/auth/google` nos 2 domínios) → Fase 2 Facebook/Instagram → Fase 3 Apple (Team ID, Services ID, Key ID, .p8; Return URLs `…/auth/apple/callback`). Sem domínio personalizado por agora.
+
+
 
 ## 📌 BACKLOG / IDEIAS GUARDADAS (relembrar ao utilizador)
 - **[GUARDADO 18 Jun 2026 — a pedido do utilizador]** Tornar os **limiares de alerta** da página Health & Métricas **configuráveis no Admin** (latência da BD em ms + submissões/min para os estados Atenção/Sobrecarga). Ajustar à capacidade real do servidor depois de a Emergent confirmar as specs de produção (pico de Dezembro ~2000 utilizadores). Atualmente os limiares estão fixos no código: ping 100/300ms; ritmo 200/500 submissões/min (ver `AdminMetrics.jsx` constantes PING_WARN/PING_CRIT/RATE_WARN/RATE_CRIT).
