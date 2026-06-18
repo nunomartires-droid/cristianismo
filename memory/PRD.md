@@ -24,6 +24,13 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Frontend: React + react-router + Tailwind + Shadcn (admin) + lucide-react + canvas-confetti + sonner.
 - Hosting: Emergent preview (Kubernetes ingress).
 
+## 📌 BACKLOG / IDEIAS GUARDADAS (relembrar ao utilizador)
+- **[GUARDADO 18 Jun 2026 — a pedido do utilizador]** Tornar os **limiares de alerta** da página Health & Métricas **configuráveis no Admin** (latência da BD em ms + submissões/min para os estados Atenção/Sobrecarga). Ajustar à capacidade real do servidor depois de a Emergent confirmar as specs de produção (pico de Dezembro ~2000 utilizadores). Atualmente os limiares estão fixos no código: ping 100/300ms; ritmo 200/500 submissões/min (ver `AdminMetrics.jsx` constantes PING_WARN/PING_CRIT/RATE_WARN/RATE_CRIT).
+- 🔵 QR Code nos diplomas PDF → ranking público
+- 🔵 Bloquear links diretos de diplomas quando indisponíveis (Admin bypassa)
+- 🔵 Exportar (CSV) subscritores da newsletter no Admin
+
+
 ## Implemented (Feb 2026)
 - ✅ Backend JWT auth + admin seeding.
 - ✅ Quizzes CRUD (admin + public list).
