@@ -277,6 +277,14 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - BUG: a música não arrancava de forma fiável ao interagir (scroll/click). Causa: `/api/files/{path}` devolvia sempre `200` com o ficheiro inteiro e sem `Accept-Ranges`; o Chrome pede media com Range e, sem `206`, **aborta** o pedido (`net::ERR_ABORTED`) → áudio não toca.
 - FIX: `serve_file` passou a honrar Range → `206 Partial Content` com `Content-Range` + `Accept-Ranges: bytes` (e `200`+`Accept-Ranges` no pedido completo). Beneficia áudio/vídeo/PDF.
 - Verificado: curl (206 com Content-Range; 200 com Accept-Ranges) + browser (audio.paused=false, currentTime a progredir, readyState=4). Produção: precisa redeploy.
+## Performance — 18 Jun 2026: Auditoria para pico de Dezembro (~2000 utilizadores) ✅
+- **Índices MongoDB** criados no arranque (`ensure_indexes()` em server.py) — antes NÃO existiam índices. Cobrem todas as hot-paths das provas/ranking: `participations` (quiz_id+username, quiz_id+timed_out+final_seconds, quiz_id+submitted_at, username+submitted_at, id), `credentials` (quiz_id+username, username+password, id, email, enrollment_id, quiz_id+is_test), `quizzes`, `users.email`, `enrollments`, `questions`, `payment_transactions`, etc.
+- **Pool de conexões Mongo** aumentado: maxPoolSize=200, minPoolSize=10 + timeouts e retryWrites (configurável via env MONGO_MAX_POOL_SIZE/MONGO_MIN_POOL_SIZE).
+- **Média de tempos** (`_quiz_avg_seconds`) migrada para agregação `$avg` server-side (deixa de transferir todas as linhas).
+- Teste de carga local: 300 pedidos simultâneos ao ranking em 0,74s, 0 erros. Produção: precisa redeploy.
+- NOTA infra: specs de servidor/auto-scaling/custos do pico de Dezembro são da Emergent → utilizador vai contactar support@emergent.sh (email redigido).
+
+
 
 ## Feature — 12 Jun 2026: Nevão (v2, simples) + som de vento ✅
 - Recriado o efeito "Nevão": rajada periódica de neve mais INTENSA (120 flocos grandes/rápidos) que se repete a cada X segundos e dura Y segundos — `blizzard_interval` / `blizzard_duration` configuráveis no Admin → Definições → Efeitos.

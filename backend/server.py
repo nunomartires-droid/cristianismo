@@ -30,7 +30,15 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
+client = AsyncIOMotorClient(
+    mongo_url,
+    maxPoolSize=int(os.environ.get('MONGO_MAX_POOL_SIZE', '200')),
+    minPoolSize=int(os.environ.get('MONGO_MIN_POOL_SIZE', '10')),
+    serverSelectionTimeoutMS=5000,
+    connectTimeoutMS=5000,
+    waitQueueTimeoutMS=10000,
+    retryWrites=True,
+)
 db = client[os.environ['DB_NAME']]
 
 app = FastAPI(title="NATALMATICO API")
@@ -1478,12 +1486,16 @@ async def _ranking_and_score(part: dict) -> tuple[int, int, int]:
 
 
 async def _quiz_avg_seconds(quiz_id: str) -> Optional[float]:
-    """Average final time across participants who COMPLETED the quiz (excludes timed-out)."""
-    rows = await db.participations.find(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}}, {"_id": 0, "final_seconds": 1}
-    ).to_list(100000)
-    vals = [float(r.get("final_seconds", 0)) for r in rows]
-    return round(sum(vals) / len(vals), 1) if vals else None
+    """Average final time across participants who COMPLETED the quiz (excludes timed-out).
+    Uses server-side aggregation to avoid transferring all rows under load."""
+    cursor = db.participations.aggregate([
+        {"$match": {"quiz_id": quiz_id, "timed_out": {"$ne": True}}},
+        {"$group": {"_id": None, "avg": {"$avg": "$final_seconds"}}},
+    ])
+    rows = await cursor.to_list(1)
+    if rows and rows[0].get("avg") is not None:
+        return round(float(rows[0]["avg"]), 1)
+    return None
 
 
 # Diploma categories (auto-assigned by classification)
@@ -2996,6 +3008,52 @@ async def root():
 
 # ============= STARTUP =============
 
+async def ensure_indexes():
+    """Create indexes for hot-path queries (idempotent). Critical for the December
+    peak (~2000 concurrent users taking timed quizzes)."""
+    try:
+        # users — auth lookups by email
+        await db.users.create_index("email")
+        # quizzes — fetched by id constantly; listed by type/active and ordered
+        await db.quizzes.create_index("id")
+        await db.quizzes.create_index([("type", 1), ("active", 1)])
+        await db.quizzes.create_index("order")
+        # questions — loaded per quiz
+        await db.questions.create_index("quiz_id")
+        await db.questions.create_index("id")
+        # credentials — HOT during contest login/start/submit
+        await db.credentials.create_index([("quiz_id", 1), ("username", 1)])
+        await db.credentials.create_index([("username", 1), ("password", 1)])
+        await db.credentials.create_index("id")
+        await db.credentials.create_index("email")
+        await db.credentials.create_index("enrollment_id")
+        await db.credentials.create_index([("quiz_id", 1), ("is_test", 1)])
+        # participations — HOTTEST during contest (submit + ranking)
+        await db.participations.create_index([("quiz_id", 1), ("username", 1)])
+        await db.participations.create_index([("quiz_id", 1), ("timed_out", 1), ("final_seconds", 1)])
+        await db.participations.create_index([("quiz_id", 1), ("submitted_at", 1)])
+        await db.participations.create_index([("username", 1), ("submitted_at", -1)])
+        await db.participations.create_index("id")
+        # participants — looked up by id on submit
+        await db.participants.create_index("id")
+        # enrollments
+        await db.enrollments.create_index("quiz_id")
+        await db.enrollments.create_index("id")
+        await db.enrollments.create_index("created_at")
+        # payments
+        await db.payment_transactions.create_index("session_id")
+        await db.payment_transactions.create_index("ifthenpay_order_id")
+        await db.payment_transactions.create_index("reference")
+        await db.payment_transactions.create_index("created_at")
+        # misc
+        await db.home_buttons.create_index("order")
+        await db.site_texts.create_index("key")
+        await db.newsletter_subscribers.create_index("email")
+        logger.info("Indexes ensured")
+    except Exception as e:
+        logger.warning(f"ensure_indexes failed (non-fatal): {e}")
+
+
 @app.on_event("startup")
 async def on_startup():
     # Seed admin
@@ -3028,6 +3086,9 @@ async def on_startup():
 
     # Seed settings
     await get_settings()
+
+    # Ensure DB indexes (critical for high-concurrency December peak)
+    await ensure_indexes()
 
     # Init storage (non-fatal)
     init_storage()
