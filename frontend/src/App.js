@@ -25,6 +25,7 @@ import LegalPage from "./pages/LegalPage";
 import AccountAuth from "./pages/AccountAuth";
 import AccountDashboard from "./pages/AccountDashboard";
 import { AccountProvider } from "./contexts/AccountContext";
+import { GoogleOAuthProvider } from "@react-oauth/google";
 
 import AdminLogin from "./pages/Admin/AdminLogin";
 import AdminLayout from "./pages/Admin/AdminLayout";
@@ -109,7 +110,8 @@ function AppRoutes() {
 }
 
 function App() {
-  return (
+  const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || "";
+  const tree = (
     <AppProvider>
       <AccountProvider>
         <BrowserRouter>
@@ -119,6 +121,9 @@ function App() {
       </AccountProvider>
     </AppProvider>
   );
+  return googleClientId ? (
+    <GoogleOAuthProvider clientId={googleClientId}>{tree}</GoogleOAuthProvider>
+  ) : tree;
 }
 
 export default App;

@@ -11,6 +11,7 @@ import logging
 import random
 import re
 import secrets as pysecrets
+import jwt
 from datetime import datetime, timezone, timedelta
 from typing import Optional, List
 
@@ -508,6 +509,89 @@ async def account_login(body: AccountLogin):
         raise HTTPException(status_code=401, detail="Credenciais inválidas")
     await db.accounts.update_one({"id": acc["id"]}, {"$set": {"last_login_at": _now_iso()}})
     token = create_access_token(acc["id"], email, role=acc.get("role", "teacher"))
+    return {"token": token, "account": _account_public(acc)}
+
+
+class GoogleAuthReq(BaseModel):
+    code: str
+    role: Optional[str] = None  # only used when creating a brand-new account
+
+
+async def _upsert_social_account(provider: str, sub: str, email: str, name: str, role_hint: Optional[str]) -> dict:
+    """Find an account by provider-sub or email; link the provider; create if new."""
+    email = (email or "").strip().lower()
+    acc = await db.accounts.find_one({f"{provider}_sub": sub})
+    if not acc and email:
+        acc = await db.accounts.find_one({"email": email})
+    if acc:
+        updates = {"last_login_at": _now_iso()}
+        providers = set(acc.get("providers", []))
+        if provider not in providers:
+            providers.add(provider)
+            updates["providers"] = list(providers)
+        if not acc.get(f"{provider}_sub"):
+            updates[f"{provider}_sub"] = sub
+        if not acc.get("name") and name:
+            updates["name"] = name
+        await db.accounts.update_one({"id": acc["id"]}, {"$set": updates})
+        acc.update(updates)
+        return acc
+    role = role_hint if role_hint in ("teacher", "parent") else "teacher"
+    acc = {
+        "id": _gen_id(),
+        "name": name or email.split("@")[0],
+        "email": email,
+        "password_hash": None,
+        "role": role,
+        "providers": [provider],
+        f"{provider}_sub": sub,
+        "accept_terms": True,
+        "created_at": _now_iso(),
+        "last_login_at": _now_iso(),
+    }
+    await db.accounts.insert_one(acc)
+    return acc
+
+
+@api.post("/account/google")
+async def account_google(body: GoogleAuthReq):
+    """Phase 1 social login: exchange the auth-code (popup flow) for an ID token, then link/create the account."""
+    client_id = os.environ.get("GOOGLE_CLIENT_ID")
+    client_secret = os.environ.get("GOOGLE_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        raise HTTPException(status_code=503, detail="Login Google não está configurado")
+    try:
+        async with httpx.AsyncClient(timeout=10) as http:
+            token_res = await http.post("https://oauth2.googleapis.com/token", data={
+                "code": body.code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": "postmessage",
+                "grant_type": "authorization_code",
+            })
+        if token_res.status_code != 200:
+            logger.error("Google token exchange failed: %s", token_res.text)
+            raise HTTPException(status_code=401, detail="Falha na autenticação Google")
+        id_token = token_res.json().get("id_token")
+        if not id_token:
+            raise HTTPException(status_code=401, detail="Resposta Google inválida")
+        # The id_token came directly from Google's token endpoint over TLS; decode its claims.
+        claims = jwt.decode(id_token, options={"verify_signature": False, "verify_aud": False})
+        if claims.get("aud") != client_id:
+            raise HTTPException(status_code=401, detail="Token Google inválido")
+        if not claims.get("email_verified", False):
+            raise HTTPException(status_code=401, detail="Email Google não verificado")
+        sub = claims["sub"]
+        email = claims.get("email", "")
+        name = claims.get("name") or claims.get("given_name") or ""
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Google login error: %s", e)
+        raise HTTPException(status_code=401, detail="Falha na autenticação Google")
+
+    acc = await _upsert_social_account("google", sub, email, name, body.role)
+    token = create_access_token(acc["id"], acc["email"], role=acc.get("role", "teacher"))
     return {"token": token, "account": _account_public(acc)}
 
 
@@ -3213,6 +3297,7 @@ async def ensure_indexes():
         # teacher/parent accounts
         await db.accounts.create_index("email")
         await db.accounts.create_index("id")
+        await db.accounts.create_index("google_sub")
         # quizzes — fetched by id constantly; listed by type/active and ordered
         await db.quizzes.create_index("id")
         await db.quizzes.create_index([("type", 1), ("active", 1)])
