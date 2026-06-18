@@ -5,14 +5,37 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianG
 
 const fmtSec = (s) => (s == null ? "—" : `${Number(s).toFixed(1)}s`);
 
-const StatCard = ({ icon: Icon, label, value, sub, color, testid }) => (
-  <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5" data-testid={testid}>
-    <Icon className={color} size={22} />
-    <p className="text-3xl font-outfit font-bold mt-3 text-[#0B1D3A] tabular-nums">{value}</p>
-    <p className="text-sm text-[#0B1D3A]/60">{label}</p>
-    {sub && <p className="text-xs text-[#0B1D3A]/40 mt-1">{sub}</p>}
-  </div>
-);
+// Alert thresholds
+const PING_WARN = 100;   // ms
+const PING_CRIT = 300;   // ms
+const RATE_WARN = 200;   // submissions / minute
+const RATE_CRIT = 500;   // submissions / minute
+
+const levelOf = (val, warn, crit) => (val >= crit ? "crit" : val >= warn ? "warn" : "ok");
+const LEVEL_STYLES = {
+  ok:   { badge: "bg-[#2D6A4F]/10 text-[#2D6A4F]", dot: "bg-[#2D6A4F]", label: "Saudável" },
+  warn: { badge: "bg-[#FF9F1C]/15 text-[#B26A00]", dot: "bg-[#FF9F1C]", label: "Atenção" },
+  crit: { badge: "bg-[#E63946]/12 text-[#E63946]", dot: "bg-[#E63946]", label: "Sobrecarga" },
+};
+
+const StatCard = ({ icon: Icon, label, value, sub, color, testid, level }) => {
+  const lv = level ? LEVEL_STYLES[level] : null;
+  return (
+    <div className={`rounded-2xl bg-white p-5 border ${level === "crit" ? "border-[#E63946]/40" : level === "warn" ? "border-[#FF9F1C]/40" : "border-[#0B1D3A]/5"}`} data-testid={testid}>
+      <div className="flex items-center justify-between">
+        <Icon className={color} size={22} />
+        {lv && (
+          <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full ${lv.badge}`} data-testid={`${testid}-badge`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${lv.dot}`} /> {lv.label}
+          </span>
+        )}
+      </div>
+      <p className="text-3xl font-outfit font-bold mt-3 text-[#0B1D3A] tabular-nums">{value}</p>
+      <p className="text-sm text-[#0B1D3A]/60">{label}</p>
+      {sub && <p className="text-xs text-[#0B1D3A]/40 mt-1">{sub}</p>}
+    </div>
+  );
+};
 
 export default function AdminMetrics() {
   const [data, setData] = useState(null);
@@ -41,13 +64,12 @@ export default function AdminMetrics() {
     return () => clearInterval(id);
   }, [auto, load]);
 
-  const pingColor = !data?.db?.ok
-    ? "text-[#E63946]"
-    : data.db.ping_ms < 50
-    ? "text-[#2D6A4F]"
-    : data.db.ping_ms < 200
-    ? "text-[#FF9F1C]"
-    : "text-[#E63946]";
+  const pingLevel = !data?.db?.ok ? "crit" : levelOf(data.db.ping_ms, PING_WARN, PING_CRIT);
+  const rate1m = data?.activity?.last_1m || 0;
+  const rateLevel = levelOf(rate1m, RATE_WARN, RATE_CRIT);
+  const order = { ok: 0, warn: 1, crit: 2 };
+  const overall = order[pingLevel] >= order[rateLevel] ? pingLevel : rateLevel;
+  const pingColor = pingLevel === "ok" ? "text-[#2D6A4F]" : pingLevel === "warn" ? "text-[#FF9F1C]" : "text-[#E63946]";
 
   return (
     <div data-testid="admin-metrics">
@@ -79,14 +101,30 @@ export default function AdminMetrics() {
         <p className="text-[#0B1D3A]/50">A carregar…</p>
       ) : (
         <>
+          <div className={`rounded-2xl px-5 py-4 mb-6 flex items-center gap-3 ${overall === "ok" ? "bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/25" : overall === "warn" ? "bg-[#FF9F1C]/10 border border-[#FF9F1C]/35" : "bg-[#E63946]/[0.08] border border-[#E63946]/35"}`}
+               data-testid="metrics-status-banner" data-status={overall}>
+            <span className={`relative flex h-3 w-3`}>
+              {overall !== "ok" && <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-60 ${LEVEL_STYLES[overall].dot}`} />}
+              <span className={`relative inline-flex rounded-full h-3 w-3 ${LEVEL_STYLES[overall].dot}`} />
+            </span>
+            <div>
+              <p className={`font-outfit font-bold ${overall === "ok" ? "text-[#2D6A4F]" : overall === "warn" ? "text-[#B26A00]" : "text-[#E63946]"}`}>
+                {overall === "ok" ? "Sistema saudável" : overall === "warn" ? "Atenção — carga elevada" : "Sobrecarga detetada"}
+              </p>
+              <p className="text-xs text-[#0B1D3A]/60">
+                BD: {data.db.ok ? `${data.db.ping_ms} ms` : "OFFLINE"} · {rate1m} submissões no último minuto
+              </p>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-            <StatCard testid="metric-db" icon={Database} color={pingColor}
+            <StatCard testid="metric-db" icon={Database} color={pingColor} level={pingLevel}
               label="Base de dados" value={data.db.ok ? `${data.db.ping_ms} ms` : "OFFLINE"}
               sub={data.db.ok ? "Latência do ping" : "Sem ligação"} />
-            <StatCard testid="metric-active-5m" icon={Activity} color="text-[#FF6B6B]"
-              label="Provas (últimos 5 min)" value={data.activity.last_5m} sub="Submissões recentes" />
-            <StatCard testid="metric-active-1h" icon={Clock} color="text-[#005F73]"
-              label="Provas (última hora)" value={data.activity.last_1h} />
+            <StatCard testid="metric-rate-1m" icon={Activity} color="text-[#FF6B6B]" level={rateLevel}
+              label="Provas (último minuto)" value={rate1m} sub="Ritmo de submissões" />
+            <StatCard testid="metric-active-5m" icon={Clock} color="text-[#005F73]"
+              label="Provas (últimos 5 min)" value={data.activity.last_5m} />
             <StatCard testid="metric-active-24h" icon={Clock} color="text-[#2D6A4F]"
               label="Provas (24 h)" value={data.activity.last_24h} />
           </div>

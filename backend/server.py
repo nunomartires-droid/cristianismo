@@ -3025,6 +3025,7 @@ async def admin_metrics(request: Request):
     iso_1h = (now - timedelta(hours=1)).isoformat()
     iso_24h = (now - timedelta(hours=24)).isoformat()
     iso_5m = (now - timedelta(minutes=5)).isoformat()
+    iso_1m = (now - timedelta(minutes=1)).isoformat()
 
     totals = {
         "participations": await db.participations.count_documents({}),
@@ -3033,6 +3034,7 @@ async def admin_metrics(request: Request):
         "quizzes": await db.quizzes.count_documents({}),
     }
     activity = {
+        "last_1m": await db.participations.count_documents({"submitted_at": {"$gte": iso_1m}}),
         "last_5m": await db.participations.count_documents({"submitted_at": {"$gte": iso_5m}}),
         "last_1h": await db.participations.count_documents({"submitted_at": {"$gte": iso_1h}}),
         "last_24h": await db.participations.count_documents({"submitted_at": {"$gte": iso_24h}}),
