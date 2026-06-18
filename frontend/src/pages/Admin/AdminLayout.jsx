@@ -15,6 +15,7 @@ import {
   Mail,
   Award,
   FlaskConical,
+  Activity,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -35,6 +36,7 @@ export default function AdminLayout() {
 
   const nav = [
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { to: "/admin/metrics", label: "Health & Métricas", icon: Activity },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
     { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
     { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },

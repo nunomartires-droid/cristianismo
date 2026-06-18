@@ -38,6 +38,7 @@ import AdminHomeButtons from "./pages/Admin/AdminHomeButtons";
 import AdminEmails from "./pages/Admin/AdminEmails";
 import AdminDiplomas from "./pages/Admin/AdminDiplomas";
 import AdminTestZone from "./pages/Admin/AdminTestZone";
+import AdminMetrics from "./pages/Admin/AdminMetrics";
 
 import "./App.css";
 
@@ -95,6 +96,7 @@ function AppRoutes() {
         <Route path="diplomas" element={<AdminDiplomas />} />
         <Route path="home-buttons" element={<AdminHomeButtons />} />
         <Route path="test-zone" element={<AdminTestZone />} />
+        <Route path="metrics" element={<AdminMetrics />} />
         <Route path="settings" element={<AdminSettings />} />
       </Route>
     </Routes>
