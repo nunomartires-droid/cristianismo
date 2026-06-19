@@ -21,7 +21,7 @@ const PLACEHOLDERS = [
   { key: "apple", label: "Apple" },
 ];
 
-export default function SocialAuthButtons() {
+export default function SocialAuthButtons({ redirectTo = "/account/dashboard" }) {
   const { lang } = useApp();
   const { setSession } = useAccount();
   const navigate = useNavigate();
@@ -37,7 +37,7 @@ export default function SocialAuthButtons() {
         const { data } = await api.post("/account/google", { code });
         setSession(data.token, data.account);
         toast.success(tr("Sessão iniciada com Google!", "Signed in with Google!"));
-        navigate("/account/dashboard");
+        if (redirectTo) navigate(redirectTo);
       } catch (err) {
         toast.error(err.response?.data?.detail || tr("Falha no login Google", "Google login failed"));
       } finally {

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
-import { Send, Users } from "lucide-react";
+import { Send, Users, LogIn, CheckCircle2 } from "lucide-react";
 import TermsAcceptance from "../components/TermsAcceptance";
+import SocialAuthButtons from "../components/SocialAuthButtons";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
@@ -96,6 +97,23 @@ export default function EnrollTeacher() {
       <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Escolhe o concurso e preenche os dados da tua turma.", "Choose the contest and fill in your class details.")}</p>
 
       <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
+        {account ? (
+          <div className="rounded-2xl bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/20 px-4 py-3 flex items-center gap-2" data-testid="enroll-logged-in">
+            <CheckCircle2 size={18} className="text-[#2D6A4F]" />
+            <span className="font-nunito text-sm text-[#0B1D3A]">
+              {tr("Sessão iniciada como", "Signed in as")} <strong>{account.name || account.email}</strong>. {tr("Os seus dados foram preenchidos.", "Your details were filled in.")}
+            </span>
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-[#0B1D3A]/10 p-4" data-testid="enroll-login-panel">
+            <p className="font-fredoka font-semibold text-[#0B1D3A] mb-1">{tr("Já tem conta? Entre para preencher mais rápido", "Have an account? Sign in to fill faster")}</p>
+            <p className="text-xs text-[#0B1D3A]/55 font-nunito mb-3">{tr("Opcional — também pode inscrever-se sem conta.", "Optional — you can also enroll without an account.")}</p>
+            <SocialAuthButtons redirectTo={null} />
+            <Link to="/account" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#005F73] hover:underline" data-testid="enroll-email-login-link">
+              <LogIn size={15} /> {tr("Entrar com email e palavra-passe", "Sign in with email & password")}
+            </Link>
+          </div>
+        )}
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Concurso", "Contest")} *</label>
           <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} className={inputCls} data-testid="enroll-quiz-select">
