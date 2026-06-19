@@ -4,13 +4,13 @@ import { useAccount } from "../contexts/AccountContext";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
-import { Send, Users, LogIn, CheckCircle2 } from "lucide-react";
+import { Send, Users, LogIn, LogOut, CheckCircle2 } from "lucide-react";
 import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 
 export default function EnrollTeacher() {
   const { lang } = useApp();
-  const { account } = useAccount();
+  const { account, logout } = useAccount();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [config, setConfig] = useState(null);
@@ -161,11 +161,16 @@ export default function EnrollTeacher() {
         </p>
 
         {account ? (
-          <div className="rounded-2xl bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/20 px-4 py-3 flex items-center gap-2" data-testid="enroll-logged-in">
-            <CheckCircle2 size={18} className="text-[#2D6A4F]" />
-            <span className="font-nunito text-sm text-[#0B1D3A]">
-              {tr("Sessão iniciada como", "Signed in as")} <strong>{account.name || account.email}</strong>. {tr("Os seus dados foram preenchidos.", "Your details were filled in.")}
+          <div className="rounded-2xl bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/20 px-4 py-3 flex items-center justify-between gap-3 flex-wrap" data-testid="enroll-logged-in">
+            <span className="font-nunito text-sm text-[#0B1D3A] flex items-center gap-2">
+              <CheckCircle2 size={18} className="text-[#2D6A4F] shrink-0" />
+              <span>{tr("Sessão iniciada como", "Signed in as")} <strong>{account.name || account.email}</strong>. {tr("Os seus dados foram preenchidos.", "Your details were filled in.")}</span>
             </span>
+            <button type="button" onClick={() => { logout(); setForm((f) => ({ ...f, teacher_name: "", teacher_email: "" })); }}
+              data-testid="enroll-logout-btn"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1D3A]/60 hover:text-[#FF6B6B] transition-colors shrink-0">
+              <LogOut size={15} /> {tr("Terminar sessão", "Sign out")}
+            </button>
           </div>
         ) : (
           <div className="rounded-2xl border border-[#0B1D3A]/10 p-4" data-testid="enroll-login-panel">

@@ -1,5 +1,5 @@
-import React from "react";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import React, { useEffect } from "react";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import { Toaster } from "sonner";
 import SnowEffect from "./components/SnowEffect";
@@ -46,6 +46,14 @@ import AdminTestZone from "./pages/Admin/AdminTestZone";
 import AdminMetrics from "./pages/Admin/AdminMetrics";
 
 import "./App.css";
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
 function Shell({ children }) {
   return (
@@ -117,6 +125,7 @@ function App() {
     <AppProvider>
       <AccountProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <AppRoutes />
           <Toaster richColors position="top-center" />
         </BrowserRouter>
