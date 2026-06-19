@@ -24,6 +24,7 @@ import DiplomaView from "./pages/DiplomaView";
 import LegalPage from "./pages/LegalPage";
 import AccountAuth from "./pages/AccountAuth";
 import AccountDashboard from "./pages/AccountDashboard";
+import FacebookCallback from "./pages/FacebookCallback";
 import { AccountProvider } from "./contexts/AccountContext";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 
@@ -87,6 +88,7 @@ function AppRoutes() {
       <Route path="/privacy" element={<Shell><LegalPage type="privacy" /></Shell>} />
       <Route path="/account" element={<Shell><AccountAuth /></Shell>} />
       <Route path="/account/dashboard" element={<Shell><AccountDashboard /></Shell>} />
+      <Route path="/facebook/callback" element={<FacebookCallback />} />
 
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>

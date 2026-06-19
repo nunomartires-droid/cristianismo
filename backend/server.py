@@ -595,6 +595,66 @@ async def account_google(body: GoogleAuthReq):
     return {"token": token, "account": _account_public(acc)}
 
 
+class FacebookAuthReq(BaseModel):
+    code: str
+    redirect_uri: str
+    role: Optional[str] = None
+
+
+@api.post("/account/facebook")
+async def account_facebook(body: FacebookAuthReq):
+    """Phase 2 social login (Facebook/Instagram via Meta). Server-side code exchange + Graph /me."""
+    import hmac, hashlib
+    app_id = os.environ.get("FACEBOOK_APP_ID")
+    app_secret = os.environ.get("FACEBOOK_APP_SECRET")
+    gv = os.environ.get("FACEBOOK_GRAPH_VERSION", "v22.0")
+    if not app_id or not app_secret:
+        raise HTTPException(status_code=503, detail="Login Facebook não está configurado")
+    try:
+        async with httpx.AsyncClient(timeout=10) as http:
+            tok = await http.get(f"https://graph.facebook.com/{gv}/oauth/access_token", params={
+                "client_id": app_id,
+                "client_secret": app_secret,
+                "redirect_uri": body.redirect_uri,
+                "code": body.code,
+            })
+        if tok.status_code != 200:
+            logger.error("FB token exchange failed: %s", tok.text)
+            raise HTTPException(status_code=401, detail="Falha na autenticação Facebook")
+        access_token = tok.json().get("access_token")
+        if not access_token:
+            raise HTTPException(status_code=401, detail="Resposta Facebook inválida")
+        proof = hmac.new(app_secret.encode(), access_token.encode(), hashlib.sha256).hexdigest()
+        async with httpx.AsyncClient(timeout=10) as http:
+            me = await http.get(f"https://graph.facebook.com/{gv}/me", params={
+                "fields": "id,name,email",
+                "access_token": access_token,
+                "appsecret_proof": proof,
+            })
+        if me.status_code != 200:
+            logger.error("FB /me failed: %s", me.text)
+            raise HTTPException(status_code=401, detail="Falha ao obter perfil Facebook")
+        prof = me.json()
+        sub = prof.get("id")
+        name = prof.get("name") or ""
+        email = (prof.get("email") or "").strip().lower()
+        if email.endswith("@facebook.com"):
+            email = ""
+        if not sub:
+            raise HTTPException(status_code=401, detail="Perfil Facebook inválido")
+        if not email:
+            raise HTTPException(status_code=400, detail="A sua conta Facebook não partilhou um email. Use email/palavra-passe ou Google.")
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error("Facebook login error: %s", e)
+        raise HTTPException(status_code=401, detail="Falha na autenticação Facebook")
+
+    acc = await _upsert_social_account("facebook", sub, email, name, body.role)
+    token = create_access_token(acc["id"], acc["email"], role=acc.get("role", "teacher"))
+    return {"token": token, "account": _account_public(acc)}
+
+
 @api.get("/account/me")
 async def account_me(request: Request):
     current = await get_current_account(request)
@@ -3298,6 +3358,7 @@ async def ensure_indexes():
         await db.accounts.create_index("email")
         await db.accounts.create_index("id")
         await db.accounts.create_index("google_sub")
+        await db.accounts.create_index("facebook_sub")
         # quizzes — fetched by id constantly; listed by type/active and ordered
         await db.quizzes.create_index("id")
         await db.quizzes.create_index([("type", 1), ("active", 1)])
