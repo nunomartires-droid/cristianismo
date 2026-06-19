@@ -93,13 +93,6 @@ export default function SocialAuthButtons({ redirectTo = "/account/dashboard" })
       <button type="button" disabled={!fbAppId || busy} onClick={facebookLogin} data-testid="social-facebook" className={btnCls}>
         <FacebookGlyph /> {busy ? tr("A entrar...", "Signing in...") : `${tr("Continuar com", "Continue with")} Facebook`}
       </button>
-
-      <button type="button" disabled data-testid="social-apple"
-        title={tr("Disponível em breve", "Coming soon")}
-        className="w-full flex items-center justify-center gap-2 border-2 border-[#0B1D3A]/10 rounded-xl py-2.5 font-semibold text-[#0B1D3A] opacity-50 cursor-not-allowed">
-        {tr("Continuar com", "Continue with")} Apple
-        <span className="text-[10px] uppercase tracking-wide text-[#0B1D3A]/40">({tr("brevemente", "soon")})</span>
-      </button>
     </div>
   );
 }
