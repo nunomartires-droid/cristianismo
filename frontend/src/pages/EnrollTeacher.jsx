@@ -9,7 +9,7 @@ import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 
 export default function EnrollTeacher() {
-  const { lang } = useApp();
+  const { lang, settings } = useApp();
   const { account, logout } = useAccount();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -177,9 +177,11 @@ export default function EnrollTeacher() {
             <p className="font-fredoka font-semibold text-[#0B1D3A] mb-1">{tr("Já tem conta? Entre para preencher mais rápido", "Have an account? Sign in to fill faster")}</p>
             <p className="text-xs text-[#0B1D3A]/55 font-nunito mb-3">{tr("Opcional — também pode inscrever-se sem conta.", "Optional — you can also enroll without an account.")}</p>
             <SocialAuthButtons redirectTo={null} />
-            <Link to="/account" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#005F73] hover:underline" data-testid="enroll-email-login-link">
-              <LogIn size={15} /> {tr("Entrar com email e palavra-passe", "Sign in with email & password")}
-            </Link>
+            {settings?.account_email_enabled !== false && (
+              <Link to="/account" className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-[#005F73] hover:underline" data-testid="enroll-email-login-link">
+                <LogIn size={15} /> {tr("Entrar com email e palavra-passe", "Sign in with email & password")}
+              </Link>
+            )}
           </div>
         )}
       </form>

@@ -214,6 +214,9 @@ class SettingsUpdate(BaseModel):
     countdown_reminder3_days: Optional[int] = None
     countdown_reminder3_pt: Optional[str] = None
     countdown_reminder3_en: Optional[str] = None
+    account_email_enabled: Optional[bool] = None
+    account_google_enabled: Optional[bool] = None
+    account_facebook_enabled: Optional[bool] = None
     footer_text_pt: Optional[str] = None
     footer_text_en: Optional[str] = None
     footer_bg_color: Optional[str] = None
@@ -1430,6 +1433,9 @@ async def get_settings():
         "countdown_reminder3_days": 1,
         "countdown_reminder3_pt": "É amanhã! Última oportunidade para participares. 🔔",
         "countdown_reminder3_en": "It's tomorrow! Last chance to take part. 🔔",
+        "account_email_enabled": True,
+        "account_google_enabled": True,
+        "account_facebook_enabled": True,
         "footer_text_pt": "© EUDACTICA Todos os direitos reservados. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_text_en": "© EUDACTICA All rights reserved. EUDACTICA editores, Rua Rivera, 192 / 2755-066 Cascais, Portugal",
         "footer_bg_color": "#0B1D3A",

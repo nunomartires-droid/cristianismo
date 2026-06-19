@@ -21,13 +21,14 @@ const FacebookGlyph = () => (
 );
 
 export default function SocialAuthButtons({ redirectTo = "/account/dashboard" }) {
-  const { lang } = useApp();
+  const { lang, settings } = useApp();
   const { setSession } = useAccount();
   const navigate = useNavigate();
   const tr = (pt, en) => (lang === "pt" ? pt : en);
   const [busy, setBusy] = useState(false);
-  const googleEnabled = !!process.env.REACT_APP_GOOGLE_CLIENT_ID;
+  const googleEnabled = !!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings?.account_google_enabled !== false;
   const fbAppId = process.env.REACT_APP_FACEBOOK_APP_ID;
+  const fbEnabled = !!fbAppId && settings?.account_facebook_enabled !== false;
 
   const finish = useCallback((data) => {
     setSession(data.token, data.account);
@@ -84,15 +85,20 @@ export default function SocialAuthButtons({ redirectTo = "/account/dashboard" })
 
   const btnCls = "w-full flex items-center justify-center gap-2 border-2 border-[#0B1D3A]/10 rounded-xl py-2.5 font-semibold text-[#0B1D3A] hover:border-[#0B1D3A]/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
+  if (!googleEnabled && !fbEnabled) return null;
+
   return (
     <div className="grid grid-cols-1 gap-2" data-testid="social-auth-buttons">
-      <button type="button" disabled={!googleEnabled || busy} onClick={() => googleLogin()} data-testid="social-google" className={btnCls}>
-        <GoogleGlyph /> {busy ? tr("A entrar...", "Signing in...") : `${tr("Continuar com", "Continue with")} Google`}
-      </button>
-
-      <button type="button" disabled={!fbAppId || busy} onClick={facebookLogin} data-testid="social-facebook" className={btnCls}>
-        <FacebookGlyph /> {busy ? tr("A entrar...", "Signing in...") : `${tr("Continuar com", "Continue with")} Facebook`}
-      </button>
+      {googleEnabled && (
+        <button type="button" disabled={busy} onClick={() => googleLogin()} data-testid="social-google" className={btnCls}>
+          <GoogleGlyph /> {busy ? tr("A entrar...", "Signing in...") : `${tr("Continuar com", "Continue with")} Google`}
+        </button>
+      )}
+      {fbEnabled && (
+        <button type="button" disabled={busy} onClick={facebookLogin} data-testid="social-facebook" className={btnCls}>
+          <FacebookGlyph /> {busy ? tr("A entrar...", "Signing in...") : `${tr("Continuar com", "Continue with")} Facebook`}
+        </button>
+      )}
     </div>
   );
 }

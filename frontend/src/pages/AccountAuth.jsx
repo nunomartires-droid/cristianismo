@@ -9,10 +9,15 @@ import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 
 export default function AccountAuth() {
-  const { lang } = useApp();
+  const { lang, settings } = useApp();
   const { account, ready, setSession } = useAccount();
   const navigate = useNavigate();
   const tr = (pt, en) => (lang === "pt" ? pt : en);
+
+  const emailEnabled = settings?.account_email_enabled !== false;
+  const googleOn = !!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings?.account_google_enabled !== false;
+  const fbOn = !!process.env.REACT_APP_FACEBOOK_APP_ID && settings?.account_facebook_enabled !== false;
+  const socialOn = googleOn || fbOn;
 
   const [mode, setMode] = useState("login"); // login | register
   const [form, setForm] = useState({ name: "", email: "", password: "", role: "teacher" });
@@ -61,7 +66,7 @@ export default function AccountAuth() {
         </p>
 
         <div className="flex gap-1 bg-[#0B1D3A]/[0.05] rounded-full p-1 mb-6">
-          {[["login", tr("Entrar", "Sign in")], ["register", tr("Criar conta", "Register")]].map(([m, lbl]) => (
+          {emailEnabled && [["login", tr("Entrar", "Sign in")], ["register", tr("Criar conta", "Register")]].map(([m, lbl]) => (
             <button key={m} type="button" onClick={() => setMode(m)} data-testid={`account-tab-${m}`}
               className={`flex-1 py-2 rounded-full text-sm font-bold transition-colors ${mode === m ? "bg-[#FF6B6B] text-white" : "text-[#0B1D3A]/60"}`}>
               {lbl}
@@ -69,6 +74,7 @@ export default function AccountAuth() {
           ))}
         </div>
 
+        {emailEnabled && (
         <form onSubmit={submit} className="space-y-3">
           {mode === "register" && (
             <>
@@ -99,13 +105,21 @@ export default function AccountAuth() {
             {busy ? tr("Aguarde...", "Please wait...") : mode === "register" ? tr("Criar conta", "Create account") : tr("Entrar", "Sign in")}
           </button>
         </form>
+        )}
 
-        <div className="flex items-center gap-3 my-5">
-          <span className="h-px flex-1 bg-[#0B1D3A]/10" />
-          <span className="text-xs text-[#0B1D3A]/40 font-nunito">{tr("ou continue com", "or continue with")}</span>
-          <span className="h-px flex-1 bg-[#0B1D3A]/10" />
-        </div>
-        <SocialAuthButtons mode={mode} />
+        {emailEnabled && socialOn && (
+          <div className="flex items-center gap-3 my-5">
+            <span className="h-px flex-1 bg-[#0B1D3A]/10" />
+            <span className="text-xs text-[#0B1D3A]/40 font-nunito">{tr("ou continue com", "or continue with")}</span>
+            <span className="h-px flex-1 bg-[#0B1D3A]/10" />
+          </div>
+        )}
+        <SocialAuthButtons />
+        {!emailEnabled && !socialOn && (
+          <p className="text-center text-sm text-[#0B1D3A]/50 font-nunito" data-testid="account-disabled-msg">
+            {tr("O início de sessão está temporariamente indisponível.", "Sign in is temporarily unavailable.")}
+          </p>
+        )}
       </div>
     </div>
   );
