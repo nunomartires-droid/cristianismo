@@ -126,6 +126,10 @@ export default function AdminSettings() {
 
   return (
     <div data-testid="admin-settings-page">
+      <button onClick={save} data-testid="settings-save-floating"
+        className="fixed bottom-6 right-6 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0B1D3A] text-white font-bold shadow-2xl hover:bg-[#1a2f5a] transition-colors">
+        <Save size={18}/> Guardar
+      </button>
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Definições</h1>
 
       <div className="space-y-4 max-w-2xl">

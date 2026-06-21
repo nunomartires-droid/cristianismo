@@ -120,6 +120,10 @@ export default function AdminEmails() {
 
   return (
     <div data-testid="admin-emails-page" className="space-y-6">
+      <button onClick={saveCfg} disabled={saving} data-testid="emails-save-floating"
+        className="fixed bottom-6 right-6 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#005F73] text-white font-bold shadow-2xl hover:bg-[#00485a] transition-colors disabled:opacity-50">
+        <Save size={18}/> {saving ? "A guardar..." : "Guardar configuração"}
+      </button>
       <div>
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Emails</h1>
         <p className="text-sm text-[#0B1D3A]/60 mt-1">Escolhe o fornecedor de envio (SMTP ou SendGrid), configura as credenciais e audita todos os envios.</p>
