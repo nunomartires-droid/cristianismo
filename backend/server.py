@@ -285,6 +285,7 @@ class SettingsUpdate(BaseModel):
     results_show_count: Optional[int] = None  # how many shown in results (0 = all)
     background_gradient: Optional[str] = None  # preset key
     background_gradient_custom: Optional[str] = None  # raw CSS
+    background_overlay_opacity: Optional[int] = None  # white veil over bg image (0-100)
     contact_email: Optional[str] = None
     contact_email_en: Optional[str] = None
     contact_whatsapp: Optional[str] = None
@@ -1640,6 +1641,7 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "results_show_count": 10,
         "background_gradient": "warm",
         "background_gradient_custom": "",
+        "background_overlay_opacity": 40,
         "contact_email": "",
         "contact_email_en": "",
         "contact_whatsapp": "",

@@ -261,6 +261,16 @@ export default function AdminSettings() {
         </div>
         <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
         <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+          <label className="block text-sm font-medium">
+            Intensidade do véu branco sobre a imagem de fundo: <span className="font-bold">{form.background_overlay_opacity ?? 40}%</span>
+            <input type="range" min="0" max="100" step="5"
+              value={form.background_overlay_opacity ?? 40}
+              onChange={(e) => set("background_overlay_opacity", parseInt(e.target.value, 10))}
+              className="w-full mt-2 accent-[#005F73]" data-testid="bg-overlay-opacity" />
+          </label>
+          <p className="text-xs text-[#0B1D3A]/50 mt-1">0% = imagem nítida (sem véu) · 100% = imagem totalmente esbatida a branco. Só se aplica quando há imagem de fundo.</p>
+        </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Contagem Decrescente</h2>
         <div className="rounded-2xl p-5 border border-[#0B1D3A]/5 mb-3"

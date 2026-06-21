@@ -13,14 +13,17 @@ const PRESETS = {
 
 export const GRADIENT_PRESETS = PRESETS;
 
-export default function ChristmasBackdrop({ bgUrl, gradient, customGradient }) {
+export default function ChristmasBackdrop({ bgUrl, gradient, customGradient, overlayOpacity }) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
+  const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
   return (
     <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden>
       {bgUrl ? (
         <>
           <img src={bgUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-white/65 via-white/45 to-white/75" />
+          {ov > 0 && (
+            <div className="absolute inset-0 bg-gradient-to-b from-white via-white to-white" style={{ opacity: ov / 100 }} />
+          )}
         </>
       ) : (
         <div className="absolute inset-0" style={{ background: grad }} />
