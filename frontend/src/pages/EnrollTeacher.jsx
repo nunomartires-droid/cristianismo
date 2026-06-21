@@ -173,6 +173,9 @@ export default function EnrollTeacher() {
             </button>
           </div>
         ) : (
+          (settings?.account_email_enabled !== false ||
+            (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings?.account_google_enabled !== false) ||
+            (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings?.account_facebook_enabled !== false)) ? (
           <div className="rounded-2xl border border-[#0B1D3A]/10 p-4" data-testid="enroll-login-panel">
             <p className="font-fredoka font-semibold text-[#0B1D3A] mb-1">{tr("Já tem conta? Entre para preencher mais rápido", "Have an account? Sign in to fill faster")}</p>
             <p className="text-xs text-[#0B1D3A]/55 font-nunito mb-3">{tr("Opcional — também pode inscrever-se sem conta.", "Optional — you can also enroll without an account.")}</p>
@@ -183,6 +186,7 @@ export default function EnrollTeacher() {
               </Link>
             )}
           </div>
+          ) : null
         )}
       </form>
     </div>
