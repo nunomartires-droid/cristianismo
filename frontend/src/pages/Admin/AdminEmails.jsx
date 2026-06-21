@@ -121,7 +121,7 @@ export default function AdminEmails() {
   return (
     <div data-testid="admin-emails-page" className="space-y-6">
       <button onClick={saveCfg} disabled={saving} data-testid="emails-save-floating"
-        className="fixed top-4 right-6 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#005F73] text-white font-bold shadow-2xl hover:bg-[#00485a] transition-colors disabled:opacity-50">
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#005F73] text-white font-bold shadow-2xl hover:bg-[#00485a] transition-colors disabled:opacity-50">
         <Save size={18}/> {saving ? "A guardar..." : "Guardar configuração"}
       </button>
       <div>

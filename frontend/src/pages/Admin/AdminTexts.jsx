@@ -49,7 +49,7 @@ export default function AdminTexts() {
   return (
     <div data-testid="admin-texts-page">
       <button onClick={saveAll} data-testid="texts-save-floating"
-        className="fixed top-4 right-6 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FF6B6B] text-white font-bold shadow-2xl hover:bg-[#ff5252] transition-colors">
+        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#FF6B6B] text-white font-bold shadow-2xl hover:bg-[#ff5252] transition-colors">
         <Save size={18}/> Guardar tudo
       </button>
       <div className="flex items-center justify-between mb-6">
