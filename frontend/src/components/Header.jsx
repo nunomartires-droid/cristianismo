@@ -118,11 +118,16 @@ export default function Header() {
               <MessageCircle size={18} />
             </a>
           )}
-          <button onClick={() => navigate(account ? "/account/dashboard" : "/account")}
-            className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#005F73] hover:text-[#005F73] transition"
-            title={lang === "pt" ? "Área de conta" : "Account area"} data-testid="header-account-btn" aria-label="account">
-            <UserCircle size={18} />
-          </button>
+          {(account ||
+            settings.account_email_enabled !== false ||
+            (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) ||
+            (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
+            <button onClick={() => navigate(account ? "/account/dashboard" : "/account")}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#005F73] hover:text-[#005F73] transition"
+              title={lang === "pt" ? "Área de conta" : "Account area"} data-testid="header-account-btn" aria-label="account">
+              <UserCircle size={18} />
+            </button>
+          )}
           <button onClick={() => navigate("/")} className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] font-nunito font-semibold hover:border-[#0B1D3A]/30 transition" data-testid="header-home-btn">
             <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
           </button>
