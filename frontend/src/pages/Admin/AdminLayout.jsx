@@ -46,6 +46,7 @@ export default function AdminLayout() {
     { to: "/admin/test-zone", label: "Zona de Testes", icon: FlaskConical },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
     { to: "/admin/settings", label: "Definições", icon: Cog },
+    { to: "/admin/settings-x", label: "Definições X", icon: Cog },
   ];
 
   return (

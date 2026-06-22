@@ -35,20 +35,29 @@ const DEFAULT_LAYOUT = {
   footer:   { x: 0.5, y: 0.108, size: 13, font: "italic",  color: "", align: "center", visible: true },
 };
 
-export default function AdminSettings() {
+export default function AdminSettings({ variant = "base" }) {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
   const [previewLang, setPreviewLang] = useState("pt");
   const ptRef = useRef(null);
   const enRef = useRef(null);
+  const dirty = useRef(new Set());
+  const isX = variant === "x";
 
-  useEffect(() => { setForm(settings); }, [settings]);
+  useEffect(() => {
+    if (isX) {
+      setForm(settings); // show effective values (base + overlay) for context
+    } else {
+      api.get("/admin/settings/base").then((r) => setForm(r.data)).catch(() => setForm(settings));
+    }
+  }, [settings, isX]);
 
   const upload = async (file, field) => {
     try {
       const fd = new FormData();
       fd.append("file", file);
       const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      dirty.current.add(field);
       setForm((f) => ({ ...f, [field]: data.path }));
       toast.success("Imagem carregada");
     } catch (e) { toast.error("Upload falhou"); }
@@ -56,19 +65,27 @@ export default function AdminSettings() {
 
   const save = async () => {
     try {
-      await api.put("/admin/settings", form);
-      toast.success("Definições guardadas");
+      if (isX) {
+        const payload = {};
+        dirty.current.forEach((k) => { payload[k] = form[k]; });
+        await api.put("/admin/settings_x", payload);
+        toast.success("Definições X guardadas (sobrepõem as Definições)");
+      } else {
+        await api.put("/admin/settings", form);
+        toast.success("Definições guardadas");
+      }
       await refreshSettings();
     } catch (e) { toast.error("Erro"); }
   };
 
-  const set = (k, v) => setForm({ ...form, [k]: v });
+  const set = (k, v) => { dirty.current.add(k); setForm((f) => ({ ...f, [k]: v })); };
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
     return v === undefined || v === null ? DEFAULT_LAYOUT[key][prop] : v;
   };
   const setL = (key, prop, val) => {
+    dirty.current.add("diploma_layout");
     setForm((f) => {
       const lay = { ...(f.diploma_layout || {}) };
       lay[key] = { ...DEFAULT_LAYOUT[key], ...(lay[key] || {}), [prop]: val };
@@ -127,10 +144,15 @@ export default function AdminSettings() {
   return (
     <div data-testid="admin-settings-page">
       <button onClick={save} data-testid="settings-save-floating"
-        className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0B1D3A] text-white font-bold shadow-2xl hover:bg-[#1a2f5a] transition-colors">
-        <Save size={18}/> Guardar
+        className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full text-white font-bold shadow-2xl transition-colors ${isX ? "bg-[#7B2CBF] hover:bg-[#6a25a6]" : "bg-[#0B1D3A] hover:bg-[#1a2f5a]"}`}>
+        <Save size={18}/> {isX ? "Guardar Definições X" : "Guardar"}
       </button>
-      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Definições</h1>
+      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-2">{isX ? "Definições X" : "Definições"}</h1>
+      {isX && (
+        <div className="rounded-2xl bg-[#7B2CBF]/[0.07] border border-[#7B2CBF]/25 px-4 py-3 mb-6 text-sm text-[#0B1D3A]/80 max-w-2xl" data-testid="settings-x-banner">
+          Os valores que <strong>alterar aqui</strong> sobrepõem-se às Definições originais no site. Os campos que <strong>não tocar</strong> continuam a usar as Definições originais.
+        </div>
+      )}
 
       <div className="space-y-4 max-w-2xl">
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-2">Efeitos Especiais</h2>

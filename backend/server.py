@@ -1388,6 +1388,20 @@ async def admin_update_text(body: SiteTextUpdate, request: Request):
 
 @api.get("/settings")
 async def get_settings():
+    """Public/effective settings: base overlaid with 'Definições X' (X wins per non-empty field)."""
+    base = await _base_settings()
+    overlay = await db.settings.find_one({"id": "x_overlay"})
+    if overlay:
+        for k, v in overlay.items():
+            if k in ("id", "_id"):
+                continue
+            if v is None or v == "":
+                continue
+            base[k] = v
+    return _clean(base)
+
+
+async def _base_settings():
     doc = await db.settings.find_one({"id": "global"})
     defaults = {
         "id": "global", "snow_enabled": True, "confetti_enabled": True,
@@ -3100,6 +3114,37 @@ async def admin_update_settings(body: SettingsUpdate, request: Request):
     if upd:
         await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
     return await get_settings()
+
+
+@api.get("/admin/settings/base")
+async def admin_get_base_settings(request: Request):
+    """Raw base settings (without the 'Definições X' overlay) for the legacy editor."""
+    await _ensure_admin(request)
+    return await _base_settings()
+
+
+@api.get("/admin/settings_x")
+async def admin_get_settings_x(request: Request):
+    """The 'Definições X' overlay (sparse: only fields explicitly set override the base)."""
+    await _ensure_admin(request)
+    overlay = await db.settings.find_one({"id": "x_overlay"}, {"_id": 0})
+    if not overlay:
+        return {}
+    overlay.pop("id", None)
+    return overlay
+
+
+@api.put("/admin/settings_x")
+async def admin_update_settings_x(request: Request):
+    """Merge provided fields into the overlay. Only fields sent here override the base settings."""
+    await _ensure_admin(request)
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Corpo inválido")
+    upd = {k: v for k, v in body.items() if k not in ("id", "_id")}
+    if upd:
+        await db.settings.update_one({"id": "x_overlay"}, {"$set": upd}, upsert=True)
+    return await admin_get_settings_x(request)
 
 
 # ============= EMAIL LOGS (audit) =============

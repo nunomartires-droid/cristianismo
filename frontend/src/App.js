@@ -114,6 +114,7 @@ function AppRoutes() {
         <Route path="test-zone" element={<AdminTestZone />} />
         <Route path="metrics" element={<AdminMetrics />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="settings-x" element={<AdminSettings variant="x" />} />
       </Route>
     </Routes>
   );
