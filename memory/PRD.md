@@ -426,3 +426,12 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 ## Feature — 22 Jun 2026: Margem do anel no badge
 - Novo controlo side_(alunos|docentes)_badge_ring_margin (0-30px, default 10): define o espaço entre o anel e o bordo do badge. badgeSizes/badgeSizesA usam m -> padX=m+4, padY=m. Backend modelo+defaults; controlos no admin (Botões X, dentro da config do anel) + saveSx.
 - Testado: ALUNOS margem 22 (mais folga) vs DOCENTES 10 (mais justo); padding-top dinâmico continua a evitar sobreposição com botões. Produção: precisa redeploy.
+
+## Fix — 22 Jun 2026: Simplificação dos modos de Fundo da Home + modo "altura total centrada"
+- Modos do dropdown reduzidos/clarificados: Preencher o ecrã (cover), Altura total da imagem centrada (NOVO, fit=height), Imagem inteira com margens (contain), Altura personalizada (manual). Removido o modo confuso "full_width/auto ratio".
+- ChristmasBackdrop.jsx: novo fit="height" — img com h-full w-auto max-w-none, left:50
+## Fix — 22 Jun 2026: Modos de Fundo da Home simplificados + modo "altura total centrada"
+- Dropdown clarificado: Preencher o ecra (cover), Altura total da imagem centrada (NOVO, fit=height), Imagem inteira com margens (contain), Altura personalizada (manual). Removido o modo confuso full_width/auto.
+- ChristmasBackdrop.jsx: novo fit=height -> img com h-full w-auto max-w-none, left 50% + translateX(-50%); mostra a ALTURA TOTAL da imagem centrada (corta laterais se preciso), combinavel com paralaxe.
+- AdminSettings.jsx: seletor + ajuda atualizados; Posicionamento so no modo Preencher. bg_fit/bg_height_mode sao overrides em settings_x.
+- Testado: altura total mostra imagem completa centrada entre cabecalho/rodape. Producao: precisa redeploy.

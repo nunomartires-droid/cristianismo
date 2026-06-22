@@ -332,19 +332,19 @@ export default function AdminSettings({ variant = "base" }) {
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block text-sm">Apresentação do fundo (dimensão e ajuste)
                 <select
-                  value={form.bg_height_mode === "manual" ? "manual" : form.bg_height_mode === "auto" ? "full_width" : (form.bg_fit === "contain" ? "contain" : "fill_screen")}
+                  value={form.bg_height_mode === "manual" ? "manual" : form.bg_fit === "height" ? "full_height" : form.bg_fit === "contain" ? "contain" : "fill_screen"}
                   onChange={(e) => {
                     const m = e.target.value;
                     if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
-                    else if (m === "full_width") { set("bg_height_mode", "auto"); set("bg_fit", "cover"); }
+                    else if (m === "full_height") { set("bg_height_mode", "screen"); set("bg_fit", "height"); }
                     else if (m === "contain") { set("bg_height_mode", "screen"); set("bg_fit", "contain"); }
                     else { set("bg_height_mode", "manual"); set("bg_fit", "cover"); }
                   }}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-present-mode">
-                  <option value="fill_screen">Preencher o ecrã (recomendado)</option>
-                  <option value="full_width">Imagem inteira (área segue a proporção da imagem)</option>
-                  <option value="contain">Conter (imagem inteira, com margens)</option>
-                  <option value="manual">Altura manual (valor específico)</option>
+                  <option value="fill_screen">Preencher o ecrã (corta o excesso)</option>
+                  <option value="full_height">Altura total da imagem, centrada (recomendado)</option>
+                  <option value="contain">Imagem inteira com margens (conter)</option>
+                  <option value="manual">Altura personalizada</option>
                 </select>
               </label>
               {form.bg_height_mode === "manual" && (
@@ -354,6 +354,7 @@ export default function AdminSettings({ variant = "base" }) {
                     className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="bg-height-value" />
                 </label>
               )}
+              {form.bg_fit !== "height" && form.bg_fit !== "contain" && (
               <label className="block text-sm">Posicionamento (parte visível da imagem)
                 <select value={form.bg_position || "center"} onChange={(e) => set("bg_position", e.target.value)}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-position-select">
@@ -368,6 +369,7 @@ export default function AdminSettings({ variant = "base" }) {
                   <option value="bottom right">Fundo direita</option>
                 </select>
               </label>
+              )}
               <label className="block text-sm">Mesclagem (Blend Mode)
                 <select value={form.bg_blend_mode || "normal"} onChange={(e) => set("bg_blend_mode", e.target.value)}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-blend-select">
@@ -412,7 +414,7 @@ export default function AdminSettings({ variant = "base" }) {
             <Toggle label="Imagem de fundo começa abaixo do cabeçalho" field="bg_below_header" icon={ImageIcon} color="#0B1D3A" testId="toggle-bg-below-header" />
 
             <p className="text-xs text-[#0B1D3A]/50 px-1">
-              <b>Apresentação do fundo:</b> <b>Preencher o ecrã</b> — a imagem preenche sempre a área visível (corta o que não cabe; use o <i>Posicionamento</i> para escolher a parte visível). · <b>Imagem inteira</b> — a área segue a proporção real da imagem (sem cortes). · <b>Conter</b> — mostra a imagem toda com margens. · <b>Altura manual</b> — define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
+              <b>Apresentação do fundo:</b> <b>Preencher o ecrã</b> — a imagem preenche toda a área visível (corta o que não cabe; use o <i>Posicionamento</i> para escolher a parte visível). · <b>Altura total da imagem, centrada</b> — mostra a imagem com a altura total entre cabeçalho e rodapé, centrada (pode cortar as laterais). · <b>Imagem inteira com margens</b> — mostra a imagem completa, com margens se necessário. · <b>Altura personalizada</b> — define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
             </p>
 
             <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Imagens sobrepostas (camadas)</h2>

@@ -34,14 +34,20 @@ export default function ChristmasBackdrop({
   const wrapperClass = `${fixed ? "fixed inset-0" : "absolute left-0 right-0"} -z-10 overflow-hidden pointer-events-none`;
   const wrapperStyle = fixed ? undefined : { top: -topOffset, bottom: 0 };
 
+  const fitHeight = fit === "height";
+  const transforms = [];
+  if (fitHeight) transforms.push("translateX(-50%)");
+  if (parallax) transforms.push(`translate3d(0, ${scrollY * 0.3}px, 0)`, "scale(1.15)");
   const imgStyle = {
-    objectFit: fit,
-    objectPosition: position,
+    objectFit: fitHeight ? undefined : fit,
+    objectPosition: fitHeight ? undefined : position,
     filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
     mixBlendMode: blendMode !== "normal" ? blendMode : undefined,
-    transform: parallax ? `translate3d(0, ${scrollY * 0.3}px, 0) scale(1.15)` : undefined,
+    left: fitHeight ? "50%" : undefined,
+    transform: transforms.length ? transforms.join(" ") : undefined,
     willChange: parallax ? "transform" : undefined,
   };
+  const imgClass = `absolute ${fitHeight ? "top-0 h-full w-auto max-w-none" : "inset-0 w-full h-full"} ${kenBurns ? "bg-ken-burns" : ""}`;
 
   return (
     <div className={wrapperClass} style={wrapperStyle} aria-hidden data-testid="christmas-backdrop">
@@ -50,7 +56,7 @@ export default function ChristmasBackdrop({
           <img
             src={bgUrl}
             alt=""
-            className={`absolute inset-0 w-full h-full ${kenBurns ? "bg-ken-burns" : ""}`}
+            className={imgClass}
             style={imgStyle}
           />
           {glass && (
