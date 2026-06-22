@@ -234,6 +234,11 @@ class SettingsUpdate(BaseModel):
     side_docentes_badge_format: Optional[str] = None
     side_docentes_badge_effect: Optional[str] = None
     side_docentes_badge_opacity: Optional[int] = None
+    hero_badge_bg_color: Optional[str] = None
+    hero_badge_text_color: Optional[str] = None
+    hero_badge_font: Optional[str] = None
+    hero_tagline_color: Optional[str] = None
+    hero_tagline_font: Optional[str] = None
     side_block_width_pct: Optional[float] = None
     side_alunos_top_pct: Optional[float] = None
     side_alunos_left_pct: Optional[float] = None
@@ -1743,6 +1748,11 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_docentes_badge_format": "pill",
         "side_docentes_badge_effect": "none",
         "side_docentes_badge_opacity": 100,
+        "hero_badge_bg_color": "#FFD93D",
+        "hero_badge_text_color": "#0B1D3A",
+        "hero_badge_font": "nunito",
+        "hero_tagline_color": "#0B1D3A",
+        "hero_tagline_font": "nunito",
         "side_block_width_pct": 17,
         "side_alunos_top_pct": 6.5,
         "side_alunos_left_pct": 5,

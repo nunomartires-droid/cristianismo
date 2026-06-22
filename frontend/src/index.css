@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600&family=Baloo+2:wght@500;600;700&family=Chewy&family=Luckiest+Guy&family=Comic+Neue:wght@700&display=swap");
 
 html, body, #root {
   height: 100%;
@@ -25,6 +25,10 @@ body {
 .font-nunito { font-family: "Nunito", system-ui, sans-serif; }
 .font-outfit { font-family: "Outfit", system-ui, sans-serif; }
 .font-manrope { font-family: "Manrope", system-ui, sans-serif; }
+.font-baloo { font-family: "Baloo 2", system-ui, sans-serif; }
+.font-chewy { font-family: "Chewy", system-ui, cursive; }
+.font-luckiest { font-family: "Luckiest Guy", system-ui, cursive; }
+.font-comic { font-family: "Comic Neue", system-ui, cursive; }
 
 ::selection { background: #FFD93D; color: #0B1D3A; }
 

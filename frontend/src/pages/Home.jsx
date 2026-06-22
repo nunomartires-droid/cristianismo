@@ -117,13 +117,15 @@ export default function Home() {
       <div className="text-center mb-10 md:mb-14 relative">
         {position === "below_badge" ? (
           <div className="flex flex-col items-center gap-4">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
+            <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
+              style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
               <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
             </span>
             {cd}
           </div>
         ) : (
-          <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#FFD93D]/70 border border-[#FFD93D] text-[#0B1D3A] font-nunito font-bold text-sm shadow-sm">
+          <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
+            style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
             <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
           </span>
         )}
@@ -141,7 +143,8 @@ export default function Home() {
 
         {position === "below_logo" && cd}
 
-        <p className="font-nunito text-base md:text-lg mt-2 text-[#0B1D3A]/80 max-w-2xl mx-auto">
+        <p className={`font-${settings.hero_tagline_font || "nunito"} text-base md:text-lg mt-2 max-w-2xl mx-auto`}
+          style={{ color: settings.hero_tagline_color || "#0B1D3A" }}>
           {t("tagline")}
         </p>
 
