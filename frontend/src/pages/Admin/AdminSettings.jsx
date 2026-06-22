@@ -320,6 +320,27 @@ export default function AdminSettings({ variant = "base" }) {
             <Toggle label="Paralaxe (Parallax) ao deslizar" field="bg_parallax" icon={SparkleIcon} color="#005F73" testId="toggle-bg-parallax" />
             <Toggle label="Vidro Fosco (Glassmorphic)" field="bg_glass" icon={SparkleIcon} color="#2D6A4F" testId="toggle-bg-glass" />
             <Toggle label="Preenchimento Fixo (Fixed) — fundo fixo ao deslizar" field="bg_fixed" icon={SparkleIcon} color="#C1121F" testId="toggle-bg-fixed" />
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <label className="block text-sm">Altura do fundo (ajuste da área)
+                <select value={form.bg_height_mode || "screen"} onChange={(e) => set("bg_height_mode", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-height-mode">
+                  <option value="screen">Ecrã inteiro (entre cabeçalho e rodapé)</option>
+                  <option value="auto">Automática (proporção da imagem)</option>
+                  <option value="manual">Manual (valor específico)</option>
+                </select>
+              </label>
+              {form.bg_height_mode === "manual" && (
+                <label className="block text-sm">Valor da altura
+                  <input value={form.bg_height_value || ""} onChange={(e) => set("bg_height_value", e.target.value)}
+                    placeholder="ex: 600px ou 80vh"
+                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="bg-height-value" />
+                </label>
+              )}
+              <p className="text-xs text-[#0B1D3A]/50">
+                <b>Ecrã inteiro</b>: o fundo preenche sempre a área visível, mesmo com pouco conteúdo. · <b>Automática</b>: a altura segue a proporção real da imagem (mostra a imagem inteira sem cortes). · <b>Manual</b>: define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
+              </p>
+            </div>
           </div>
         )}
 

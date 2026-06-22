@@ -21,6 +21,8 @@ export default function Home() {
   const [fixedButtons, setFixedButtons] = useState([]);
   const [textModal, setTextModal] = useState(null);
   const [diplomaMode, setDiplomaMode] = useState(null);
+  const [imgRatio, setImgRatio] = useState(null);
+  const [headerH, setHeaderH] = useState(96);
 
   useEffect(() => {
     api.get("/home-buttons").then((r) => setCustomButtons(r.data || [])).catch(() => {});
@@ -40,6 +42,36 @@ export default function Home() {
 
   const bgPath = lang === "en" ? (settings.background_image_path_en || settings.background_image_path) : settings.background_image_path;
   const bgUrl = bgPath ? `${backendUrl}/api/files/${bgPath}` : null;
+
+  const heightMode = settings.bg_height_mode || "screen";
+  const heightValue = settings.bg_height_value || "";
+
+  useEffect(() => {
+    const measure = () => {
+      const h = document.querySelector('[data-testid="site-header"]');
+      const t = document.querySelector('[data-testid="header-ticker"]');
+      setHeaderH((h ? h.offsetHeight : 80) + (t ? t.offsetHeight : 0));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [settings]);
+
+  useEffect(() => {
+    setImgRatio(null);
+    if (heightMode === "auto" && bgUrl) {
+      const im = new Image();
+      im.onload = () => { if (im.naturalWidth) setImgRatio(im.naturalHeight / im.naturalWidth); };
+      im.src = bgUrl;
+    }
+  }, [heightMode, bgUrl]);
+
+  let bgMinHeight;
+  if (bgUrl) {
+    if (heightMode === "screen") bgMinHeight = `calc(100vh - ${headerH}px)`;
+    else if (heightMode === "manual" && heightValue) bgMinHeight = heightValue;
+    else if (heightMode === "auto" && imgRatio) bgMinHeight = `${(imgRatio * 100).toFixed(2)}vw`;
+  }
 
   const logoPath = lang === "en" ? settings.logo_image_path_en : settings.logo_image_path_pt;
   const logoUrl = logoPath ? `${backendUrl}/api/files/${logoPath}` : null;
@@ -79,7 +111,7 @@ export default function Home() {
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
       />
-    <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page">
+    <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
 
       <div className="text-center mb-10 md:mb-14 relative">
         {position === "below_badge" ? (
