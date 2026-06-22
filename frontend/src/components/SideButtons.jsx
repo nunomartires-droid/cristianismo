@@ -108,6 +108,8 @@ export default function SideButtons() {
       format={b.format}
       effect={b.effect}
       size={b.size || "sm"}
+      titleSize={b.title_size}
+      subtitleSize={b.subtitle_size}
       icon={getButtonIcon(b.icon, null)}
       title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en}

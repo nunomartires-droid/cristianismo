@@ -119,10 +119,13 @@ export default function ClayCard({
   title,
   subtitle,
   size = "lg",
+  titleSize,
+  subtitleSize,
   className = "",
   testId,
 }) {
   const c = paletteFromColor(color);
+  const ts = (n) => (n ? { fontSize: `${n}px`, lineHeight: 1.15 } : undefined);
   const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text };
   const SIZES = {
     "2xs": { pad: "px-2.5 py-1.5", gap: "gap-2", icon: "h-6 w-6", iconSize: 13, title: "text-[11px] md:text-xs", sub: "text-[10px]" },
@@ -146,9 +149,9 @@ export default function ClayCard({
           </span>
         )}
         <div className="flex-1">
-          <h3 className={`font-fredoka ${s.title} font-bold leading-snug`}>{title}</h3>
+          <h3 className={`font-fredoka ${s.title} font-bold leading-snug`} style={ts(titleSize)}>{title}</h3>
           {subtitle && (
-            <p className={`font-nunito ${s.sub} mt-1 opacity-90`}>{subtitle}</p>
+            <p className={`font-nunito ${s.sub} mt-1 opacity-90`} style={ts(subtitleSize)}>{subtitle}</p>
           )}
         </div>
       </div>

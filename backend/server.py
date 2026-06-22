@@ -475,6 +475,8 @@ class SideButtonCreate(BaseModel):
     format: str = "clay"
     effect: str = "lift"
     size: str = "sm"  # sm | md | lg
+    title_size: Optional[int] = None
+    subtitle_size: Optional[int] = None
     link_type: str = "internal"  # internal | external
     link_url: str = ""
     active: bool = True
@@ -492,6 +494,8 @@ class SideButtonUpdate(BaseModel):
     format: Optional[str] = None
     effect: Optional[str] = None
     size: Optional[str] = None
+    title_size: Optional[int] = None
+    subtitle_size: Optional[int] = None
     link_type: Optional[str] = None
     link_url: Optional[str] = None
     active: Optional[bool] = None

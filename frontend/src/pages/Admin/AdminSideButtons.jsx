@@ -31,6 +31,7 @@ const INTERNAL_ROUTES = [
 const EMPTY = {
   group: "alunos", label_pt: "", label_en: "", subtitle_pt: "", subtitle_en: "",
   icon: "", color: "coral", format: "clay", effect: "lift", size: "sm",
+  title_size: 0, subtitle_size: 0,
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
@@ -91,6 +92,7 @@ function Preview({ items, sx }) {
   const boxStyle = { backgroundColor: hexRgba(sx.side_box_color || "#FFFFFF", sx.side_box_opacity ?? 85) };
   const card = (b) => (
     <ClayCard key={b.id} color={b.color} format={b.format} effect={b.effect} size={b.size || "sm"}
+      titleSize={b.title_size} subtitleSize={b.subtitle_size}
       icon={getButtonIcon(b.icon, null)} title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" />
   );
@@ -465,6 +467,17 @@ export default function AdminSideButtons() {
           </label>
           <label className="text-sm font-semibold">Subtitle (EN)
             <input value={form.subtitle_en} onChange={(e) => set("subtitle_en", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-subtitle-en" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Tamanho do título: <b>{form.title_size ? `${form.title_size}px` : "auto"}</b>
+            <input type="range" min="0" max="40" value={form.title_size || 0} onChange={(e) => set("title_size", parseInt(e.target.value, 10))} className="w-full mt-1 accent-[#2D9C5A]" data-testid="side-title-size" />
+            <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático (segue o "Tamanho")</span>
+          </label>
+          <label className="text-sm font-semibold">Tamanho do subtítulo: <b>{form.subtitle_size ? `${form.subtitle_size}px` : "auto"}</b>
+            <input type="range" min="0" max="28" value={form.subtitle_size || 0} onChange={(e) => set("subtitle_size", parseInt(e.target.value, 10))} className="w-full mt-1 accent-[#2D9C5A]" data-testid="side-subtitle-size" />
+            <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático</span>
           </label>
         </div>
 
