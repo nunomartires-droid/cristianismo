@@ -443,3 +443,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Cartao cortado: corrigido o clamp da posicao below_alunos em Home.jsx (mede card.offsetHeight, maxTop = innerHeight - cardH - 16 - 30) para o cartao+botao caberem sempre no ecra.
 - Backend defaults promo_card: badge_tilt/subtitle_tilt/btn_tilt = 0.
 - Testado: Home (cartao completo, botao no rebordo, toldo colado) + admin (previews, sem erro). Producao: precisa redeploy.
+
+## Fix — 22 Jun 2026: Altura minima do fundo garante ALUNOS + cartao promo visiveis
+- Rearquitetura do cartao promo no modo below_alunos: deixou de ser fixed/sticky (cortava) e passa a ser renderizado INLINE dentro da coluna ALUNOS (SideButtons), logo abaixo do bloco, largura 100% da coluna. Desktop e mobile.
+- PromoCard ganhou prop inline (sem wrapper fixed; width 100%). Home so renderiza o cartao fixed no modo anchor=corner.
+- Home.jsx calcula promoExtraPx de forma deterministica (sem loop): B = (col.offsetHeight + 56) / (1 - side_alunos_top_pct/100); bgMinHeight = max(modo atual, B). Garante que o fundo (entre cabecalho/rodape) e alto o suficiente para mostrar ALUNOS + cartao completos.
+- Testado: cartao inline abaixo do bloco ALUNOS, ambos 100% visiveis; fundo estende-se para os conter. Producao: precisa redeploy.

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { X } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
 
-export default function PromoCard({ promo, lang = "pt", backendUrl, preview = false, anchorStyle = null }) {
+export default function PromoCard({ promo, lang = "pt", backendUrl, preview = false, anchorStyle = null, inline = false }) {
   const [closed, setClosed] = useState(false);
   if (!promo || promo.enabled === false) return null;
   if (closed && !preview) return null;
@@ -33,7 +33,8 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       className="relative flex flex-col items-stretch shadow-2xl"
       data-testid="promo-card"
       style={{
-        width: `${p.width || 260}px`,
+        width: inline ? "100%" : `${p.width || 260}px`,
+        maxWidth: inline ? `${(p.width || 260) + 40}px` : undefined,
         background: `linear-gradient(180deg, ${p.card_bg1 || "#5B2A86"} 0%, ${p.card_bg2 || "#2E1248"} 100%)`,
         borderRadius: `${p.card_radius ?? 28}px`,
         padding: "20px 18px 30px",
@@ -162,11 +163,12 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   );
 
   if (preview) return card;
+  if (inline) return <div className="mt-5 animate-[promoIn_0.6s_ease]" data-testid="promo-card-wrap">{card}</div>;
 
   return (
     <div
-      className="fixed z-40 animate-[promoIn_0.6s_ease]"
-      style={anchorStyle || { bottom: `${p.offset_y ?? 24}px`, left: `${p.offset_x ?? 24}px` }}
+      className="z-40 animate-[promoIn_0.6s_ease]"
+      style={anchorStyle || { position: "fixed", bottom: `${p.offset_y ?? 24}px`, left: `${p.offset_x ?? 24}px` }}
       data-testid="promo-card-wrap"
     >
       {card}

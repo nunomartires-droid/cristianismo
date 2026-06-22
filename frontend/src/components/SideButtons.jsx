@@ -4,6 +4,7 @@ import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import ClayCard, { BUTTON_COLORS } from "./ClayCard";
 import { getButtonIcon } from "../lib/buttonIcons";
+import PromoCard from "./PromoCard";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 
@@ -87,6 +88,10 @@ export default function SideButtons() {
   if (buttons.length === 0) return null;
 
   const boxEnabled = settings.side_box_enabled !== false;
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
+  const promo = settings.promo_card;
+  const promoInline = promo && promo.enabled !== false && (promo.anchor || "below_alunos") === "below_alunos";
+  const InlinePromo = promoInline ? <PromoCard promo={promo} lang={lang} backendUrl={backendUrl} inline /> : null;
   const widthPct = settings.side_block_width_pct ?? 20;
   const alunosTop = settings.side_alunos_top_pct ?? 5;
   const alunosLeft = settings.side_alunos_left_pct ?? 3;
@@ -161,8 +166,9 @@ export default function SideButtons() {
   return (
     <>
       {/* Desktop: floating boxes positioned over the background panels (% of full-width area) */}
-      <div className="hidden lg:block absolute z-20" style={{ top: `${alunosTop}%`, left: `${alunosLeft}%`, width: `${widthPct}%` }}>
+      <div className="hidden lg:block absolute z-20" style={{ top: `${alunosTop}%`, left: `${alunosLeft}%`, width: `${widthPct}%` }} data-testid="side-col-alunos">
         <Block items={alunos} group="alunos" align="left" />
+        {InlinePromo}
       </div>
       <div className="hidden lg:block absolute z-20" style={{ top: `${docTop}%`, right: `${docRight}%`, width: `${widthPct}%` }}>
         <Block items={docentes} group="docentes" align="right" />
@@ -171,6 +177,7 @@ export default function SideButtons() {
       {/* Mobile/tablet: stacked below content */}
       <div className="lg:hidden mt-12 space-y-10" data-testid="side-buttons-mobile">
         <Block items={alunos} group="alunos" align="left" />
+        {InlinePromo}
         <Block items={docentes} group="docentes" align="left" />
       </div>
     </>
