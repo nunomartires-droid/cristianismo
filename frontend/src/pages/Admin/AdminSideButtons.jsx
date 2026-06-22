@@ -119,10 +119,12 @@ function Preview({ items, sx }) {
     const tilt = group === "alunos" ? (sx.side_alunos_badge_tilt ?? 0) : (sx.side_docentes_badge_tilt ?? 0);
     const badgeShadow = group === "alunos" ? (sx.side_alunos_badge_shadow !== false) : (sx.side_docentes_badge_shadow !== false);
     const boxShadowOn = sx.side_box_shadow !== false;
+    const sz = badgeSizesA(ring);
+    const boxPadTop = Math.max(28, (sz.module + 2 * sz.padY) - 16 + 12);
     return (
       <div className="relative">
         {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
-        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
+        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"} style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
           {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
         </div>
       </div>

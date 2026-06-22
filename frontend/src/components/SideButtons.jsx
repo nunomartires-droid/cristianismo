@@ -139,12 +139,15 @@ export default function SideButtons() {
     const tilt = group === "alunos" ? (settings.side_alunos_badge_tilt ?? 0) : (settings.side_docentes_badge_tilt ?? 0);
     const badgeShadow = group === "alunos" ? (settings.side_alunos_badge_shadow !== false) : (settings.side_docentes_badge_shadow !== false);
     const boxShadowOn = settings.side_box_shadow !== false;
+    const sz = badgeSizes(ring);
+    const badgeH = sz.module + 2 * sz.padY;
+    const boxPadTop = Math.max(28, badgeH - 16 + 12);
     return (
       <div className="relative" data-testid={`side-block-${group}`}>
         {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div
-          className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"}
-          style={boxEnabled ? boxStyle : undefined}
+          className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"}
+          style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}
         >
           {items.map(renderBtn)}
         </div>

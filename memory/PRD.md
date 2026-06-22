@@ -418,3 +418,7 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - badgeSizes(ring) em SideButtons.jsx (e badgeSizesA em AdminSideButtons.jsx): com o anel ativo, o badge dimensiona tudo a partir de ring.size — módulo do ícone = ring.size, círculo do ícone = size*0.66, glyph = ~size*0.36, fontSize do texto = max(14, size*0.34), padding X/Y proporcionais. Resultado: ao aumentar/diminuir o anel, o badge (texto+tamanho) cresce/decresce mantendo as margens; o ícone escala com o anel.
 - Sombras ON/OFF: side_box_shadow (caixa de enquadramento), side_alunos_badge_shadow, side_docentes_badge_shadow. Backend modelo+defaults (True). Render: box usa shadow-xl condicional; badge usa boxShadow:none inline quando desligado. Controlos no admin (Botões X) + saveSx.
 - Testado: ALUNOS ring=62 → badge grande proporcional; DOCENTES ring=48 médio; sombras desligadas tornam caixas/badges planos. Produção: precisa redeploy.
+
+## Fix — 22 Jun 2026: Badges nunca sobre os botões
+- O padding-top da caixa de enquadramento passou a ser dinâmico: boxPadTop = max(28, (badgeH-16)+12), onde badgeH = sz.module + 2*sz.padY (derivado do tamanho do anel). Substituiu o pt-7 fixo em SideButtons.jsx e AdminSideButtons.jsx. Garante que o badge (mesmo grande) nunca tapa o 1.º botão.
+- Testado: ALUNOS ring=62 deixa de sobrepor "Quero jogar"; DOCENTES idem. Produção: precisa redeploy.
