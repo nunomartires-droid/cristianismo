@@ -106,12 +106,12 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
 
         <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`}>
           {title1 && (
-            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "30px", WebkitTextStroke: "1px rgba(0,0,0,0.28)", textShadow: "0 3px 0 rgba(0,0,0,0.28), 0 1px 1px rgba(0,0,0,0.3)" }}>
+            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "30px", textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
               {title1}
             </span>
           )}
           {title2 && (
-            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: "30px", WebkitTextStroke: "1px rgba(0,0,0,0.28)", textShadow: "0 3px 0 rgba(0,0,0,0.28), 0 1px 1px rgba(0,0,0,0.3)" }}>
+            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: "30px", textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
               {title2}
             </span>
           )}
