@@ -110,6 +110,7 @@ export default function Home() {
         glass={settings.bg_glass}
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
+        topOffset={headerH}
       />
     <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
 

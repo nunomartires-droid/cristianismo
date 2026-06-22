@@ -340,3 +340,7 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Frontend: componente SideButtons.jsx na Home — desktop (lg+) colunas absolutas nos cantos; mobile empilha por baixo do conteúdo (alunos depois docentes). ClayCard ganhou prop size (sm/md/lg) sem quebrar usos existentes (default lg).
 - São ADICIONAIS aos botões centrais existentes (não os substituem).
 - Testado: CRUD+duplicar via curl (200), página admin (preview+form+tabelas), Home desktop (colunas nos cantos x=320 esq / x=1344 dir). Dados de teste limpos. Produção: precisa redeploy.
+
+## Fix — 22 Jun 2026: Fundo da Home full-bleed atrás do cabeçalho + Altura configurável
+- "Altura do fundo" (Definições X): bg_height_mode (screen/auto/manual) + bg_height_value. screen=preenche ecrã entre header/footer; auto=proporção real da imagem (sem cortes); manual=valor (px/vh/%). Default base "screen". Home.jsx aplica minHeight ao container; mede header+ticker dinamicamente; auto carrega img p/ ratio.
+- Cabeçalho translúcido tapava topo da imagem: ChristmasBackdrop ganhou prop topOffset; Home passa headerH → backdrop estende-se para cima (top:-headerH) atrás do header sticky (z-40 translúcido), imagem visível através do header. backdropTop=0. Testado nos modos screen e auto.

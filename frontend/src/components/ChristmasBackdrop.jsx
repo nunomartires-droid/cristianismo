@@ -17,7 +17,7 @@ export default function ChristmasBackdrop({
   bgUrl, gradient, customGradient, overlayOpacity,
   fit = "cover", position = "center", blur = 0, kenBurns = false,
   parallax = false, glass = false, blendMode = "normal", fixed = false,
-  overlayColor = "#ffffff",
+  overlayColor = "#ffffff", topOffset = 0,
 }) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
@@ -31,7 +31,8 @@ export default function ChristmasBackdrop({
     return () => window.removeEventListener("scroll", onScroll);
   }, [parallax, bgUrl]);
 
-  const wrapperClass = `${fixed ? "fixed" : "absolute"} inset-0 -z-10 overflow-hidden pointer-events-none`;
+  const wrapperClass = `${fixed ? "fixed inset-0" : "absolute left-0 right-0"} -z-10 overflow-hidden pointer-events-none`;
+  const wrapperStyle = fixed ? undefined : { top: -topOffset, bottom: 0 };
 
   const imgStyle = {
     objectFit: fit,
@@ -43,7 +44,7 @@ export default function ChristmasBackdrop({
   };
 
   return (
-    <div className={wrapperClass} aria-hidden data-testid="christmas-backdrop">
+    <div className={wrapperClass} style={wrapperStyle} aria-hidden data-testid="christmas-backdrop">
       {bgUrl ? (
         <>
           <img
