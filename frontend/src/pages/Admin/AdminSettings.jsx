@@ -256,16 +256,31 @@ export default function AdminSettings({ variant = "base" }) {
             <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
 
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <label className="block text-sm">Ajuste da imagem ao ecrã
-                <select value={form.bg_fit || "cover"} onChange={(e) => set("bg_fit", e.target.value)}
-                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-fit-select">
-                  <option value="cover">Preencher (cover) — recomendado</option>
-                  <option value="contain">Conter (contain) — imagem inteira</option>
-                  <option value="fill">Esticar (fill)</option>
-                  <option value="none">Tamanho original (none)</option>
+              <label className="block text-sm">Apresentação do fundo (dimensão e ajuste)
+                <select
+                  value={form.bg_height_mode === "manual" ? "manual" : form.bg_height_mode === "auto" ? "full_width" : (form.bg_fit === "contain" ? "contain" : "fill_screen")}
+                  onChange={(e) => {
+                    const m = e.target.value;
+                    if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
+                    else if (m === "full_width") { set("bg_height_mode", "auto"); set("bg_fit", "cover"); }
+                    else if (m === "contain") { set("bg_height_mode", "screen"); set("bg_fit", "contain"); }
+                    else { set("bg_height_mode", "manual"); set("bg_fit", "cover"); }
+                  }}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-present-mode">
+                  <option value="fill_screen">Preencher o ecrã (recomendado)</option>
+                  <option value="full_width">Imagem inteira (área segue a proporção da imagem)</option>
+                  <option value="contain">Conter (imagem inteira, com margens)</option>
+                  <option value="manual">Altura manual (valor específico)</option>
                 </select>
               </label>
-              <label className="block text-sm">Posicionamento
+              {form.bg_height_mode === "manual" && (
+                <label className="block text-sm">Valor da altura
+                  <input value={form.bg_height_value || ""} onChange={(e) => set("bg_height_value", e.target.value)}
+                    placeholder="ex: 600px ou 80vh"
+                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="bg-height-value" />
+                </label>
+              )}
+              <label className="block text-sm">Posicionamento (parte visível da imagem)
                 <select value={form.bg_position || "center"} onChange={(e) => set("bg_position", e.target.value)}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-position-select">
                   <option value="center">Centro</option>
@@ -322,26 +337,9 @@ export default function AdminSettings({ variant = "base" }) {
             <Toggle label="Preenchimento Fixo (Fixed) — fundo fixo ao deslizar" field="bg_fixed" icon={SparkleIcon} color="#C1121F" testId="toggle-bg-fixed" />
             <Toggle label="Imagem de fundo começa abaixo do cabeçalho" field="bg_below_header" icon={ImageIcon} color="#0B1D3A" testId="toggle-bg-below-header" />
 
-            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-              <label className="block text-sm">Altura do fundo (ajuste da área)
-                <select value={form.bg_height_mode || "screen"} onChange={(e) => set("bg_height_mode", e.target.value)}
-                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-height-mode">
-                  <option value="screen">Ecrã inteiro (entre cabeçalho e rodapé)</option>
-                  <option value="auto">Automática (proporção da imagem)</option>
-                  <option value="manual">Manual (valor específico)</option>
-                </select>
-              </label>
-              {form.bg_height_mode === "manual" && (
-                <label className="block text-sm">Valor da altura
-                  <input value={form.bg_height_value || ""} onChange={(e) => set("bg_height_value", e.target.value)}
-                    placeholder="ex: 600px ou 80vh"
-                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="bg-height-value" />
-                </label>
-              )}
-              <p className="text-xs text-[#0B1D3A]/50">
-                <b>Ecrã inteiro</b>: o fundo preenche sempre a área visível, mesmo com pouco conteúdo. · <b>Automática</b>: a altura segue a proporção real da imagem (mostra a imagem inteira sem cortes). · <b>Manual</b>: define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
-              </p>
-            </div>
+            <p className="text-xs text-[#0B1D3A]/50 px-1">
+              <b>Apresentação do fundo:</b> <b>Preencher o ecrã</b> — a imagem preenche sempre a área visível (corta o que não cabe; use o <i>Posicionamento</i> para escolher a parte visível). · <b>Imagem inteira</b> — a área segue a proporção real da imagem (sem cortes). · <b>Conter</b> — mostra a imagem toda com margens. · <b>Altura manual</b> — define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
+            </p>
 
             <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cabeçalho</h2>
             <Toggle label="Mostrar cabeçalho no site" field="header_enabled" icon={Eye} color="#2D6A4F" testId="toggle-header-enabled" />

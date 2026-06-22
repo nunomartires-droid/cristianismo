@@ -374,3 +374,8 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Admin (Botões X → Caixas e Badges): selects Forma/Efeito + slider Transparência por grupo. Pré-visualização ao vivo.
 - Também: gerada e aplicada imagem de fundo limpa (cena natalícia sem painéis/botões) via Gemini, upload p/ object storage, definida em settings_x (bg auto, overlay 0).
 - Testado: classes fmt-clay/fx-glow e fmt-glass/fx-pulse aplicadas na Home; save via /admin/settings 200. Produção: precisa redeploy.
+
+## UX — 22 Jun 2026: Unificação do controlo "Apresentação do fundo"
+- Removidos os controlos separados "Ajuste da imagem ao ecrã" (bg_fit) e "Altura do fundo" (bg_height_mode); unificados num único seletor "Apresentação do fundo" (data-testid bg-present-mode) com 4 modos: fill_screen (screen+cover), full_width (auto+cover), contain (screen+contain), manual (manual+cover, mostra campo valor).
+- O seletor deriva o valor de bg_height_mode/bg_fit e, ao mudar, escreve ambos. Posicionamento (bg_position) mantido como sub-opção contextual ao lado. Sem alterações no backend (compatível).
+- Botões X finais configurados: ALUNOS (Quero jogar/Inscrever escola/Competir/Ranking alunos) cores quentes; DOCENTES (Quero ensinar/Recursos didáticos→eudactica.com/Resultados turmas/Ranking escolas) cores frias.
