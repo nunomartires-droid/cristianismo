@@ -133,6 +133,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
 
       {/* Header: icon + title */}
       <div className="flex items-start gap-3">
+        {p.icon_enabled !== false && (
         <div className="relative shrink-0" style={{ marginTop: p.show_awning ? "13px" : 0 }}>
           {p.show_awning && (
             <>
@@ -182,7 +183,9 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
             )}
           </div>
         </div>
+        )}
 
+        {p.title_enabled !== false && (
         <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`} style={{ transform: p.title_tilt ? `rotate(${p.title_tilt}deg)` : undefined, transformOrigin: "left center" }}>
           {title1 && (
             <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: `${p.title_size ?? 30}px`, textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
@@ -195,9 +198,10 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
             </span>
           )}
         </div>
+        )}
       </div>
 
-      {divStyle !== "none" && (
+      {p.divider_enabled !== false && divStyle !== "none" && (
         <div className={`mt-3 mb-3 ${dividerClass}`} style={dividerCss} />
       )}
 
@@ -226,7 +230,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         </div>
       )}
 
-      {subtitle && (
+      {p.subtitle_enabled !== false && subtitle && (
         <p
           className={`mt-3 text-center font-bold uppercase leading-tight font-${p.subtitle_font || "baloo"}`}
           style={{ color: p.subtitle_color || "#FFFFFF", fontSize: "12px", letterSpacing: "0.04em", transform: p.subtitle_tilt ? `rotate(${p.subtitle_tilt}deg)` : undefined }}
@@ -235,7 +239,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         </p>
       )}
 
-      {btnLabel && (
+      {p.btn_enabled !== false && btnLabel && (
         <a
           href={p.btn_link || "#"}
           target={p.btn_link && /^https?:\/\//.test(p.btn_link) ? "_blank" : undefined}

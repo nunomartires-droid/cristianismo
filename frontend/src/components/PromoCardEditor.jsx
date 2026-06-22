@@ -110,7 +110,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
           )}
         </div>
 
-        <p className="font-outfit font-bold text-[#0B1D3A]">Ícone do topo</p>
+        <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.icon_enabled !== false} onChange={(e) => setPC("icon_enabled", e.target.checked)} data-testid="promo2-icon-enabled" /> Ícone do topo</label>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label className={lbl}>Tipo
             <select value={pc.icon_type || "lucide"} onChange={(e) => setPC("icon_type", e.target.value)} className={inp}>
@@ -135,7 +135,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
           <label className={lbl}>Cor do ícone<ColorField value={v("icon_color")} onChange={(e) => setPC("icon_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
         </div>
 
-        <p className="font-outfit font-bold text-[#0B1D3A]">Título (2 linhas)</p>
+        <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.title_enabled !== false} onChange={(e) => setPC("title_enabled", e.target.checked)} data-testid="promo2-title-enabled" /> Título (2 linhas)</label>
         <div className="grid grid-cols-2 gap-3">
           <label className={lbl}>Linha 1 (PT)<input value={pc.title1_pt || ""} onChange={(e) => setPC("title1_pt", e.target.value)} className={inp} data-testid="promo2-title1-pt" /></label>
           <label className={lbl}>Linha 1 (EN)<input value={pc.title1_en || ""} onChange={(e) => setPC("title1_en", e.target.value)} className={inp} /></label>
@@ -152,7 +152,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
           <label className={`${lbl} md:col-span-2`}>Inclinação do título: <b>{pc.title_tilt ?? 0}°</b><input type="range" min="-15" max="15" value={pc.title_tilt ?? 0} onChange={(e) => setPC("title_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
         </div>
 
-        <p className="font-outfit font-bold text-[#0B1D3A]">Linha divisória</p>
+        <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.divider_enabled !== false} onChange={(e) => setPC("divider_enabled", e.target.checked)} data-testid="promo2-divider-enabled" /> Linha divisória</label>
         <div className="grid grid-cols-2 gap-3">
           <label className={lbl}>Estilo
             <select value={pc.divider_style || "line"} onChange={(e) => setPC("divider_style", e.target.value)} className={inp} data-testid="promo2-divider-style">
@@ -189,7 +189,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
           <label className={lbl}>Inclinação: <b>{pc.badge_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.badge_tilt ?? 0} onChange={(e) => setPC("badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
         </div>
 
-        <p className="font-outfit font-bold text-[#0B1D3A]">Subtítulo</p>
+        <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.subtitle_enabled !== false} onChange={(e) => setPC("subtitle_enabled", e.target.checked)} data-testid="promo2-subtitle-enabled" /> Subtítulo</label>
         <div className="grid grid-cols-2 gap-3">
           <label className={lbl}>Texto (PT)<input value={pc.subtitle_pt || ""} onChange={(e) => setPC("subtitle_pt", e.target.value)} className={inp} /></label>
           <label className={lbl}>Texto (EN)<input value={pc.subtitle_en || ""} onChange={(e) => setPC("subtitle_en", e.target.value)} className={inp} /></label>
@@ -201,7 +201,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
           </label>
         </div>
 
-        <p className="font-outfit font-bold text-[#0B1D3A]">Botão (CTA)</p>
+        <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.btn_enabled !== false} onChange={(e) => setPC("btn_enabled", e.target.checked)} data-testid="promo2-btn-enabled" /> Botão (CTA)</label>
         <div className="grid grid-cols-2 gap-3">
           <label className={lbl}>Texto (PT)<input value={pc.btn_pt || ""} onChange={(e) => setPC("btn_pt", e.target.value)} className={inp} data-testid="promo2-btn-pt" /></label>
           <label className={lbl}>Texto (EN)<input value={pc.btn_en || ""} onChange={(e) => setPC("btn_en", e.target.value)} className={inp} /></label>
