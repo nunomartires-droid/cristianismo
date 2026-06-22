@@ -239,6 +239,21 @@ class SettingsUpdate(BaseModel):
     hero_badge_font: Optional[str] = None
     hero_tagline_color: Optional[str] = None
     hero_tagline_font: Optional[str] = None
+    bg2_enabled: Optional[bool] = None
+    bg2_image_path: Optional[str] = None
+    bg2_image_path_en: Optional[str] = None
+    bg2_fit: Optional[str] = None
+    bg2_position: Optional[str] = None
+    bg2_blend_mode: Optional[str] = None
+    bg2_blur: Optional[int] = None
+    bg2_opacity: Optional[int] = None
+    bg2_ken_burns: Optional[bool] = None
+    bg2_parallax: Optional[bool] = None
+    bg2_anim_mode: Optional[str] = None
+    bg2_delay: Optional[float] = None
+    bg2_fade: Optional[float] = None
+    bg2_visible: Optional[float] = None
+    bg2_interval: Optional[float] = None
     side_block_width_pct: Optional[float] = None
     side_alunos_top_pct: Optional[float] = None
     side_alunos_left_pct: Optional[float] = None
@@ -1753,6 +1768,21 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "hero_badge_font": "nunito",
         "hero_tagline_color": "#0B1D3A",
         "hero_tagline_font": "nunito",
+        "bg2_enabled": False,
+        "bg2_image_path": "",
+        "bg2_image_path_en": "",
+        "bg2_fit": "cover",
+        "bg2_position": "center",
+        "bg2_blend_mode": "normal",
+        "bg2_blur": 0,
+        "bg2_opacity": 100,
+        "bg2_ken_burns": False,
+        "bg2_parallax": False,
+        "bg2_anim_mode": "static",
+        "bg2_delay": 0,
+        "bg2_fade": 1,
+        "bg2_visible": 3,
+        "bg2_interval": 3,
         "side_block_width_pct": 17,
         "side_alunos_top_pct": 6.5,
         "side_alunos_left_pct": 5,

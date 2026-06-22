@@ -17,6 +17,8 @@ const FONT_OPTIONS = [
   { v: "comic", label: "Comic Neue (banda desenhada)" },
 ];
 
+const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
+
 const DIPLOMA_ELEMENTS = [
   ["logo", "Logótipo (imagem)"],
   ["title", "Título"],
@@ -91,6 +93,12 @@ export default function AdminSettings({ variant = "base" }) {
   };
 
   const set = (k, v) => { dirty.current.add(k); setForm((f) => ({ ...f, [k]: v })); };
+  const overlays = form.bg_overlays || [];
+  const setOverlay = (idx, key, val) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a[idx] = { ...a[idx], [key]: val }; return { ...f, bg_overlays: a }; }); };
+  const addOverlay = () => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: [...(f.bg_overlays || []), { ...NEW_OVERLAY }] })); };
+  const removeOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: (f.bg_overlays || []).filter((_, i) => i !== idx) })); };
+  const dupOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a.splice(idx + 1, 0, { ...a[idx] }); return { ...f, bg_overlays: a }; }); };
+  const uploadOverlay = async (file, idx, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setOverlay(idx, key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
@@ -298,6 +306,14 @@ export default function AdminSettings({ variant = "base" }) {
                   glass={form.bg_glass}
                   blendMode={form.bg_blend_mode}
                   fixed={false}
+                  preview={true}
+                  layer2={{
+                    enabled: form.bg2_enabled,
+                    url: form.bg2_image_path ? `${backendUrl}/api/files/${form.bg2_image_path}` : "",
+                    fit: form.bg2_fit, position: form.bg2_position, blend: form.bg2_blend_mode,
+                    blur: form.bg2_blur, opacity: form.bg2_opacity, kenBurns: form.bg2_ken_burns,
+                    parallax: false, animMode: form.bg2_anim_mode,
+                  }}
                 />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <span className="px-3 py-1.5 rounded-full bg-white/70 text-[#0B1D3A] font-outfit font-bold text-sm shadow">Pré-visualização ao vivo</span>
@@ -394,6 +410,86 @@ export default function AdminSettings({ variant = "base" }) {
             <p className="text-xs text-[#0B1D3A]/50 px-1">
               <b>Apresentação do fundo:</b> <b>Preencher o ecrã</b> — a imagem preenche sempre a área visível (corta o que não cabe; use o <i>Posicionamento</i> para escolher a parte visível). · <b>Imagem inteira</b> — a área segue a proporção real da imagem (sem cortes). · <b>Conter</b> — mostra a imagem toda com margens. · <b>Altura manual</b> — define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
             </p>
+
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">2ª Imagem de Fundo (camada sobreposta)</h2>
+            <Toggle label="Ativar 2ª imagem de fundo (sobrepõe-se à imagem principal)" field="bg2_enabled" icon={ImageIcon} color="#7B2CBF" testId="toggle-bg2-enabled" />
+            {form.bg2_enabled && (
+              <div className="space-y-4">
+                <BgUploader label="2ª Imagem (PT)" field="bg2_image_path" ref_={null} />
+                <BgUploader label="2nd image (EN)" field="bg2_image_path_en" ref_={null} />
+
+                <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <label className="block text-sm">Mesclagem (Blend Mode)
+                    <select value={form.bg2_blend_mode || "normal"} onChange={(e) => set("bg2_blend_mode", e.target.value)}
+                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-blend">
+                      <option value="normal">Normal</option>
+                      <option value="multiply">Multiplicar</option>
+                      <option value="screen">Ecrã</option>
+                      <option value="overlay">Sobreposição</option>
+                      <option value="soft-light">Luz suave</option>
+                      <option value="hard-light">Luz forte</option>
+                      <option value="lighten">Clarear</option>
+                      <option value="darken">Escurecer</option>
+                      <option value="color-dodge">Subexposição</option>
+                      <option value="difference">Diferença</option>
+                      <option value="luminosity">Luminosidade</option>
+                    </select>
+                  </label>
+                  <label className="block text-sm">Ajuste
+                    <select value={form.bg2_fit || "cover"} onChange={(e) => set("bg2_fit", e.target.value)}
+                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-fit">
+                      <option value="cover">Preencher (cover)</option>
+                      <option value="contain">Conter (contain)</option>
+                      <option value="fill">Esticar (fill)</option>
+                      <option value="none">Tamanho original</option>
+                    </select>
+                  </label>
+                  <label className="block text-sm">Posicionamento
+                    <select value={form.bg2_position || "center"} onChange={(e) => set("bg2_position", e.target.value)}
+                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-position">
+                      <option value="center">Centro</option><option value="top">Topo</option><option value="bottom">Fundo</option>
+                      <option value="left">Esquerda</option><option value="right">Direita</option>
+                    </select>
+                  </label>
+                  <label className="block text-sm">Opacidade: <b>{form.bg2_opacity ?? 100}%</b>
+                    <input type="range" min="0" max="100" step="5" value={form.bg2_opacity ?? 100} onChange={(e) => set("bg2_opacity", parseInt(e.target.value, 10))} className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg2-opacity" />
+                  </label>
+                  <label className="block text-sm">Desfoque (Blur): <b>{form.bg2_blur ?? 0}px</b>
+                    <input type="range" min="0" max="30" step="1" value={form.bg2_blur ?? 0} onChange={(e) => set("bg2_blur", parseInt(e.target.value, 10))} className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg2-blur" />
+                  </label>
+                </div>
+
+                <Toggle label="Zoom lento (Ken Burns) na camada 2" field="bg2_ken_burns" icon={SparkleIcon} color="#7B2CBF" testId="toggle-bg2-ken-burns" />
+                <Toggle label="Paralaxe na camada 2" field="bg2_parallax" icon={SparkleIcon} color="#005F73" testId="toggle-bg2-parallax" />
+
+                <div className="rounded-2xl bg-[#FFF7E6] border border-[#FFD93D]/40 p-5 space-y-3">
+                  <label className="block text-sm font-semibold">Animação / Tempo
+                    <select value={form.bg2_anim_mode || "static"} onChange={(e) => set("bg2_anim_mode", e.target.value)}
+                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-anim-mode">
+                      <option value="static">Sempre visível</option>
+                      <option value="delay">Aparece após atraso e fica (fade-in)</option>
+                      <option value="cycle">Pisca / alterna em ciclo (loop)</option>
+                      <option value="once">Aparição única (fade-in → visível → fade-out)</option>
+                    </select>
+                  </label>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <label className="block text-xs font-semibold">Atraso inicial (s)
+                      <input type="number" min="0" step="0.5" value={form.bg2_delay ?? 0} onChange={(e) => set("bg2_delay", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-delay" />
+                    </label>
+                    <label className="block text-xs font-semibold">Transição/fade (s)
+                      <input type="number" min="0" step="0.1" value={form.bg2_fade ?? 1} onChange={(e) => set("bg2_fade", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-fade" />
+                    </label>
+                    <label className="block text-xs font-semibold">Tempo visível (s)
+                      <input type="number" min="0" step="0.5" value={form.bg2_visible ?? 3} onChange={(e) => set("bg2_visible", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-visible" />
+                    </label>
+                    <label className="block text-xs font-semibold">Intervalo oculto (s)
+                      <input type="number" min="0" step="0.5" value={form.bg2_interval ?? 3} onChange={(e) => set("bg2_interval", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-interval" />
+                    </label>
+                  </div>
+                  <p className="text-xs text-[#0B1D3A]/50"><b>Atraso</b>: tempo antes de aparecer. <b>Transição</b>: duração do fade. <b>Tempo visível</b>: quanto fica visível (modos ciclo/única). <b>Intervalo</b>: tempo oculta entre ciclos (modo ciclo). A pré-visualização mostra a camada sempre visível.</p>
+                </div>
+              </div>
+            )}
 
             <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cabeçalho</h2>
             <Toggle label="Mostrar cabeçalho no site" field="header_enabled" icon={Eye} color="#2D6A4F" testId="toggle-header-enabled" />

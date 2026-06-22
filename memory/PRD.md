@@ -379,3 +379,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Removidos os controlos separados "Ajuste da imagem ao ecrã" (bg_fit) e "Altura do fundo" (bg_height_mode); unificados num único seletor "Apresentação do fundo" (data-testid bg-present-mode) com 4 modos: fill_screen (screen+cover), full_width (auto+cover), contain (screen+contain), manual (manual+cover, mostra campo valor).
 - O seletor deriva o valor de bg_height_mode/bg_fit e, ao mudar, escreve ambos. Posicionamento (bg_position) mantido como sub-opção contextual ao lado. Sem alterações no backend (compatível).
 - Botões X finais configurados: ALUNOS (Quero jogar/Inscrever escola/Competir/Ranking alunos) cores quentes; DOCENTES (Quero ensinar/Recursos didáticos→eudactica.com/Resultados turmas/Ranking escolas) cores frias.
+
+## Feature — 22 Jun 2026: 2ª imagem de fundo (camada sobreposta) + estilo do badge/tagline da Home
+- Hero: hero_badge_bg_color/text_color/font + hero_tagline_color/font (8 fontes: nunito,fredoka,outfit,manrope,baloo,chewy,luckiest,comic em index.css). Controlos no separador Definições (base). Texto continua no separador Textos (edition_badge/tagline).
+- 2ª imagem de fundo (Definições X): bg2_enabled, bg2_image_path(_en), bg2_fit, bg2_position, bg2_blend_mode (11 modos), bg2_blur, bg2_opacity, bg2_ken_burns, bg2_parallax, bg2_anim_mode (static/delay/cycle/once), bg2_delay, bg2_fade, bg2_visible, bg2_interval. Defaults+modelo SettingsUpdate.
+- ChristmasBackdrop ganhou prop layer2 + componente Layer2 (timing via setTimeout: delay/once/cycle; opacity transition=fade; blend via mix-blend-mode dentro do mesmo stacking p/ mesclar com camada 1). preview=true força sempre visível no admin.
+- Testado: layer2 blend=screen opacity=0.7 renderiza e mescla na Home; badge/tagline cor+fonte mudam. Tudo reposto a default. Produção: precisa redeploy.

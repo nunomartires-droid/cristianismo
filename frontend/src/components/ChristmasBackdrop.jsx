@@ -17,7 +17,7 @@ export default function ChristmasBackdrop({
   bgUrl, gradient, customGradient, overlayOpacity,
   fit = "cover", position = "center", blur = 0, kenBurns = false,
   parallax = false, glass = false, blendMode = "normal", fixed = false,
-  overlayColor = "#ffffff", topOffset = 0,
+  overlayColor = "#ffffff", topOffset = 0, layer2 = null, preview = false,
 }) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
@@ -63,6 +63,60 @@ export default function ChristmasBackdrop({
       ) : (
         <div className="absolute inset-0" style={{ background: grad }} />
       )}
+      {layer2 && layer2.enabled && layer2.url && (
+        <Layer2 {...layer2} parentScrollY={scrollY} preview={preview} />
+      )}
     </div>
+  );
+}
+
+function Layer2({ url, fit = "cover", position = "center", blend = "normal", blur = 0, opacity = 100, kenBurns = false, parallax = false, animMode = "static", delay = 0, fade = 1, visible = 3, interval = 3, parentScrollY = 0, preview = false }) {
+  const [shown, setShown] = useState(true);
+  const [sy, setSy] = useState(0);
+
+  useEffect(() => {
+    if (parallax && !preview) {
+      const onScroll = () => setSy(window.scrollY || 0);
+      window.addEventListener("scroll", onScroll, { passive: true });
+      return () => window.removeEventListener("scroll", onScroll);
+    }
+  }, [parallax, preview]);
+
+  useEffect(() => {
+    if (preview || animMode === "static") { setShown(true); return; }
+    const timers = [];
+    const d = (Number(delay) || 0) * 1000;
+    const v = (Number(visible) || 3) * 1000;
+    const iv = (Number(interval) || 3) * 1000;
+    setShown(false);
+    if (animMode === "delay") {
+      timers.push(setTimeout(() => setShown(true), d));
+    } else if (animMode === "once") {
+      timers.push(setTimeout(() => setShown(true), d));
+      timers.push(setTimeout(() => setShown(false), d + v));
+    } else if (animMode === "cycle") {
+      const run = (isOn) => {
+        setShown(isOn);
+        timers.push(setTimeout(() => run(!isOn), isOn ? v : iv));
+      };
+      timers.push(setTimeout(() => run(true), d));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [animMode, delay, visible, interval, preview, url]);
+
+  const blurPx = Math.max(0, Math.min(40, Number(blur) || 0));
+  const style = {
+    objectFit: fit,
+    objectPosition: position,
+    filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
+    mixBlendMode: blend !== "normal" ? blend : undefined,
+    transform: parallax ? `translate3d(0, ${sy * 0.2}px, 0) scale(1.15)` : undefined,
+    opacity: shown ? Math.max(0, Math.min(100, Number(opacity))) / 100 : 0,
+    transition: `opacity ${Math.max(0, Number(fade) || 0)}s ease`,
+  };
+  return (
+    <img src={url} alt="" data-testid="bg-layer2"
+      className={`absolute inset-0 w-full h-full ${kenBurns ? "bg-ken-burns" : ""}`}
+      style={style} />
   );
 }
