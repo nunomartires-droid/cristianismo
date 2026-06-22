@@ -58,22 +58,20 @@ export function paletteFromColor(color) {
   return BUTTON_COLORS.coral;
 }
 
-// Select with named palette + custom hex code option.
+// Select with named palette + always-visible custom hex code field.
 export function ColorSelect({ value, onChange, testId, className }) {
   const isCustom = !BUTTON_COLORS[value];
-  const safeHex = isHexColor(value) ? value : "#FF6B6B";
+  const currentHex = isHexColor(value) ? value : (BUTTON_COLORS[value]?.bg || "#FF6B6B");
   return (
     <>
       <select value={isCustom ? "custom" : value} data-testid={testId} className={className}
-        onChange={(e) => onChange(e.target.value === "custom" ? safeHex : e.target.value)}>
+        onChange={(e) => onChange(e.target.value === "custom" ? currentHex : e.target.value)}>
         {Object.entries(BUTTON_COLORS).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
         <option value="custom">✎ Cor personalizada (código)</option>
       </select>
-      {isCustom && (
-        <ColorField value={safeHex} onChange={(e) => onChange(e.target.value)}
-          className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15"
-          data-testid={testId ? `${testId}-hex` : undefined} />
-      )}
+      <ColorField value={currentHex} onChange={(e) => onChange(e.target.value)}
+        className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15"
+        data-testid={testId ? `${testId}-hex` : undefined} />
     </>
   );
 }
