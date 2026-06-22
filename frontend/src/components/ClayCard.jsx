@@ -11,6 +11,13 @@ export const BUTTON_COLORS = {
   mix_orange: { label: "◐ Laranja (vermelho + amarelo)", bg: "#FF7A1A", dark: "#C24E00", text: "#FFFFFF" },
   mix_green: { label: "◐ Verde (azul + amarelo)", bg: "#2FBF4F", dark: "#157A2E", text: "#FFFFFF" },
   mix_purple: { label: "◐ Roxo (vermelho + azul)", bg: "#9333EA", dark: "#5B16A6", text: "#FFFFFF" },
+  // Misturas terciárias (primária + secundária)
+  mix_red_orange: { label: "◔ Vermelho-alaranjado (vermelho + laranja)", bg: "#FF4D1A", dark: "#C2330A", text: "#FFFFFF" },
+  mix_yellow_orange: { label: "◔ Amarelo-alaranjado (amarelo + laranja)", bg: "#FFB300", dark: "#C78500", text: "#0B1D3A" },
+  mix_yellow_green: { label: "◔ Amarelo-esverdeado / lima (amarelo + verde)", bg: "#84CC16", dark: "#4D7C0F", text: "#0B1D3A" },
+  mix_blue_green: { label: "◔ Azul-esverdeado / turquesa (azul + verde)", bg: "#14B8A6", dark: "#0F766E", text: "#FFFFFF" },
+  mix_blue_purple: { label: "◔ Azul-arroxeado / índigo (azul + roxo)", bg: "#6366F1", dark: "#3730A3", text: "#FFFFFF" },
+  mix_red_purple: { label: "◔ Vermelho-arroxeado / magenta (vermelho + roxo)", bg: "#DB2777", dark: "#9D174D", text: "#FFFFFF" },
   coral: { label: "Coral", bg: "#FF6B6B", dark: "#C92A2A", text: "#FFFFFF" },
   holly: { label: "Vermelho-azevinho", bg: "#C1121F", dark: "#780000", text: "#FFFFFF" },
   gold: { label: "Dourado", bg: "#FFD93D", dark: "#B8860B", text: "#0B1D3A" },
