@@ -148,6 +148,11 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
               {FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
             </select>
           </label>
+          <label className={`${lbl} md:col-span-2`}>Alinhamento do título
+            <select value={pc.title_align || "left"} onChange={(e) => setPC("title_align", e.target.value)} className={inp} data-testid="promo2-title-align">
+              <option value="left">Esquerda</option><option value="center">Centrado</option><option value="right">Direita</option>
+            </select>
+          </label>
           <label className={`${lbl} md:col-span-2`}>Tamanho do título: <b>{pc.title_size ?? 30}px</b><input type="range" min="18" max="56" value={pc.title_size ?? 30} onChange={(e) => setPC("title_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo2-title-size" /></label>
           <label className={`${lbl} md:col-span-2`}>Inclinação do título: <b>{pc.title_tilt ?? 0}°</b><input type="range" min="-15" max="15" value={pc.title_tilt ?? 0} onChange={(e) => setPC("title_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
         </div>

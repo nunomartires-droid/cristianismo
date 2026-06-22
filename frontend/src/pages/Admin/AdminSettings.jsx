@@ -669,6 +669,11 @@ export default function AdminSettings({ variant = "base" }) {
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold md:col-span-2">Alinhamento do título
+                  <select value={pc.title_align || "left"} onChange={(e) => setPC("title_align", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-title-align">
+                    <option value="left">Esquerda</option><option value="center">Centrado</option><option value="right">Direita</option>
+                  </select>
+                </label>
                 <label className="text-xs font-semibold md:col-span-2">Tamanho do título: <b>{pc.title_size ?? 30}px</b><input type="range" min="18" max="56" value={pc.title_size ?? 30} onChange={(e) => setPC("title_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-title-size" /></label>
                 <label className="text-xs font-semibold md:col-span-2">Inclinação do título: <b>{pc.title_tilt ?? 0}°</b><input type="range" min="-15" max="15" value={pc.title_tilt ?? 0} onChange={(e) => setPC("title_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-title-tilt" /></label>
               </div>

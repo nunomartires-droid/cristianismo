@@ -186,7 +186,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         )}
 
         {p.title_enabled !== false && (
-        <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`} style={{ transform: p.title_tilt ? `rotate(${p.title_tilt}deg)` : undefined, transformOrigin: "left center" }}>
+        <div className={`flex flex-col leading-none pt-1 flex-1 ${p.title_align === "center" ? "items-center text-center" : p.title_align === "right" ? "items-end text-right" : "items-start text-left"} font-${p.title_font || "luckiest"}`} style={{ transform: p.title_tilt ? `rotate(${p.title_tilt}deg)` : undefined, transformOrigin: "center" }}>
           {title1 && (
             <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: `${p.title_size ?? 30}px`, textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
               {title1}
