@@ -63,7 +63,21 @@ export default function Home() {
 
   return (
     <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page">
-      <ChristmasBackdrop bgUrl={bgUrl} gradient={settings.background_gradient} customGradient={settings.background_gradient_custom} overlayOpacity={settings.background_overlay_opacity} />
+      <ChristmasBackdrop
+        bgUrl={bgUrl}
+        gradient={settings.background_gradient}
+        customGradient={settings.background_gradient_custom}
+        overlayOpacity={settings.background_overlay_opacity}
+        overlayColor={settings.bg_overlay_color}
+        fit={settings.bg_fit}
+        position={settings.bg_position}
+        blur={settings.bg_blur}
+        kenBurns={settings.bg_ken_burns}
+        parallax={settings.bg_parallax}
+        glass={settings.bg_glass}
+        blendMode={settings.bg_blend_mode}
+        fixed={settings.bg_fixed}
+      />
 
       <div className="text-center mb-10 md:mb-14 relative">
         {position === "below_badge" ? (

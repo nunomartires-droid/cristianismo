@@ -2,17 +2,28 @@ import React, { useEffect, useState } from "react";
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket } from "lucide-react";
+import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon } from "lucide-react";
 
 export default function AdminEffects() {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   useEffect(() => {
     api.get("/admin/settings/base").then((r) => setForm(r.data)).catch(() => setForm(settings));
   }, [settings]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const upload = async (file, field) => {
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      setForm((f) => ({ ...f, [field]: data.path }));
+      toast.success("Imagem carregada");
+    } catch (e) { toast.error("Upload falhou"); }
+  };
 
   const save = async () => {
     try {
@@ -21,6 +32,22 @@ export default function AdminEffects() {
       await refreshSettings();
     } catch (e) { toast.error("Erro"); }
   };
+
+  const BgUploader = ({ label, field }) => (
+    <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+      <p className="font-outfit font-semibold text-[#0B1D3A] mb-3 flex items-center gap-2"><ImageIcon size={18}/> {label}</p>
+      <div className="flex items-center gap-3">
+        <input type="file" accept="image/*"
+          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], field)} className="text-sm" />
+        {form[field] && (
+          <>
+            <img src={`${backendUrl}/api/files/${form[field]}`} alt="" className="h-16 w-24 object-cover rounded-lg border" />
+            <button onClick={() => set(field, "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 
   const Toggle = ({ label, field, icon: Icon, color, testId }) => (
     <div className="flex items-center justify-between rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
@@ -89,6 +116,56 @@ export default function AdminEffects() {
               )}
             </div>
             <Toggle label="Som suave de vento durante o nevão" field="blizzard_wind" icon={Snowflake} color="#0EA5E9" testId="toggle-blizzard-wind" />
+          </div>
+        )}
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Intro de entrada (imagem + zoom/explosão)</h2>
+        <Toggle label="Ativar intro de entrada" field="intro_enabled" icon={ImageIcon} color="#7C3AED" testId="toggle-intro-enabled" />
+        {form.intro_enabled && (
+          <div className="space-y-3">
+            <BgUploader label="Imagem da intro (PT)" field="intro_image_path_pt" />
+            <BgUploader label="Intro image (EN) — opcional (usa PT se vazio)" field="intro_image_path_en" />
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="block text-sm font-semibold">Duração (segundos)
+                <input type="number" min="0.5" step="0.5" value={form.intro_duration ?? 3} onChange={(e) => set("intro_duration", parseFloat(e.target.value) || 0.5)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-duration" />
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">Tempo visível antes de explodir.</span>
+              </label>
+              <label className="block text-sm font-semibold">Escurecimento do fundo (%)
+                <input type="number" min="0" max="100" value={form.intro_overlay ?? 80} onChange={(e) => set("intro_overlay", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay" />
+              </label>
+              <label className="block text-sm font-semibold">Efeito de entrada
+                <select value={form.intro_enter_effect || "zoom-in"} onChange={(e) => set("intro_enter_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-enter">
+                  <option value="zoom-in">Zoom in (predefinido)</option>
+                  <option value="fade">Aparecer (fade)</option>
+                  <option value="drop">Cair de cima</option>
+                  <option value="pop">Pop (saltar)</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">Efeito de saída
+                <select value={form.intro_exit_effect || "explosion"} onChange={(e) => set("intro_exit_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-exit">
+                  <option value="explosion">Explosão (predefinido)</option>
+                  <option value="zoom-out">Zoom out</option>
+                  <option value="fade">Desaparecer (fade)</option>
+                  <option value="fall">Cair</option>
+                </select>
+              </label>
+              <label className="block text-sm font-semibold">Frequência
+                <select value={form.intro_frequency || "session"} onChange={(e) => set("intro_frequency", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-frequency">
+                  <option value="session">Uma vez por sessão</option>
+                  <option value="always">Sempre que entra</option>
+                </select>
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">"Uma vez por sessão" evita repetir ao navegar.</span>
+              </label>
+              <label className="block text-sm font-semibold">Texto do botão (PT)
+                <input value={form.intro_button_text_pt ?? "Entrar"} onChange={(e) => set("intro_button_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-pt" />
+              </label>
+              <label className="block text-sm font-semibold">Button text (EN)
+                <input value={form.intro_button_text_en ?? "Enter"} onChange={(e) => set("intro_button_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-en" />
+              </label>
+            </div>
+            <Toggle label="Mostrar botão Entrar (pulsante)" field="intro_button_enabled" icon={ImageIcon} color="#FFD93D" testId="toggle-intro-button" />
+            <Toggle label="Aguardar clique (não desaparece sozinho)" field="intro_require_click" icon={ImageIcon} color="#C1121F" testId="toggle-intro-require-click" />
+            <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido (ou ao clicar) desaparece com o efeito escolhido.</p>
           </div>
         )}
       </div>

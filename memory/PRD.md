@@ -316,3 +316,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Admin → Definições → Efeitos: toggle "Nevão" (blizzard_enabled, default OFF) + campos "Repetir a cada (s)" (blizzard_interval, default 30) e "Duração (s)" (blizzard_duration, default 8).
 - Quando ativo: ciclo periódico — neve intensa (95 flocos grandes/rápidos) acumula montes de neve no topo de cada botão da Home (.home-btn), depois derrete e volta ao normal; repete a cada X segundos.
 - Componente BlizzardEffect.jsx (montado no Shell) + CSS em index.css (.blizzard-flake, .snow-cap, snow-grow/snow-melt). Capas posicionadas via getBoundingClientRect (reposiciona em scroll/resize). Testado: 95 flocos + 7 capas, 0 erros. Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Fundo da Home — Imagem & Efeitos movido para Definições X
+- A secção "Fundo da Home (PT)/Home background (EN)" (uploaders das imagens) foi REMOVIDA do separador "Definições" e recriada apenas no separador "Definições X".
+- Na "Definições X" adicionados controlos de efeitos sobre a imagem: Ajuste ao ecrã (bg_fit: cover/contain/fill/none), Posicionamento (bg_position), Mesclagem/Blend Mode (bg_blend_mode), Desfoque/Blur (bg_blur 0-30px), Cor da Sobreposição (bg_overlay_color) + Intensidade (background_overlay_opacity), Zoom Ken Burns (bg_ken_burns), Paralaxe (bg_parallax), Vidro Fosco/Glassmorphic (bg_glass), Preenchimento Fixo (bg_fixed).
+- O separador "Definições" mantém "Fundo da Página" (apenas gradiente predefinido + CSS custom).
+- Backend: defaults adicionados em _base_settings; campos passam via /api/admin/settings_x (aceita dict arbitrário) e aparecem no /api/settings efetivo.
+- Frontend: ChristmasBackdrop.jsx aceita as novas props (fit/position/blur/kenBurns/parallax/glass/blendMode/fixed/overlayColor); Home.jsx passa settings; animação CSS .bg-ken-burns em index.css.
+- Testado: UI (screenshots X e base) + fluxo PUT settings_x → GET /api/settings (200, persistência OK). Produção: precisa redeploy.

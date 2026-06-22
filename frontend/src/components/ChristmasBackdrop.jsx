@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 
 const PRESETS = {
   warm: "linear-gradient(180deg, #FDFBF7 0%, #FFE8D6 35%, #FFD6BA 60%, #E8D5C4 80%, #DDE5C9 100%)",
@@ -13,16 +13,50 @@ const PRESETS = {
 
 export const GRADIENT_PRESETS = PRESETS;
 
-export default function ChristmasBackdrop({ bgUrl, gradient, customGradient, overlayOpacity }) {
+export default function ChristmasBackdrop({
+  bgUrl, gradient, customGradient, overlayOpacity,
+  fit = "cover", position = "center", blur = 0, kenBurns = false,
+  parallax = false, glass = false, blendMode = "normal", fixed = false,
+  overlayColor = "#ffffff",
+}) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
+  const blurPx = Math.max(0, Math.min(40, Number(blur) || 0));
+
+  const [scrollY, setScrollY] = useState(0);
+  useEffect(() => {
+    if (!parallax || !bgUrl) return;
+    const onScroll = () => setScrollY(window.scrollY || 0);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [parallax, bgUrl]);
+
+  const wrapperClass = `${fixed ? "fixed" : "absolute"} inset-0 -z-10 overflow-hidden pointer-events-none`;
+
+  const imgStyle = {
+    objectFit: fit,
+    objectPosition: position,
+    filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
+    mixBlendMode: blendMode !== "normal" ? blendMode : undefined,
+    transform: parallax ? `translate3d(0, ${scrollY * 0.3}px, 0) scale(1.15)` : undefined,
+    willChange: parallax ? "transform" : undefined,
+  };
+
   return (
-    <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden>
+    <div className={wrapperClass} aria-hidden data-testid="christmas-backdrop">
       {bgUrl ? (
         <>
-          <img src={bgUrl} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          <img
+            src={bgUrl}
+            alt=""
+            className={`absolute inset-0 w-full h-full ${kenBurns ? "bg-ken-burns" : ""}`}
+            style={imgStyle}
+          />
+          {glass && (
+            <div className="absolute inset-0 backdrop-blur-md bg-white/10" style={{ WebkitBackdropFilter: "blur(12px)" }} />
+          )}
           {ov > 0 && (
-            <div className="absolute inset-0 bg-gradient-to-b from-white via-white to-white" style={{ opacity: ov / 100 }} />
+            <div className="absolute inset-0" style={{ background: overlayColor || "#ffffff", opacity: ov / 100 }} />
           )}
         </>
       ) : (

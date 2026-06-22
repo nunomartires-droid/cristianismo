@@ -238,18 +238,79 @@ export default function AdminSettings({ variant = "base" }) {
           </label>
           <p className="text-xs text-[#0B1D3A]/50">Se preencheres o CSS personalizado, sobrepõe o predefinido. Se carregares uma imagem de fundo (abaixo), sobrepõe ambos.</p>
         </div>
-        <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
-        <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
-          <label className="block text-sm font-medium">
-            Intensidade do véu branco sobre a imagem de fundo: <span className="font-bold">{form.background_overlay_opacity ?? 40}%</span>
-            <input type="range" min="0" max="100" step="5"
-              value={form.background_overlay_opacity ?? 40}
-              onChange={(e) => set("background_overlay_opacity", parseInt(e.target.value, 10))}
-              className="w-full mt-2 accent-[#005F73]" data-testid="bg-overlay-opacity" />
-          </label>
-          <p className="text-xs text-[#0B1D3A]/50 mt-1">0% = imagem nítida (sem véu) · 100% = imagem totalmente esbatida a branco. Só se aplica quando há imagem de fundo.</p>
-        </div>
+        {isX && (
+          <div className="space-y-4" data-testid="x-home-background-section">
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Home — Imagem & Efeitos</h2>
+            <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
+            <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <label className="block text-sm">Ajuste da imagem ao ecrã
+                <select value={form.bg_fit || "cover"} onChange={(e) => set("bg_fit", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-fit-select">
+                  <option value="cover">Preencher (cover) — recomendado</option>
+                  <option value="contain">Conter (contain) — imagem inteira</option>
+                  <option value="fill">Esticar (fill)</option>
+                  <option value="none">Tamanho original (none)</option>
+                </select>
+              </label>
+              <label className="block text-sm">Posicionamento
+                <select value={form.bg_position || "center"} onChange={(e) => set("bg_position", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-position-select">
+                  <option value="center">Centro</option>
+                  <option value="top">Topo</option>
+                  <option value="bottom">Fundo</option>
+                  <option value="left">Esquerda</option>
+                  <option value="right">Direita</option>
+                  <option value="top left">Topo esquerda</option>
+                  <option value="top right">Topo direita</option>
+                  <option value="bottom left">Fundo esquerda</option>
+                  <option value="bottom right">Fundo direita</option>
+                </select>
+              </label>
+              <label className="block text-sm">Mesclagem (Blend Mode)
+                <select value={form.bg_blend_mode || "normal"} onChange={(e) => set("bg_blend_mode", e.target.value)}
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-blend-select">
+                  <option value="normal">Normal</option>
+                  <option value="multiply">Multiplicar</option>
+                  <option value="screen">Ecrã</option>
+                  <option value="overlay">Sobreposição</option>
+                  <option value="soft-light">Luz suave</option>
+                  <option value="hard-light">Luz forte</option>
+                  <option value="luminosity">Luminosidade</option>
+                  <option value="color">Cor</option>
+                </select>
+              </label>
+              <label className="block text-sm">Desfoque (Blur): <span className="font-bold">{form.bg_blur ?? 0}px</span>
+                <input type="range" min="0" max="30" step="1" value={form.bg_blur ?? 0}
+                  onChange={(e) => set("bg_blur", parseInt(e.target.value, 10))}
+                  className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg-blur-slider" />
+              </label>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                <label className="block text-sm">Cor da Sobreposição (Overlay)
+                  <input type="color" value={form.bg_overlay_color || "#ffffff"} onChange={(e) => set("bg_overlay_color", e.target.value)}
+                    className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-overlay-color" />
+                </label>
+                <label className="block text-sm font-medium">
+                  Intensidade da sobreposição: <span className="font-bold">{form.background_overlay_opacity ?? 40}%</span>
+                  <input type="range" min="0" max="100" step="5"
+                    value={form.background_overlay_opacity ?? 40}
+                    onChange={(e) => set("background_overlay_opacity", parseInt(e.target.value, 10))}
+                    className="w-full mt-2 accent-[#005F73]" data-testid="bg-overlay-opacity" />
+                </label>
+              </div>
+              <p className="text-xs text-[#0B1D3A]/50">0% = imagem nítida (sem véu) · 100% = totalmente coberta pela cor. Só se aplica quando há imagem de fundo.</p>
+            </div>
+
+            <Toggle label="Zoom lento (Ken Burns)" field="bg_ken_burns" icon={SparkleIcon} color="#7B2CBF" testId="toggle-bg-ken-burns" />
+            <Toggle label="Paralaxe (Parallax) ao deslizar" field="bg_parallax" icon={SparkleIcon} color="#005F73" testId="toggle-bg-parallax" />
+            <Toggle label="Vidro Fosco (Glassmorphic)" field="bg_glass" icon={SparkleIcon} color="#2D6A4F" testId="toggle-bg-glass" />
+            <Toggle label="Preenchimento Fixo (Fixed) — fundo fixo ao deslizar" field="bg_fixed" icon={SparkleIcon} color="#C1121F" testId="toggle-bg-fixed" />
+          </div>
+        )}
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Contagem Decrescente</h2>
         <div className="rounded-2xl p-5 border border-[#0B1D3A]/5 mb-3"
@@ -703,56 +764,6 @@ export default function AdminSettings({ variant = "base" }) {
           </div>
           <p className="text-xs text-[#0B1D3A]/50">O "Texto" acima aparece como copyright no fundo do rodapé. Os subscritores da newsletter ficam acessíveis em GET /api/admin/newsletter.</p>
         </div>
-
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Intro de entrada (imagem + zoom/explosão)</h2>
-        <Toggle label="Ativar intro de entrada" field="intro_enabled" icon={ImageIcon} color="#7C3AED" testId="toggle-intro-enabled" />
-        {form.intro_enabled && (
-          <div className="space-y-3">
-            <BgUploader label="Imagem da intro (PT)" field="intro_image_path_pt" ref_={null} />
-            <BgUploader label="Intro image (EN) — opcional (usa PT se vazio)" field="intro_image_path_en" ref_={null} />
-            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <label className="block text-sm font-semibold">Duração (segundos)
-                <input type="number" min="0.5" step="0.5" value={form.intro_duration ?? 3} onChange={(e) => set("intro_duration", parseFloat(e.target.value) || 0.5)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-duration" />
-                <span className="text-xs text-[#0B1D3A]/50 font-normal">Tempo visível antes de explodir.</span>
-              </label>
-              <label className="block text-sm font-semibold">Escurecimento do fundo (%)
-                <input type="number" min="0" max="100" value={form.intro_overlay ?? 80} onChange={(e) => set("intro_overlay", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay" />
-              </label>
-              <label className="block text-sm font-semibold">Efeito de entrada
-                <select value={form.intro_enter_effect || "zoom-in"} onChange={(e) => set("intro_enter_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-enter">
-                  <option value="zoom-in">Zoom in (predefinido)</option>
-                  <option value="fade">Aparecer (fade)</option>
-                  <option value="drop">Cair de cima</option>
-                  <option value="pop">Pop (saltar)</option>
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">Efeito de saída
-                <select value={form.intro_exit_effect || "explosion"} onChange={(e) => set("intro_exit_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-exit">
-                  <option value="explosion">Explosão (predefinido)</option>
-                  <option value="zoom-out">Zoom out</option>
-                  <option value="fade">Desaparecer (fade)</option>
-                  <option value="fall">Cair</option>
-                </select>
-              </label>
-              <label className="block text-sm font-semibold">Frequência
-                <select value={form.intro_frequency || "session"} onChange={(e) => set("intro_frequency", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-frequency">
-                  <option value="session">Uma vez por sessão</option>
-                  <option value="always">Sempre que entra</option>
-                </select>
-                <span className="text-xs text-[#0B1D3A]/50 font-normal">"Uma vez por sessão" evita repetir ao navegar.</span>
-              </label>
-              <label className="block text-sm font-semibold">Texto do botão (PT)
-                <input value={form.intro_button_text_pt ?? "Entrar"} onChange={(e) => set("intro_button_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-pt" />
-              </label>
-              <label className="block text-sm font-semibold">Button text (EN)
-                <input value={form.intro_button_text_en ?? "Enter"} onChange={(e) => set("intro_button_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-en" />
-              </label>
-            </div>
-            <Toggle label="Mostrar botão Entrar (pulsante)" field="intro_button_enabled" icon={ImageIcon} color="#FFD93D" testId="toggle-intro-button" />
-            <Toggle label="Aguardar clique (não desaparece sozinho)" field="intro_require_click" icon={ImageIcon} color="#C1121F" testId="toggle-intro-require-click" />
-            <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido (ou ao clicar) desaparece com o efeito escolhido. O botão "Entrar" deixa claro que se pode clicar. Com "Aguardar clique" ativo, só sai por clique.</p>
-          </div>
-        )}
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Diplomas</h2>
         <BgUploader label="Template do diploma (imagem A4 paisagem)" field="diploma_template_path" ref_={null} />
