@@ -255,6 +255,7 @@ class SettingsUpdate(BaseModel):
     bg2_visible: Optional[float] = None
     bg2_interval: Optional[float] = None
     bg_overlays: Optional[List[dict]] = None
+    promo_card: Optional[dict] = None
     side_block_width_pct: Optional[float] = None
     side_alunos_top_pct: Optional[float] = None
     side_alunos_left_pct: Optional[float] = None
@@ -1785,6 +1786,33 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "bg2_visible": 3,
         "bg2_interval": 3,
         "bg_overlays": [],
+        "promo_card": {
+            "enabled": False,
+            "dismissible": True,
+            "width": 260,
+            "offset_x": 24,
+            "offset_y": 24,
+            "card_bg1": "#5B2A86",
+            "card_bg2": "#2E1248",
+            "card_radius": 28,
+            "icon_type": "lucide",
+            "icon_name": "cart",
+            "icon_image": "",
+            "icon_bg": "#FFC107",
+            "icon_color": "#3D1A5B",
+            "show_awning": True,
+            "title1_pt": "LOJA", "title1_en": "STORE", "title1_color": "#FFFFFF",
+            "title2_pt": "ONLINE", "title2_en": "ONLINE", "title2_color": "#FFD23F",
+            "title_font": "luckiest",
+            "badge_enabled": True,
+            "badge_pt": "at\u00e9 13% OFF!", "badge_en": "up to 13% OFF!",
+            "badge_bg": "#E91E8C", "badge_color": "#FFFFFF", "badge_font": "baloo",
+            "subtitle_pt": "PR\u00c9MIOS, ACESS\u00d3RIOS E MUITO MAIS!",
+            "subtitle_en": "PRIZES, ACCESSORIES AND MORE!",
+            "subtitle_color": "#FFFFFF", "subtitle_font": "baloo",
+            "btn_pt": "IR \u00c0 LOJA", "btn_en": "GO TO STORE",
+            "btn_link": "", "btn_bg": "#FFC107", "btn_color": "#C1121F", "btn_font": "luckiest",
+        },
         "side_block_width_pct": 17,
         "side_alunos_top_pct": 6.5,
         "side_alunos_left_pct": 5,

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, Music, Volume2 } from "lucide-react";
 import Countdown from "../../components/Countdown";
 import ChristmasBackdrop from "../../components/ChristmasBackdrop";
+import PromoCard from "../../components/PromoCard";
+import { BUTTON_ICONS } from "../../lib/buttonIcons";
 
 const FONT_OPTIONS = [
   { v: "nunito", label: "Nunito (arredondada, default)" },
@@ -99,6 +101,9 @@ export default function AdminSettings({ variant = "base" }) {
   const removeOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: (f.bg_overlays || []).filter((_, i) => i !== idx) })); };
   const dupOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a.splice(idx + 1, 0, { ...a[idx] }); return { ...f, bg_overlays: a }; }); };
   const uploadOverlay = async (file, idx, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setOverlay(idx, key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
+  const pc = form.promo_card || {};
+  const setPC = (key, val) => { dirty.current.add("promo_card"); setForm((f) => ({ ...f, promo_card: { ...(f.promo_card || {}), [key]: val } })); };
+  const uploadPC = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
@@ -488,6 +493,127 @@ export default function AdminSettings({ variant = "base" }) {
             <Toggle label="Mostrar cabeçalho no site" field="header_enabled" icon={Eye} color="#2D6A4F" testId="toggle-header-enabled" />
             <Toggle label="Auto-esconder ao deslizar (desaparece ao descer, reaparece ao subir)" field="header_autohide" icon={Eye} color="#005F73" testId="toggle-header-autohide" />
             <p className="text-xs text-[#0B1D3A]/50">Aplica-se a todo o site. Se desligar "Mostrar cabeçalho", o logótipo/menu deixam de aparecer em todas as páginas.</p>
+
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cartão promocional (canto inferior esquerdo)</h2>
+            <p className="text-xs text-[#0B1D3A]/50 -mt-2">Cartão estilo "Loja Online" sobre a Home. Edite textos (PT/EN), cores, fontes, ícone e botão.</p>
+
+            <div className="rounded-2xl bg-[#1a1030] p-6 border border-[#0B1D3A]/10 flex justify-center" data-testid="promo-card-preview">
+              <PromoCard promo={{ ...pc, enabled: true }} lang={previewLang} backendUrl={backendUrl} preview />
+            </div>
+            <div className="flex justify-center gap-1">
+              {["pt", "en"].map((l) => (
+                <button key={l} type="button" onClick={() => setPreviewLang(l)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${previewLang === l ? "bg-[#0B1D3A] text-white" : "bg-[#0B1D3A]/10 text-[#0B1D3A]/60"}`}>{l}</button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
+              <div className="flex flex-wrap items-center gap-5">
+                <label className="text-sm flex items-center gap-2 font-semibold"><input type="checkbox" checked={!!pc.enabled} onChange={(e) => setPC("enabled", e.target.checked)} data-testid="promo-enabled" /> Mostrar cartão na Home</label>
+                <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={pc.dismissible !== false} onChange={(e) => setPC("dismissible", e.target.checked)} /> Permitir fechar (X)</label>
+                <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={pc.show_awning !== false} onChange={(e) => setPC("show_awning", e.target.checked)} /> Toldo (riscas) no ícone</label>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <label className="text-xs font-semibold">Largura (px)<input type="number" min="180" max="420" value={pc.width ?? 260} onChange={(e) => setPC("width", parseInt(e.target.value, 10) || 260)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Distância esquerda (px)<input type="number" min="0" value={pc.offset_x ?? 24} onChange={(e) => setPC("offset_x", parseInt(e.target.value, 10) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Distância base (px)<input type="number" min="0" value={pc.offset_y ?? 24} onChange={(e) => setPC("offset_y", parseInt(e.target.value, 10) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cantos (px)<input type="number" min="0" max="48" value={pc.card_radius ?? 28} onChange={(e) => setPC("card_radius", parseInt(e.target.value, 10) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Fundo do cartão (topo)<input type="color" value={pc.card_bg1 || "#5B2A86"} onChange={(e) => setPC("card_bg1", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Fundo do cartão (base)<input type="color" value={pc.card_bg2 || "#2E1248"} onChange={(e) => setPC("card_bg2", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <p className="font-outfit font-bold text-[#0B1D3A]">Ícone do topo</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <label className="text-xs font-semibold">Tipo
+                  <select value={pc.icon_type || "lucide"} onChange={(e) => setPC("icon_type", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-icon-type">
+                    <option value="lucide">Ícone</option><option value="image">Imagem própria</option>
+                  </select>
+                </label>
+                {pc.icon_type === "image" ? (
+                  <div className="text-xs font-semibold md:col-span-2">Imagem
+                    <div className="flex items-center gap-2 mt-1">
+                      <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadPC(e.target.files[0], "icon_image")} className="text-xs" />
+                      {pc.icon_image && <img src={`${backendUrl}/api/files/${pc.icon_image}`} alt="" className="h-9 w-9 object-contain rounded border" />}
+                    </div>
+                  </div>
+                ) : (
+                  <label className="text-xs font-semibold">Ícone
+                    <select value={pc.icon_name || "cart"} onChange={(e) => setPC("icon_name", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-icon-name">
+                      {Object.entries(BUTTON_ICONS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                    </select>
+                  </label>
+                )}
+                <label className="text-xs font-semibold">Fundo do ícone<input type="color" value={pc.icon_bg || "#FFC107"} onChange={(e) => setPC("icon_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor do ícone<input type="color" value={pc.icon_color || "#3D1A5B"} onChange={(e) => setPC("icon_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <p className="font-outfit font-bold text-[#0B1D3A]">Título (2 linhas)</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Linha 1 (PT)<input value={pc.title1_pt || ""} onChange={(e) => setPC("title1_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-title1-pt" /></label>
+                <label className="text-xs font-semibold">Linha 1 (EN)<input value={pc.title1_en || ""} onChange={(e) => setPC("title1_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Linha 2 (PT)<input value={pc.title2_pt || ""} onChange={(e) => setPC("title2_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Linha 2 (EN)<input value={pc.title2_en || ""} onChange={(e) => setPC("title2_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor linha 1<input type="color" value={pc.title1_color || "#FFFFFF"} onChange={(e) => setPC("title1_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor linha 2<input type="color" value={pc.title2_color || "#FFD23F"} onChange={(e) => setPC("title2_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold md:col-span-2">Fonte do título
+                  <select value={pc.title_font || "luckiest"} onChange={(e) => setPC("title_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
+                    {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.badge_enabled !== false} onChange={(e) => setPC("badge_enabled", e.target.checked)} /> Etiqueta destaque</label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Texto (PT)<input value={pc.badge_pt || ""} onChange={(e) => setPC("badge_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-badge-pt" /></label>
+                <label className="text-xs font-semibold">Texto (EN)<input value={pc.badge_en || ""} onChange={(e) => setPC("badge_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor de fundo<input type="color" value={pc.badge_bg || "#E91E8C"} onChange={(e) => setPC("badge_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor do texto<input type="color" value={pc.badge_color || "#FFFFFF"} onChange={(e) => setPC("badge_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold md:col-span-2">Fonte
+                  <select value={pc.badge_font || "baloo"} onChange={(e) => setPC("badge_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
+                    {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <p className="font-outfit font-bold text-[#0B1D3A]">Subtítulo</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Texto (PT)<input value={pc.subtitle_pt || ""} onChange={(e) => setPC("subtitle_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-subtitle-pt" /></label>
+                <label className="text-xs font-semibold">Texto (EN)<input value={pc.subtitle_en || ""} onChange={(e) => setPC("subtitle_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor<input type="color" value={pc.subtitle_color || "#FFFFFF"} onChange={(e) => setPC("subtitle_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Fonte
+                  <select value={pc.subtitle_font || "baloo"} onChange={(e) => setPC("subtitle_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
+                    {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <p className="font-outfit font-bold text-[#0B1D3A]">Botão</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Texto (PT)<input value={pc.btn_pt || ""} onChange={(e) => setPC("btn_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-btn-pt" /></label>
+                <label className="text-xs font-semibold">Texto (EN)<input value={pc.btn_en || ""} onChange={(e) => setPC("btn_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold md:col-span-2">Link (URL ou /pagina)<input value={pc.btn_link || ""} onChange={(e) => setPC("btn_link", e.target.value)} placeholder="https://... ou /loja" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="promo-btn-link" /></label>
+                <label className="text-xs font-semibold">Cor de fundo<input type="color" value={pc.btn_bg || "#FFC107"} onChange={(e) => setPC("btn_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor do texto<input type="color" value={pc.btn_color || "#C1121F"} onChange={(e) => setPC("btn_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold md:col-span-2">Fonte
+                  <select value={pc.btn_font || "luckiest"} onChange={(e) => setPC("btn_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
+                    {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                  </select>
+                </label>
+              </div>
+            </div>
+
           </div>
         )}
 

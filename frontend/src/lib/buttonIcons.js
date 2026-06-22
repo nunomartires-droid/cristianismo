@@ -3,6 +3,7 @@ import {
   GraduationCap, BookOpen, Users, Download, FileText, Calculator, Pencil,
   Sparkles, Heart, Music, BarChart3, Newspaper, Puzzle, Crown, Rocket,
   Lightbulb, Info, Calendar, Mail, Gamepad2, PartyPopper,
+  ShoppingCart, Store, Tag, ShoppingBag,
 } from "lucide-react";
 
 // Curated icon set for home buttons (festive + education themed).
@@ -37,6 +38,10 @@ export const BUTTON_ICONS = {
   calendar: { label: "Calendário", Comp: Calendar },
   mail: { label: "Email", Comp: Mail },
   info: { label: "Informação", Comp: Info },
+  cart: { label: "Carrinho de compras", Comp: ShoppingCart },
+  store: { label: "Loja", Comp: Store },
+  bag: { label: "Saco de compras", Comp: ShoppingBag },
+  tag: { label: "Etiqueta/Preço", Comp: Tag },
 };
 
 export const BUTTON_ICON_OPTIONS = Object.entries(BUTTON_ICONS).map(([v, x]) => ({ v, label: x.label }));

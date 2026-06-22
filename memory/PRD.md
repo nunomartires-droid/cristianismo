@@ -393,3 +393,10 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ChristmasBackdrop.jsx: prop `overlays` (array) → mapeia para componente `Overlay` (antigo Layer2 renomeado). Zoom aplicado via transform scale(zoom), combinável com paralaxe (1.15*zoom).
 - Home.jsx: passa `overlays` mapeando settings.bg_overlays com URL por idioma. Campos bg2_* legados mantidos no modelo mas já não são renderizados (migração total escolhida pelo utilizador).
 - Testado: UI renderiza camadas, add/save funciona, valores persistem. Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Cartão promocional editável (estilo "Loja Online")
+- Novo componente PromoCard.jsx (recriado em CSS a partir da imagem de referência): cartão vertical roxo no canto inferior esquerdo da Home, com toldo às riscas (mask scallop), caixa de ícone dourada, título 2 linhas, etiqueta destaque, subtítulo, botão CTA e X de fechar.
+- Editável 100% no admin (Definições X → "Cartão promocional"): ligar/desligar, dismissível, dimensões/posição/cantos, cores do cartão (gradiente), ícone (lucide cart/store/bag/tag ou imagem própria) + cores, título 1/2 (PT/EN, cores, fonte), etiqueta (PT/EN, cores, fonte), subtítulo (PT/EN, cor, fonte), botão (PT/EN, link, cores, fonte). Pré-visualização ao vivo com alternador PT/EN.
+- Backend: campo promo_card (dict) em SettingsUpdate + default completo. NOTA: settings_x faz merge shallow no topo, por isso o objeto promo_card é substituído por inteiro ao guardar (o frontend envia sempre o objeto completo; o componente tem defaults por campo).
+- buttonIcons.js: adicionados ícones cart/store/bag/tag. index.css: keyframe promoIn.
+- Testado: default presente em /api/settings; save via settings_x; pré-visualização no admin e render real na Home (canto inferior esquerdo). Produção: precisa redeploy.

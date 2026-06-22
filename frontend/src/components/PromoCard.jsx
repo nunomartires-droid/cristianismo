@@ -1,0 +1,156 @@
+import React, { useState } from "react";
+import { X } from "lucide-react";
+import { getButtonIcon } from "../lib/buttonIcons";
+
+export default function PromoCard({ promo, lang = "pt", backendUrl, preview = false }) {
+  const [closed, setClosed] = useState(false);
+  if (!promo || promo.enabled === false) return null;
+  if (closed && !preview) return null;
+
+  const p = promo;
+  const tx = (pt, en) => (lang === "en" ? (en || pt) : pt);
+  const Icon = getButtonIcon(p.icon_name || "cart", null);
+
+  const title1 = tx(p.title1_pt, p.title1_en);
+  const title2 = tx(p.title2_pt, p.title2_en);
+  const badge = tx(p.badge_pt, p.badge_en);
+  const subtitle = tx(p.subtitle_pt, p.subtitle_en);
+  const btnLabel = tx(p.btn_pt, p.btn_en);
+
+  const card = (
+    <div
+      className="relative flex flex-col items-stretch shadow-2xl"
+      data-testid="promo-card"
+      style={{
+        width: `${p.width || 260}px`,
+        background: `linear-gradient(180deg, ${p.card_bg1 || "#5B2A86"} 0%, ${p.card_bg2 || "#2E1248"} 100%)`,
+        borderRadius: `${p.card_radius ?? 28}px`,
+        padding: "20px 18px 22px",
+        boxShadow: "0 20px 45px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)",
+        border: "1px solid rgba(255,255,255,0.08)",
+      }}
+    >
+      {p.dismissible !== false && !preview && (
+        <button
+          onClick={() => setClosed(true)}
+          data-testid="promo-card-close"
+          className="absolute -top-2 -right-2 h-7 w-7 inline-flex items-center justify-center rounded-full bg-white text-[#3D1A5B] shadow-lg hover:scale-110 transition-transform"
+        >
+          <X size={15} strokeWidth={3} />
+        </button>
+      )}
+
+      {/* Header: icon + title */}
+      <div className="flex items-start gap-3">
+        <div className="relative shrink-0" style={{ marginTop: p.show_awning ? "10px" : 0 }}>
+          {p.show_awning && (
+            <div
+              className="absolute -top-3 left-1/2 -translate-x-1/2 z-10"
+              style={{
+                width: "72px",
+                height: "16px",
+                borderRadius: "8px 8px 0 0",
+                background: "repeating-linear-gradient(90deg, #D7263D 0 10px, #FBF7F2 10px 20px)",
+                WebkitMaskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
+                WebkitMaskSize: "18px 100%",
+                WebkitMaskRepeat: "repeat-x",
+                maskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
+                maskSize: "18px 100%",
+                maskRepeat: "repeat-x",
+                filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.25))",
+              }}
+            />
+          )}
+          <div
+            className="flex items-center justify-center"
+            style={{
+              width: "62px", height: "62px",
+              borderRadius: "16px",
+              background: `linear-gradient(180deg, ${p.icon_bg || "#FFC107"} 0%, #F4A700 100%)`,
+              boxShadow: "0 6px 14px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.5)",
+            }}
+          >
+            {p.icon_type === "image" && p.icon_image ? (
+              <img src={`${backendUrl}/api/files/${p.icon_image}`} alt="" className="h-9 w-9 object-contain" />
+            ) : (
+              Icon && <Icon size={32} color={p.icon_color || "#3D1A5B"} strokeWidth={2.4} />
+            )}
+          </div>
+        </div>
+
+        <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`}>
+          {title1 && (
+            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "26px", textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+              {title1}
+            </span>
+          )}
+          {title2 && (
+            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: "26px", textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+              {title2}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-3 mb-3 h-px w-full" style={{ background: "rgba(255,255,255,0.18)" }} />
+
+      {p.badge_enabled !== false && badge && (
+        <div className="flex justify-center">
+          <span
+            data-testid="promo-card-badge"
+            className={`inline-block px-4 py-1.5 rounded-full font-bold text-center font-${p.badge_font || "baloo"}`}
+            style={{
+              background: p.badge_bg || "#E91E8C",
+              color: p.badge_color || "#FFFFFF",
+              fontSize: "17px",
+              boxShadow: "0 5px 12px rgba(233,30,140,0.45), inset 0 2px 2px rgba(255,255,255,0.3)",
+            }}
+          >
+            {badge}
+          </span>
+        </div>
+      )}
+
+      {subtitle && (
+        <p
+          className={`mt-3 text-center font-bold uppercase leading-tight font-${p.subtitle_font || "baloo"}`}
+          style={{ color: p.subtitle_color || "#FFFFFF", fontSize: "12px", letterSpacing: "0.04em" }}
+        >
+          {subtitle}
+        </p>
+      )}
+
+      {btnLabel && (
+        <a
+          href={p.btn_link || "#"}
+          target={p.btn_link && /^https?:\/\//.test(p.btn_link) ? "_blank" : undefined}
+          rel="noopener noreferrer"
+          data-testid="promo-card-cta"
+          className={`mt-4 mx-auto block text-center font-extrabold uppercase tracking-wide font-${p.btn_font || "luckiest"} hover:scale-105 transition-transform`}
+          style={{
+            background: `linear-gradient(180deg, ${p.btn_bg || "#FFC107"} 0%, #F4A700 100%)`,
+            color: p.btn_color || "#C1121F",
+            borderRadius: "999px",
+            padding: "11px 22px",
+            fontSize: "16px",
+            boxShadow: "0 7px 16px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.5)",
+          }}
+        >
+          {btnLabel}
+        </a>
+      )}
+    </div>
+  );
+
+  if (preview) return card;
+
+  return (
+    <div
+      className="fixed z-40 animate-[promoIn_0.6s_ease]"
+      style={{ bottom: `${p.offset_y ?? 24}px`, left: `${p.offset_x ?? 24}px` }}
+      data-testid="promo-card-wrap"
+    >
+      {card}
+    </div>
+  );
+}

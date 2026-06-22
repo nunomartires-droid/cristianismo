@@ -10,6 +10,7 @@ import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X, A
 import { getButtonIcon } from "../lib/buttonIcons";
 import DiplomaFetchModal from "../components/DiplomaFetchModal";
 import SideButtons from "../components/SideButtons";
+import PromoCard from "../components/PromoCard";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
@@ -213,6 +214,7 @@ export default function Home() {
       )}
     </div>
     <SideButtons />
+    <PromoCard promo={settings.promo_card} lang={lang} backendUrl={backendUrl} />
     </>
   );
 }
