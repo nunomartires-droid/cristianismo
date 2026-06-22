@@ -652,6 +652,7 @@ export default function AdminSettings({ variant = "base" }) {
                 )}
                 <label className="text-xs font-semibold">Fundo do ícone<ColorField value={pc.icon_bg || "#FFC107"} onChange={(e) => setPC("icon_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold">Cor do ícone<ColorField value={pc.icon_color || "#3D1A5B"} onChange={(e) => setPC("icon_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold md:col-span-2">Tamanho do ícone: <b>{pc.icon_size ?? 62}px</b><input type="range" min="36" max="120" value={pc.icon_size ?? 62} onChange={(e) => setPC("icon_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-icon-size" /></label>
               </div>
             </div>
 

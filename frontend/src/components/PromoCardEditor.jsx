@@ -133,6 +133,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
           )}
           <label className={lbl}>Fundo do ícone<ColorField value={v("icon_bg")} onChange={(e) => setPC("icon_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
           <label className={lbl}>Cor do ícone<ColorField value={v("icon_color")} onChange={(e) => setPC("icon_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+          <label className={`${lbl} md:col-span-3`}>Tamanho do ícone: <b>{pc.icon_size ?? 62}px</b><input type="range" min="36" max="120" value={pc.icon_size ?? 62} onChange={(e) => setPC("icon_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo2-icon-size" /></label>
         </div>
 
         <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.title_enabled !== false} onChange={(e) => setPC("title_enabled", e.target.checked)} data-testid="promo2-title-enabled" /> Título (2 linhas)</label>

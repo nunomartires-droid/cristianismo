@@ -10,6 +10,10 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   const p = promo;
   const tx = (pt, en) => (lang === "en" ? (en || pt) : pt);
   const Icon = getButtonIcon(p.icon_name || "cart", null);
+  const iconBox = p.icon_size ?? 62;
+  const iconRadius = Math.round(iconBox * 0.26);
+  const iconGlyph = Math.round(iconBox * 0.52);
+  const iconImg = Math.round(iconBox * 0.58);
 
   const title1 = tx(p.title1_pt, p.title1_en);
   const title2 = tx(p.title2_pt, p.title2_en);
@@ -141,7 +145,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
                 className="absolute left-1/2 -translate-x-1/2 z-10"
                 style={{
                   top: "0px",
-                  width: "62px",
+                  width: `${iconBox}px`,
                   height: "17px",
                   borderRadius: "13px 13px 0 0",
                   background: "repeating-linear-gradient(90deg, #D7263D 0 10px, #FBF7F2 10px 20px)",
@@ -158,7 +162,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
                 className="absolute left-1/2 -translate-x-1/2 z-20"
                 style={{
                   top: "-5px",
-                  width: "60px",
+                  width: `${iconBox - 2}px`,
                   height: "11px",
                   background: "#FFFFFF",
                   borderRadius: "999px",
@@ -170,16 +174,16 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
           <div
             className="flex items-center justify-center"
             style={{
-              width: "62px", height: "62px",
-              borderRadius: "16px",
+              width: `${iconBox}px`, height: `${iconBox}px`,
+              borderRadius: `${iconRadius}px`,
               background: `linear-gradient(180deg, ${p.icon_bg || "#FFC107"} 0%, #F4A700 100%)`,
               boxShadow: "0 6px 14px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.5)",
             }}
           >
             {p.icon_type === "image" && p.icon_image ? (
-              <img src={`${backendUrl}/api/files/${p.icon_image}`} alt="" className="h-9 w-9 object-contain" />
+              <img src={`${backendUrl}/api/files/${p.icon_image}`} alt="" style={{ width: `${iconImg}px`, height: `${iconImg}px`, objectFit: "contain" }} />
             ) : (
-              Icon && <Icon size={32} color={p.icon_color || "#3D1A5B"} strokeWidth={2.4} />
+              Icon && <Icon size={iconGlyph} color={p.icon_color || "#3D1A5B"} strokeWidth={2.4} />
             )}
           </div>
         </div>
