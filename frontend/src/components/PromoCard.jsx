@@ -67,11 +67,19 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   const divStyle = p.divider_style || "line";
   const divColor = p.divider_color || "rgba(255,255,255,0.18)";
   const divThk = p.divider_thickness ?? 1;
+  const divTilt = p.divider_tilt ?? 0;
   let dividerCss = { width: "100%", height: `${divThk}px` };
+  let dividerClass = "";
   if (divStyle === "line") dividerCss.background = divColor;
   else if (divStyle === "glow") { dividerCss.background = divColor; dividerCss.boxShadow = `0 0 8px ${divColor}, 0 0 14px ${divColor}`; dividerCss.borderRadius = "999px"; }
+  else if (divStyle === "glow_pulse") { dividerCss.background = divColor; dividerCss.borderRadius = "999px"; dividerClass = "promo-divider-pulse"; dividerCss["--div-color"] = divColor; }
   else if (divStyle === "gradient") dividerCss.background = `linear-gradient(90deg, transparent, ${divColor}, transparent)`;
+  else if (divStyle === "rainbow") { dividerCss.background = "linear-gradient(90deg,#FF5757,#FFBD59,#FFE74C,#4CD964,#4CC9F0,#7B61FF,#FF5DA2)"; dividerCss.borderRadius = "999px"; dividerCss.height = `${Math.max(2, divThk)}px`; }
+  else if (divStyle === "shadow") { dividerCss.background = divColor; dividerCss.boxShadow = "0 3px 5px rgba(0,0,0,0.45)"; dividerCss.borderRadius = "999px"; }
+  else if (divStyle === "double") dividerCss = { width: "100%", height: `${Math.max(5, divThk * 3)}px`, borderTop: `${divThk}px solid ${divColor}`, borderBottom: `${divThk}px solid ${divColor}` };
+  else if (divStyle === "dots_large") dividerCss = { width: "100%", height: 0, borderTop: `${Math.max(4, divThk * 2)}px dotted ${divColor}` };
   else if (divStyle === "dashed" || divStyle === "dotted") dividerCss = { width: "100%", height: 0, borderTop: `${Math.max(2, divThk)}px ${divStyle} ${divColor}` };
+  if (divTilt) dividerCss = { ...dividerCss, transform: `rotate(${divTilt}deg)` };
   const VIEWS = {
     flat: undefined,
     persp_left: "perspective(800px) rotateY(14deg)",
@@ -91,6 +99,8 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     float: "perspective(1200px) rotateX(5deg)",
   };
   const cardTransform = VIEWS[p.card_view || "flat"];
+  const cardFx = p.card_effect || "none";
+  const cardFxClass = cardFx !== "none" ? `promo-card-fx-${cardFx}` : "";
 
   const card = (
     <div
@@ -108,6 +118,9 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         transformStyle: cardTransform ? "preserve-3d" : undefined,
       }}
     >
+      {cardFx === "shimmer" && (
+        <div className="promo-shimmer-overlay" style={{ borderRadius: `${p.card_radius ?? 28}px` }} aria-hidden="true" />
+      )}
       {p.dismissible !== false && !preview && (
         <button
           onClick={() => setClosed(true)}
@@ -172,12 +185,12 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
 
         <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`} style={{ transform: p.title_tilt ? `rotate(${p.title_tilt}deg)` : undefined, transformOrigin: "left center" }}>
           {title1 && (
-            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "30px", textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
+            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: `${p.title_size ?? 30}px`, textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
               {title1}
             </span>
           )}
           {title2 && (
-            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: "30px", textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
+            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: `${p.title_size ?? 30}px`, textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
               {title2}
             </span>
           )}
@@ -185,7 +198,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       </div>
 
       {divStyle !== "none" && (
-        <div className="mt-3 mb-3" style={dividerCss} />
+        <div className={`mt-3 mb-3 ${dividerClass}`} style={dividerCss} />
       )}
 
       {p.badge_enabled !== false && badge && (
@@ -250,8 +263,8 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     </div>
   );
 
-  if (preview) return card;
-  if (inline) return <div className="mt-5 animate-[promoIn_0.6s_ease]" style={{ marginLeft: `${p.shift_x ?? 0}px` }} data-testid="promo-card-wrap">{card}</div>;
+  if (preview) return cardFxClass ? <div className={cardFxClass}>{card}</div> : card;
+  if (inline) return <div className="mt-5 animate-[promoIn_0.6s_ease]" style={{ marginLeft: `${p.shift_x ?? 0}px` }} data-testid="promo-card-wrap"><div className={cardFxClass}>{card}</div></div>;
 
   return (
     <div
@@ -259,7 +272,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       style={anchorStyle || { position: "fixed", bottom: `${p.offset_y ?? 24}px`, left: `${p.offset_x ?? 24}px` }}
       data-testid="promo-card-wrap"
     >
-      {card}
+      <div className={cardFxClass}>{card}</div>
     </div>
   );
 }

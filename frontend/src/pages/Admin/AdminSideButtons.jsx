@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit, Save, X, Copy, Eye, GraduationCap, Users } from "lucide-react";
-import ClayCard, { BUTTON_COLORS, BUTTON_FORMATS, BUTTON_EFFECTS } from "../../components/ClayCard";
+import ClayCard, { BUTTON_COLORS, BUTTON_FORMATS, BUTTON_EFFECTS, ColorSelect, paletteFromColor } from "../../components/ClayCard";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICON_OPTIONS, getButtonIcon } from "../../lib/buttonIcons";
 
@@ -48,7 +48,7 @@ function badgeSizesA(ring) {
 }
 
 function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0, shadow = true }) {
-  const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
+  const c = paletteFromColor(color);
   const Icon = getButtonIcon(iconKey, null);
   const sz = badgeSizesA(ring);
   const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100, overflow: ring && ring.enabled ? "visible" : undefined, transform: tilt ? `rotate(${tilt}deg)` : undefined, paddingLeft: `${sz.padX}px`, paddingRight: `${sz.padX}px`, paddingTop: `${sz.padY}px`, paddingBottom: `${sz.padY}px`, boxShadow: shadow === false ? "none" : undefined };
@@ -158,6 +158,7 @@ export default function AdminSideButtons() {
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [sx, setSx] = useState({});
+  const formRef = useRef(null);
 
   const load = async () => {
     const { data } = await api.get("/admin/side-buttons");
@@ -203,7 +204,7 @@ export default function AdminSideButtons() {
     } catch (e) { toast.error(e.response?.data?.detail || "Erro"); }
   };
 
-  const edit = (b) => { setEditingId(b.id); setForm({ ...EMPTY, ...b }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const edit = (b) => { setEditingId(b.id); setForm({ ...EMPTY, ...b }); setTimeout(() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); };
   const remove = async (id) => { if (!window.confirm("Eliminar este botão?")) return; await api.delete(`/admin/side-buttons/${id}`); load(); };
   const duplicate = async (id) => { await api.post(`/admin/side-buttons/${id}/duplicate`); toast.success("Botão duplicado"); load(); };
   const toggleActive = async (b) => { await api.put(`/admin/side-buttons/${b.id}`, { active: !b.active }); load(); };
@@ -230,9 +231,9 @@ export default function AdminSideButtons() {
           </thead>
           <tbody>
             {rows.map((b) => (
-              <tr key={b.id} className="border-t border-[#0B1D3A]/5" data-testid={`side-row-${b.id}`}>
+              <tr key={b.id} onClick={() => edit(b)} className="border-t border-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/[0.03] transition-colors" data-testid={`side-row-${b.id}`}>
                 <td className="px-4 py-2">
-                  <div className="inline-flex items-center gap-1">
+                  <div className="inline-flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button onClick={() => changeOrder(b, -1)} className="px-1.5 rounded bg-[#0B1D3A]/5" title="Subir">▲</button>
                     <span className="font-bold w-6 text-center">{b.order}</span>
                     <button onClick={() => changeOrder(b, 1)} className="px-1.5 rounded bg-[#0B1D3A]/5" title="Descer">▼</button>
@@ -241,12 +242,12 @@ export default function AdminSideButtons() {
                 <td className="px-4 py-2">{b.label_pt}</td>
                 <td className="px-4 py-2 text-[#0B1D3A]/70">{b.link_type === "external" ? "↗ " : "→ "}{b.link_url}</td>
                 <td className="px-4 py-2">
-                  <button onClick={() => toggleActive(b)} data-testid={`side-toggle-${b.id}`} className={`text-xs px-2 py-1 rounded-full font-semibold ${b.active ? "bg-[#2D9C5A]/15 text-[#2D9C5A]" : "bg-[#0B1D3A]/10 text-[#0B1D3A]/50"}`}>
+                  <button onClick={(e) => { e.stopPropagation(); toggleActive(b); }} data-testid={`side-toggle-${b.id}`} className={`text-xs px-2 py-1 rounded-full font-semibold ${b.active ? "bg-[#2D9C5A]/15 text-[#2D9C5A]" : "bg-[#0B1D3A]/10 text-[#0B1D3A]/50"}`}>
                     {b.active ? "Ativo" : "Inativo"}
                   </button>
                 </td>
                 <td className="px-4 py-2 text-right">
-                  <div className="inline-flex gap-2">
+                  <div className="inline-flex gap-2" onClick={(e) => e.stopPropagation()}>
                     <button onClick={() => edit(b)} className="px-2 py-1.5 rounded-md bg-[#0B1D3A]/5" data-testid={`side-edit-${b.id}`} title="Editar"><Edit size={14} /></button>
                     <button onClick={() => duplicate(b.id)} className="px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73]" data-testid={`side-copy-${b.id}`} title="Duplicar"><Copy size={14} /></button>
                     <button onClick={() => remove(b.id)} className="px-2 py-1.5 rounded-md bg-red-50 text-red-600" data-testid={`side-delete-${b.id}`} title="Eliminar"><Trash2 size={14} /></button>
@@ -326,9 +327,7 @@ export default function AdminSideButtons() {
                 <input value={sx.side_alunos_title_en || ""} onChange={(e) => setSxField("side_alunos_title_en", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-title-en" placeholder="Students" />
               </label>
               <label className="text-xs font-semibold">Cor
-                <select value={sx.side_alunos_badge_color || "mix_green"} onChange={(e) => setSxField("side_alunos_badge_color", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-color">
-                  {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
-                </select>
+                <ColorSelect value={sx.side_alunos_badge_color || "mix_green"} onChange={(v) => setSxField("side_alunos_badge_color", v)} testId="sx-alunos-color" className={inputCls + " mt-1"} />
               </label>
               <label className="text-xs font-semibold">Ícone
                 <select value={sx.side_alunos_badge_icon || "graduation"} onChange={(e) => setSxField("side_alunos_badge_icon", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-icon">
@@ -382,9 +381,7 @@ export default function AdminSideButtons() {
                 <input value={sx.side_docentes_title_en || ""} onChange={(e) => setSxField("side_docentes_title_en", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-title-en" placeholder="Teachers" />
               </label>
               <label className="text-xs font-semibold">Cor
-                <select value={sx.side_docentes_badge_color || "mix_purple"} onChange={(e) => setSxField("side_docentes_badge_color", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-color">
-                  {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
-                </select>
+                <ColorSelect value={sx.side_docentes_badge_color || "mix_purple"} onChange={(v) => setSxField("side_docentes_badge_color", v)} testId="sx-docentes-color" className={inputCls + " mt-1"} />
               </label>
               <label className="text-xs font-semibold">Ícone
                 <select value={sx.side_docentes_badge_icon || "graduation"} onChange={(e) => setSxField("side_docentes_badge_icon", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-icon">
@@ -435,7 +432,7 @@ export default function AdminSideButtons() {
       </div>
 
 
-      <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-8 space-y-4" data-testid="side-button-form">
+      <form ref={formRef} onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-8 space-y-4" data-testid="side-button-form">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label className="text-sm font-semibold">Grupo (localização)
             <select value={form.group} onChange={(e) => set("group", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-group">
@@ -473,9 +470,7 @@ export default function AdminSideButtons() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <label className="text-sm font-semibold">Cor
-            <select value={form.color} onChange={(e) => set("color", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-color">
-              {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
-            </select>
+            <ColorSelect value={form.color} onChange={(v) => set("color", v)} testId="side-color" className={`${inputCls} mt-1`} />
           </label>
           <label className="text-sm font-semibold">Formato (forma)
             <select value={form.format} onChange={(e) => set("format", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-format">

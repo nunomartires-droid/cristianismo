@@ -1,4 +1,5 @@
 import React from "react";
+import ColorField from "./ColorField";
 
 // Color palette harmonised with the site's cream/Christmas background.
 // Each entry: bg (base), dark (shadow/gradient), text (readable on bg).
@@ -34,6 +35,48 @@ export const BUTTON_COLORS = {
   silver: { label: "Prata", bg: "#CBD5E1", dark: "#94A3B8", text: "#0B1D3A" },
   snow: { label: "Branco-neve", bg: "#FFFFFF", dark: "#CBD5E1", text: "#0B1D3A" },
 };
+
+export const isHexColor = (c) => typeof c === "string" && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(c);
+
+function _hexToRgb(hex) {
+  let h = hex.replace("#", "");
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function _darken(hex, f) {
+  const [r, g, b] = _hexToRgb(hex);
+  const d = (x) => Math.max(0, Math.round(x * (1 - f)));
+  return `#${[d(r), d(g), d(b)].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
+}
+function _contrastText(hex) {
+  const [r, g, b] = _hexToRgb(hex);
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62 ? "#0B1D3A" : "#FFFFFF";
+}
+export function paletteFromColor(color) {
+  if (BUTTON_COLORS[color]) return BUTTON_COLORS[color];
+  if (isHexColor(color)) return { bg: color, dark: _darken(color, 0.4), text: _contrastText(color) };
+  return BUTTON_COLORS.coral;
+}
+
+// Select with named palette + custom hex code option.
+export function ColorSelect({ value, onChange, testId, className }) {
+  const isCustom = !BUTTON_COLORS[value];
+  const safeHex = isHexColor(value) ? value : "#FF6B6B";
+  return (
+    <>
+      <select value={isCustom ? "custom" : value} data-testid={testId} className={className}
+        onChange={(e) => onChange(e.target.value === "custom" ? safeHex : e.target.value)}>
+        {Object.entries(BUTTON_COLORS).map(([v, c]) => <option key={v} value={v}>{c.label}</option>)}
+        <option value="custom">✎ Cor personalizada (código)</option>
+      </select>
+      {isCustom && (
+        <ColorField value={safeHex} onChange={(e) => onChange(e.target.value)}
+          className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15"
+          data-testid={testId ? `${testId}-hex` : undefined} />
+      )}
+    </>
+  );
+}
 
 export const BUTTON_FORMATS = [
   { v: "clay", label: "Clay 3D" },
@@ -81,7 +124,7 @@ export default function ClayCard({
   className = "",
   testId,
 }) {
-  const c = BUTTON_COLORS[color] || BUTTON_COLORS.coral;
+  const c = paletteFromColor(color);
   const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text };
   const SIZES = {
     "2xs": { pad: "px-2.5 py-1.5", gap: "gap-2", icon: "h-6 w-6", iconSize: 13, title: "text-[11px] md:text-xs", sub: "text-[10px]" },

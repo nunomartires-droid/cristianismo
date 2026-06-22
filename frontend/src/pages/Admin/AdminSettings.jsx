@@ -597,6 +597,17 @@ export default function AdminSettings({ variant = "base" }) {
                   <option value="iso">Isométrico (3D)</option>
                 </select>
               </label>
+              <label className="text-xs font-semibold block">Efeito global do cartão
+                <select value={pc.card_effect || "none"} onChange={(e) => setPC("card_effect", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-card-effect">
+                  <option value="none">Nenhum</option>
+                  <option value="float">Flutuar (sobe e desce)</option>
+                  <option value="pulse">Pulsar (zoom suave)</option>
+                  <option value="swing">Oscilar (balança)</option>
+                  <option value="glow">Brilho (halo animado)</option>
+                  <option value="shine">Cintilar (brilho)</option>
+                  <option value="shimmer">Shimmer (varrimento de luz)</option>
+                </select>
+              </label>
               <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
                 <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={!!pc.border_enabled} onChange={(e) => setPC("border_enabled", e.target.checked)} data-testid="promo-border-enabled" /> Rebordo à volta da caixa</label>
                 {pc.border_enabled && (
@@ -654,6 +665,7 @@ export default function AdminSettings({ variant = "base" }) {
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold md:col-span-2">Tamanho do título: <b>{pc.title_size ?? 30}px</b><input type="range" min="18" max="56" value={pc.title_size ?? 30} onChange={(e) => setPC("title_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-title-size" /></label>
                 <label className="text-xs font-semibold md:col-span-2">Inclinação do título: <b>{pc.title_tilt ?? 0}°</b><input type="range" min="-15" max="15" value={pc.title_tilt ?? 0} onChange={(e) => setPC("title_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-title-tilt" /></label>
               </div>
             </div>
@@ -666,13 +678,19 @@ export default function AdminSettings({ variant = "base" }) {
                     <option value="none">Sem linha</option>
                     <option value="line">Linha simples</option>
                     <option value="glow">Linha com brilho</option>
+                    <option value="glow_pulse">Brilho a pulsar (animado)</option>
                     <option value="gradient">Gradiente (esbatido)</option>
+                    <option value="rainbow">Arco-íris</option>
+                    <option value="shadow">Linha com sombra</option>
+                    <option value="double">Linha dupla</option>
                     <option value="dashed">Tracejada</option>
                     <option value="dotted">Pontilhada</option>
+                    <option value="dots_large">Pontos grandes</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold">Cor<ColorField value={pc.divider_color || "#FFFFFF"} onChange={(e) => setPC("divider_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-divider-color" /></label>
-                <label className="text-xs font-semibold md:col-span-2">Espessura: <b>{pc.divider_thickness ?? 1}px</b><input type="range" min="1" max="10" value={pc.divider_thickness ?? 1} onChange={(e) => setPC("divider_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-divider-thickness" /></label>
+                <label className="text-xs font-semibold">Espessura: <b>{pc.divider_thickness ?? 1}px</b><input type="range" min="1" max="10" value={pc.divider_thickness ?? 1} onChange={(e) => setPC("divider_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-divider-thickness" /></label>
+                <label className="text-xs font-semibold">Inclinação: <b>{pc.divider_tilt ?? 0}°</b><input type="range" min="-15" max="15" value={pc.divider_tilt ?? 0} onChange={(e) => setPC("divider_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-divider-tilt" /></label>
               </div>
             </div>
 

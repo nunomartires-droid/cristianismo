@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
-import ClayCard, { BUTTON_COLORS } from "./ClayCard";
+import ClayCard, { BUTTON_COLORS, paletteFromColor } from "./ClayCard";
 import { getButtonIcon } from "../lib/buttonIcons";
 import PromoCard from "./PromoCard";
 
@@ -44,7 +44,7 @@ function IconBadge({ Icon, ring, sz }) {
 }
 
 function GroupBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0, shadow = true }) {
-  const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
+  const c = paletteFromColor(color);
   const Icon = getButtonIcon(iconKey, null);
   const sz = badgeSizes(ring);
   const style = {
