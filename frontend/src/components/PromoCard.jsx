@@ -36,6 +36,11 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     rect: { borderRadius: "4px", padX: "16px" },
     ribbon: { borderRadius: "3px", padX: "22px", clipPath: "polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%)" },
     burst: { borderRadius: "0", padX: "26px", padY: "12px", clipPath: "polygon(50% 0%, 61% 7%, 73% 3%, 78% 15%, 91% 16%, 90% 29%, 100% 38%, 93% 50%, 100% 62%, 90% 71%, 91% 84%, 78% 85%, 73% 97%, 61% 93%, 50% 100%, 39% 93%, 27% 97%, 22% 85%, 9% 84%, 10% 71%, 0% 62%, 7% 50%, 0% 38%, 10% 29%, 9% 16%, 22% 15%, 27% 3%, 39% 7%)" },
+    tag: { borderRadius: "4px", padX: "24px", clipPath: "polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%)" },
+    banner: { borderRadius: "3px", padX: "24px", clipPath: "polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%)" },
+    chevron: { borderRadius: "3px", padX: "26px", clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)" },
+    shield: { borderRadius: "3px", padX: "20px", padY: "9px", clipPath: "polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%)" },
+    diamond: { borderRadius: "0", padX: "32px", padY: "14px", clipPath: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" },
   };
   const bShape = BADGE_SHAPES[badgeShape] || BADGE_SHAPES.pill;
   const VIEWS = {
