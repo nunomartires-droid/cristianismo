@@ -2,14 +2,30 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
-import ClayCard from "./ClayCard";
+import ClayCard, { BUTTON_COLORS } from "./ClayCard";
 import { getButtonIcon } from "../lib/buttonIcons";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 
+function GroupBadge({ title, color, iconKey, align }) {
+  const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
+  const Icon = getButtonIcon(iconKey, null);
+  return (
+    <div
+      className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} inline-flex items-center gap-2 px-4 py-1.5 rounded-full shadow-lg font-fredoka font-bold text-base z-10`}
+      style={{ background: c.bg, color: c.text, boxShadow: `0 4px 0 ${c.dark}` }}
+      data-testid={`side-badge-${align}`}
+    >
+      {Icon && align !== "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
+      <span className="uppercase tracking-wide">{title}</span>
+      {Icon && align === "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
+    </div>
+  );
+}
+
 export default function SideButtons() {
   const navigate = useNavigate();
-  const { lang } = useApp();
+  const { lang, settings } = useApp();
   const [buttons, setButtons] = useState([]);
 
   useEffect(() => {
@@ -19,17 +35,18 @@ export default function SideButtons() {
   const go = (b) => {
     const url = (b.link_url || "").trim();
     if (!url) return;
-    if (b.link_type === "external") {
-      window.open(url, "_blank", "noopener");
-    } else {
-      navigate(url.startsWith("/") ? url : `/${url}`);
-    }
+    if (b.link_type === "external") window.open(url, "_blank", "noopener");
+    else navigate(url.startsWith("/") ? url : `/${url}`);
   };
 
   const alunos = buttons.filter((b) => b.group === "alunos").sort(sortByOrder);
   const docentes = buttons.filter((b) => b.group === "docentes").sort(sortByOrder);
-
   if (buttons.length === 0) return null;
+
+  const boxEnabled = settings.side_box_enabled !== false;
+  const boxStyle = {
+    backgroundColor: hexWithOpacity(settings.side_box_color || "#FFFFFF", settings.side_box_opacity ?? 85),
+  };
 
   const renderBtn = (b) => (
     <ClayCard
@@ -47,33 +64,51 @@ export default function SideButtons() {
     />
   );
 
+  const Block = ({ items, group, align }) => {
+    if (items.length === 0) return null;
+    const title = group === "alunos"
+      ? (lang === "pt" ? settings.side_alunos_title_pt : settings.side_alunos_title_en) || "Alunos"
+      : (lang === "pt" ? settings.side_docentes_title_pt : settings.side_docentes_title_en) || "Docentes";
+    const badgeColor = group === "alunos" ? (settings.side_alunos_badge_color || "mix_green") : (settings.side_docentes_badge_color || "mix_purple");
+    const badgeIcon = group === "alunos" ? (settings.side_alunos_badge_icon || "graduation") : (settings.side_docentes_badge_icon || "graduation");
+    return (
+      <div className="relative" data-testid={`side-block-${group}`}>
+        {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} />}
+        <div
+          className={boxEnabled ? "rounded-3xl shadow-xl backdrop-blur-sm border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"}
+          style={boxEnabled ? boxStyle : undefined}
+        >
+          {items.map(renderBtn)}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <>
-      {/* Desktop: floating corner columns */}
-      {alunos.length > 0 && (
-        <div className="hidden lg:flex flex-col gap-3 absolute top-2 left-0 w-60 xl:w-64 z-20" data-testid="side-buttons-alunos">
-          {alunos.map(renderBtn)}
-        </div>
-      )}
-      {docentes.length > 0 && (
-        <div className="hidden lg:flex flex-col gap-3 absolute top-2 right-0 w-60 xl:w-64 z-20" data-testid="side-buttons-docentes">
-          {docentes.map(renderBtn)}
-        </div>
-      )}
+      {/* Desktop: floating corner columns with framing boxes */}
+      <div className="hidden lg:block absolute top-4 left-0 w-64 xl:w-72 z-20">
+        <Block items={alunos} group="alunos" align="left" />
+      </div>
+      <div className="hidden lg:block absolute top-4 right-0 w-64 xl:w-72 z-20">
+        <Block items={docentes} group="docentes" align="right" />
+      </div>
 
-      {/* Mobile/tablet: stacked below content (Alunos first, then Docentes) */}
-      <div className="lg:hidden mt-10 space-y-6" data-testid="side-buttons-mobile">
-        {alunos.length > 0 && (
-          <div className="space-y-3">
-            {alunos.map(renderBtn)}
-          </div>
-        )}
-        {docentes.length > 0 && (
-          <div className="space-y-3">
-            {docentes.map(renderBtn)}
-          </div>
-        )}
+      {/* Mobile/tablet: stacked below content */}
+      <div className="lg:hidden mt-12 space-y-10" data-testid="side-buttons-mobile">
+        <Block items={alunos} group="alunos" align="left" />
+        <Block items={docentes} group="docentes" align="left" />
       </div>
     </>
   );
+}
+
+function hexWithOpacity(hex, opacityPct) {
+  const o = Math.max(0, Math.min(100, Number(opacityPct))) / 100;
+  let h = (hex || "#FFFFFF").replace("#", "");
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  const r = parseInt(h.slice(0, 2), 16) || 255;
+  const g = parseInt(h.slice(2, 4), 16) || 255;
+  const b = parseInt(h.slice(4, 6), 16) || 255;
+  return `rgba(${r}, ${g}, ${b}, ${o})`;
 }

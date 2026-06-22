@@ -33,16 +33,53 @@ const EMPTY = {
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
-function Preview({ items }) {
+function PreviewBadge({ title, color, iconKey, align }) {
+  const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
+  const Icon = getButtonIcon(iconKey, null);
+  return (
+    <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} inline-flex items-center gap-2 px-4 py-1.5 rounded-full shadow-lg font-fredoka font-bold text-base z-10`}
+      style={{ background: c.bg, color: c.text, boxShadow: `0 4px 0 ${c.dark}` }}>
+      {Icon && align !== "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
+      <span className="uppercase tracking-wide">{title}</span>
+      {Icon && align === "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
+    </div>
+  );
+}
+
+function hexRgba(hex, op) {
+  let h = (hex || "#FFFFFF").replace("#", "");
+  if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+  const r = parseInt(h.slice(0, 2), 16) || 255, g = parseInt(h.slice(2, 4), 16) || 255, b = parseInt(h.slice(4, 6), 16) || 255;
+  return `rgba(${r},${g},${b},${Math.max(0, Math.min(100, Number(op))) / 100})`;
+}
+
+function Preview({ items, sx }) {
   const [lang, setLang] = useState("pt");
   const sortO = (a, b) => (a.order || 0) - (b.order || 0);
   const alunos = items.filter((b) => b.group === "alunos" && b.active !== false).sort(sortO);
   const docentes = items.filter((b) => b.group === "docentes" && b.active !== false).sort(sortO);
+  const boxEnabled = sx.side_box_enabled !== false;
+  const boxStyle = { backgroundColor: hexRgba(sx.side_box_color || "#FFFFFF", sx.side_box_opacity ?? 85) };
   const card = (b) => (
     <ClayCard key={b.id} color={b.color} format={b.format} effect={b.effect} size={b.size || "sm"}
       icon={getButtonIcon(b.icon, null)} title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" />
   );
+  const block = (rows, group, align) => {
+    const title = group === "alunos"
+      ? (lang === "pt" ? sx.side_alunos_title_pt : sx.side_alunos_title_en) || "Alunos"
+      : (lang === "pt" ? sx.side_docentes_title_pt : sx.side_docentes_title_en) || "Docentes";
+    const bc = group === "alunos" ? (sx.side_alunos_badge_color || "mix_green") : (sx.side_docentes_badge_color || "mix_purple");
+    const bi = group === "alunos" ? (sx.side_alunos_badge_icon || "graduation") : (sx.side_docentes_badge_icon || "graduation");
+    return (
+      <div className="relative">
+        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} />}
+        <div className={boxEnabled ? "rounded-3xl shadow-lg border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
+          {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
+        </div>
+      </div>
+    );
+  };
   return (
     <div className="rounded-2xl border border-[#0B1D3A]/10 mb-8 overflow-hidden" data-testid="side-buttons-preview">
       <div className="flex items-center justify-between px-4 py-3 bg-[#0B1D3A] text-white">
@@ -52,16 +89,10 @@ function Preview({ items }) {
           <button onClick={() => setLang("en")} className={`px-3 py-1 rounded-full ${lang === "en" ? "bg-white text-[#0B1D3A]" : "text-white"}`}>EN</button>
         </div>
       </div>
-      <div className="bg-[#FDFBF7] p-5">
-        <div className="grid grid-cols-2 gap-6">
-          <div className="space-y-3">
-            <p className="text-xs font-bold text-[#0B1D3A]/55 flex items-center gap-1.5"><GraduationCap size={14} /> ALUNOS (cima à esquerda)</p>
-            {alunos.length ? alunos.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4">Sem botões.</p>}
-          </div>
-          <div className="space-y-3">
-            <p className="text-xs font-bold text-[#0B1D3A]/55 flex items-center gap-1.5"><Users size={14} /> DOCENTES (cima à direita)</p>
-            {docentes.length ? docentes.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4">Sem botões.</p>}
-          </div>
+      <div className="bg-[#1c3a5e] p-6 pt-9">
+        <div className="grid grid-cols-2 gap-8">
+          {block(alunos, "alunos", "left")}
+          {block(docentes, "docentes", "right")}
         </div>
       </div>
     </div>
@@ -72,12 +103,28 @@ export default function AdminSideButtons() {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
+  const [sx, setSx] = useState({});
 
   const load = async () => {
     const { data } = await api.get("/admin/side-buttons");
     setItems(data || []);
   };
-  useEffect(() => { load(); }, []);
+  const loadSx = async () => {
+    const { data } = await api.get("/admin/settings/base");
+    setSx(data || {});
+  };
+  useEffect(() => { load(); loadSx(); }, []);
+
+  const setSxField = (k, v) => setSx((s) => ({ ...s, [k]: v }));
+  const saveSx = async () => {
+    const keys = ["side_box_enabled", "side_box_color", "side_box_opacity",
+      "side_alunos_title_pt", "side_alunos_title_en", "side_alunos_badge_color", "side_alunos_badge_icon",
+      "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon"];
+    const payload = {};
+    keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
+    try { await api.put("/admin/settings", payload); toast.success("Caixas e badges guardados"); }
+    catch (e) { toast.error(e.response?.data?.detail || "Erro"); }
+  };
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
   const reset = () => { setForm(EMPTY); setEditingId(null); };
@@ -157,7 +204,74 @@ export default function AdminSideButtons() {
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-1">Botões X</h1>
       <p className="text-sm text-[#0B1D3A]/55 mb-6">Botões adicionais nos cantos da página inicial. <b>Alunos</b> = canto superior esquerdo · <b>Docentes</b> = canto superior direito. Empilham-se na vertical pela ordem definida. No telemóvel aparecem por baixo do conteúdo.</p>
 
-      <Preview items={items} />
+      <Preview items={items} sx={sx} />
+
+      <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-8 space-y-4" data-testid="side-box-settings">
+        <h2 className="font-outfit font-bold text-[#0B1D3A]">Caixas de enquadramento e Badges</h2>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={sx.side_box_enabled !== false} onChange={(e) => setSxField("side_box_enabled", e.target.checked)} data-testid="sx-box-enabled" />
+          Mostrar caixa de enquadramento por trás de cada bloco
+        </label>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <label className="text-sm font-semibold">Cor da caixa
+            <input type="color" value={sx.side_box_color || "#FFFFFF"} onChange={(e) => setSxField("side_box_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="sx-box-color" />
+          </label>
+          <label className="text-sm font-semibold md:col-span-2">Transparência da caixa: <span className="font-bold">{sx.side_box_opacity ?? 85}%</span>
+            <input type="range" min="0" max="100" step="5" value={sx.side_box_opacity ?? 85} onChange={(e) => setSxField("side_box_opacity", parseInt(e.target.value, 10))} className="w-full mt-2 accent-[#005F73]" data-testid="sx-box-opacity" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+          <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
+            <p className="text-sm font-bold text-[#0B1D3A] flex items-center gap-1.5"><GraduationCap size={15} /> Badge ALUNOS (esquerda)</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-xs font-semibold">Título (PT)
+                <input value={sx.side_alunos_title_pt || ""} onChange={(e) => setSxField("side_alunos_title_pt", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-title-pt" placeholder="Alunos" />
+              </label>
+              <label className="text-xs font-semibold">Title (EN)
+                <input value={sx.side_alunos_title_en || ""} onChange={(e) => setSxField("side_alunos_title_en", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-title-en" placeholder="Students" />
+              </label>
+              <label className="text-xs font-semibold">Cor
+                <select value={sx.side_alunos_badge_color || "mix_green"} onChange={(e) => setSxField("side_alunos_badge_color", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-color">
+                  {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold">Ícone
+                <select value={sx.side_alunos_badge_icon || "graduation"} onChange={(e) => setSxField("side_alunos_badge_icon", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-icon">
+                  <option value="">Sem ícone</option>
+                  {BUTTON_ICON_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+          <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
+            <p className="text-sm font-bold text-[#0B1D3A] flex items-center gap-1.5"><Users size={15} /> Badge DOCENTES (direita)</p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="text-xs font-semibold">Título (PT)
+                <input value={sx.side_docentes_title_pt || ""} onChange={(e) => setSxField("side_docentes_title_pt", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-title-pt" placeholder="Docentes" />
+              </label>
+              <label className="text-xs font-semibold">Title (EN)
+                <input value={sx.side_docentes_title_en || ""} onChange={(e) => setSxField("side_docentes_title_en", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-title-en" placeholder="Teachers" />
+              </label>
+              <label className="text-xs font-semibold">Cor
+                <select value={sx.side_docentes_badge_color || "mix_purple"} onChange={(e) => setSxField("side_docentes_badge_color", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-color">
+                  {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold">Ícone
+                <select value={sx.side_docentes_badge_icon || "graduation"} onChange={(e) => setSxField("side_docentes_badge_icon", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-icon">
+                  <option value="">Sem ícone</option>
+                  {BUTTON_ICON_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </label>
+            </div>
+          </div>
+        </div>
+        <button onClick={saveSx} className="bg-[#005F73] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="sx-save-btn">
+          <Save size={16} /> Guardar caixas e badges
+        </button>
+      </div>
+
 
       <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-8 space-y-4" data-testid="side-button-form">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

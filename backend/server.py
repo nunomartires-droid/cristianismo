@@ -217,6 +217,17 @@ class SettingsUpdate(BaseModel):
     account_email_enabled: Optional[bool] = None
     account_google_enabled: Optional[bool] = None
     account_facebook_enabled: Optional[bool] = None
+    side_box_enabled: Optional[bool] = None
+    side_box_color: Optional[str] = None
+    side_box_opacity: Optional[int] = None
+    side_alunos_title_pt: Optional[str] = None
+    side_alunos_title_en: Optional[str] = None
+    side_alunos_badge_color: Optional[str] = None
+    side_alunos_badge_icon: Optional[str] = None
+    side_docentes_title_pt: Optional[str] = None
+    side_docentes_title_en: Optional[str] = None
+    side_docentes_badge_color: Optional[str] = None
+    side_docentes_badge_icon: Optional[str] = None
     footer_text_pt: Optional[str] = None
     footer_text_en: Optional[str] = None
     footer_bg_color: Optional[str] = None
@@ -1704,6 +1715,17 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "bg_below_header": True,
         "header_enabled": True,
         "header_autohide": False,
+        "side_box_enabled": True,
+        "side_box_color": "#FFFFFF",
+        "side_box_opacity": 85,
+        "side_alunos_title_pt": "Alunos",
+        "side_alunos_title_en": "Students",
+        "side_alunos_badge_color": "mix_green",
+        "side_alunos_badge_icon": "graduation",
+        "side_docentes_title_pt": "Docentes",
+        "side_docentes_title_en": "Teachers",
+        "side_docentes_badge_color": "mix_purple",
+        "side_docentes_badge_icon": "graduation",
         "contact_email": "",
         "contact_email_en": "",
         "contact_whatsapp": "",

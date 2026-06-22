@@ -351,3 +351,12 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - bg_below_header (bool, default true): imagem de fundo começa abaixo do cabeçalho (topOffset=0) vs atrás (topOffset=headerH full-bleed). Home mede site-header-wrap p/ headerH.
 - Controlos em Definições X (AdminSettings X tab): secção "Cabeçalho" (2 toggles) + toggle no bloco de fundo. Defaults em _base_settings.
 - Testado via API+screenshots: header off (fundo no topo), autohide (esconde top=-100 ao descer / reaparece ao subir), below-header default (backdropTop=fim do header). Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Botões X com caixa de enquadramento + badge editável
+- Cada bloco (Alunos/Docentes) tem agora uma CAIXA de enquadramento por trás, que auto-ajusta à altura (flex column dos botões).
+- BADGE no topo da caixa com título (Alunos/Docentes), editável e formatável no admin: título PT/EN, cor (BUTTON_COLORS), ícone (BUTTON_ICONS). Alunos badge à esquerda, Docentes à direita.
+- Posição dos blocos ajustada aos cantos (absolute top-4 left-0/right-0, w-64/72) conforme imagem de referência SUPERTMATIK.
+- Definições da caixa: side_box_enabled, side_box_color, side_box_opacity (rgba). Badges: side_{alunos,docentes}_title_pt/en, _badge_color, _badge_icon. Defaults em _base_settings + campos no modelo SettingsUpdate.
+- Admin (Botões X): nova secção "Caixas de enquadramento e Badges" (carrega /admin/settings/base, guarda /admin/settings). Pré-visualização atualizada com caixas+badges sobre fundo escuro.
+- SideButtons.jsx reescrito: GroupBadge + caixa rgba; mobile empilha por baixo. ClayCard com size sm/2xs/xs/md/lg.
+- Testado: Home (caixas+badges renderizam, ALUNOS verde/DOCENTES roxo), save settings via API (200, persistência). Produção: precisa redeploy.
