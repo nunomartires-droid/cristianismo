@@ -41,6 +41,13 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     chevron: { borderRadius: "3px", padX: "26px", clipPath: "polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%)" },
     shield: { borderRadius: "3px", padX: "20px", padY: "9px", clipPath: "polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%)" },
     diamond: { borderRadius: "0", padX: "32px", padY: "14px", clipPath: "polygon(50% 0, 100% 50%, 50% 100%, 0 50%)" },
+    hexagon: { borderRadius: "0", padX: "30px", padY: "10px", clipPath: "polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%)" },
+    octagon: { borderRadius: "0", padX: "26px", padY: "10px", clipPath: "polygon(20% 0, 80% 0, 100% 30%, 100% 70%, 80% 100%, 20% 100%, 0 70%, 0 30%)" },
+    parallelogram: { borderRadius: "3px", padX: "26px", clipPath: "polygon(14% 0, 100% 0, 86% 100%, 0 100%)" },
+    cut_corners: { borderRadius: "0", padX: "20px", padY: "9px", clipPath: "polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px)" },
+    double_chevron: { borderRadius: "3px", padX: "28px", clipPath: "polygon(0 50%, 14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%)" },
+    bookmark: { borderRadius: "4px 4px 0 0", padX: "20px", padY: "10px", clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%)" },
+    star4: { borderRadius: "0", padX: "30px", padY: "16px", clipPath: "polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%)" },
   };
   const bShape = BADGE_SHAPES[badgeShape] || BADGE_SHAPES.pill;
   const VIEWS = {

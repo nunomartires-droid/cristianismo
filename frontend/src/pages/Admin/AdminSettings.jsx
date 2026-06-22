@@ -682,6 +682,13 @@ export default function AdminSettings({ variant = "base" }) {
                     <option value="chevron">Seta</option>
                     <option value="shield">Escudo</option>
                     <option value="diamond">Losango</option>
+                    <option value="hexagon">Hexágono</option>
+                    <option value="octagon">Octógono</option>
+                    <option value="parallelogram">Paralelogramo</option>
+                    <option value="cut_corners">Cantos cortados</option>
+                    <option value="double_chevron">Seta dupla</option>
+                    <option value="bookmark">Marcador</option>
+                    <option value="star4">Estrela (4 pontas)</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold md:col-span-2">Inclinação: <b>{pc.badge_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.badge_tilt ?? 0} onChange={(e) => setPC("badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-badge-tilt" /></label>
