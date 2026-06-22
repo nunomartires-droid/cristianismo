@@ -460,3 +460,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Cartao: novo card_view (flat/persp_left/persp_right/tilt_up/tilt_down/iso) aplica transform perspective+rotate ao cartao (transformStyle preserve-3d). Select no admin. Default flat.
 - Backend defaults: badge_size 17, badge_shape pill, card_view flat.
 - Testado: etiqueta maior/forma fita + perspetiva renderizam; compila. Producao: precisa redeploy.
+
+## Feature — 22 Jun 2026: Promo Card avancado + Cores HEX + Botoes X + 2a Caixa inferior
+- Promo Card: 17 formas de etiqueta, 16 perspetivas do cartao, 6 efeitos da etiqueta, efeito GLOBAL do cartao (float/pulse/swing/glow/shine/shimmer), tamanho+inclinacao do titulo, linha divisoria configuravel (11 estilos + cor + espessura + inclinacao).
+- Componente ColorField (swatch+caixa hex) em TODOS os seletores de cor do Admin (Definicoes X, Botoes X, Diplomas).
+- Botoes X: cores aceitam codigo HEX personalizado (ColorSelect+paletteFromColor no ClayCard, caixa hex sempre visivel) mantendo paleta nomeada; clicar na linha da tabela abre edicao; scroll suave para o formulario ao editar; tamanho de titulo/subtitulo por botao (title_size/subtitle_size).
+- NOVA 2a caixa "Caixa inferior" (promo_card_2): editor completo reutilizavel (PromoCardEditor.jsx) com as mesmas opcoes do Promo Card; ativar/desativar; renderiza centrada ao fundo da imagem de fundo (desktop+mobile); default caixa branca, texto escuro, cantos arredondados, sombra (CARD2_DEFAULTS).
+- Backend: novos campos promo_card_2 (dict), side button title_size/subtitle_size (int).
+- Testado via screenshots (editor + Home). Producao: precisa redeploy.

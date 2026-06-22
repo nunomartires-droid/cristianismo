@@ -6,6 +6,7 @@ import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as
 import Countdown from "../../components/Countdown";
 import ChristmasBackdrop from "../../components/ChristmasBackdrop";
 import PromoCard from "../../components/PromoCard";
+import PromoCardEditor, { CARD2_DEFAULTS } from "../../components/PromoCardEditor";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
 
@@ -105,6 +106,9 @@ export default function AdminSettings({ variant = "base" }) {
   const pc = form.promo_card || {};
   const setPC = (key, val) => { dirty.current.add("promo_card"); setForm((f) => ({ ...f, promo_card: { ...(f.promo_card || {}), [key]: val } })); };
   const uploadPC = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
+  const pc2 = form.promo_card_2 || {};
+  const setPC2 = (key, val) => { dirty.current.add("promo_card_2"); setForm((f) => ({ ...f, promo_card_2: { ...(f.promo_card_2 || {}), [key]: val } })); };
+  const uploadPC2 = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC2(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const applyBgMode = (m) => {
     if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
     else if (m === "full_height") { set("bg_height_mode", "screen"); set("bg_fit", "height"); }
@@ -776,6 +780,10 @@ export default function AdminSettings({ variant = "base" }) {
 
           </div>
         )}
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Caixa inferior (sobre a imagem de fundo)</h2>
+        <p className="text-xs text-[#0B1D3A]/50 -mt-2">2ª caixa, centrada ao fundo da imagem de fundo. Mesmas opções do Cartão promocional. Por defeito é branca com texto escuro.</p>
+        <PromoCardEditor pc={pc2} setPC={setPC2} uploadPC={uploadPC2} backendUrl={backendUrl} />
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Contagem Decrescente</h2>
         <div className="rounded-2xl p-5 border border-[#0B1D3A]/5 mb-3"

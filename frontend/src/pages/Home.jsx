@@ -11,6 +11,7 @@ import { getButtonIcon } from "../lib/buttonIcons";
 import DiplomaFetchModal from "../components/DiplomaFetchModal";
 import SideButtons from "../components/SideButtons";
 import PromoCard from "../components/PromoCard";
+import { CARD2_DEFAULTS } from "../components/PromoCardEditor";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
@@ -250,6 +251,14 @@ export default function Home() {
       )}
       {diplomaMode && (
         <DiplomaFetchModal mode={diplomaMode} lang={lang} onClose={() => setDiplomaMode(null)} />
+      )}
+      {settings.promo_card_2?.enabled && (
+        <PromoCard
+          promo={{ ...CARD2_DEFAULTS, ...settings.promo_card_2 }}
+          lang={lang}
+          backendUrl={backendUrl}
+          anchorStyle={{ position: "absolute", left: "50%", bottom: `${settings.promo_card_2.offset_y ?? 24}px`, transform: "translateX(-50%)", zIndex: 30 }}
+        />
       )}
     </div>
     <SideButtons />
