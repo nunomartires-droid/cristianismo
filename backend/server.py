@@ -254,6 +254,7 @@ class SettingsUpdate(BaseModel):
     bg2_fade: Optional[float] = None
     bg2_visible: Optional[float] = None
     bg2_interval: Optional[float] = None
+    bg_overlays: Optional[List[dict]] = None
     side_block_width_pct: Optional[float] = None
     side_alunos_top_pct: Optional[float] = None
     side_alunos_left_pct: Optional[float] = None
@@ -1783,6 +1784,7 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "bg2_fade": 1,
         "bg2_visible": 3,
         "bg2_interval": 3,
+        "bg_overlays": [],
         "side_block_width_pct": 17,
         "side_alunos_top_pct": 6.5,
         "side_alunos_left_pct": 5,

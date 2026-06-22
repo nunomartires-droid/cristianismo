@@ -307,13 +307,12 @@ export default function AdminSettings({ variant = "base" }) {
                   blendMode={form.bg_blend_mode}
                   fixed={false}
                   preview={true}
-                  layer2={{
-                    enabled: form.bg2_enabled,
-                    url: form.bg2_image_path ? `${backendUrl}/api/files/${form.bg2_image_path}` : "",
-                    fit: form.bg2_fit, position: form.bg2_position, blend: form.bg2_blend_mode,
-                    blur: form.bg2_blur, opacity: form.bg2_opacity, kenBurns: form.bg2_ken_burns,
-                    parallax: false, animMode: form.bg2_anim_mode,
-                  }}
+                  overlays={(form.bg_overlays || []).map((o) => ({
+                    enabled: o.enabled,
+                    url: o.image_path ? `${backendUrl}/api/files/${o.image_path}` : "",
+                    fit: o.fit, position: o.position, blend: o.blend, blur: o.blur, opacity: o.opacity,
+                    zoom: o.zoom, kenBurns: o.ken_burns, parallax: false, animMode: "static",
+                  }))}
                 />
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                   <span className="px-3 py-1.5 rounded-full bg-white/70 text-[#0B1D3A] font-outfit font-bold text-sm shadow">Pré-visualização ao vivo</span>
@@ -411,85 +410,79 @@ export default function AdminSettings({ variant = "base" }) {
               <b>Apresentação do fundo:</b> <b>Preencher o ecrã</b> — a imagem preenche sempre a área visível (corta o que não cabe; use o <i>Posicionamento</i> para escolher a parte visível). · <b>Imagem inteira</b> — a área segue a proporção real da imagem (sem cortes). · <b>Conter</b> — mostra a imagem toda com margens. · <b>Altura manual</b> — define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
             </p>
 
-            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">2ª Imagem de Fundo (camada sobreposta)</h2>
-            <Toggle label="Ativar 2ª imagem de fundo (sobrepõe-se à imagem principal)" field="bg2_enabled" icon={ImageIcon} color="#7B2CBF" testId="toggle-bg2-enabled" />
-            {form.bg2_enabled && (
-              <div className="space-y-4">
-                <BgUploader label="2ª Imagem (PT)" field="bg2_image_path" ref_={null} />
-                <BgUploader label="2nd image (EN)" field="bg2_image_path_en" ref_={null} />
-
-                <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <label className="block text-sm">Mesclagem (Blend Mode)
-                    <select value={form.bg2_blend_mode || "normal"} onChange={(e) => set("bg2_blend_mode", e.target.value)}
-                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-blend">
-                      <option value="normal">Normal</option>
-                      <option value="multiply">Multiplicar</option>
-                      <option value="screen">Ecrã</option>
-                      <option value="overlay">Sobreposição</option>
-                      <option value="soft-light">Luz suave</option>
-                      <option value="hard-light">Luz forte</option>
-                      <option value="lighten">Clarear</option>
-                      <option value="darken">Escurecer</option>
-                      <option value="color-dodge">Subexposição</option>
-                      <option value="difference">Diferença</option>
-                      <option value="luminosity">Luminosidade</option>
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Imagens sobrepostas (camadas)</h2>
+            <p className="text-xs text-[#0B1D3A]/50 -mt-2">Adicione várias imagens por cima do fundo principal, cada uma com mesclagem, zoom, efeitos e tempo próprios.</p>
+            {overlays.map((ov, idx) => (
+              <div key={idx} className="rounded-2xl bg-white p-5 border-2 border-[#7B2CBF]/20 space-y-3" data-testid={`overlay-card-${idx}`}>
+                <div className="flex items-center justify-between">
+                  <p className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><ImageIcon size={18}/> Camada {idx + 1}</p>
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={ov.enabled !== false} onChange={(e) => setOverlay(idx, "enabled", e.target.checked)} data-testid={`overlay-enabled-${idx}`}/> Ativa</label>
+                    <button onClick={() => dupOverlay(idx)} className="text-xs px-2 py-1 rounded bg-[#005F73]/10 text-[#005F73]">Duplicar</button>
+                    <button onClick={() => removeOverlay(idx)} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600" data-testid={`overlay-remove-${idx}`}>Eliminar</button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="text-sm">Imagem (PT)
+                    <div className="flex items-center gap-2 mt-1">
+                      <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadOverlay(e.target.files[0], idx, "image_path")} className="text-xs" data-testid={`overlay-file-${idx}`}/>
+                      {ov.image_path && <img src={`${backendUrl}/api/files/${ov.image_path}`} alt="" className="h-12 w-16 object-cover rounded border"/>}
+                    </div>
+                  </div>
+                  <div className="text-sm">Imagem (EN) — opcional
+                    <div className="flex items-center gap-2 mt-1">
+                      <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadOverlay(e.target.files[0], idx, "image_path_en")} className="text-xs"/>
+                      {ov.image_path_en && <img src={`${backendUrl}/api/files/${ov.image_path_en}`} alt="" className="h-12 w-16 object-cover rounded border"/>}
+                    </div>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <label className="text-xs font-semibold">Mesclagem
+                    <select value={ov.blend || "normal"} onChange={(e) => setOverlay(idx, "blend", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid={`overlay-blend-${idx}`}>
+                      <option value="normal">Normal</option><option value="multiply">Multiplicar</option><option value="screen">Ecrã</option><option value="overlay">Sobreposição</option><option value="soft-light">Luz suave</option><option value="hard-light">Luz forte</option><option value="lighten">Clarear</option><option value="darken">Escurecer</option><option value="color-dodge">Subexposição</option><option value="difference">Diferença</option><option value="luminosity">Luminosidade</option>
                     </select>
                   </label>
-                  <label className="block text-sm">Ajuste
-                    <select value={form.bg2_fit || "cover"} onChange={(e) => set("bg2_fit", e.target.value)}
-                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-fit">
-                      <option value="cover">Preencher (cover)</option>
-                      <option value="contain">Conter (contain)</option>
-                      <option value="fill">Esticar (fill)</option>
-                      <option value="none">Tamanho original</option>
+                  <label className="text-xs font-semibold">Ajuste
+                    <select value={ov.fit || "cover"} onChange={(e) => setOverlay(idx, "fit", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
+                      <option value="cover">Preencher</option><option value="contain">Conter</option><option value="fill">Esticar</option><option value="none">Original</option>
                     </select>
                   </label>
-                  <label className="block text-sm">Posicionamento
-                    <select value={form.bg2_position || "center"} onChange={(e) => set("bg2_position", e.target.value)}
-                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-position">
-                      <option value="center">Centro</option><option value="top">Topo</option><option value="bottom">Fundo</option>
-                      <option value="left">Esquerda</option><option value="right">Direita</option>
+                  <label className="text-xs font-semibold">Posição
+                    <select value={ov.position || "center"} onChange={(e) => setOverlay(idx, "position", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
+                      <option value="center">Centro</option><option value="top">Topo</option><option value="bottom">Fundo</option><option value="left">Esquerda</option><option value="right">Direita</option>
                     </select>
                   </label>
-                  <label className="block text-sm">Opacidade: <b>{form.bg2_opacity ?? 100}%</b>
-                    <input type="range" min="0" max="100" step="5" value={form.bg2_opacity ?? 100} onChange={(e) => set("bg2_opacity", parseInt(e.target.value, 10))} className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg2-opacity" />
-                  </label>
-                  <label className="block text-sm">Desfoque (Blur): <b>{form.bg2_blur ?? 0}px</b>
-                    <input type="range" min="0" max="30" step="1" value={form.bg2_blur ?? 0} onChange={(e) => set("bg2_blur", parseInt(e.target.value, 10))} className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg2-blur" />
+                  <label className="text-xs font-semibold">Animação
+                    <select value={ov.anim_mode || "static"} onChange={(e) => setOverlay(idx, "anim_mode", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid={`overlay-anim-${idx}`}>
+                      <option value="static">Sempre visível</option><option value="delay">Após atraso</option><option value="cycle">Pisca/ciclo</option><option value="once">Única</option>
+                    </select>
                   </label>
                 </div>
-
-                <Toggle label="Zoom lento (Ken Burns) na camada 2" field="bg2_ken_burns" icon={SparkleIcon} color="#7B2CBF" testId="toggle-bg2-ken-burns" />
-                <Toggle label="Paralaxe na camada 2" field="bg2_parallax" icon={SparkleIcon} color="#005F73" testId="toggle-bg2-parallax" />
-
-                <div className="rounded-2xl bg-[#FFF7E6] border border-[#FFD93D]/40 p-5 space-y-3">
-                  <label className="block text-sm font-semibold">Animação / Tempo
-                    <select value={form.bg2_anim_mode || "static"} onChange={(e) => set("bg2_anim_mode", e.target.value)}
-                      className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-anim-mode">
-                      <option value="static">Sempre visível</option>
-                      <option value="delay">Aparece após atraso e fica (fade-in)</option>
-                      <option value="cycle">Pisca / alterna em ciclo (loop)</option>
-                      <option value="once">Aparição única (fade-in → visível → fade-out)</option>
-                    </select>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <label className="text-xs font-semibold">Zoom: <b>{Number(ov.zoom ?? 1).toFixed(2)}x</b>
+                    <input type="range" min="1" max="3" step="0.05" value={ov.zoom ?? 1} onChange={(e) => setOverlay(idx, "zoom", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" data-testid={`overlay-zoom-${idx}`}/>
                   </label>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <label className="block text-xs font-semibold">Atraso inicial (s)
-                      <input type="number" min="0" step="0.5" value={form.bg2_delay ?? 0} onChange={(e) => set("bg2_delay", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-delay" />
-                    </label>
-                    <label className="block text-xs font-semibold">Transição/fade (s)
-                      <input type="number" min="0" step="0.1" value={form.bg2_fade ?? 1} onChange={(e) => set("bg2_fade", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-fade" />
-                    </label>
-                    <label className="block text-xs font-semibold">Tempo visível (s)
-                      <input type="number" min="0" step="0.5" value={form.bg2_visible ?? 3} onChange={(e) => set("bg2_visible", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-visible" />
-                    </label>
-                    <label className="block text-xs font-semibold">Intervalo oculto (s)
-                      <input type="number" min="0" step="0.5" value={form.bg2_interval ?? 3} onChange={(e) => set("bg2_interval", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="bg2-interval" />
-                    </label>
-                  </div>
-                  <p className="text-xs text-[#0B1D3A]/50"><b>Atraso</b>: tempo antes de aparecer. <b>Transição</b>: duração do fade. <b>Tempo visível</b>: quanto fica visível (modos ciclo/única). <b>Intervalo</b>: tempo oculta entre ciclos (modo ciclo). A pré-visualização mostra a camada sempre visível.</p>
+                  <label className="text-xs font-semibold">Opacidade: <b>{ov.opacity ?? 100}%</b>
+                    <input type="range" min="0" max="100" step="5" value={ov.opacity ?? 100} onChange={(e) => setOverlay(idx, "opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]"/>
+                  </label>
+                  <label className="text-xs font-semibold">Desfoque: <b>{ov.blur ?? 0}px</b>
+                    <input type="range" min="0" max="30" step="1" value={ov.blur ?? 0} onChange={(e) => setOverlay(idx, "blur", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]"/>
+                  </label>
+                </div>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={!!ov.ken_burns} onChange={(e) => setOverlay(idx, "ken_burns", e.target.checked)}/> Zoom lento (Ken Burns)</label>
+                  <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={!!ov.parallax} onChange={(e) => setOverlay(idx, "parallax", e.target.checked)}/> Paralaxe</label>
+                </div>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <label className="text-xs font-semibold">Atraso (s)<input type="number" min="0" step="0.5" value={ov.delay ?? 0} onChange={(e) => setOverlay(idx, "delay", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15"/></label>
+                  <label className="text-xs font-semibold">Fade (s)<input type="number" min="0" step="0.1" value={ov.fade ?? 1} onChange={(e) => setOverlay(idx, "fade", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15"/></label>
+                  <label className="text-xs font-semibold">Visível (s)<input type="number" min="0" step="0.5" value={ov.visible ?? 3} onChange={(e) => setOverlay(idx, "visible", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15"/></label>
+                  <label className="text-xs font-semibold">Intervalo (s)<input type="number" min="0" step="0.5" value={ov.interval ?? 3} onChange={(e) => setOverlay(idx, "interval", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15"/></label>
                 </div>
               </div>
-            )}
+            ))}
+            <button onClick={addOverlay} className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#7B2CBF] text-white font-bold" data-testid="add-overlay-btn"><ImageIcon size={16}/> Adicionar imagem sobreposta</button>
+            <p className="text-xs text-[#0B1D3A]/50">Cada camada sobrepõe-se à anterior. <b>Zoom</b> amplia a imagem; <b>Mesclagem</b> combina com o fundo; <b>Animação</b> controla atraso/ciclo/fade. A pré-visualização mostra as camadas sempre visíveis.</p>
 
             <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cabeçalho</h2>
             <Toggle label="Mostrar cabeçalho no site" field="header_enabled" icon={Eye} color="#2D6A4F" testId="toggle-header-enabled" />

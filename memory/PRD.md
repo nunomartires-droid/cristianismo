@@ -385,3 +385,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - 2ª imagem de fundo (Definições X): bg2_enabled, bg2_image_path(_en), bg2_fit, bg2_position, bg2_blend_mode (11 modos), bg2_blur, bg2_opacity, bg2_ken_burns, bg2_parallax, bg2_anim_mode (static/delay/cycle/once), bg2_delay, bg2_fade, bg2_visible, bg2_interval. Defaults+modelo SettingsUpdate.
 - ChristmasBackdrop ganhou prop layer2 + componente Layer2 (timing via setTimeout: delay/once/cycle; opacity transition=fade; blend via mix-blend-mode dentro do mesmo stacking p/ mesclar com camada 1). preview=true força sempre visível no admin.
 - Testado: layer2 blend=screen opacity=0.7 renderiza e mescla na Home; badge/tagline cor+fonte mudam. Tudo reposto a default. Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Múltiplas camadas de fundo (bg_overlays) com zoom por camada
+- Migração: substituído o sistema single-layer bg2 por array `bg_overlays` (List[dict]) em Definições X. Cada camada: enabled, image_path(_en), fit, position, blend (11 modos), blur, opacity, **zoom (1-3x)**, ken_burns, parallax, anim_mode (static/delay/cycle/once), delay, fade, visible, interval.
+- Backend: modelo SettingsUpdate + default `"bg_overlays": []`. Testado via curl (PUT settings_x + GET settings persiste).
+- AdminSettings.jsx: UI de cartões por camada (Adicionar/Duplicar/Eliminar/Ativa) + slider de zoom. Helpers já existiam (addOverlay/setOverlay/dupOverlay/removeOverlay/uploadOverlay). Pré-visualização ao vivo usa prop `overlays` (preview=true → sempre visível).
+- ChristmasBackdrop.jsx: prop `overlays` (array) → mapeia para componente `Overlay` (antigo Layer2 renomeado). Zoom aplicado via transform scale(zoom), combinável com paralaxe (1.15*zoom).
+- Home.jsx: passa `overlays` mapeando settings.bg_overlays com URL por idioma. Campos bg2_* legados mantidos no modelo mas já não são renderizados (migração total escolhida pelo utilizador).
+- Testado: UI renderiza camadas, add/save funciona, valores persistem. Produção: precisa redeploy.

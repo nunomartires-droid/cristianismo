@@ -111,15 +111,16 @@ export default function Home() {
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
         topOffset={belowHeader ? 0 : headerH}
-        layer2={{
-          enabled: settings.bg2_enabled,
-          url: (lang === "en" && settings.bg2_image_path_en ? settings.bg2_image_path_en : settings.bg2_image_path)
-            ? `${backendUrl}/api/files/${lang === "en" && settings.bg2_image_path_en ? settings.bg2_image_path_en : settings.bg2_image_path}` : "",
-          fit: settings.bg2_fit, position: settings.bg2_position, blend: settings.bg2_blend_mode,
-          blur: settings.bg2_blur, opacity: settings.bg2_opacity, kenBurns: settings.bg2_ken_burns,
-          parallax: settings.bg2_parallax, animMode: settings.bg2_anim_mode, delay: settings.bg2_delay,
-          fade: settings.bg2_fade, visible: settings.bg2_visible, interval: settings.bg2_interval,
-        }}
+        overlays={(settings.bg_overlays || []).map((o) => {
+          const path = lang === "en" && o.image_path_en ? o.image_path_en : o.image_path;
+          return {
+            enabled: o.enabled,
+            url: path ? `${backendUrl}/api/files/${path}` : "",
+            fit: o.fit, position: o.position, blend: o.blend, blur: o.blur, opacity: o.opacity,
+            zoom: o.zoom, kenBurns: o.ken_burns, parallax: o.parallax, animMode: o.anim_mode,
+            delay: o.delay, fade: o.fade, visible: o.visible, interval: o.interval,
+          };
+        })}
       />
     <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
 
