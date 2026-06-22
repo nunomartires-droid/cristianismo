@@ -320,6 +320,7 @@ export default function AdminSettings({ variant = "base" }) {
             <Toggle label="Paralaxe (Parallax) ao deslizar" field="bg_parallax" icon={SparkleIcon} color="#005F73" testId="toggle-bg-parallax" />
             <Toggle label="Vidro Fosco (Glassmorphic)" field="bg_glass" icon={SparkleIcon} color="#2D6A4F" testId="toggle-bg-glass" />
             <Toggle label="Preenchimento Fixo (Fixed) — fundo fixo ao deslizar" field="bg_fixed" icon={SparkleIcon} color="#C1121F" testId="toggle-bg-fixed" />
+            <Toggle label="Imagem de fundo começa abaixo do cabeçalho" field="bg_below_header" icon={ImageIcon} color="#0B1D3A" testId="toggle-bg-below-header" />
 
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
               <label className="block text-sm">Altura do fundo (ajuste da área)
@@ -341,6 +342,11 @@ export default function AdminSettings({ variant = "base" }) {
                 <b>Ecrã inteiro</b>: o fundo preenche sempre a área visível, mesmo com pouco conteúdo. · <b>Automática</b>: a altura segue a proporção real da imagem (mostra a imagem inteira sem cortes). · <b>Manual</b>: define um valor (px, vh, %). Só se aplica quando há imagem de fundo.
               </p>
             </div>
+
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cabeçalho</h2>
+            <Toggle label="Mostrar cabeçalho no site" field="header_enabled" icon={Eye} color="#2D6A4F" testId="toggle-header-enabled" />
+            <Toggle label="Auto-esconder ao deslizar (desaparece ao descer, reaparece ao subir)" field="header_autohide" icon={Eye} color="#005F73" testId="toggle-header-autohide" />
+            <p className="text-xs text-[#0B1D3A]/50">Aplica-se a todo o site. Se desligar "Mostrar cabeçalho", o logótipo/menu deixam de aparecer em todas as páginas.</p>
           </div>
         )}
 

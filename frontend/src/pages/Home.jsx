@@ -45,12 +45,12 @@ export default function Home() {
 
   const heightMode = settings.bg_height_mode || "screen";
   const heightValue = settings.bg_height_value || "";
+  const belowHeader = settings.bg_below_header !== false;
 
   useEffect(() => {
     const measure = () => {
-      const h = document.querySelector('[data-testid="site-header"]');
-      const t = document.querySelector('[data-testid="header-ticker"]');
-      setHeaderH((h ? h.offsetHeight : 80) + (t ? t.offsetHeight : 0));
+      const h = document.querySelector('[data-testid="site-header-wrap"]');
+      setHeaderH(h ? h.offsetHeight : 0);
     };
     measure();
     window.addEventListener("resize", measure);
@@ -110,7 +110,7 @@ export default function Home() {
         glass={settings.bg_glass}
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
-        topOffset={headerH}
+        topOffset={belowHeader ? 0 : headerH}
       />
     <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
 

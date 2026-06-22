@@ -344,3 +344,10 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 ## Fix — 22 Jun 2026: Fundo da Home full-bleed atrás do cabeçalho + Altura configurável
 - "Altura do fundo" (Definições X): bg_height_mode (screen/auto/manual) + bg_height_value. screen=preenche ecrã entre header/footer; auto=proporção real da imagem (sem cortes); manual=valor (px/vh/%). Default base "screen". Home.jsx aplica minHeight ao container; mede header+ticker dinamicamente; auto carrega img p/ ratio.
 - Cabeçalho translúcido tapava topo da imagem: ChristmasBackdrop ganhou prop topOffset; Home passa headerH → backdrop estende-se para cima (top:-headerH) atrás do header sticky (z-40 translúcido), imagem visível através do header. backdropTop=0. Testado nos modos screen e auto.
+
+## Feature — 22 Jun 2026: Opções de cabeçalho + fundo abaixo do cabeçalho (Definições X)
+- header_enabled (bool, default true): mostrar/ocultar cabeçalho em todo o site (Header.jsx retorna null se false).
+- header_autohide (bool, default false): cabeçalho auto-esconde ao descer e reaparece ao subir (scroll listener + transform -translate-y-full no wrapper sticky data-testid=site-header-wrap).
+- bg_below_header (bool, default true): imagem de fundo começa abaixo do cabeçalho (topOffset=0) vs atrás (topOffset=headerH full-bleed). Home mede site-header-wrap p/ headerH.
+- Controlos em Definições X (AdminSettings X tab): secção "Cabeçalho" (2 toggles) + toggle no bloco de fundo. Defaults em _base_settings.
+- Testado via API+screenshots: header off (fundo no topo), autohide (esconde top=-100 ao descer / reaparece ao subir), below-header default (backdropTop=fim do header). Produção: precisa redeploy.

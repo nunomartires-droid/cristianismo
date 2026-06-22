@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
@@ -14,6 +14,22 @@ export default function Header() {
   const isAdmin = location.pathname.startsWith("/admin");
   const isHome = location.pathname === "/";
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
+  const autohide = !!settings.header_autohide;
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    if (!autohide) { setHidden(false); return; }
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > last && y > 120) setHidden(true);
+      else if (y < last) setHidden(false);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [autohide]);
+
   const logoPath = lang === "en" ? settings.logo_image_path_en : settings.logo_image_path_pt;
   const logoUrl = logoPath && settings.show_logo_image !== false ? `${backendUrl}/api/files/${logoPath}` : null;
   const headerLogoPath = lang === "en" ? settings.header_logo_path_en : settings.header_logo_path_pt;
@@ -26,9 +42,10 @@ export default function Header() {
   const tickerOn = !!settings.header_ticker_enabled && !!ticker;
 
   if (isAdmin) return null;
+  if (settings.header_enabled === false) return null;
 
   return (
-    <>
+    <div className={`sticky top-0 z-40 transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"}`} data-testid="site-header-wrap">
       {tickerOn && (
         <div className="relative z-30 overflow-hidden bg-[#0B1D3A] text-[#FFD93D]" data-testid="header-ticker">
           <div className="ticker-track py-2 font-nunito font-semibold text-sm md:text-base whitespace-nowrap">
@@ -40,7 +57,7 @@ export default function Header() {
           `}</style>
         </div>
       )}
-      <header className="sticky top-0 z-40 px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
+      <header className="px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center group shrink-0" data-testid="header-logo">
             {headerLogoUrl ? (
@@ -141,6 +158,6 @@ export default function Header() {
           <Countdown />
         </div>
       )}
-    </>
+    </div>
   );
 }
