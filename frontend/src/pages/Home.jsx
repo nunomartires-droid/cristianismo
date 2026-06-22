@@ -32,6 +32,8 @@ export default function Home() {
   const [diplomaMode, setDiplomaMode] = useState(null);
   const [imgRatio, setImgRatio] = useState(null);
   const [headerH, setHeaderH] = useState(96);
+  const [promoStyle, setPromoStyle] = useState(null);
+  const promoAnchor = (settings.promo_card && settings.promo_card.anchor) || "below_alunos";
 
   useEffect(() => {
     api.get("/home-buttons").then((r) => setCustomButtons(r.data || [])).catch(() => {});
@@ -74,6 +76,33 @@ export default function Home() {
       im.src = bgUrl;
     }
   }, [heightMode, bgUrl]);
+
+  useEffect(() => {
+    const pc = settings.promo_card;
+    if (!pc || pc.enabled === false || promoAnchor !== "below_alunos") { setPromoStyle(null); return; }
+    const update = () => {
+      if (window.innerWidth < 1024) { setPromoStyle({ bottom: "24px", left: "24px" }); return; }
+      let el = null;
+      document.querySelectorAll('[data-testid="side-block-alunos"]').forEach((e) => {
+        const r = e.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) el = e;
+      });
+      if (!el) { setPromoStyle(null); return; }
+      const r = el.getBoundingClientRect();
+      let top = r.bottom + 16;
+      if (top < 16) top = 16;
+      setPromoStyle({ top: `${top}px`, left: `${r.left}px` });
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    const id = setInterval(update, 600);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+      clearInterval(id);
+    };
+  }, [settings, promoAnchor]);
 
   let bgMinHeight;
   if (bgUrl) {
@@ -228,7 +257,7 @@ export default function Home() {
       )}
     </div>
     <SideButtons />
-    <PromoCard promo={settings.promo_card} lang={lang} backendUrl={backendUrl} />
+    <PromoCard promo={settings.promo_card} lang={lang} backendUrl={backendUrl} anchorStyle={promoStyle} />
     </>
   );
 }

@@ -54,6 +54,14 @@ body {
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes ringPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.16); } }
+@keyframes ringSpin { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+@keyframes ringGlow { 0%, 100% { box-shadow: 0 0 0px 0 var(--ring-color, #fff); } 50% { box-shadow: 0 0 12px 3px var(--ring-color, #fff); } }
+.ring-anim-pulse { animation: ringPulse 1.8s ease-in-out infinite; }
+.ring-anim-spin { animation: ringSpin 7s linear infinite; }
+.ring-anim-glow { animation: ringGlow 2s ease-in-out infinite; }
+
+
 
 /* Ken Burns — slow continuous zoom + pan for background image */
 .bg-ken-burns {

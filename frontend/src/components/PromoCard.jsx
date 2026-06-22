@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { X } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
 
-export default function PromoCard({ promo, lang = "pt", backendUrl, preview = false }) {
+export default function PromoCard({ promo, lang = "pt", backendUrl, preview = false, anchorStyle = null }) {
   const [closed, setClosed] = useState(false);
   if (!promo || promo.enabled === false) return null;
   if (closed && !preview) return null;
@@ -17,6 +17,17 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   const subtitle = tx(p.subtitle_pt, p.subtitle_en);
   const btnLabel = tx(p.btn_pt, p.btn_en);
 
+  const SHADOWS = {
+    none: "none",
+    soft: "0 10px 25px rgba(0,0,0,0.25)",
+    medium: "0 20px 45px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)",
+    strong: "0 28px 60px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.18)",
+  };
+  const cardBorder = p.border_enabled
+    ? `${p.border_width ?? 3}px ${p.border_style || "solid"} ${p.border_color || "#FFD23F"}`
+    : "1px solid rgba(255,255,255,0.08)";
+  const cardShadow = SHADOWS[p.shadow_strength || "medium"] ?? SHADOWS.medium;
+
   const card = (
     <div
       className="relative flex flex-col items-stretch shadow-2xl"
@@ -26,8 +37,8 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         background: `linear-gradient(180deg, ${p.card_bg1 || "#5B2A86"} 0%, ${p.card_bg2 || "#2E1248"} 100%)`,
         borderRadius: `${p.card_radius ?? 28}px`,
         padding: "20px 18px 22px",
-        boxShadow: "0 20px 45px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12)",
-        border: "1px solid rgba(255,255,255,0.08)",
+        boxShadow: cardShadow,
+        border: cardBorder,
       }}
     >
       {p.dismissible !== false && !preview && (
@@ -147,7 +158,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   return (
     <div
       className="fixed z-40 animate-[promoIn_0.6s_ease]"
-      style={{ bottom: `${p.offset_y ?? 24}px`, left: `${p.offset_x ?? 24}px` }}
+      style={anchorStyle || { bottom: `${p.offset_y ?? 24}px`, left: `${p.offset_x ?? 24}px` }}
       data-testid="promo-card-wrap"
     >
       {card}

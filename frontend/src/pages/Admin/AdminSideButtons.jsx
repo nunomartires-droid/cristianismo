@@ -33,14 +33,16 @@ const EMPTY = {
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
-function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null }) {
+function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0 }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
   const Icon = getButtonIcon(iconKey, null);
-  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100, overflow: ring && ring.enabled ? "visible" : undefined };
+  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100, overflow: ring && ring.enabled ? "visible" : undefined, transform: tilt ? `rotate(${tilt}deg)` : undefined };
+  const anim = ring && ring.anim ? ring.anim : "none";
+  const bs = anim === "spin" ? "dashed" : "solid";
   const ico = Icon ? (
     <span className="btn-icon relative inline-flex h-7 w-7 items-center justify-center rounded-full">
       {ring && ring.enabled && (
-        <span className="absolute rounded-full pointer-events-none" style={{ width: `${ring.size}px`, height: `${ring.size}px`, left: "50%", top: "50%", transform: "translate(-50%, -50%)", border: `${ring.thickness}px solid ${ring.color}`, opacity: Math.max(0, Math.min(100, Number(ring.opacity))) / 100 }} />
+        <span className={`absolute rounded-full pointer-events-none ${anim !== "none" ? `ring-anim-${anim}` : ""}`} style={{ width: `${ring.size}px`, height: `${ring.size}px`, left: "50%", top: "50%", transform: "translate(-50%, -50%)", border: `${ring.thickness}px ${bs} ${ring.color}`, opacity: Math.max(0, Math.min(100, Number(ring.opacity))) / 100, "--ring-color": ring.color }} />
       )}
       <Icon size={16} strokeWidth={2.6} />
     </span>
@@ -90,16 +92,19 @@ function Preview({ items, sx }) {
       thickness: sx.side_alunos_badge_ring_thickness ?? 2,
       size: sx.side_alunos_badge_ring_size ?? 40,
       opacity: sx.side_alunos_badge_ring_opacity ?? 70,
+      anim: sx.side_alunos_badge_ring_anim || "none",
     } : {
       enabled: sx.side_docentes_badge_ring_enabled === true,
       color: sx.side_docentes_badge_ring_color || "#FFFFFF",
       thickness: sx.side_docentes_badge_ring_thickness ?? 2,
       size: sx.side_docentes_badge_ring_size ?? 40,
       opacity: sx.side_docentes_badge_ring_opacity ?? 70,
+      anim: sx.side_docentes_badge_ring_anim || "none",
     };
+    const tilt = group === "alunos" ? (sx.side_alunos_badge_tilt ?? 0) : (sx.side_docentes_badge_tilt ?? 0);
     return (
       <div className="relative">
-        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} />}
+        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} />}
         <div className={boxEnabled ? "rounded-3xl shadow-lg border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
           {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
         </div>
@@ -150,6 +155,7 @@ export default function AdminSideButtons() {
       "side_docentes_badge_format", "side_docentes_badge_effect", "side_docentes_badge_opacity",
       "side_alunos_badge_ring_enabled", "side_alunos_badge_ring_color", "side_alunos_badge_ring_thickness", "side_alunos_badge_ring_size", "side_alunos_badge_ring_opacity",
       "side_docentes_badge_ring_enabled", "side_docentes_badge_ring_color", "side_docentes_badge_ring_thickness", "side_docentes_badge_ring_size", "side_docentes_badge_ring_opacity",
+      "side_alunos_badge_ring_anim", "side_docentes_badge_ring_anim", "side_alunos_badge_tilt", "side_docentes_badge_tilt",
       "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
@@ -322,9 +328,17 @@ export default function AdminSideButtons() {
                     <label className="text-xs font-semibold">Espessura: <b>{sx.side_alunos_badge_ring_thickness ?? 2}px</b><input type="range" min="1" max="8" value={sx.side_alunos_badge_ring_thickness ?? 2} onChange={(e) => setSxField("side_alunos_badge_ring_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" /></label>
                     <label className="text-xs font-semibold">Tamanho: <b>{sx.side_alunos_badge_ring_size ?? 40}px</b><input type="range" min="28" max="64" value={sx.side_alunos_badge_ring_size ?? 40} onChange={(e) => setSxField("side_alunos_badge_ring_size", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" /></label>
                     <label className="text-xs font-semibold">Opacidade: <b>{sx.side_alunos_badge_ring_opacity ?? 70}%</b><input type="range" min="10" max="100" step="5" value={sx.side_alunos_badge_ring_opacity ?? 70} onChange={(e) => setSxField("side_alunos_badge_ring_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" /></label>
+                    <label className="text-xs font-semibold col-span-2">Animação
+                      <select value={sx.side_alunos_badge_ring_anim || "none"} onChange={(e) => setSxField("side_alunos_badge_ring_anim", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-ring-anim">
+                        <option value="none">Sem animação</option><option value="pulse">Pulsar</option><option value="spin">Rodar (tracejado)</option><option value="glow">Brilho</option>
+                      </select>
+                    </label>
                   </div>
                 )}
               </div>
+              <label className="text-xs font-semibold col-span-2">Inclinação do badge: <b>{sx.side_alunos_badge_tilt ?? 0}°</b>
+                <input type="range" min="-20" max="20" step="1" value={sx.side_alunos_badge_tilt ?? 0} onChange={(e) => setSxField("side_alunos_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-tilt" />
+              </label>
             </div>
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
@@ -368,9 +382,17 @@ export default function AdminSideButtons() {
                     <label className="text-xs font-semibold">Espessura: <b>{sx.side_docentes_badge_ring_thickness ?? 2}px</b><input type="range" min="1" max="8" value={sx.side_docentes_badge_ring_thickness ?? 2} onChange={(e) => setSxField("side_docentes_badge_ring_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" /></label>
                     <label className="text-xs font-semibold">Tamanho: <b>{sx.side_docentes_badge_ring_size ?? 40}px</b><input type="range" min="28" max="64" value={sx.side_docentes_badge_ring_size ?? 40} onChange={(e) => setSxField("side_docentes_badge_ring_size", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" /></label>
                     <label className="text-xs font-semibold">Opacidade: <b>{sx.side_docentes_badge_ring_opacity ?? 70}%</b><input type="range" min="10" max="100" step="5" value={sx.side_docentes_badge_ring_opacity ?? 70} onChange={(e) => setSxField("side_docentes_badge_ring_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" /></label>
+                    <label className="text-xs font-semibold col-span-2">Animação
+                      <select value={sx.side_docentes_badge_ring_anim || "none"} onChange={(e) => setSxField("side_docentes_badge_ring_anim", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-ring-anim">
+                        <option value="none">Sem animação</option><option value="pulse">Pulsar</option><option value="spin">Rodar (tracejado)</option><option value="glow">Brilho</option>
+                      </select>
+                    </label>
                   </div>
                 )}
               </div>
+              <label className="text-xs font-semibold col-span-2">Inclinação do badge: <b>{sx.side_docentes_badge_tilt ?? 0}°</b>
+                <input type="range" min="-20" max="20" step="1" value={sx.side_docentes_badge_tilt ?? 0} onChange={(e) => setSxField("side_docentes_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-tilt" />
+              </label>
             </div>
           </div>
         </div>

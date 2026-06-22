@@ -244,6 +244,10 @@ class SettingsUpdate(BaseModel):
     side_docentes_badge_ring_thickness: Optional[int] = None
     side_docentes_badge_ring_size: Optional[int] = None
     side_docentes_badge_ring_opacity: Optional[int] = None
+    side_alunos_badge_ring_anim: Optional[str] = None
+    side_docentes_badge_ring_anim: Optional[str] = None
+    side_alunos_badge_tilt: Optional[int] = None
+    side_docentes_badge_tilt: Optional[int] = None
     hero_badge_bg_color: Optional[str] = None
     hero_badge_text_color: Optional[str] = None
     hero_badge_font: Optional[str] = None
@@ -1785,6 +1789,10 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_docentes_badge_ring_thickness": 2,
         "side_docentes_badge_ring_size": 40,
         "side_docentes_badge_ring_opacity": 70,
+        "side_alunos_badge_ring_anim": "none",
+        "side_docentes_badge_ring_anim": "none",
+        "side_alunos_badge_tilt": 0,
+        "side_docentes_badge_tilt": 0,
         "hero_badge_bg_color": "#FFD93D",
         "hero_badge_text_color": "#0B1D3A",
         "hero_badge_font": "nunito",
@@ -1832,6 +1840,8 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
             "subtitle_color": "#FFFFFF", "subtitle_font": "baloo",
             "btn_pt": "IR \u00c0 LOJA", "btn_en": "GO TO STORE",
             "btn_link": "", "btn_bg": "#FFC107", "btn_color": "#C1121F", "btn_font": "luckiest",
+            "border_enabled": False, "border_color": "#FFD23F", "border_style": "solid", "border_width": 3,
+            "shadow_strength": "medium", "anchor": "below_alunos",
         },
         "side_block_width_pct": 17,
         "side_alunos_top_pct": 6.5,

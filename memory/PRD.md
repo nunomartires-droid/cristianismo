@@ -406,3 +406,10 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Badges laterais: anel/círculo decorativo configurável à volta do ícone, SEPARADO para ALUNOS e DOCENTES. Campos: ring_enabled, ring_color, ring_thickness (1-8px), ring_size (28-64px), ring_opacity (10-100%). Backend modelo+defaults (enabled=false por defeito).
 - SideButtons.jsx (GroupBadge/IconBadge) e AdminSideButtons.jsx (PreviewBadge + controlos) renderizam o anel; overflow:visible no badge quando anel ativo para não cortar. Chaves adicionadas ao saveSx.
 - Testado: tagline vazia desaparece na Home; controlos e preview do anel no admin Botões X; persiste via /admin/settings. Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Animação+inclinação dos badges & rebordo/posição sticky do cartão promocional
+- Badges ALUNOS/DOCENTES: animação do anel (none/pulse/spin-tracejado/glow) e INCLINAÇÃO do badge (-20°..+20°), configuráveis SEPARADAMENTE. Campos: side_(alunos|docentes)_badge_ring_anim, side_(alunos|docentes)_badge_tilt. CSS keyframes ringPulse/ringSpin/ringGlow em index.css. Render em SideButtons.jsx + AdminSideButtons.jsx (controlos + preview + saveSx).
+- Cartão promocional: rebordo configurável (border_enabled/color/style[solid/dashed/dotted/double]/width) e sombra (none/soft/medium/strong). Controlos em AdminSettings (editor do cartão).
+- Posição do cartão: novo campo promo_card.anchor (below_alunos|corner). Em "below_alunos" (default) o cartão posiciona-se automaticamente por baixo do bloco ALUNOS e acompanha o scroll (fixed recalculado via getBoundingClientRect do side-block-alunos, com clamp ao topo). Mobile cai para canto inferior. PromoCard aceita prop anchorStyle; Home.jsx mede o bloco e calcula a posição.
+- NOTA: override settings_x do utilizador substitui promo_card inteiro (shallow merge) e pode não ter as novas chaves; componente tem defaults por campo (anchor->below_alunos, sombra->medium, rebordo off).
+- Testado: anéis animados + badges inclinados na Home; cartão posicionado por baixo do bloco ALUNOS (x=96,y=527) e a seguir o scroll. Produção: precisa redeploy.

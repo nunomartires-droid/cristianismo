@@ -523,6 +523,33 @@ export default function AdminSettings({ variant = "base" }) {
                 <label className="text-xs font-semibold">Fundo do cartão (topo)<input type="color" value={pc.card_bg1 || "#5B2A86"} onChange={(e) => setPC("card_bg1", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold">Fundo do cartão (base)<input type="color" value={pc.card_bg2 || "#2E1248"} onChange={(e) => setPC("card_bg2", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
               </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Posição na Home
+                  <select value={pc.anchor || "below_alunos"} onChange={(e) => setPC("anchor", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-anchor">
+                    <option value="below_alunos">Por baixo do bloco ALUNOS (colado ao scroll)</option>
+                    <option value="corner">Canto inferior esquerdo (fixo)</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Sombra
+                  <select value={pc.shadow_strength || "medium"} onChange={(e) => setPC("shadow_strength", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-shadow">
+                    <option value="none">Sem sombra</option><option value="soft">Suave</option><option value="medium">Média</option><option value="strong">Forte</option>
+                  </select>
+                </label>
+              </div>
+              <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
+                <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={!!pc.border_enabled} onChange={(e) => setPC("border_enabled", e.target.checked)} data-testid="promo-border-enabled" /> Rebordo à volta da caixa</label>
+                {pc.border_enabled && (
+                  <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                    <label className="text-xs font-semibold">Cor<input type="color" value={pc.border_color || "#FFD23F"} onChange={(e) => setPC("border_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-border-color" /></label>
+                    <label className="text-xs font-semibold">Tipo
+                      <select value={pc.border_style || "solid"} onChange={(e) => setPC("border_style", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-border-style">
+                        <option value="solid">Sólido</option><option value="dashed">Tracejado</option><option value="dotted">Pontilhado</option><option value="double">Duplo</option>
+                      </select>
+                    </label>
+                    <label className="text-xs font-semibold">Espessura: <b>{pc.border_width ?? 3}px</b><input type="range" min="1" max="12" value={pc.border_width ?? 3} onChange={(e) => setPC("border_width", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
