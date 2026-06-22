@@ -6,6 +6,7 @@ import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as
 import Countdown from "../../components/Countdown";
 import ChristmasBackdrop from "../../components/ChristmasBackdrop";
 import PromoCard from "../../components/PromoCard";
+import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
 
 const FONT_OPTIONS = [
@@ -251,11 +252,11 @@ export default function AdminSettings({ variant = "base" }) {
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:col-span-3 text-sm font-bold text-[#0B1D3A]/70">Badge "Edição 2026"</div>
           <label className="block text-sm">Cor de fundo do badge
-            <input type="color" value={form.hero_badge_bg_color || "#FFD93D"} onChange={(e) => set("hero_badge_bg_color", e.target.value)}
+            <ColorField value={form.hero_badge_bg_color || "#FFD93D"} onChange={(e) => set("hero_badge_bg_color", e.target.value)}
               className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-badge-bg" />
           </label>
           <label className="block text-sm">Cor do texto do badge
-            <input type="color" value={form.hero_badge_text_color || "#0B1D3A"} onChange={(e) => set("hero_badge_text_color", e.target.value)}
+            <ColorField value={form.hero_badge_text_color || "#0B1D3A"} onChange={(e) => set("hero_badge_text_color", e.target.value)}
               className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-badge-text" />
           </label>
           <label className="block text-sm">Tipo de letra do badge
@@ -267,7 +268,7 @@ export default function AdminSettings({ variant = "base" }) {
 
           <div className="md:col-span-3 text-sm font-bold text-[#0B1D3A]/70 mt-2">Subtítulo (tagline)</div>
           <label className="block text-sm">Cor do subtítulo
-            <input type="color" value={form.hero_tagline_color || "#0B1D3A"} onChange={(e) => set("hero_tagline_color", e.target.value)}
+            <ColorField value={form.hero_tagline_color || "#0B1D3A"} onChange={(e) => set("hero_tagline_color", e.target.value)}
               className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-tagline-color" />
           </label>
           <label className="block text-sm md:col-span-2">Tipo de letra do subtítulo
@@ -426,7 +427,7 @@ export default function AdminSettings({ variant = "base" }) {
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
                 <label className="block text-sm">Cor da Sobreposição (Overlay)
-                  <input type="color" value={form.bg_overlay_color || "#ffffff"} onChange={(e) => set("bg_overlay_color", e.target.value)}
+                  <ColorField value={form.bg_overlay_color || "#ffffff"} onChange={(e) => set("bg_overlay_color", e.target.value)}
                     className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-overlay-color" />
                 </label>
                 <label className="block text-sm font-medium">
@@ -555,8 +556,8 @@ export default function AdminSettings({ variant = "base" }) {
                 <label className="text-xs font-semibold">Cantos (px)<input type="number" min="0" max="48" value={pc.card_radius ?? 28} onChange={(e) => setPC("card_radius", parseInt(e.target.value, 10) || 0)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <label className="text-xs font-semibold">Fundo do cartão (topo)<input type="color" value={pc.card_bg1 || "#5B2A86"} onChange={(e) => setPC("card_bg1", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Fundo do cartão (base)<input type="color" value={pc.card_bg2 || "#2E1248"} onChange={(e) => setPC("card_bg2", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Fundo do cartão (topo)<ColorField value={pc.card_bg1 || "#5B2A86"} onChange={(e) => setPC("card_bg1", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Fundo do cartão (base)<ColorField value={pc.card_bg2 || "#2E1248"} onChange={(e) => setPC("card_bg2", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <label className="text-xs font-semibold">Posição na Home
@@ -600,7 +601,7 @@ export default function AdminSettings({ variant = "base" }) {
                 <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={!!pc.border_enabled} onChange={(e) => setPC("border_enabled", e.target.checked)} data-testid="promo-border-enabled" /> Rebordo à volta da caixa</label>
                 {pc.border_enabled && (
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                    <label className="text-xs font-semibold">Cor<input type="color" value={pc.border_color || "#FFD23F"} onChange={(e) => setPC("border_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-border-color" /></label>
+                    <label className="text-xs font-semibold">Cor<ColorField value={pc.border_color || "#FFD23F"} onChange={(e) => setPC("border_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-border-color" /></label>
                     <label className="text-xs font-semibold">Tipo
                       <select value={pc.border_style || "solid"} onChange={(e) => setPC("border_style", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-border-style">
                         <option value="solid">Sólido</option><option value="dashed">Tracejado</option><option value="dotted">Pontilhado</option><option value="double">Duplo</option>
@@ -634,8 +635,8 @@ export default function AdminSettings({ variant = "base" }) {
                     </select>
                   </label>
                 )}
-                <label className="text-xs font-semibold">Fundo do ícone<input type="color" value={pc.icon_bg || "#FFC107"} onChange={(e) => setPC("icon_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor do ícone<input type="color" value={pc.icon_color || "#3D1A5B"} onChange={(e) => setPC("icon_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Fundo do ícone<ColorField value={pc.icon_bg || "#FFC107"} onChange={(e) => setPC("icon_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor do ícone<ColorField value={pc.icon_color || "#3D1A5B"} onChange={(e) => setPC("icon_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
               </div>
             </div>
 
@@ -646,8 +647,8 @@ export default function AdminSettings({ variant = "base" }) {
                 <label className="text-xs font-semibold">Linha 1 (EN)<input value={pc.title1_en || ""} onChange={(e) => setPC("title1_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold">Linha 2 (PT)<input value={pc.title2_pt || ""} onChange={(e) => setPC("title2_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold">Linha 2 (EN)<input value={pc.title2_en || ""} onChange={(e) => setPC("title2_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor linha 1<input type="color" value={pc.title1_color || "#FFFFFF"} onChange={(e) => setPC("title1_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor linha 2<input type="color" value={pc.title2_color || "#FFD23F"} onChange={(e) => setPC("title2_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor linha 1<ColorField value={pc.title1_color || "#FFFFFF"} onChange={(e) => setPC("title1_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor linha 2<ColorField value={pc.title2_color || "#FFD23F"} onChange={(e) => setPC("title2_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold md:col-span-2">Fonte do título
                   <select value={pc.title_font || "luckiest"} onChange={(e) => setPC("title_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
@@ -661,8 +662,8 @@ export default function AdminSettings({ variant = "base" }) {
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs font-semibold">Texto (PT)<input value={pc.badge_pt || ""} onChange={(e) => setPC("badge_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-badge-pt" /></label>
                 <label className="text-xs font-semibold">Texto (EN)<input value={pc.badge_en || ""} onChange={(e) => setPC("badge_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor de fundo<input type="color" value={pc.badge_bg || "#E91E8C"} onChange={(e) => setPC("badge_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor do texto<input type="color" value={pc.badge_color || "#FFFFFF"} onChange={(e) => setPC("badge_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor de fundo<ColorField value={pc.badge_bg || "#E91E8C"} onChange={(e) => setPC("badge_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor do texto<ColorField value={pc.badge_color || "#FFFFFF"} onChange={(e) => setPC("badge_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold md:col-span-2">Fonte
                   <select value={pc.badge_font || "baloo"} onChange={(e) => setPC("badge_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
@@ -692,7 +693,7 @@ export default function AdminSettings({ variant = "base" }) {
               <div className="grid grid-cols-2 gap-3">
                 <label className="text-xs font-semibold">Texto (PT)<input value={pc.subtitle_pt || ""} onChange={(e) => setPC("subtitle_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-subtitle-pt" /></label>
                 <label className="text-xs font-semibold">Texto (EN)<input value={pc.subtitle_en || ""} onChange={(e) => setPC("subtitle_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor<input type="color" value={pc.subtitle_color || "#FFFFFF"} onChange={(e) => setPC("subtitle_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor<ColorField value={pc.subtitle_color || "#FFFFFF"} onChange={(e) => setPC("subtitle_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold">Fonte
                   <select value={pc.subtitle_font || "baloo"} onChange={(e) => setPC("subtitle_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
@@ -708,8 +709,8 @@ export default function AdminSettings({ variant = "base" }) {
                 <label className="text-xs font-semibold">Texto (PT)<input value={pc.btn_pt || ""} onChange={(e) => setPC("btn_pt", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-btn-pt" /></label>
                 <label className="text-xs font-semibold">Texto (EN)<input value={pc.btn_en || ""} onChange={(e) => setPC("btn_en", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold md:col-span-2">Link (URL ou /pagina)<input value={pc.btn_link || ""} onChange={(e) => setPC("btn_link", e.target.value)} placeholder="https://... ou /loja" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="promo-btn-link" /></label>
-                <label className="text-xs font-semibold">Cor de fundo<input type="color" value={pc.btn_bg || "#FFC107"} onChange={(e) => setPC("btn_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
-                <label className="text-xs font-semibold">Cor do texto<input type="color" value={pc.btn_color || "#C1121F"} onChange={(e) => setPC("btn_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor de fundo<ColorField value={pc.btn_bg || "#FFC107"} onChange={(e) => setPC("btn_bg", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Cor do texto<ColorField value={pc.btn_color || "#C1121F"} onChange={(e) => setPC("btn_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" /></label>
                 <label className="text-xs font-semibold md:col-span-2">Fonte
                   <select value={pc.btn_font || "luckiest"} onChange={(e) => setPC("btn_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
@@ -782,15 +783,15 @@ export default function AdminSettings({ variant = "base" }) {
               </select>
             </label>
             <label className="block text-sm">Cor da etiqueta
-              <input type="color" value={form.countdown_label_color || "#FF6B6B"} onChange={(e) => set("countdown_label_color", e.target.value)}
+              <ColorField value={form.countdown_label_color || "#FF6B6B"} onChange={(e) => set("countdown_label_color", e.target.value)}
                 className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/>
             </label>
             <label className="block text-sm">Cor dos números
-              <input type="color" value={form.countdown_number_color || "#FFD93D"} onChange={(e) => set("countdown_number_color", e.target.value)}
+              <ColorField value={form.countdown_number_color || "#FFD93D"} onChange={(e) => set("countdown_number_color", e.target.value)}
                 className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/>
             </label>
             <label className="block text-sm">Fundo dos cartões
-              <input type="color" value={form.countdown_number_bg || "#0B1D3A"} onChange={(e) => set("countdown_number_bg", e.target.value)}
+              <ColorField value={form.countdown_number_bg || "#0B1D3A"} onChange={(e) => set("countdown_number_bg", e.target.value)}
                 className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/>
             </label>
           </div>
@@ -845,7 +846,7 @@ export default function AdminSettings({ variant = "base" }) {
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-en"/>
               </label>
               <label className="block text-sm">Cor do texto
-                <input type="color" value={form.countdown_days_label_color || "#FF6B6B"} onChange={(e) => set("countdown_days_label_color", e.target.value)}
+                <ColorField value={form.countdown_days_label_color || "#FF6B6B"} onChange={(e) => set("countdown_days_label_color", e.target.value)}
                   className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="countdown-days-label-color"/>
               </label>
               <label className="block text-sm">Tipo de letra
@@ -1116,8 +1117,8 @@ export default function AdminSettings({ variant = "base" }) {
             <textarea value={form.footer_text_en || ""} onChange={(e) => set("footer_text_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-en-input"/>
           </label>
           <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Fundo da faixa<input type="color" value={form.footer_bg_color || "#0B1D3A"} onChange={(e) => set("footer_bg_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
-            <label className="block text-sm">Cor do texto<input type="color" value={form.footer_text_color || "#FFFFFF"} onChange={(e) => set("footer_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Fundo da faixa<ColorField value={form.footer_bg_color || "#0B1D3A"} onChange={(e) => set("footer_bg_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="block text-sm">Cor do texto<ColorField value={form.footer_text_color || "#FFFFFF"} onChange={(e) => set("footer_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
           </div>
           <div className="pt-3 mt-1 border-t border-[#0B1D3A]/10 grid grid-cols-1 md:grid-cols-2 gap-3">
             <label className="block text-sm">Email de contacto<input value={form.footer_email || ""} onChange={(e) => set("footer_email", e.target.value)} placeholder="info@eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-email-input"/></label>
@@ -1142,7 +1143,7 @@ export default function AdminSettings({ variant = "base" }) {
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <p className="text-sm font-semibold text-[#0B1D3A]">Posicionamento e estilo de cada texto</p>
-            <label className="flex items-center gap-2 text-sm">Cor base do texto<input type="color" value={form.diploma_text_color || "#0B1D3A"} onChange={(e) => set("diploma_text_color", e.target.value)} className="h-9 w-14 rounded-lg border border-[#0B1D3A]/15"/></label>
+            <label className="flex items-center gap-2 text-sm">Cor base do texto<ColorField value={form.diploma_text_color || "#0B1D3A"} onChange={(e) => set("diploma_text_color", e.target.value)} className="h-9 w-14 rounded-lg border border-[#0B1D3A]/15"/></label>
           </div>
           <p className="text-xs text-[#0B1D3A]/55">X/Y em fração da página (0–1). X: 0 = esquerda, 0.5 = centro, 1 = direita. Y: 0 = base, 1 = topo. Funciona com ou sem imagem de template.</p>
           <div className="overflow-x-auto">
@@ -1181,7 +1182,7 @@ export default function AdminSettings({ variant = "base" }) {
                         <option value="right">Dir.</option>
                       </select>
                     </td>
-                    <td className="py-1.5 px-1"><input type="color" value={getL(key, "color") || (form.diploma_text_color || "#0B1D3A")} onChange={(e) => setL(key, "color", e.target.value)} className="h-7 w-10 rounded border border-[#0B1D3A]/15" data-testid={`diploma-${key}-color`}/></td>
+                    <td className="py-1.5 px-1"><ColorField value={getL(key, "color") || (form.diploma_text_color || "#0B1D3A")} onChange={(e) => setL(key, "color", e.target.value)} className="h-7 w-10 rounded border border-[#0B1D3A]/15" data-testid={`diploma-${key}-color`}/></td>
                   </tr>
                 ))}
               </tbody>

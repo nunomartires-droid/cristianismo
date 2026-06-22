@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Save, Upload, Eye, Award, ToggleLeft, ToggleRight, CheckCircle2, AlertTriangle } from "lucide-react";
+import ColorField from "../../components/ColorField";
 
 const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
@@ -67,7 +68,7 @@ function CategoryCard({ cfg, onChange, onSave }) {
         <label className="block text-xs">Rodapé (EN)<input value={f("footer_en")} onChange={(e) => onChange("footer_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" /></label>
       </div>
       <div className="flex items-center justify-between">
-        <label className="flex items-center gap-2 text-xs">Cor do texto<input type="color" value={cfg.text_color || "#0B1D3A"} onChange={(e) => onChange("text_color", e.target.value)} className="h-8 w-12 rounded border border-[#0B1D3A]/15" /></label>
+        <label className="flex items-center gap-2 text-xs">Cor do texto<ColorField value={cfg.text_color || "#0B1D3A"} onChange={(e) => onChange("text_color", e.target.value)} className="h-8 w-12 rounded border border-[#0B1D3A]/15" /></label>
         <button type="button" onClick={onSave} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-semibold text-sm" data-testid={`diploma-cat-${cfg.category}-save`}><Save size={15} /> Guardar</button>
       </div>
     </div>
