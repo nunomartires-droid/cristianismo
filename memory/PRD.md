@@ -400,3 +400,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Backend: campo promo_card (dict) em SettingsUpdate + default completo. NOTA: settings_x faz merge shallow no topo, por isso o objeto promo_card é substituído por inteiro ao guardar (o frontend envia sempre o objeto completo; o componente tem defaults por campo).
 - buttonIcons.js: adicionados ícones cart/store/bag/tag. index.css: keyframe promoIn.
 - Testado: default presente em /api/settings; save via settings_x; pré-visualização no admin e render real na Home (canto inferior esquerdo). Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Textos vazios escondidos + anel circular nos badges ALUNOS/DOCENTES
+- Home.jsx: helper siteText(key) lê textos do contexto (valor do idioma ativo ou "" ); badge "Edição", subtítulo/tagline e logo-texto (app_name) só renderizam se tiverem valor — sem espaço reservado quando vazios (pedido 1a).
+- Badges laterais: anel/círculo decorativo configurável à volta do ícone, SEPARADO para ALUNOS e DOCENTES. Campos: ring_enabled, ring_color, ring_thickness (1-8px), ring_size (28-64px), ring_opacity (10-100%). Backend modelo+defaults (enabled=false por defeito).
+- SideButtons.jsx (GroupBadge/IconBadge) e AdminSideButtons.jsx (PreviewBadge + controlos) renderizam o anel; overflow:visible no badge quando anel ativo para não cortar. Chaves adicionadas ao saveSx.
+- Testado: tagline vazia desaparece na Home; controlos e preview do anel no admin Botões X; persiste via /admin/settings. Produção: precisa redeploy.

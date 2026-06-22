@@ -16,8 +16,16 @@ const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
 export default function Home() {
   const navigate = useNavigate();
-  const { t, lang, settings } = useApp();
+  const { t, lang, settings, texts } = useApp();
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
+  const siteText = (key) => {
+    const e = texts && texts[key];
+    if (!e) return "";
+    return (e[lang] ?? e.pt ?? e.en ?? "").trim();
+  };
+  const editionBadge = siteText("edition_badge");
+  const taglineText = siteText("tagline");
+  const appNameText = siteText("app_name");
   const [customButtons, setCustomButtons] = useState([]);
   const [fixedButtons, setFixedButtons] = useState([]);
   const [textModal, setTextModal] = useState(null);
@@ -128,17 +136,21 @@ export default function Home() {
       <div className="text-center mb-10 md:mb-14 relative">
         {position === "below_badge" ? (
           <div className="flex flex-col items-center gap-4">
-            <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
-              style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
-              <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
-            </span>
+            {editionBadge && (
+              <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
+                style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
+                <Sparkles size={16} /> {editionBadge}
+              </span>
+            )}
             {cd}
           </div>
         ) : (
-          <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
-            style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
-            <Sparkles size={16} /> {t("edition_badge", lang === "pt" ? "Edição 2026" : "2026 Edition")}
-          </span>
+          editionBadge && (
+            <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
+              style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
+              <Sparkles size={16} /> {editionBadge}
+            </span>
+          )
         )}
 
         {showLogo && (
@@ -146,18 +158,20 @@ export default function Home() {
             <img src={logoUrl} alt="" className="h-20 md:h-28" />
           </div>
         )}
-        {showText && (
+        {showText && appNameText && (
           <div className={`${showLogo ? "mt-2" : "mt-5"} mb-2 flex justify-center`}>
-            <StylizedLogo lang={lang} text={t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")} size="lg" />
+            <StylizedLogo lang={lang} text={appNameText} size="lg" />
           </div>
         )}
 
         {position === "below_logo" && cd}
 
-        <p className={`font-${settings.hero_tagline_font || "nunito"} text-base md:text-lg mt-2 max-w-2xl mx-auto`}
-          style={{ color: settings.hero_tagline_color || "#0B1D3A" }}>
-          {t("tagline")}
-        </p>
+        {taglineText && (
+          <p className={`font-${settings.hero_tagline_font || "nunito"} text-base md:text-lg mt-2 max-w-2xl mx-auto`}
+            style={{ color: settings.hero_tagline_color || "#0B1D3A" }}>
+            {taglineText}
+          </p>
+        )}
 
         {position === "below_tagline" && cd}
         {position === "center" && <div className="flex justify-center mt-4" data-testid="countdown-center">{cd}</div>}

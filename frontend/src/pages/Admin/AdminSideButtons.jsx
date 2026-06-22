@@ -33,16 +33,24 @@ const EMPTY = {
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
-function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100 }) {
+function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
   const Icon = getButtonIcon(iconKey, null);
-  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100 };
+  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100, overflow: ring && ring.enabled ? "visible" : undefined };
+  const ico = Icon ? (
+    <span className="btn-icon relative inline-flex h-7 w-7 items-center justify-center rounded-full">
+      {ring && ring.enabled && (
+        <span className="absolute rounded-full pointer-events-none" style={{ width: `${ring.size}px`, height: `${ring.size}px`, left: "50%", top: "50%", transform: "translate(-50%, -50%)", border: `${ring.thickness}px solid ${ring.color}`, opacity: Math.max(0, Math.min(100, Number(ring.opacity))) / 100 }} />
+      )}
+      <Icon size={16} strokeWidth={2.6} />
+    </span>
+  ) : null;
   return (
     <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} z-10`}>
       <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 px-4 py-1.5 font-fredoka font-bold text-base`} style={style}>
-        {Icon && align !== "right" && <span className="btn-icon inline-flex h-7 w-7 items-center justify-center rounded-full"><Icon size={16} strokeWidth={2.6} /></span>}
+        {align !== "right" && ico}
         <span className="uppercase tracking-wide">{title}</span>
-        {Icon && align === "right" && <span className="btn-icon inline-flex h-7 w-7 items-center justify-center rounded-full"><Icon size={16} strokeWidth={2.6} /></span>}
+        {align === "right" && ico}
       </span>
     </div>
   );
@@ -76,9 +84,22 @@ function Preview({ items, sx }) {
     const bf = group === "alunos" ? (sx.side_alunos_badge_format || "pill") : (sx.side_docentes_badge_format || "pill");
     const be = group === "alunos" ? (sx.side_alunos_badge_effect || "none") : (sx.side_docentes_badge_effect || "none");
     const bo = group === "alunos" ? (sx.side_alunos_badge_opacity ?? 100) : (sx.side_docentes_badge_opacity ?? 100);
+    const ring = group === "alunos" ? {
+      enabled: sx.side_alunos_badge_ring_enabled === true,
+      color: sx.side_alunos_badge_ring_color || "#FFFFFF",
+      thickness: sx.side_alunos_badge_ring_thickness ?? 2,
+      size: sx.side_alunos_badge_ring_size ?? 40,
+      opacity: sx.side_alunos_badge_ring_opacity ?? 70,
+    } : {
+      enabled: sx.side_docentes_badge_ring_enabled === true,
+      color: sx.side_docentes_badge_ring_color || "#FFFFFF",
+      thickness: sx.side_docentes_badge_ring_thickness ?? 2,
+      size: sx.side_docentes_badge_ring_size ?? 40,
+      opacity: sx.side_docentes_badge_ring_opacity ?? 70,
+    };
     return (
       <div className="relative">
-        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} />}
+        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} />}
         <div className={boxEnabled ? "rounded-3xl shadow-lg border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
           {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
         </div>
@@ -127,6 +148,8 @@ export default function AdminSideButtons() {
       "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon",
       "side_alunos_badge_format", "side_alunos_badge_effect", "side_alunos_badge_opacity",
       "side_docentes_badge_format", "side_docentes_badge_effect", "side_docentes_badge_opacity",
+      "side_alunos_badge_ring_enabled", "side_alunos_badge_ring_color", "side_alunos_badge_ring_thickness", "side_alunos_badge_ring_size", "side_alunos_badge_ring_opacity",
+      "side_docentes_badge_ring_enabled", "side_docentes_badge_ring_color", "side_docentes_badge_ring_thickness", "side_docentes_badge_ring_size", "side_docentes_badge_ring_opacity",
       "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
@@ -291,6 +314,17 @@ export default function AdminSideButtons() {
               <label className="text-xs font-semibold col-span-2">Transparência: <b>{sx.side_alunos_badge_opacity ?? 100}%</b>
                 <input type="range" min="20" max="100" step="5" value={sx.side_alunos_badge_opacity ?? 100} onChange={(e) => setSxField("side_alunos_badge_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-opacity" />
               </label>
+              <div className="col-span-2 rounded-lg bg-white border border-[#0B1D3A]/10 p-2.5 space-y-2">
+                <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={sx.side_alunos_badge_ring_enabled === true} onChange={(e) => setSxField("side_alunos_badge_ring_enabled", e.target.checked)} data-testid="sx-alunos-ring-enabled" /> Anel/círculo à volta do ícone</label>
+                {sx.side_alunos_badge_ring_enabled && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs font-semibold">Cor<input type="color" value={sx.side_alunos_badge_ring_color || "#FFFFFF"} onChange={(e) => setSxField("side_alunos_badge_ring_color", e.target.value)} className="w-full mt-1 h-8 rounded border border-[#0B1D3A]/15" data-testid="sx-alunos-ring-color" /></label>
+                    <label className="text-xs font-semibold">Espessura: <b>{sx.side_alunos_badge_ring_thickness ?? 2}px</b><input type="range" min="1" max="8" value={sx.side_alunos_badge_ring_thickness ?? 2} onChange={(e) => setSxField("side_alunos_badge_ring_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" /></label>
+                    <label className="text-xs font-semibold">Tamanho: <b>{sx.side_alunos_badge_ring_size ?? 40}px</b><input type="range" min="28" max="64" value={sx.side_alunos_badge_ring_size ?? 40} onChange={(e) => setSxField("side_alunos_badge_ring_size", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" /></label>
+                    <label className="text-xs font-semibold">Opacidade: <b>{sx.side_alunos_badge_ring_opacity ?? 70}%</b><input type="range" min="10" max="100" step="5" value={sx.side_alunos_badge_ring_opacity ?? 70} onChange={(e) => setSxField("side_alunos_badge_ring_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" /></label>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
@@ -326,6 +360,17 @@ export default function AdminSideButtons() {
               <label className="text-xs font-semibold col-span-2">Transparência: <b>{sx.side_docentes_badge_opacity ?? 100}%</b>
                 <input type="range" min="20" max="100" step="5" value={sx.side_docentes_badge_opacity ?? 100} onChange={(e) => setSxField("side_docentes_badge_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-opacity" />
               </label>
+              <div className="col-span-2 rounded-lg bg-white border border-[#0B1D3A]/10 p-2.5 space-y-2">
+                <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={sx.side_docentes_badge_ring_enabled === true} onChange={(e) => setSxField("side_docentes_badge_ring_enabled", e.target.checked)} data-testid="sx-docentes-ring-enabled" /> Anel/círculo à volta do ícone</label>
+                {sx.side_docentes_badge_ring_enabled && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="text-xs font-semibold">Cor<input type="color" value={sx.side_docentes_badge_ring_color || "#FFFFFF"} onChange={(e) => setSxField("side_docentes_badge_ring_color", e.target.value)} className="w-full mt-1 h-8 rounded border border-[#0B1D3A]/15" data-testid="sx-docentes-ring-color" /></label>
+                    <label className="text-xs font-semibold">Espessura: <b>{sx.side_docentes_badge_ring_thickness ?? 2}px</b><input type="range" min="1" max="8" value={sx.side_docentes_badge_ring_thickness ?? 2} onChange={(e) => setSxField("side_docentes_badge_ring_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" /></label>
+                    <label className="text-xs font-semibold">Tamanho: <b>{sx.side_docentes_badge_ring_size ?? 40}px</b><input type="range" min="28" max="64" value={sx.side_docentes_badge_ring_size ?? 40} onChange={(e) => setSxField("side_docentes_badge_ring_size", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" /></label>
+                    <label className="text-xs font-semibold">Opacidade: <b>{sx.side_docentes_badge_ring_opacity ?? 70}%</b><input type="range" min="10" max="100" step="5" value={sx.side_docentes_badge_ring_opacity ?? 70} onChange={(e) => setSxField("side_docentes_badge_ring_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" /></label>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -234,6 +234,16 @@ class SettingsUpdate(BaseModel):
     side_docentes_badge_format: Optional[str] = None
     side_docentes_badge_effect: Optional[str] = None
     side_docentes_badge_opacity: Optional[int] = None
+    side_alunos_badge_ring_enabled: Optional[bool] = None
+    side_alunos_badge_ring_color: Optional[str] = None
+    side_alunos_badge_ring_thickness: Optional[int] = None
+    side_alunos_badge_ring_size: Optional[int] = None
+    side_alunos_badge_ring_opacity: Optional[int] = None
+    side_docentes_badge_ring_enabled: Optional[bool] = None
+    side_docentes_badge_ring_color: Optional[str] = None
+    side_docentes_badge_ring_thickness: Optional[int] = None
+    side_docentes_badge_ring_size: Optional[int] = None
+    side_docentes_badge_ring_opacity: Optional[int] = None
     hero_badge_bg_color: Optional[str] = None
     hero_badge_text_color: Optional[str] = None
     hero_badge_font: Optional[str] = None
@@ -1765,6 +1775,16 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_docentes_badge_format": "pill",
         "side_docentes_badge_effect": "none",
         "side_docentes_badge_opacity": 100,
+        "side_alunos_badge_ring_enabled": False,
+        "side_alunos_badge_ring_color": "#FFFFFF",
+        "side_alunos_badge_ring_thickness": 2,
+        "side_alunos_badge_ring_size": 40,
+        "side_alunos_badge_ring_opacity": 70,
+        "side_docentes_badge_ring_enabled": False,
+        "side_docentes_badge_ring_color": "#FFFFFF",
+        "side_docentes_badge_ring_thickness": 2,
+        "side_docentes_badge_ring_size": 40,
+        "side_docentes_badge_ring_opacity": 70,
         "hero_badge_bg_color": "#FFD93D",
         "hero_badge_text_color": "#0B1D3A",
         "hero_badge_font": "nunito",
