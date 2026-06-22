@@ -413,3 +413,8 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Posição do cartão: novo campo promo_card.anchor (below_alunos|corner). Em "below_alunos" (default) o cartão posiciona-se automaticamente por baixo do bloco ALUNOS e acompanha o scroll (fixed recalculado via getBoundingClientRect do side-block-alunos, com clamp ao topo). Mobile cai para canto inferior. PromoCard aceita prop anchorStyle; Home.jsx mede o bloco e calcula a posição.
 - NOTA: override settings_x do utilizador substitui promo_card inteiro (shallow merge) e pode não ter as novas chaves; componente tem defaults por campo (anchor->below_alunos, sombra->medium, rebordo off).
 - Testado: anéis animados + badges inclinados na Home; cartão posicionado por baixo do bloco ALUNOS (x=96,y=527) e a seguir o scroll. Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Badges auto-ajustáveis ao anel + toggles de sombra
+- badgeSizes(ring) em SideButtons.jsx (e badgeSizesA em AdminSideButtons.jsx): com o anel ativo, o badge dimensiona tudo a partir de ring.size — módulo do ícone = ring.size, círculo do ícone = size*0.66, glyph = ~size*0.36, fontSize do texto = max(14, size*0.34), padding X/Y proporcionais. Resultado: ao aumentar/diminuir o anel, o badge (texto+tamanho) cresce/decresce mantendo as margens; o ícone escala com o anel.
+- Sombras ON/OFF: side_box_shadow (caixa de enquadramento), side_alunos_badge_shadow, side_docentes_badge_shadow. Backend modelo+defaults (True). Render: box usa shadow-xl condicional; badge usa boxShadow:none inline quando desligado. Controlos no admin (Botões X) + saveSx.
+- Testado: ALUNOS ring=62 → badge grande proporcional; DOCENTES ring=48 médio; sombras desligadas tornam caixas/badges planos. Produção: precisa redeploy.

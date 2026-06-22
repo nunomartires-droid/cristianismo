@@ -7,41 +7,59 @@ import { getButtonIcon } from "../lib/buttonIcons";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 
-function IconBadge({ Icon, ring }) {
+function badgeSizes(ring) {
+  const on = ring && ring.enabled;
+  const size = on ? Number(ring.size) || 40 : 28;
+  const module = on ? Math.max(28, size) : 28;
+  const iconCircle = on ? Math.max(22, Math.round(size * 0.66)) : 28;
+  const glyph = Math.round(iconCircle * 0.55);
+  const fontSize = on ? Math.max(14, Math.round(size * 0.34)) : 16;
+  const padX = on ? Math.max(14, Math.round(size * 0.28)) : 16;
+  const padY = on ? Math.max(6, Math.round(size * 0.14)) : 6;
+  return { on, module, iconCircle, glyph, fontSize, padX, padY };
+}
+
+function IconBadge({ Icon, ring, sz }) {
   if (!Icon) return null;
   const anim = ring && ring.anim ? ring.anim : "none";
-  const borderStyle = anim === "spin" ? "dashed" : "solid";
+  const bs = anim === "spin" ? "dashed" : "solid";
   return (
-    <span className="btn-icon relative inline-flex h-7 w-7 items-center justify-center rounded-full">
+    <span className="relative inline-flex items-center justify-center shrink-0" style={{ width: `${sz.module}px`, height: `${sz.module}px` }}>
       {ring && ring.enabled && (
         <span className={`absolute rounded-full pointer-events-none ${anim !== "none" ? `ring-anim-${anim}` : ""}`} style={{
           width: `${ring.size}px`, height: `${ring.size}px`,
           left: "50%", top: "50%", transform: "translate(-50%, -50%)",
-          border: `${ring.thickness}px ${borderStyle} ${ring.color}`,
+          border: `${ring.thickness}px ${bs} ${ring.color}`,
           opacity: Math.max(0, Math.min(100, Number(ring.opacity))) / 100,
           "--ring-color": ring.color,
         }} />
       )}
-      <Icon size={16} strokeWidth={2.6} />
+      <span className="btn-icon inline-flex items-center justify-center rounded-full" style={{ width: `${sz.iconCircle}px`, height: `${sz.iconCircle}px` }}>
+        <Icon size={sz.glyph} strokeWidth={2.4} />
+      </span>
     </span>
   );
 }
 
-function GroupBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0 }) {
+function GroupBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0, shadow = true }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
   const Icon = getButtonIcon(iconKey, null);
+  const sz = badgeSizes(ring);
   const style = {
     "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text,
     opacity: Math.max(0, Math.min(100, Number(opacity))) / 100,
     overflow: ring && ring.enabled ? "visible" : undefined,
     transform: tilt ? `rotate(${tilt}deg)` : undefined,
+    paddingLeft: `${sz.padX}px`, paddingRight: `${sz.padX}px`,
+    paddingTop: `${sz.padY}px`, paddingBottom: `${sz.padY}px`,
+    boxShadow: shadow === false ? "none" : undefined,
   };
   return (
     <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} z-10`} data-testid={`side-badge-${align}`}>
-      <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 px-4 py-1.5 font-fredoka font-bold text-base`} style={style}>
-        {align !== "right" && <IconBadge Icon={Icon} ring={ring} />}
-        <span className="uppercase tracking-wide">{title}</span>
-        {align === "right" && <IconBadge Icon={Icon} ring={ring} />}
+      <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 font-fredoka font-bold`} style={style}>
+        {align !== "right" && <IconBadge Icon={Icon} ring={ring} sz={sz} />}
+        <span className="uppercase tracking-wide" style={{ fontSize: `${sz.fontSize}px` }}>{title}</span>
+        {align === "right" && <IconBadge Icon={Icon} ring={ring} sz={sz} />}
       </span>
     </div>
   );
@@ -119,11 +137,13 @@ export default function SideButtons() {
       anim: settings.side_docentes_badge_ring_anim || "none",
     };
     const tilt = group === "alunos" ? (settings.side_alunos_badge_tilt ?? 0) : (settings.side_docentes_badge_tilt ?? 0);
+    const badgeShadow = group === "alunos" ? (settings.side_alunos_badge_shadow !== false) : (settings.side_docentes_badge_shadow !== false);
+    const boxShadowOn = settings.side_box_shadow !== false;
     return (
       <div className="relative" data-testid={`side-block-${group}`}>
-        {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} />}
+        {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div
-          className={boxEnabled ? "rounded-3xl shadow-xl backdrop-blur-sm border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"}
+          className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"}
           style={boxEnabled ? boxStyle : undefined}
         >
           {items.map(renderBtn)}

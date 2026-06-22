@@ -33,25 +33,40 @@ const EMPTY = {
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
-function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0 }) {
+function badgeSizesA(ring) {
+  const on = ring && ring.enabled;
+  const size = on ? Number(ring.size) || 40 : 28;
+  const module = on ? Math.max(28, size) : 28;
+  const iconCircle = on ? Math.max(22, Math.round(size * 0.66)) : 28;
+  const glyph = Math.round(iconCircle * 0.55);
+  const fontSize = on ? Math.max(14, Math.round(size * 0.34)) : 16;
+  const padX = on ? Math.max(14, Math.round(size * 0.28)) : 16;
+  const padY = on ? Math.max(6, Math.round(size * 0.14)) : 6;
+  return { module, iconCircle, glyph, fontSize, padX, padY };
+}
+
+function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100, ring = null, tilt = 0, shadow = true }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
   const Icon = getButtonIcon(iconKey, null);
-  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100, overflow: ring && ring.enabled ? "visible" : undefined, transform: tilt ? `rotate(${tilt}deg)` : undefined };
+  const sz = badgeSizesA(ring);
+  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100, overflow: ring && ring.enabled ? "visible" : undefined, transform: tilt ? `rotate(${tilt}deg)` : undefined, paddingLeft: `${sz.padX}px`, paddingRight: `${sz.padX}px`, paddingTop: `${sz.padY}px`, paddingBottom: `${sz.padY}px`, boxShadow: shadow === false ? "none" : undefined };
   const anim = ring && ring.anim ? ring.anim : "none";
   const bs = anim === "spin" ? "dashed" : "solid";
   const ico = Icon ? (
-    <span className="btn-icon relative inline-flex h-7 w-7 items-center justify-center rounded-full">
+    <span className="relative inline-flex items-center justify-center shrink-0" style={{ width: `${sz.module}px`, height: `${sz.module}px` }}>
       {ring && ring.enabled && (
         <span className={`absolute rounded-full pointer-events-none ${anim !== "none" ? `ring-anim-${anim}` : ""}`} style={{ width: `${ring.size}px`, height: `${ring.size}px`, left: "50%", top: "50%", transform: "translate(-50%, -50%)", border: `${ring.thickness}px ${bs} ${ring.color}`, opacity: Math.max(0, Math.min(100, Number(ring.opacity))) / 100, "--ring-color": ring.color }} />
       )}
-      <Icon size={16} strokeWidth={2.6} />
+      <span className="btn-icon inline-flex items-center justify-center rounded-full" style={{ width: `${sz.iconCircle}px`, height: `${sz.iconCircle}px` }}>
+        <Icon size={sz.glyph} strokeWidth={2.4} />
+      </span>
     </span>
   ) : null;
   return (
     <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} z-10`}>
-      <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 px-4 py-1.5 font-fredoka font-bold text-base`} style={style}>
+      <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 font-fredoka font-bold`} style={style}>
         {align !== "right" && ico}
-        <span className="uppercase tracking-wide">{title}</span>
+        <span className="uppercase tracking-wide" style={{ fontSize: `${sz.fontSize}px` }}>{title}</span>
         {align === "right" && ico}
       </span>
     </div>
@@ -102,10 +117,12 @@ function Preview({ items, sx }) {
       anim: sx.side_docentes_badge_ring_anim || "none",
     };
     const tilt = group === "alunos" ? (sx.side_alunos_badge_tilt ?? 0) : (sx.side_docentes_badge_tilt ?? 0);
+    const badgeShadow = group === "alunos" ? (sx.side_alunos_badge_shadow !== false) : (sx.side_docentes_badge_shadow !== false);
+    const boxShadowOn = sx.side_box_shadow !== false;
     return (
       <div className="relative">
-        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} />}
-        <div className={boxEnabled ? "rounded-3xl shadow-lg border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
+        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
+        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
           {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
         </div>
       </div>
@@ -148,7 +165,8 @@ export default function AdminSideButtons() {
 
   const setSxField = (k, v) => setSx((s) => ({ ...s, [k]: v }));
   const saveSx = async () => {
-    const keys = ["side_box_enabled", "side_box_color", "side_box_opacity",
+    const keys = ["side_box_enabled", "side_box_color", "side_box_opacity", "side_box_shadow",
+      "side_alunos_badge_shadow", "side_docentes_badge_shadow",
       "side_alunos_title_pt", "side_alunos_title_en", "side_alunos_badge_color", "side_alunos_badge_icon",
       "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon",
       "side_alunos_badge_format", "side_alunos_badge_effect", "side_alunos_badge_opacity",
@@ -249,6 +267,10 @@ export default function AdminSideButtons() {
           <input type="checkbox" checked={sx.side_box_enabled !== false} onChange={(e) => setSxField("side_box_enabled", e.target.checked)} data-testid="sx-box-enabled" />
           Mostrar caixa de enquadramento por trás de cada bloco
         </label>
+        <label className="flex items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={sx.side_box_shadow !== false} onChange={(e) => setSxField("side_box_shadow", e.target.checked)} data-testid="sx-box-shadow" />
+          Sombra na caixa de enquadramento
+        </label>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <label className="text-sm font-semibold">Cor da caixa
             <input type="color" value={sx.side_box_color || "#FFFFFF"} onChange={(e) => setSxField("side_box_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="sx-box-color" />
@@ -339,6 +361,7 @@ export default function AdminSideButtons() {
               <label className="text-xs font-semibold col-span-2">Inclinação do badge: <b>{sx.side_alunos_badge_tilt ?? 0}°</b>
                 <input type="range" min="-20" max="20" step="1" value={sx.side_alunos_badge_tilt ?? 0} onChange={(e) => setSxField("side_alunos_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-tilt" />
               </label>
+              <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_alunos_badge_shadow !== false} onChange={(e) => setSxField("side_alunos_badge_shadow", e.target.checked)} data-testid="sx-alunos-shadow" /> Sombra no badge</label>
             </div>
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
@@ -393,6 +416,7 @@ export default function AdminSideButtons() {
               <label className="text-xs font-semibold col-span-2">Inclinação do badge: <b>{sx.side_docentes_badge_tilt ?? 0}°</b>
                 <input type="range" min="-20" max="20" step="1" value={sx.side_docentes_badge_tilt ?? 0} onChange={(e) => setSxField("side_docentes_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-tilt" />
               </label>
+              <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_docentes_badge_shadow !== false} onChange={(e) => setSxField("side_docentes_badge_shadow", e.target.checked)} data-testid="sx-docentes-shadow" /> Sombra no badge</label>
             </div>
           </div>
         </div>

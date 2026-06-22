@@ -220,6 +220,9 @@ class SettingsUpdate(BaseModel):
     side_box_enabled: Optional[bool] = None
     side_box_color: Optional[str] = None
     side_box_opacity: Optional[int] = None
+    side_box_shadow: Optional[bool] = None
+    side_alunos_badge_shadow: Optional[bool] = None
+    side_docentes_badge_shadow: Optional[bool] = None
     side_alunos_title_pt: Optional[str] = None
     side_alunos_title_en: Optional[str] = None
     side_alunos_badge_color: Optional[str] = None
@@ -1765,6 +1768,9 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_box_enabled": True,
         "side_box_color": "#FFFFFF",
         "side_box_opacity": 85,
+        "side_box_shadow": True,
+        "side_alunos_badge_shadow": True,
+        "side_docentes_badge_shadow": True,
         "side_alunos_title_pt": "Alunos",
         "side_alunos_title_en": "Students",
         "side_alunos_badge_color": "mix_green",
