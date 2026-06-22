@@ -575,6 +575,16 @@ export default function AdminSettings({ variant = "base" }) {
                 <input type="range" min="-160" max="40" value={pc.shift_x ?? 0} onChange={(e) => setPC("shift_x", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-shift-x" />
                 <span className="text-[10px] text-[#0B1D3A]/40">Valores negativos aproximam o cartão da margem esquerda (modo "abaixo do bloco ALUNOS").</span>
               </label>
+              <label className="text-xs font-semibold block">Vista / perspetiva do cartão
+                <select value={pc.card_view || "flat"} onChange={(e) => setPC("card_view", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-card-view">
+                  <option value="flat">Normal (sem perspetiva)</option>
+                  <option value="persp_left">Perspetiva — virado à esquerda</option>
+                  <option value="persp_right">Perspetiva — virado à direita</option>
+                  <option value="tilt_up">Inclinado para trás (topo recuado)</option>
+                  <option value="tilt_down">Inclinado para a frente</option>
+                  <option value="iso">Isométrico (3D)</option>
+                </select>
+              </label>
               <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
                 <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={!!pc.border_enabled} onChange={(e) => setPC("border_enabled", e.target.checked)} data-testid="promo-border-enabled" /> Rebordo à volta da caixa</label>
                 {pc.border_enabled && (
@@ -645,6 +655,16 @@ export default function AdminSettings({ variant = "base" }) {
                 <label className="text-xs font-semibold md:col-span-2">Fonte
                   <select value={pc.badge_font || "baloo"} onChange={(e) => setPC("badge_font", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Tamanho da letra: <b>{pc.badge_size ?? 17}px</b><input type="range" min="11" max="30" value={pc.badge_size ?? 17} onChange={(e) => setPC("badge_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-badge-size" /></label>
+                <label className="text-xs font-semibold">Forma (contorno)
+                  <select value={pc.badge_shape || "pill"} onChange={(e) => setPC("badge_shape", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-badge-shape">
+                    <option value="pill">Pílula (arredondada)</option>
+                    <option value="rounded">Retângulo arredondado</option>
+                    <option value="rect">Retângulo</option>
+                    <option value="ribbon">Fita (pontas em V)</option>
+                    <option value="burst">Selo / estrela</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold md:col-span-2">Inclinação: <b>{pc.badge_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.badge_tilt ?? 0} onChange={(e) => setPC("badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-badge-tilt" /></label>

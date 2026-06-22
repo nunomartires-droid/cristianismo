@@ -28,6 +28,26 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     : "1px solid rgba(255,255,255,0.08)";
   const cardShadow = SHADOWS[p.shadow_strength || "medium"] ?? SHADOWS.medium;
 
+  const badgeSize = Number(p.badge_size) || 17;
+  const badgeShape = p.badge_shape || "pill";
+  const BADGE_SHAPES = {
+    pill: { borderRadius: "999px", padX: "16px" },
+    rounded: { borderRadius: "12px", padX: "16px" },
+    rect: { borderRadius: "4px", padX: "16px" },
+    ribbon: { borderRadius: "3px", padX: "22px", clipPath: "polygon(10px 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 10px 100%, 0 50%)" },
+    burst: { borderRadius: "0", padX: "26px", padY: "12px", clipPath: "polygon(50% 0%, 61% 7%, 73% 3%, 78% 15%, 91% 16%, 90% 29%, 100% 38%, 93% 50%, 100% 62%, 90% 71%, 91% 84%, 78% 85%, 73% 97%, 61% 93%, 50% 100%, 39% 93%, 27% 97%, 22% 85%, 9% 84%, 10% 71%, 0% 62%, 7% 50%, 0% 38%, 10% 29%, 9% 16%, 22% 15%, 27% 3%, 39% 7%)" },
+  };
+  const bShape = BADGE_SHAPES[badgeShape] || BADGE_SHAPES.pill;
+  const VIEWS = {
+    flat: undefined,
+    persp_left: "perspective(800px) rotateY(14deg)",
+    persp_right: "perspective(800px) rotateY(-14deg)",
+    tilt_up: "perspective(800px) rotateX(12deg)",
+    tilt_down: "perspective(800px) rotateX(-12deg)",
+    iso: "perspective(900px) rotateX(8deg) rotateY(-12deg)",
+  };
+  const cardTransform = VIEWS[p.card_view || "flat"];
+
   const card = (
     <div
       className="relative flex flex-col items-stretch shadow-2xl"
@@ -40,6 +60,8 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         padding: "20px 18px 30px",
         boxShadow: cardShadow,
         border: cardBorder,
+        transform: cardTransform,
+        transformStyle: cardTransform ? "preserve-3d" : undefined,
       }}
     >
       {p.dismissible !== false && !preview && (
@@ -124,12 +146,18 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         <div className="flex justify-center">
           <span
             data-testid="promo-card-badge"
-            className={`inline-block px-4 py-1.5 rounded-full font-bold text-center font-${p.badge_font || "baloo"}`}
+            className={`inline-block font-bold text-center font-${p.badge_font || "baloo"}`}
             style={{
               background: p.badge_bg || "#E91E8C",
               color: p.badge_color || "#FFFFFF",
-              fontSize: "17px",
-              boxShadow: "0 5px 12px rgba(233,30,140,0.45), inset 0 2px 2px rgba(255,255,255,0.3)",
+              fontSize: `${badgeSize}px`,
+              borderRadius: bShape.borderRadius,
+              clipPath: bShape.clipPath,
+              paddingLeft: bShape.padX,
+              paddingRight: bShape.padX,
+              paddingTop: bShape.padY || "6px",
+              paddingBottom: bShape.padY || "6px",
+              boxShadow: bShape.clipPath ? "none" : "0 5px 12px rgba(0,0,0,0.28), inset 0 2px 2px rgba(255,255,255,0.3)",
               transform: p.badge_tilt ? `rotate(${p.badge_tilt}deg)` : undefined,
             }}
           >

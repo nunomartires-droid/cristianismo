@@ -454,3 +454,9 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Visual aproximado da referencia: titulo maior (30px) com contorno (WebkitTextStroke) + sombra; toldo com "neve" (cap branco arredondado por cima das riscas); rebordo dourado configuravel; botao no rebordo inferior.
 - Novo campo promo_card.shift_x (default -28): no modo below_alunos desloca o cartao para a esquerda (margin-left negativo) ficando mais perto da margem esquerda que o bloco de botoes. Slider no admin (-160..40).
 - Testado: card left=56 vs bloco=96 (mais a esquerda); ambos visiveis. Producao: precisa redeploy.
+
+## Feature — 22 Jun 2026: Etiqueta do cartao (tamanho+forma) e vistas/perspetiva do cartao
+- Etiqueta (badge): novo badge_size (11-30px) e badge_shape (pill/rounded/rect/ribbon/burst via clip-path). PromoCard aplica fontSize/borderRadius/clipPath/padding; clipPath desliga box-shadow. Controlos no editor do cartao.
+- Cartao: novo card_view (flat/persp_left/persp_right/tilt_up/tilt_down/iso) aplica transform perspective+rotate ao cartao (transformStyle preserve-3d). Select no admin. Default flat.
+- Backend defaults: badge_size 17, badge_shape pill, card_view flat.
+- Testado: etiqueta maior/forma fita + perspetiva renderizam; compila. Producao: precisa redeploy.
