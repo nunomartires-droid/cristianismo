@@ -47,9 +47,19 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     flat: undefined,
     persp_left: "perspective(800px) rotateY(14deg)",
     persp_right: "perspective(800px) rotateY(-14deg)",
+    persp_left_strong: "perspective(700px) rotateY(26deg)",
+    persp_right_strong: "perspective(700px) rotateY(-26deg)",
     tilt_up: "perspective(800px) rotateX(12deg)",
     tilt_down: "perspective(800px) rotateX(-12deg)",
     iso: "perspective(900px) rotateX(8deg) rotateY(-12deg)",
+    iso_right: "perspective(900px) rotateX(8deg) rotateY(12deg)",
+    corner_tl: "perspective(900px) rotateX(10deg) rotateY(14deg)",
+    corner_tr: "perspective(900px) rotateX(10deg) rotateY(-14deg)",
+    corner_bl: "perspective(900px) rotateX(-10deg) rotateY(14deg)",
+    corner_br: "perspective(900px) rotateX(-10deg) rotateY(-14deg)",
+    book_left: "perspective(600px) rotateY(38deg)",
+    book_right: "perspective(600px) rotateY(-38deg)",
+    float: "perspective(1200px) rotateX(5deg)",
   };
   const cardTransform = VIEWS[p.card_view || "flat"];
 

@@ -580,8 +580,19 @@ export default function AdminSettings({ variant = "base" }) {
                   <option value="flat">Normal (sem perspetiva)</option>
                   <option value="persp_left">Perspetiva — virado à esquerda</option>
                   <option value="persp_right">Perspetiva — virado à direita</option>
+                  <option value="persp_left_strong">Perspetiva forte — esquerda</option>
+                  <option value="persp_right_strong">Perspetiva forte — direita</option>
                   <option value="tilt_up">Inclinado para trás (topo recuado)</option>
                   <option value="tilt_down">Inclinado para a frente</option>
+                  <option value="iso">Isométrica — esquerda</option>
+                  <option value="iso_right">Isométrica — direita</option>
+                  <option value="corner_tl">3D canto superior esquerdo</option>
+                  <option value="corner_tr">3D canto superior direito</option>
+                  <option value="corner_bl">3D canto inferior esquerdo</option>
+                  <option value="corner_br">3D canto inferior direito</option>
+                  <option value="book_left">Livro aberto — esquerda</option>
+                  <option value="book_right">Livro aberto — direita</option>
+                  <option value="float">Flutuante (subtil)</option>
                   <option value="iso">Isométrico (3D)</option>
                 </select>
               </label>
@@ -665,6 +676,11 @@ export default function AdminSettings({ variant = "base" }) {
                     <option value="rect">Retângulo</option>
                     <option value="ribbon">Fita (pontas em V)</option>
                     <option value="burst">Selo / estrela</option>
+                    <option value="tag">Etiqueta de preço</option>
+                    <option value="banner">Bandeira</option>
+                    <option value="chevron">Seta</option>
+                    <option value="shield">Escudo</option>
+                    <option value="diamond">Losango</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold md:col-span-2">Inclinação: <b>{pc.badge_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.badge_tilt ?? 0} onChange={(e) => setPC("badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-badge-tilt" /></label>
