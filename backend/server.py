@@ -251,6 +251,8 @@ class SettingsUpdate(BaseModel):
     side_docentes_badge_ring_anim: Optional[str] = None
     side_alunos_badge_tilt: Optional[int] = None
     side_docentes_badge_tilt: Optional[int] = None
+    side_alunos_badge_ring_margin: Optional[int] = None
+    side_docentes_badge_ring_margin: Optional[int] = None
     hero_badge_bg_color: Optional[str] = None
     hero_badge_text_color: Optional[str] = None
     hero_badge_font: Optional[str] = None
@@ -1799,6 +1801,8 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_docentes_badge_ring_anim": "none",
         "side_alunos_badge_tilt": 0,
         "side_docentes_badge_tilt": 0,
+        "side_alunos_badge_ring_margin": 10,
+        "side_docentes_badge_ring_margin": 10,
         "hero_badge_bg_color": "#FFD93D",
         "hero_badge_text_color": "#0B1D3A",
         "hero_badge_font": "nunito",

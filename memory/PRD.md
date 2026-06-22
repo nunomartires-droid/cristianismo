@@ -422,3 +422,7 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 ## Fix — 22 Jun 2026: Badges nunca sobre os botões
 - O padding-top da caixa de enquadramento passou a ser dinâmico: boxPadTop = max(28, (badgeH-16)+12), onde badgeH = sz.module + 2*sz.padY (derivado do tamanho do anel). Substituiu o pt-7 fixo em SideButtons.jsx e AdminSideButtons.jsx. Garante que o badge (mesmo grande) nunca tapa o 1.º botão.
 - Testado: ALUNOS ring=62 deixa de sobrepor "Quero jogar"; DOCENTES idem. Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Margem do anel no badge
+- Novo controlo side_(alunos|docentes)_badge_ring_margin (0-30px, default 10): define o espaço entre o anel e o bordo do badge. badgeSizes/badgeSizesA usam m -> padX=m+4, padY=m. Backend modelo+defaults; controlos no admin (Botões X, dentro da config do anel) + saveSx.
+- Testado: ALUNOS margem 22 (mais folga) vs DOCENTES 10 (mais justo); padding-top dinâmico continua a evitar sobreposição com botões. Produção: precisa redeploy.

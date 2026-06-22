@@ -36,12 +36,13 @@ const EMPTY = {
 function badgeSizesA(ring) {
   const on = ring && ring.enabled;
   const size = on ? Number(ring.size) || 40 : 28;
+  const m = ring && ring.margin != null ? Math.max(0, Number(ring.margin)) : 10;
   const module = on ? Math.max(28, size) : 28;
   const iconCircle = on ? Math.max(22, Math.round(size * 0.66)) : 28;
   const glyph = Math.round(iconCircle * 0.55);
   const fontSize = on ? Math.max(14, Math.round(size * 0.34)) : 16;
-  const padX = on ? Math.max(14, Math.round(size * 0.28)) : 16;
-  const padY = on ? Math.max(6, Math.round(size * 0.14)) : 6;
+  const padX = on ? (m + 4) : 16;
+  const padY = on ? Math.max(4, m) : 6;
   return { module, iconCircle, glyph, fontSize, padX, padY };
 }
 
@@ -108,6 +109,7 @@ function Preview({ items, sx }) {
       size: sx.side_alunos_badge_ring_size ?? 40,
       opacity: sx.side_alunos_badge_ring_opacity ?? 70,
       anim: sx.side_alunos_badge_ring_anim || "none",
+      margin: sx.side_alunos_badge_ring_margin ?? 10,
     } : {
       enabled: sx.side_docentes_badge_ring_enabled === true,
       color: sx.side_docentes_badge_ring_color || "#FFFFFF",
@@ -115,6 +117,7 @@ function Preview({ items, sx }) {
       size: sx.side_docentes_badge_ring_size ?? 40,
       opacity: sx.side_docentes_badge_ring_opacity ?? 70,
       anim: sx.side_docentes_badge_ring_anim || "none",
+      margin: sx.side_docentes_badge_ring_margin ?? 10,
     };
     const tilt = group === "alunos" ? (sx.side_alunos_badge_tilt ?? 0) : (sx.side_docentes_badge_tilt ?? 0);
     const badgeShadow = group === "alunos" ? (sx.side_alunos_badge_shadow !== false) : (sx.side_docentes_badge_shadow !== false);
@@ -176,6 +179,7 @@ export default function AdminSideButtons() {
       "side_alunos_badge_ring_enabled", "side_alunos_badge_ring_color", "side_alunos_badge_ring_thickness", "side_alunos_badge_ring_size", "side_alunos_badge_ring_opacity",
       "side_docentes_badge_ring_enabled", "side_docentes_badge_ring_color", "side_docentes_badge_ring_thickness", "side_docentes_badge_ring_size", "side_docentes_badge_ring_opacity",
       "side_alunos_badge_ring_anim", "side_docentes_badge_ring_anim", "side_alunos_badge_tilt", "side_docentes_badge_tilt",
+      "side_alunos_badge_ring_margin", "side_docentes_badge_ring_margin",
       "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
@@ -357,6 +361,7 @@ export default function AdminSideButtons() {
                         <option value="none">Sem animação</option><option value="pulse">Pulsar</option><option value="spin">Rodar (tracejado)</option><option value="glow">Brilho</option>
                       </select>
                     </label>
+                    <label className="text-xs font-semibold col-span-2">Margem do anel (espaço até ao bordo): <b>{sx.side_alunos_badge_ring_margin ?? 10}px</b><input type="range" min="0" max="30" value={sx.side_alunos_badge_ring_margin ?? 10} onChange={(e) => setSxField("side_alunos_badge_ring_margin", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-ring-margin" /></label>
                   </div>
                 )}
               </div>
@@ -412,6 +417,7 @@ export default function AdminSideButtons() {
                         <option value="none">Sem animação</option><option value="pulse">Pulsar</option><option value="spin">Rodar (tracejado)</option><option value="glow">Brilho</option>
                       </select>
                     </label>
+                    <label className="text-xs font-semibold col-span-2">Margem do anel (espaço até ao bordo): <b>{sx.side_docentes_badge_ring_margin ?? 10}px</b><input type="range" min="0" max="30" value={sx.side_docentes_badge_ring_margin ?? 10} onChange={(e) => setSxField("side_docentes_badge_ring_margin", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-ring-margin" /></label>
                   </div>
                 )}
               </div>

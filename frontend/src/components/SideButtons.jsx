@@ -10,12 +10,13 @@ const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 function badgeSizes(ring) {
   const on = ring && ring.enabled;
   const size = on ? Number(ring.size) || 40 : 28;
+  const m = ring && ring.margin != null ? Math.max(0, Number(ring.margin)) : 10;
   const module = on ? Math.max(28, size) : 28;
   const iconCircle = on ? Math.max(22, Math.round(size * 0.66)) : 28;
   const glyph = Math.round(iconCircle * 0.55);
   const fontSize = on ? Math.max(14, Math.round(size * 0.34)) : 16;
-  const padX = on ? Math.max(14, Math.round(size * 0.28)) : 16;
-  const padY = on ? Math.max(6, Math.round(size * 0.14)) : 6;
+  const padX = on ? (m + 4) : 16;
+  const padY = on ? Math.max(4, m) : 6;
   return { on, module, iconCircle, glyph, fontSize, padX, padY };
 }
 
@@ -128,6 +129,7 @@ export default function SideButtons() {
       size: settings.side_alunos_badge_ring_size ?? 40,
       opacity: settings.side_alunos_badge_ring_opacity ?? 70,
       anim: settings.side_alunos_badge_ring_anim || "none",
+      margin: settings.side_alunos_badge_ring_margin ?? 10,
     } : {
       enabled: settings.side_docentes_badge_ring_enabled === true,
       color: settings.side_docentes_badge_ring_color || "#FFFFFF",
@@ -135,6 +137,7 @@ export default function SideButtons() {
       size: settings.side_docentes_badge_ring_size ?? 40,
       opacity: settings.side_docentes_badge_ring_opacity ?? 70,
       anim: settings.side_docentes_badge_ring_anim || "none",
+      margin: settings.side_docentes_badge_ring_margin ?? 10,
     };
     const tilt = group === "alunos" ? (settings.side_alunos_badge_tilt ?? 0) : (settings.side_docentes_badge_tilt ?? 0);
     const badgeShadow = group === "alunos" ? (settings.side_alunos_badge_shadow !== false) : (settings.side_docentes_badge_shadow !== false);
