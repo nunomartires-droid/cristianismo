@@ -9,6 +9,7 @@ import Countdown from "../components/Countdown";
 import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X, Award, Download } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
 import DiplomaFetchModal from "../components/DiplomaFetchModal";
+import SideButtons from "../components/SideButtons";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
@@ -139,6 +140,9 @@ export default function Home() {
           </div>
         ))}
       </div>
+
+      <SideButtons />
+
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
       {position === "below_lang" && (

@@ -62,28 +62,35 @@ export default function ClayCard({
   icon: Icon,
   title,
   subtitle,
+  size = "lg",
   className = "",
   testId,
 }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.coral;
   const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text };
+  const SIZES = {
+    sm: { pad: "px-4 py-3", gap: "gap-3", icon: "h-9 w-9", iconSize: 18, title: "text-sm md:text-base", sub: "text-xs" },
+    md: { pad: "px-5 py-5", gap: "gap-3", icon: "h-11 w-11", iconSize: 22, title: "text-base md:text-lg", sub: "text-xs md:text-sm" },
+    lg: { pad: "px-6 py-7 md:px-8 md:py-8", gap: "gap-4", icon: "h-12 w-12 md:h-14 md:w-14", iconSize: 28, title: "text-xl md:text-2xl", sub: "text-sm md:text-base" },
+  };
+  const s = SIZES[size] || SIZES.lg;
   return (
     <button
       onClick={onClick}
       data-testid={testId}
       style={style}
-      className={`home-btn fmt-${format} fx-${effect} px-6 py-7 md:px-8 md:py-8 ${className}`}
+      className={`home-btn fmt-${format} fx-${effect} ${s.pad} ${className}`}
     >
-      <div className="relative z-[1] flex items-start gap-4">
+      <div className={`relative z-[1] flex items-start ${s.gap}`}>
         {Icon && (
-          <span className="btn-icon inline-flex h-12 w-12 md:h-14 md:w-14 items-center justify-center rounded-2xl shrink-0">
-            <Icon size={28} strokeWidth={2.5} />
+          <span className={`btn-icon inline-flex ${s.icon} items-center justify-center rounded-2xl shrink-0`}>
+            <Icon size={s.iconSize} strokeWidth={2.5} />
           </span>
         )}
         <div className="flex-1">
-          <h3 className="font-fredoka text-xl md:text-2xl font-bold leading-snug">{title}</h3>
+          <h3 className={`font-fredoka ${s.title} font-bold leading-snug`}>{title}</h3>
           {subtitle && (
-            <p className="font-nunito text-sm md:text-base mt-1 opacity-90">{subtitle}</p>
+            <p className={`font-nunito ${s.sub} mt-1 opacity-90`}>{subtitle}</p>
           )}
         </div>
       </div>

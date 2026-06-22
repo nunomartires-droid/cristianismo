@@ -332,3 +332,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 3. Removido o "Gradiente predefinido" (select) de Fundo da Página; fica apenas o gradiente CSS personalizado.
 4. Secção "Cabeçalho (Ticker / Texto)" movida de Definições/Definições X para o separador Efeitos (AdminEffects.jsx). Campos: header_ticker_*, header_extra_text_*, header_brand_*.
 - Testado via screenshots: preview X (imagem+efeitos OK), base sem preset/ticker/logo central, Efeitos com ticker, Home com fundo full-width (box x=0 width=1920 abaixo do header). Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Novo separador "Botões X" (botões nos cantos da Home)
+- Novo separador admin "Botões X" (/admin/side-buttons): cria botões adicionais nos cantos da Home. Grupo "alunos" = canto superior esquerdo; "docentes" = canto superior direito; empilham na vertical pela ordem.
+- Admin: título+subtítulo (PT/EN), ícone (~30 festivos), cor (15), formato/forma (10), efeito (18), tamanho (Pequeno/Médio/Grande), link interno (rota) OU externo (URL novo separador), Ativo/Inativo, ordem (subir/descer), duplicar e eliminar. Pré-visualização ao vivo (PT/EN) por colunas.
+- Backend: coleção side_buttons; endpoints GET /api/side-buttons (público), GET/POST/PUT/DELETE /api/admin/side-buttons, POST /api/admin/side-buttons/{id}/duplicate. Índice (group,order). Modelos SideButtonCreate/Update.
+- Frontend: componente SideButtons.jsx na Home — desktop (lg+) colunas absolutas nos cantos; mobile empilha por baixo do conteúdo (alunos depois docentes). ClayCard ganhou prop size (sm/md/lg) sem quebrar usos existentes (default lg).
+- São ADICIONAIS aos botões centrais existentes (não os substituem).
+- Testado: CRUD+duplicar via curl (200), página admin (preview+form+tabelas), Home desktop (colunas nos cantos x=320 esq / x=1344 dir). Dados de teste limpos. Produção: precisa redeploy.

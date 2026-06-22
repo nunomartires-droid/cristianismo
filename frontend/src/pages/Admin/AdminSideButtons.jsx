@@ -1,0 +1,259 @@
+import React, { useEffect, useState } from "react";
+import api from "../../lib/api";
+import { toast } from "sonner";
+import { Plus, Trash2, Edit, Save, X, Copy, Eye, GraduationCap, Users } from "lucide-react";
+import ClayCard, { BUTTON_COLORS, BUTTON_FORMATS, BUTTON_EFFECTS } from "../../components/ClayCard";
+import { BUTTON_ICON_OPTIONS, getButtonIcon } from "../../lib/buttonIcons";
+
+const COLORS = Object.entries(BUTTON_COLORS).map(([v, c]) => ({ v, label: c.label }));
+
+const SIZES = [
+  { v: "sm", label: "Pequeno" },
+  { v: "md", label: "Médio" },
+  { v: "lg", label: "Grande" },
+];
+
+const INTERNAL_ROUTES = [
+  { v: "/train", label: "Treinar (/train)" },
+  { v: "/compete", label: "Competir (/compete)" },
+  { v: "/enroll", label: "Inscrever turma (/enroll)" },
+  { v: "/rules", label: "Regras (/rules)" },
+  { v: "/results", label: "Resultados (/results)" },
+  { v: "/account", label: "Área de conta (/account)" },
+  { v: "/terms", label: "Termos (/terms)" },
+  { v: "/privacy", label: "Privacidade (/privacy)" },
+  { v: "/", label: "Início (/)" },
+];
+
+const EMPTY = {
+  group: "alunos", label_pt: "", label_en: "", subtitle_pt: "", subtitle_en: "",
+  icon: "", color: "coral", format: "clay", effect: "lift", size: "sm",
+  link_type: "internal", link_url: "/train", active: true, order: 0,
+};
+
+function Preview({ items }) {
+  const [lang, setLang] = useState("pt");
+  const sortO = (a, b) => (a.order || 0) - (b.order || 0);
+  const alunos = items.filter((b) => b.group === "alunos" && b.active !== false).sort(sortO);
+  const docentes = items.filter((b) => b.group === "docentes" && b.active !== false).sort(sortO);
+  const card = (b) => (
+    <ClayCard key={b.id} color={b.color} format={b.format} effect={b.effect} size={b.size || "sm"}
+      icon={getButtonIcon(b.icon, null)} title={lang === "pt" ? b.label_pt : b.label_en}
+      subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" />
+  );
+  return (
+    <div className="rounded-2xl border border-[#0B1D3A]/10 mb-8 overflow-hidden" data-testid="side-buttons-preview">
+      <div className="flex items-center justify-between px-4 py-3 bg-[#0B1D3A] text-white">
+        <span className="font-outfit font-bold flex items-center gap-2"><Eye size={16} /> Pré-visualização (cantos da Home)</span>
+        <div className="inline-flex rounded-full bg-white/15 p-0.5 text-xs font-semibold">
+          <button onClick={() => setLang("pt")} className={`px-3 py-1 rounded-full ${lang === "pt" ? "bg-white text-[#0B1D3A]" : "text-white"}`}>PT</button>
+          <button onClick={() => setLang("en")} className={`px-3 py-1 rounded-full ${lang === "en" ? "bg-white text-[#0B1D3A]" : "text-white"}`}>EN</button>
+        </div>
+      </div>
+      <div className="bg-[#FDFBF7] p-5">
+        <div className="grid grid-cols-2 gap-6">
+          <div className="space-y-3">
+            <p className="text-xs font-bold text-[#0B1D3A]/55 flex items-center gap-1.5"><GraduationCap size={14} /> ALUNOS (cima à esquerda)</p>
+            {alunos.length ? alunos.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4">Sem botões.</p>}
+          </div>
+          <div className="space-y-3">
+            <p className="text-xs font-bold text-[#0B1D3A]/55 flex items-center gap-1.5"><Users size={14} /> DOCENTES (cima à direita)</p>
+            {docentes.length ? docentes.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4">Sem botões.</p>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminSideButtons() {
+  const [items, setItems] = useState([]);
+  const [form, setForm] = useState(EMPTY);
+  const [editingId, setEditingId] = useState(null);
+
+  const load = async () => {
+    const { data } = await api.get("/admin/side-buttons");
+    setItems(data || []);
+  };
+  useEffect(() => { load(); }, []);
+
+  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const reset = () => { setForm(EMPTY); setEditingId(null); };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.label_pt.trim() || !form.label_en.trim()) { toast.error("Preenche o título (PT e EN)"); return; }
+    if (!form.link_url.trim()) { toast.error("Indica o link/rota do botão"); return; }
+    try {
+      if (editingId) { await api.put(`/admin/side-buttons/${editingId}`, form); toast.success("Botão atualizado"); }
+      else { await api.post("/admin/side-buttons", form); toast.success("Botão criado"); }
+      reset();
+      load();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erro"); }
+  };
+
+  const edit = (b) => { setEditingId(b.id); setForm({ ...EMPTY, ...b }); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const remove = async (id) => { if (!window.confirm("Eliminar este botão?")) return; await api.delete(`/admin/side-buttons/${id}`); load(); };
+  const duplicate = async (id) => { await api.post(`/admin/side-buttons/${id}/duplicate`); toast.success("Botão duplicado"); load(); };
+  const toggleActive = async (b) => { await api.put(`/admin/side-buttons/${b.id}`, { active: !b.active }); load(); };
+  const changeOrder = async (b, delta) => { await api.put(`/admin/side-buttons/${b.id}`, { order: (b.order || 0) + delta }); load(); };
+
+  const inputCls = "w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15";
+
+  const GroupTable = ({ group, label, Icon }) => {
+    const rows = items.filter((b) => b.group === group).sort((a, b) => (a.order || 0) - (b.order || 0));
+    return (
+      <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-hidden mb-6" data-testid={`side-table-${group}`}>
+        <div className="px-4 py-3 bg-[#F8FAFC] flex items-center gap-2 font-outfit font-bold text-[#0B1D3A]">
+          <Icon size={18} /> {label}
+        </div>
+        <table className="w-full text-sm">
+          <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
+            <tr>
+              <th className="text-left px-4 py-2">Ordem</th>
+              <th className="text-left px-4 py-2">Título (PT)</th>
+              <th className="text-left px-4 py-2">Link</th>
+              <th className="text-left px-4 py-2">Ativo</th>
+              <th className="text-right px-4 py-2">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((b) => (
+              <tr key={b.id} className="border-t border-[#0B1D3A]/5" data-testid={`side-row-${b.id}`}>
+                <td className="px-4 py-2">
+                  <div className="inline-flex items-center gap-1">
+                    <button onClick={() => changeOrder(b, -1)} className="px-1.5 rounded bg-[#0B1D3A]/5" title="Subir">▲</button>
+                    <span className="font-bold w-6 text-center">{b.order}</span>
+                    <button onClick={() => changeOrder(b, 1)} className="px-1.5 rounded bg-[#0B1D3A]/5" title="Descer">▼</button>
+                  </div>
+                </td>
+                <td className="px-4 py-2">{b.label_pt}</td>
+                <td className="px-4 py-2 text-[#0B1D3A]/70">{b.link_type === "external" ? "↗ " : "→ "}{b.link_url}</td>
+                <td className="px-4 py-2">
+                  <button onClick={() => toggleActive(b)} data-testid={`side-toggle-${b.id}`} className={`text-xs px-2 py-1 rounded-full font-semibold ${b.active ? "bg-[#2D9C5A]/15 text-[#2D9C5A]" : "bg-[#0B1D3A]/10 text-[#0B1D3A]/50"}`}>
+                    {b.active ? "Ativo" : "Inativo"}
+                  </button>
+                </td>
+                <td className="px-4 py-2 text-right">
+                  <div className="inline-flex gap-2">
+                    <button onClick={() => edit(b)} className="px-2 py-1.5 rounded-md bg-[#0B1D3A]/5" data-testid={`side-edit-${b.id}`} title="Editar"><Edit size={14} /></button>
+                    <button onClick={() => duplicate(b.id)} className="px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73]" data-testid={`side-copy-${b.id}`} title="Duplicar"><Copy size={14} /></button>
+                    <button onClick={() => remove(b.id)} className="px-2 py-1.5 rounded-md bg-red-50 text-red-600" data-testid={`side-delete-${b.id}`} title="Eliminar"><Trash2 size={14} /></button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan="5" className="px-4 py-6 text-center text-[#0B1D3A]/50">Sem botões neste grupo.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    );
+  };
+
+  return (
+    <div data-testid="admin-side-buttons-page">
+      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-1">Botões X</h1>
+      <p className="text-sm text-[#0B1D3A]/55 mb-6">Botões adicionais nos cantos da página inicial. <b>Alunos</b> = canto superior esquerdo · <b>Docentes</b> = canto superior direito. Empilham-se na vertical pela ordem definida. No telemóvel aparecem por baixo do conteúdo.</p>
+
+      <Preview items={items} />
+
+      <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-8 space-y-4" data-testid="side-button-form">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <label className="text-sm font-semibold">Grupo (localização)
+            <select value={form.group} onChange={(e) => set("group", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-group">
+              <option value="alunos">Alunos — canto superior esquerdo</option>
+              <option value="docentes">Docentes — canto superior direito</option>
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Tamanho
+            <select value={form.size} onChange={(e) => set("size", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-size">
+              {SIZES.map((s) => <option key={s.v} value={s.v}>{s.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Ordem
+            <input type="number" value={form.order} onChange={(e) => set("order", parseInt(e.target.value) || 0)} className={`${inputCls} mt-1`} data-testid="side-order" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Título (PT)
+            <input value={form.label_pt} onChange={(e) => set("label_pt", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-label-pt" placeholder="Sou aluno e quero treinar" />
+          </label>
+          <label className="text-sm font-semibold">Title (EN)
+            <input value={form.label_en} onChange={(e) => set("label_en", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-label-en" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Subtítulo (PT)
+            <input value={form.subtitle_pt} onChange={(e) => set("subtitle_pt", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-subtitle-pt" />
+          </label>
+          <label className="text-sm font-semibold">Subtitle (EN)
+            <input value={form.subtitle_en} onChange={(e) => set("subtitle_en", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-subtitle-en" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <label className="text-sm font-semibold">Cor
+            <select value={form.color} onChange={(e) => set("color", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-color">
+              {COLORS.map((c) => <option key={c.v} value={c.v}>{c.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Formato (forma)
+            <select value={form.format} onChange={(e) => set("format", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-format">
+              {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Efeito
+            <select value={form.effect} onChange={(e) => set("effect", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-effect">
+              {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Ícone
+            <select value={form.icon || ""} onChange={(e) => set("icon", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-icon">
+              <option value="">Sem ícone</option>
+              {BUTTON_ICON_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <label className="text-sm font-semibold">Tipo de link
+            <select value={form.link_type} onChange={(e) => set("link_type", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-link-type">
+              <option value="internal">Página interna</option>
+              <option value="external">Link externo (URL)</option>
+            </select>
+          </label>
+          {form.link_type === "internal" ? (
+            <label className="text-sm font-semibold md:col-span-2">Página de destino
+              <select value={form.link_url} onChange={(e) => set("link_url", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-link-internal">
+                {INTERNAL_ROUTES.map((r) => <option key={r.v} value={r.v}>{r.label}</option>)}
+                {!INTERNAL_ROUTES.some((r) => r.v === form.link_url) && <option value={form.link_url}>{form.link_url}</option>}
+              </select>
+            </label>
+          ) : (
+            <label className="text-sm font-semibold md:col-span-2">URL externo (abre em novo separador)
+              <input value={form.link_url} onChange={(e) => set("link_url", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-link-external" placeholder="https://exemplo.com" />
+            </label>
+          )}
+        </div>
+
+        <div className="flex items-center gap-4">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={!!form.active} onChange={(e) => set("active", e.target.checked)} data-testid="side-active" /> Ativo
+          </label>
+        </div>
+
+        <div className="flex gap-2">
+          <button type="submit" className="bg-[#0B1D3A] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="side-submit-btn">
+            {editingId ? <Save size={16} /> : <Plus size={16} />} {editingId ? "Atualizar botão" : "Adicionar botão"}
+          </button>
+          {editingId && <button type="button" onClick={reset} className="inline-flex items-center gap-1 px-4 py-2.5 rounded-lg bg-[#0B1D3A]/5 text-[#0B1D3A]"><X size={16} /> Cancelar</button>}
+        </div>
+      </form>
+
+      <GroupTable group="alunos" label="Alunos (canto superior esquerdo)" Icon={GraduationCap} />
+      <GroupTable group="docentes" label="Docentes (canto superior direito)" Icon={Users} />
+    </div>
+  );
+}

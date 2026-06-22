@@ -401,6 +401,40 @@ class FixedButtonUpdate(BaseModel):
     order: Optional[int] = None
 
 
+class SideButtonCreate(BaseModel):
+    group: str = "alunos"  # alunos (top-left) | docentes (top-right)
+    label_pt: str
+    label_en: str
+    subtitle_pt: str = ""
+    subtitle_en: str = ""
+    icon: str = ""
+    color: str = "coral"
+    format: str = "clay"
+    effect: str = "lift"
+    size: str = "sm"  # sm | md | lg
+    link_type: str = "internal"  # internal | external
+    link_url: str = ""
+    active: bool = True
+    order: int = 0
+
+
+class SideButtonUpdate(BaseModel):
+    group: Optional[str] = None
+    label_pt: Optional[str] = None
+    label_en: Optional[str] = None
+    subtitle_pt: Optional[str] = None
+    subtitle_en: Optional[str] = None
+    icon: Optional[str] = None
+    color: Optional[str] = None
+    format: Optional[str] = None
+    effect: Optional[str] = None
+    size: Optional[str] = None
+    link_type: Optional[str] = None
+    link_url: Optional[str] = None
+    active: Optional[bool] = None
+    order: Optional[int] = None
+
+
 # ============= HELPERS =============
 
 def _now_iso() -> str:
@@ -3116,6 +3150,67 @@ async def admin_delete_home_button(btn_id: str, request: Request):
     return {"ok": True}
 
 
+# ----- Side buttons ("Botões X") — corner columns on the home page -----
+@api.get("/side-buttons")
+async def list_side_buttons():
+    items = await db.side_buttons.find(
+        {"active": {"$ne": False}}, {"_id": 0}
+    ).sort("order", 1).to_list(200)
+    return [_clean(d) for d in items]
+
+
+@api.get("/admin/side-buttons")
+async def admin_list_side_buttons(request: Request):
+    await _ensure_admin(request)
+    items = await db.side_buttons.find({}, {"_id": 0}).sort("order", 1).to_list(200)
+    return [_clean(d) for d in items]
+
+
+@api.post("/admin/side-buttons")
+async def admin_create_side_button(body: SideButtonCreate, request: Request):
+    await _ensure_admin(request)
+    doc = body.model_dump()
+    doc["id"] = _gen_id()
+    doc["created_at"] = _now_iso()
+    await db.side_buttons.insert_one(doc)
+    return _clean(doc)
+
+
+@api.put("/admin/side-buttons/{btn_id}")
+async def admin_update_side_button(btn_id: str, body: SideButtonUpdate, request: Request):
+    await _ensure_admin(request)
+    upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if upd:
+        await db.side_buttons.update_one({"id": btn_id}, {"$set": upd})
+    doc = await db.side_buttons.find_one({"id": btn_id}, {"_id": 0})
+    if not doc:
+        raise HTTPException(404, "Not found")
+    return _clean(doc)
+
+
+@api.post("/admin/side-buttons/{btn_id}/duplicate")
+async def admin_duplicate_side_button(btn_id: str, request: Request):
+    await _ensure_admin(request)
+    src = await db.side_buttons.find_one({"id": btn_id}, {"_id": 0})
+    if not src:
+        raise HTTPException(404, "Not found")
+    src.pop("id", None)
+    src["id"] = _gen_id()
+    src["order"] = (src.get("order", 0) or 0) + 1
+    src["created_at"] = _now_iso()
+    src["label_pt"] = (src.get("label_pt") or "") + " (cópia)"
+    src["label_en"] = (src.get("label_en") or "") + " (copy)"
+    await db.side_buttons.insert_one(src)
+    return _clean(src)
+
+
+@api.delete("/admin/side-buttons/{btn_id}")
+async def admin_delete_side_button(btn_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.side_buttons.delete_one({"id": btn_id})
+    return {"ok": True}
+
+
 @api.put("/admin/settings")
 async def admin_update_settings(body: SettingsUpdate, request: Request):
     await _ensure_admin(request)
@@ -3454,6 +3549,7 @@ async def ensure_indexes():
         await db.payment_transactions.create_index("created_at")
         # misc
         await db.home_buttons.create_index("order")
+        await db.side_buttons.create_index([("group", 1), ("order", 1)])
         await db.site_texts.create_index("key")
         await db.newsletter_subscribers.create_index("email")
         logger.info("Indexes ensured")
