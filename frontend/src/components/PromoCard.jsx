@@ -87,21 +87,21 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
               />
             </>
           )}
-          {p.icon_type === "image" && p.icon_image ? (
-            <img src={`${backendUrl}/api/files/${p.icon_image}`} alt="" style={{ width: "70px", height: "70px", objectFit: "contain", filter: "drop-shadow(0 6px 10px rgba(0,0,0,0.35))" }} />
-          ) : (
-            <div
-              className="flex items-center justify-center"
-              style={{
-                width: "62px", height: "62px",
-                borderRadius: "16px",
-                background: `linear-gradient(180deg, ${p.icon_bg || "#FFC107"} 0%, #F4A700 100%)`,
-                boxShadow: "0 6px 14px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.5)",
-              }}
-            >
-              {Icon && <Icon size={32} color={p.icon_color || "#3D1A5B"} strokeWidth={2.4} />}
-            </div>
-          )}
+          <div
+            className="flex items-center justify-center"
+            style={{
+              width: "62px", height: "62px",
+              borderRadius: "16px",
+              background: `linear-gradient(180deg, ${p.icon_bg || "#FFC107"} 0%, #F4A700 100%)`,
+              boxShadow: "0 6px 14px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.5)",
+            }}
+          >
+            {p.icon_type === "image" && p.icon_image ? (
+              <img src={`${backendUrl}/api/files/${p.icon_image}`} alt="" className="h-9 w-9 object-contain" />
+            ) : (
+              Icon && <Icon size={32} color={p.icon_color || "#3D1A5B"} strokeWidth={2.4} />
+            )}
+          </div>
         </div>
 
         <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`}>

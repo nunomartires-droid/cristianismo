@@ -454,8 +454,3 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Visual aproximado da referencia: titulo maior (30px) com contorno (WebkitTextStroke) + sombra; toldo com "neve" (cap branco arredondado por cima das riscas); rebordo dourado configuravel; botao no rebordo inferior.
 - Novo campo promo_card.shift_x (default -28): no modo below_alunos desloca o cartao para a esquerda (margin-left negativo) ficando mais perto da margem esquerda que o bloco de botoes. Slider no admin (-160..40).
 - Testado: card left=56 vs bloco=96 (mais a esquerda); ambos visiveis. Producao: precisa redeploy.
-
-## Feature — 22 Jun 2026: Icone 3D do cartao promo (arte gerada)
-- Gerada arte 3D (caixa amarela + carrinho + toldo de riscas com neve), carregada para storage da app (natalmatico/images/...png) e aplicada como icon_type=image do promo_card (show_awning=false pois a arte ja inclui o toldo).
-- PromoCard: quando icon_type=image, renderiza a imagem a 70px sem a caixa amarela CSS (a arte ja tem caixa); lucide continua a usar a caixa dourada.
-- Resultado fica quase identico a referencia. Admin pode trocar/editar. Producao: precisa redeploy.
