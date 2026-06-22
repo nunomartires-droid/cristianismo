@@ -44,6 +44,11 @@ export default function SideButtons() {
   if (buttons.length === 0) return null;
 
   const boxEnabled = settings.side_box_enabled !== false;
+  const widthPct = settings.side_block_width_pct ?? 20;
+  const alunosTop = settings.side_alunos_top_pct ?? 5;
+  const alunosLeft = settings.side_alunos_left_pct ?? 3;
+  const docTop = settings.side_docentes_top_pct ?? 5;
+  const docRight = settings.side_docentes_right_pct ?? 3;
   const boxStyle = {
     backgroundColor: hexWithOpacity(settings.side_box_color || "#FFFFFF", settings.side_box_opacity ?? 85),
   };
@@ -86,11 +91,11 @@ export default function SideButtons() {
 
   return (
     <>
-      {/* Desktop: floating corner columns with framing boxes */}
-      <div className="hidden lg:block absolute top-4 left-0 w-64 xl:w-72 z-20">
+      {/* Desktop: floating boxes positioned over the background panels (% of full-width area) */}
+      <div className="hidden lg:block absolute z-20" style={{ top: `${alunosTop}%`, left: `${alunosLeft}%`, width: `${widthPct}%` }}>
         <Block items={alunos} group="alunos" align="left" />
       </div>
-      <div className="hidden lg:block absolute top-4 right-0 w-64 xl:w-72 z-20">
+      <div className="hidden lg:block absolute z-20" style={{ top: `${docTop}%`, right: `${docRight}%`, width: `${widthPct}%` }}>
         <Block items={docentes} group="docentes" align="right" />
       </div>
 

@@ -119,7 +119,8 @@ export default function AdminSideButtons() {
   const saveSx = async () => {
     const keys = ["side_box_enabled", "side_box_color", "side_box_opacity",
       "side_alunos_title_pt", "side_alunos_title_en", "side_alunos_badge_color", "side_alunos_badge_icon",
-      "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon"];
+      "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon",
+      "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
     try { await api.put("/admin/settings", payload); toast.success("Caixas e badges guardados"); }
@@ -219,6 +220,34 @@ export default function AdminSideButtons() {
           <label className="text-sm font-semibold md:col-span-2">Transparência da caixa: <span className="font-bold">{sx.side_box_opacity ?? 85}%</span>
             <input type="range" min="0" max="100" step="5" value={sx.side_box_opacity ?? 85} onChange={(e) => setSxField("side_box_opacity", parseInt(e.target.value, 10))} className="w-full mt-2 accent-[#005F73]" data-testid="sx-box-opacity" />
           </label>
+        </div>
+
+        <div className="rounded-xl bg-[#FFF7E6] border border-[#FFD93D]/40 p-4 space-y-3">
+          <p className="text-sm font-bold text-[#0B1D3A]">📐 Posição dos blocos (alinhar com a imagem de fundo)</p>
+          <p className="text-xs text-[#0B1D3A]/60">Os valores são em % da largura/altura total. Para alinhar <b>exatamente</b> com os painéis desenhados na imagem de fundo, use o modo <b>"Altura do fundo: Automática"</b> (Definições X) para a imagem aparecer inteira sem cortes.</p>
+          <label className="block text-sm font-semibold">Largura dos blocos: <span className="font-bold">{sx.side_block_width_pct ?? 20}%</span>
+            <input type="range" min="10" max="35" step="0.5" value={sx.side_block_width_pct ?? 20} onChange={(e) => setSxField("side_block_width_pct", parseFloat(e.target.value))} className="w-full mt-1 accent-[#7B2CBF]" data-testid="sx-block-width" />
+          </label>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#0B1D3A]/70">ALUNOS (esquerda)</p>
+              <label className="block text-xs">Distância do topo: <b>{sx.side_alunos_top_pct ?? 5}%</b>
+                <input type="range" min="0" max="60" step="0.5" value={sx.side_alunos_top_pct ?? 5} onChange={(e) => setSxField("side_alunos_top_pct", parseFloat(e.target.value))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-top" />
+              </label>
+              <label className="block text-xs">Distância da esquerda: <b>{sx.side_alunos_left_pct ?? 3}%</b>
+                <input type="range" min="0" max="40" step="0.5" value={sx.side_alunos_left_pct ?? 3} onChange={(e) => setSxField("side_alunos_left_pct", parseFloat(e.target.value))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-left" />
+              </label>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#0B1D3A]/70">DOCENTES (direita)</p>
+              <label className="block text-xs">Distância do topo: <b>{sx.side_docentes_top_pct ?? 5}%</b>
+                <input type="range" min="0" max="60" step="0.5" value={sx.side_docentes_top_pct ?? 5} onChange={(e) => setSxField("side_docentes_top_pct", parseFloat(e.target.value))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-top" />
+              </label>
+              <label className="block text-xs">Distância da direita: <b>{sx.side_docentes_right_pct ?? 3}%</b>
+                <input type="range" min="0" max="40" step="0.5" value={sx.side_docentes_right_pct ?? 3} onChange={(e) => setSxField("side_docentes_right_pct", parseFloat(e.target.value))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-right" />
+              </label>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">

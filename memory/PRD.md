@@ -360,3 +360,10 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Admin (Botões X): nova secção "Caixas de enquadramento e Badges" (carrega /admin/settings/base, guarda /admin/settings). Pré-visualização atualizada com caixas+badges sobre fundo escuro.
 - SideButtons.jsx reescrito: GroupBadge + caixa rgba; mobile empilha por baixo. ClayCard com size sm/2xs/xs/md/lg.
 - Testado: Home (caixas+badges renderizam, ALUNOS verde/DOCENTES roxo), save settings via API (200, persistência). Produção: precisa redeploy.
+
+## Fix — 22 Jun 2026: Alinhar caixas dos Botões X com os painéis da imagem de fundo
+- Causa: caixas ancoradas ao contentor central (max-w-7xl, estreito) em vez da largura total da imagem; + imagem em "cover" (cortada) tornava o mapeamento instável.
+- Correção: SideButtons movido para fora do contentor central → ancorado ao <main> (largura total). Posições agora em % (side_block_width_pct, side_{alunos,docentes}_top_pct, side_alunos_left_pct, side_docentes_right_pct). Modo de fundo definido para "auto" (imagem inteira, mapeamento 1:1).
+- Defaults detetados por análise da imagem (deteção de painéis brancos): ALUNOS left=5% top=6.5% width=17%; DOCENTES right=5% top=6.5%. Aplicados via /admin/settings (não eram "missing" no doc).
+- Admin (Botões X → Caixas e Badges): novos sliders de posição (largura, topo/lateral por grupo) para alinhar exatamente com qualquer imagem. Nota: usar "Altura do fundo: Automática" p/ alinhamento exato.
+- Nota: _base_settings só preenche chaves em falta; alterar defaults não sobrepõe valores já guardados → usar PUT /admin/settings.

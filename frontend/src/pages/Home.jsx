@@ -174,8 +174,6 @@ export default function Home() {
         ))}
       </div>
 
-      <SideButtons />
-
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
       {position === "below_lang" && (
@@ -201,6 +199,7 @@ export default function Home() {
         <DiplomaFetchModal mode={diplomaMode} lang={lang} onClose={() => setDiplomaMode(null)} />
       )}
     </div>
+    <SideButtons />
     </>
   );
 }
