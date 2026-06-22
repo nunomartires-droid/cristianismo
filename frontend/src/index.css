@@ -61,6 +61,12 @@ body {
 .ring-anim-spin { animation: ringSpin 7s linear infinite; }
 .ring-anim-glow { animation: ringGlow 2s ease-in-out infinite; }
 
+@keyframes promoFxPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+.promo-fx-pulse { animation: promoFxPulse 1.5s ease-in-out infinite; }
+@keyframes promoFxShine { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.55) saturate(1.2); } }
+.promo-fx-shine { animation: promoFxShine 1.8s ease-in-out infinite; }
+
+
 
 
 /* Ken Burns — slow continuous zoom + pan for background image */

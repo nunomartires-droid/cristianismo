@@ -50,6 +50,28 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
     star4: { borderRadius: "0", padX: "30px", padY: "16px", clipPath: "polygon(50% 0, 63% 37%, 100% 50%, 63% 63%, 50% 100%, 37% 63%, 0 50%, 37% 37%)" },
   };
   const bShape = BADGE_SHAPES[badgeShape] || BADGE_SHAPES.pill;
+
+  // Badge effects
+  const badgeFx = p.badge_effect || "none";
+  const BADGE_FX = {
+    none: undefined,
+    glow: `drop-shadow(0 0 5px ${p.badge_bg || "#E91E8C"}) drop-shadow(0 0 12px ${p.badge_bg || "#E91E8C"})`,
+    shadow: "drop-shadow(0 6px 7px rgba(0,0,0,0.55))",
+    sticker: "drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)",
+  };
+  const badgeFilter = BADGE_FX[badgeFx];
+  const badgeFxClass = badgeFx === "shine" ? "promo-fx-shine" : "";
+  const badgeWrapClass = badgeFx === "pulse" ? "promo-fx-pulse" : "";
+
+  // Divider line ("linha anexa") between title and badge
+  const divStyle = p.divider_style || "line";
+  const divColor = p.divider_color || "rgba(255,255,255,0.18)";
+  const divThk = p.divider_thickness ?? 1;
+  let dividerCss = { width: "100%", height: `${divThk}px` };
+  if (divStyle === "line") dividerCss.background = divColor;
+  else if (divStyle === "glow") { dividerCss.background = divColor; dividerCss.boxShadow = `0 0 8px ${divColor}, 0 0 14px ${divColor}`; dividerCss.borderRadius = "999px"; }
+  else if (divStyle === "gradient") dividerCss.background = `linear-gradient(90deg, transparent, ${divColor}, transparent)`;
+  else if (divStyle === "dashed" || divStyle === "dotted") dividerCss = { width: "100%", height: 0, borderTop: `${Math.max(2, divThk)}px ${divStyle} ${divColor}` };
   const VIEWS = {
     flat: undefined,
     persp_left: "perspective(800px) rotateY(14deg)",
@@ -148,7 +170,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
           </div>
         </div>
 
-        <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`}>
+        <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`} style={{ transform: p.title_tilt ? `rotate(${p.title_tilt}deg)` : undefined, transformOrigin: "left center" }}>
           {title1 && (
             <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "30px", textShadow: "1px 1px 0 rgba(0,0,0,0.35), 0 2px 0 rgba(0,0,0,0.25)" }}>
               {title1}
@@ -162,13 +184,15 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         </div>
       </div>
 
-      <div className="mt-3 mb-3 h-px w-full" style={{ background: "rgba(255,255,255,0.18)" }} />
+      {divStyle !== "none" && (
+        <div className="mt-3 mb-3" style={dividerCss} />
+      )}
 
       {p.badge_enabled !== false && badge && (
-        <div className="flex justify-center">
+        <div className={`flex justify-center ${badgeWrapClass}`}>
           <span
             data-testid="promo-card-badge"
-            className={`inline-block font-bold text-center font-${p.badge_font || "baloo"}`}
+            className={`inline-block font-bold text-center font-${p.badge_font || "baloo"} ${badgeFxClass}`}
             style={{
               background: p.badge_bg || "#E91E8C",
               color: p.badge_color || "#FFFFFF",
@@ -180,6 +204,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
               paddingTop: bShape.padY || "6px",
               paddingBottom: bShape.padY || "6px",
               boxShadow: bShape.clipPath ? "none" : "0 5px 12px rgba(0,0,0,0.28), inset 0 2px 2px rgba(255,255,255,0.3)",
+              filter: badgeFilter,
               transform: p.badge_tilt ? `rotate(${p.badge_tilt}deg)` : undefined,
             }}
           >

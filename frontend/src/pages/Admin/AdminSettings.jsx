@@ -654,6 +654,25 @@ export default function AdminSettings({ variant = "base" }) {
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold md:col-span-2">Inclinação do título: <b>{pc.title_tilt ?? 0}°</b><input type="range" min="-15" max="15" value={pc.title_tilt ?? 0} onChange={(e) => setPC("title_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-title-tilt" /></label>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+              <p className="font-outfit font-bold text-[#0B1D3A]">Linha divisória (anexa)</p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="text-xs font-semibold">Estilo
+                  <select value={pc.divider_style || "line"} onChange={(e) => setPC("divider_style", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-divider-style">
+                    <option value="none">Sem linha</option>
+                    <option value="line">Linha simples</option>
+                    <option value="glow">Linha com brilho</option>
+                    <option value="gradient">Gradiente (esbatido)</option>
+                    <option value="dashed">Tracejada</option>
+                    <option value="dotted">Pontilhada</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Cor<ColorField value={pc.divider_color || "#FFFFFF"} onChange={(e) => setPC("divider_color", e.target.value)} className="w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-divider-color" /></label>
+                <label className="text-xs font-semibold md:col-span-2">Espessura: <b>{pc.divider_thickness ?? 1}px</b><input type="range" min="1" max="10" value={pc.divider_thickness ?? 1} onChange={(e) => setPC("divider_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-divider-thickness" /></label>
               </div>
             </div>
 
@@ -689,6 +708,16 @@ export default function AdminSettings({ variant = "base" }) {
                     <option value="double_chevron">Seta dupla</option>
                     <option value="bookmark">Marcador</option>
                     <option value="star4">Estrela (4 pontas)</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Efeito
+                  <select value={pc.badge_effect || "none"} onChange={(e) => setPC("badge_effect", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-badge-effect">
+                    <option value="none">Nenhum</option>
+                    <option value="glow">Brilho (cor da etiqueta)</option>
+                    <option value="shadow">Sombra forte</option>
+                    <option value="sticker">Contorno branco (autocolante)</option>
+                    <option value="pulse">Pulsar (animado)</option>
+                    <option value="shine">Cintilar (animado)</option>
                   </select>
                 </label>
                 <label className="text-xs font-semibold md:col-span-2">Inclinação: <b>{pc.badge_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.badge_tilt ?? 0} onChange={(e) => setPC("badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-badge-tilt" /></label>
