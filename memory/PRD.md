@@ -324,3 +324,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Backend: defaults adicionados em _base_settings; campos passam via /api/admin/settings_x (aceita dict arbitrário) e aparecem no /api/settings efetivo.
 - Frontend: ChristmasBackdrop.jsx aceita as novas props (fit/position/blur/kenBurns/parallax/glass/blendMode/fixed/overlayColor); Home.jsx passa settings; animação CSS .bg-ken-burns em index.css.
 - Testado: UI (screenshots X e base) + fluxo PUT settings_x → GET /api/settings (200, persistência OK). Produção: precisa redeploy.
+
+## Feature — 22 Jun 2026: Refinamentos do Fundo da Home + reorganização de separadores
+0. Mini pré-visualização ao vivo do Fundo da Home (imagem PT + efeitos) dentro de Definições X (ChristmasBackdrop num contentor `relative h-64 isolate`; testid x-bg-live-preview).
+1. A imagem de fundo da Home passa a ocupar TODA a área entre cabeçalho e rodapé (ChristmasBackdrop movido para fora do contentor max-w-7xl em Home.jsx; absolute inset-0 relativo ao <main>, full width).
+2. Removidas de Definições/Definições X as opções "Logo NATALMÁTICO (PT)/X-MATHS Logo (EN) — central na Home" (uploaders logo_image_path_pt/en).
+3. Removido o "Gradiente predefinido" (select) de Fundo da Página; fica apenas o gradiente CSS personalizado.
+4. Secção "Cabeçalho (Ticker / Texto)" movida de Definições/Definições X para o separador Efeitos (AdminEffects.jsx). Campos: header_ticker_*, header_extra_text_*, header_brand_*.
+- Testado via screenshots: preview X (imagem+efeitos OK), base sem preset/ticker/logo central, Efeitos com ticker, Home com fundo full-width (box x=0 width=1920 abaixo do header). Produção: precisa redeploy.

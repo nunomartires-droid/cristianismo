@@ -62,7 +62,7 @@ export default function Home() {
   const cd = <Countdown />;
 
   return (
-    <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page">
+    <>
       <ChristmasBackdrop
         bgUrl={bgUrl}
         gradient={settings.background_gradient}
@@ -78,6 +78,7 @@ export default function Home() {
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
       />
+    <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page">
 
       <div className="text-center mb-10 md:mb-14 relative">
         {position === "below_badge" ? (
@@ -163,5 +164,6 @@ export default function Home() {
         <DiplomaFetchModal mode={diplomaMode} lang={lang} onClose={() => setDiplomaMode(null)} />
       )}
     </div>
+    </>
   );
 }

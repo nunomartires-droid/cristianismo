@@ -168,6 +168,44 @@ export default function AdminEffects() {
             <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido (ou ao clicar) desaparece com o efeito escolhido.</p>
           </div>
         )}
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cabeçalho (Ticker / Texto)</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={!!form.header_ticker_enabled} onChange={(e) => set("header_ticker_enabled", e.target.checked)} data-testid="ticker-enabled" />
+            Ativar ticker (faixa rolante tipo TV)
+          </label>
+          <label className="block text-sm">Ticker (PT)
+            <textarea value={form.header_ticker_pt || ""} onChange={(e) => set("header_ticker_pt", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Ticker (EN)
+            <textarea value={form.header_ticker_en || ""} onChange={(e) => set("header_ticker_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Texto extra junto ao logo (PT)
+            <input value={form.header_extra_text_pt || ""} onChange={(e) => set("header_extra_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Extra text next to logo (EN)
+            <input value={form.header_extra_text_en || ""} onChange={(e) => set("header_extra_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <div className="md:col-span-2 mt-2 pt-3 border-t border-[#0B1D3A]/10">
+            <p className="text-sm font-semibold text-[#0B1D3A]/70">Marca junto ao logo (ex.: EUDACTICA / EDITORES)</p>
+          </div>
+          <label className="block text-sm">Título da marca (PT)
+            <input value={form.header_brand_title_pt || ""} onChange={(e) => set("header_brand_title_pt", e.target.value)} placeholder="EUDACTICA" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Brand title (EN)
+            <input value={form.header_brand_title_en || ""} onChange={(e) => set("header_brand_title_en", e.target.value)} placeholder="EUDACTICA" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Subtítulo da marca (PT)
+            <input value={form.header_brand_subtitle_pt || ""} onChange={(e) => set("header_brand_subtitle_pt", e.target.value)} placeholder="EDITORES" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm">Brand subtitle (EN)
+            <input value={form.header_brand_subtitle_en || ""} onChange={(e) => set("header_brand_subtitle_en", e.target.value)} placeholder="PUBLISHERS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+          <label className="block text-sm md:col-span-2">Link da marca (abre em novo separador) — opcional
+            <input value={form.header_brand_url || ""} onChange={(e) => set("header_brand_url", e.target.value)} placeholder="https://eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+          </label>
+        </div>
       </div>
     </div>
   );

@@ -4,6 +4,7 @@ import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, Music, Volume2 } from "lucide-react";
 import Countdown from "../../components/Countdown";
+import ChristmasBackdrop from "../../components/ChristmasBackdrop";
 
 const DIPLOMA_ELEMENTS = [
   ["logo", "Logótipo (imagem)"],
@@ -197,8 +198,6 @@ export default function AdminSettings({ variant = "base" }) {
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logo e Texto</h2>
         <Toggle label="Mostrar imagem do logotipo" field="show_logo_image" icon={Eye} color="#0B1D3A" testId="toggle-show-logo-image" />
         <Toggle label="Mostrar texto estilizado (NATALMÁTICO / X-MATHS Challenge)" field="show_logo_text" icon={Eye} color="#2D6A4F" testId="toggle-show-logo-text" />
-        <BgUploader label="Logo NATALMÁTICO (PT) — central na Home" field="logo_image_path_pt" ref_={null} />
-        <BgUploader label="X-MATHS Logo (EN) — central na Home" field="logo_image_path_en" ref_={null} />
         <BgUploader label="Logo do cabeçalho (PT) — circular topo esquerdo" field="header_logo_path_pt" ref_={null} />
         <BgUploader label="Header logo (EN) — circular top-left" field="header_logo_path_en" ref_={null} />
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
@@ -218,29 +217,41 @@ export default function AdminSettings({ variant = "base" }) {
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Página</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-          <label className="block text-sm">Gradiente predefinido
-            <select value={form.background_gradient || "warm"} onChange={(e) => set("background_gradient", e.target.value)}
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="gradient-preset-select">
-              <option value="warm">Quente (creme → coral → verde claro)</option>
-              <option value="cool">Fresco (menta → turquesa)</option>
-              <option value="midnight">Noite Mágica (azul → verde profundo)</option>
-              <option value="candy">Doce de Açúcar (rosa → azul claro)</option>
-              <option value="forest">Floresta (creme → verde escuro)</option>
-              <option value="gold">Dourado (creme → amarelo)</option>
-              <option value="aurora">Aurora (violeta → azul)</option>
-              <option value="sunset">Pôr-do-sol (laranja → rosa → vinho)</option>
-            </select>
-          </label>
-          <label className="block text-sm">Ou gradiente CSS personalizado (avançado)
+          <label className="block text-sm">Gradiente CSS personalizado (avançado)
             <input value={form.background_gradient_custom || ""} onChange={(e) => set("background_gradient_custom", e.target.value)}
               placeholder="ex: linear-gradient(180deg, #FFE0B5 0%, #FF9AA2 100%)"
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="gradient-custom-input"/>
           </label>
-          <p className="text-xs text-[#0B1D3A]/50">Se preencheres o CSS personalizado, sobrepõe o predefinido. Se carregares uma imagem de fundo (abaixo), sobrepõe ambos.</p>
+          <p className="text-xs text-[#0B1D3A]/50">Usado como fundo quando não há imagem de fundo definida. Se carregares uma imagem de fundo (em Definições X), sobrepõe-se a este gradiente.</p>
         </div>
         {isX && (
           <div className="space-y-4" data-testid="x-home-background-section">
             <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Home — Imagem & Efeitos</h2>
+
+            <div className="rounded-2xl border border-[#0B1D3A]/10 overflow-hidden" data-testid="x-bg-live-preview">
+              <div className="relative h-64 isolate">
+                <ChristmasBackdrop
+                  bgUrl={(form.background_image_path ? `${backendUrl}/api/files/${form.background_image_path}` : null)}
+                  gradient={form.background_gradient}
+                  customGradient={form.background_gradient_custom}
+                  overlayOpacity={form.background_overlay_opacity}
+                  overlayColor={form.bg_overlay_color}
+                  fit={form.bg_fit}
+                  position={form.bg_position}
+                  blur={form.bg_blur}
+                  kenBurns={form.bg_ken_burns}
+                  parallax={false}
+                  glass={form.bg_glass}
+                  blendMode={form.bg_blend_mode}
+                  fixed={false}
+                />
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span className="px-3 py-1.5 rounded-full bg-white/70 text-[#0B1D3A] font-outfit font-bold text-sm shadow">Pré-visualização ao vivo</span>
+                </div>
+              </div>
+              <p className="text-xs text-[#0B1D3A]/50 px-4 py-2 bg-white border-t border-[#0B1D3A]/10">Mostra a imagem (PT) com os efeitos aplicados. A paralaxe e o "fixo" só se notam no site real ao deslizar.</p>
+            </div>
+
             <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
             <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
 
@@ -616,44 +627,6 @@ export default function AdminSettings({ variant = "base" }) {
       </div>
 
       <div className="space-y-4 max-w-2xl mt-8">
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70">Cabeçalho (Ticker / Texto)</h2>
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!form.header_ticker_enabled} onChange={(e) => set("header_ticker_enabled", e.target.checked)} data-testid="ticker-enabled" />
-            Ativar ticker (faixa rolante tipo TV)
-          </label>
-          <label className="block text-sm">Ticker (PT)
-            <textarea value={form.header_ticker_pt || ""} onChange={(e) => set("header_ticker_pt", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm">Ticker (EN)
-            <textarea value={form.header_ticker_en || ""} onChange={(e) => set("header_ticker_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm">Texto extra junto ao logo (PT)
-            <input value={form.header_extra_text_pt || ""} onChange={(e) => set("header_extra_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm">Extra text next to logo (EN)
-            <input value={form.header_extra_text_en || ""} onChange={(e) => set("header_extra_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <div className="md:col-span-2 mt-2 pt-3 border-t border-[#0B1D3A]/10">
-            <p className="text-sm font-semibold text-[#0B1D3A]/70">Marca junto ao logo (ex.: EUDACTICA / EDITORES)</p>
-          </div>
-          <label className="block text-sm">Título da marca (PT)
-            <input value={form.header_brand_title_pt || ""} onChange={(e) => set("header_brand_title_pt", e.target.value)} placeholder="EUDACTICA" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm">Brand title (EN)
-            <input value={form.header_brand_title_en || ""} onChange={(e) => set("header_brand_title_en", e.target.value)} placeholder="EUDACTICA" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm">Subtítulo da marca (PT)
-            <input value={form.header_brand_subtitle_pt || ""} onChange={(e) => set("header_brand_subtitle_pt", e.target.value)} placeholder="EDITORES" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm">Brand subtitle (EN)
-            <input value={form.header_brand_subtitle_en || ""} onChange={(e) => set("header_brand_subtitle_en", e.target.value)} placeholder="PUBLISHERS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-          <label className="block text-sm md:col-span-2">Link da marca (abre em novo separador) — opcional
-            <input value={form.header_brand_url || ""} onChange={(e) => set("header_brand_url", e.target.value)} placeholder="https://eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
-          </label>
-        </div>
-
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Área de Professores e Encarregados (login)</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3" data-testid="account-login-settings">
           <p className="text-xs text-[#0B1D3A]/50">Controle quais métodos de início de sessão aparecem na área de conta (/account) e no formulário de inscrição.</p>
