@@ -7,18 +7,20 @@ import { getButtonIcon } from "../lib/buttonIcons";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 
-function GroupBadge({ title, color, iconKey, align }) {
+function GroupBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100 }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
   const Icon = getButtonIcon(iconKey, null);
+  const style = {
+    "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text,
+    opacity: Math.max(0, Math.min(100, Number(opacity))) / 100,
+  };
   return (
-    <div
-      className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} inline-flex items-center gap-2 px-4 py-1.5 rounded-full shadow-lg font-fredoka font-bold text-base z-10`}
-      style={{ background: c.bg, color: c.text, boxShadow: `0 4px 0 ${c.dark}` }}
-      data-testid={`side-badge-${align}`}
-    >
-      {Icon && align !== "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
-      <span className="uppercase tracking-wide">{title}</span>
-      {Icon && align === "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
+    <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} z-10`} data-testid={`side-badge-${align}`}>
+      <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 px-4 py-1.5 font-fredoka font-bold text-base`} style={style}>
+        {Icon && align !== "right" && <span className="btn-icon inline-flex h-7 w-7 items-center justify-center rounded-full"><Icon size={16} strokeWidth={2.6} /></span>}
+        <span className="uppercase tracking-wide">{title}</span>
+        {Icon && align === "right" && <span className="btn-icon inline-flex h-7 w-7 items-center justify-center rounded-full"><Icon size={16} strokeWidth={2.6} /></span>}
+      </span>
     </div>
   );
 }
@@ -76,9 +78,12 @@ export default function SideButtons() {
       : (lang === "pt" ? settings.side_docentes_title_pt : settings.side_docentes_title_en) || "Docentes";
     const badgeColor = group === "alunos" ? (settings.side_alunos_badge_color || "mix_green") : (settings.side_docentes_badge_color || "mix_purple");
     const badgeIcon = group === "alunos" ? (settings.side_alunos_badge_icon || "graduation") : (settings.side_docentes_badge_icon || "graduation");
+    const badgeFormat = group === "alunos" ? (settings.side_alunos_badge_format || "pill") : (settings.side_docentes_badge_format || "pill");
+    const badgeEffect = group === "alunos" ? (settings.side_alunos_badge_effect || "none") : (settings.side_docentes_badge_effect || "none");
+    const badgeOpacity = group === "alunos" ? (settings.side_alunos_badge_opacity ?? 100) : (settings.side_docentes_badge_opacity ?? 100);
     return (
       <div className="relative" data-testid={`side-block-${group}`}>
-        {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} />}
+        {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} />}
         <div
           className={boxEnabled ? "rounded-3xl shadow-xl backdrop-blur-sm border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"}
           style={boxEnabled ? boxStyle : undefined}

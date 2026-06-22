@@ -33,15 +33,17 @@ const EMPTY = {
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
-function PreviewBadge({ title, color, iconKey, align }) {
+function PreviewBadge({ title, color, iconKey, align, format = "pill", effect = "none", opacity = 100 }) {
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.mix_green;
   const Icon = getButtonIcon(iconKey, null);
+  const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, opacity: Math.max(0, Math.min(100, Number(opacity))) / 100 };
   return (
-    <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} inline-flex items-center gap-2 px-4 py-1.5 rounded-full shadow-lg font-fredoka font-bold text-base z-10`}
-      style={{ background: c.bg, color: c.text, boxShadow: `0 4px 0 ${c.dark}` }}>
-      {Icon && align !== "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
-      <span className="uppercase tracking-wide">{title}</span>
-      {Icon && align === "right" && <span className="inline-flex h-7 w-7 items-center justify-center rounded-full" style={{ background: c.dark }}><Icon size={16} strokeWidth={2.6} /></span>}
+    <div className={`absolute -top-4 ${align === "right" ? "right-3" : "left-3"} z-10`}>
+      <span className={`home-btn side-badge fmt-${format} fx-${effect} gap-2 px-4 py-1.5 font-fredoka font-bold text-base`} style={style}>
+        {Icon && align !== "right" && <span className="btn-icon inline-flex h-7 w-7 items-center justify-center rounded-full"><Icon size={16} strokeWidth={2.6} /></span>}
+        <span className="uppercase tracking-wide">{title}</span>
+        {Icon && align === "right" && <span className="btn-icon inline-flex h-7 w-7 items-center justify-center rounded-full"><Icon size={16} strokeWidth={2.6} /></span>}
+      </span>
     </div>
   );
 }
@@ -71,9 +73,12 @@ function Preview({ items, sx }) {
       : (lang === "pt" ? sx.side_docentes_title_pt : sx.side_docentes_title_en) || "Docentes";
     const bc = group === "alunos" ? (sx.side_alunos_badge_color || "mix_green") : (sx.side_docentes_badge_color || "mix_purple");
     const bi = group === "alunos" ? (sx.side_alunos_badge_icon || "graduation") : (sx.side_docentes_badge_icon || "graduation");
+    const bf = group === "alunos" ? (sx.side_alunos_badge_format || "pill") : (sx.side_docentes_badge_format || "pill");
+    const be = group === "alunos" ? (sx.side_alunos_badge_effect || "none") : (sx.side_docentes_badge_effect || "none");
+    const bo = group === "alunos" ? (sx.side_alunos_badge_opacity ?? 100) : (sx.side_docentes_badge_opacity ?? 100);
     return (
       <div className="relative">
-        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} />}
+        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} />}
         <div className={boxEnabled ? "rounded-3xl shadow-lg border border-white/40 pt-7 px-3 pb-3 flex flex-col gap-3" : "flex flex-col gap-3"} style={boxEnabled ? boxStyle : undefined}>
           {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
         </div>
@@ -120,6 +125,8 @@ export default function AdminSideButtons() {
     const keys = ["side_box_enabled", "side_box_color", "side_box_opacity",
       "side_alunos_title_pt", "side_alunos_title_en", "side_alunos_badge_color", "side_alunos_badge_icon",
       "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon",
+      "side_alunos_badge_format", "side_alunos_badge_effect", "side_alunos_badge_opacity",
+      "side_docentes_badge_format", "side_docentes_badge_effect", "side_docentes_badge_opacity",
       "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
@@ -271,6 +278,19 @@ export default function AdminSideButtons() {
                   {BUTTON_ICON_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                 </select>
               </label>
+              <label className="text-xs font-semibold">Forma
+                <select value={sx.side_alunos_badge_format || "pill"} onChange={(e) => setSxField("side_alunos_badge_format", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-format">
+                  {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold">Efeito
+                <select value={sx.side_alunos_badge_effect || "none"} onChange={(e) => setSxField("side_alunos_badge_effect", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-alunos-effect">
+                  {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold col-span-2">Transparência: <b>{sx.side_alunos_badge_opacity ?? 100}%</b>
+                <input type="range" min="20" max="100" step="5" value={sx.side_alunos_badge_opacity ?? 100} onChange={(e) => setSxField("side_alunos_badge_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-opacity" />
+              </label>
             </div>
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
@@ -292,6 +312,19 @@ export default function AdminSideButtons() {
                   <option value="">Sem ícone</option>
                   {BUTTON_ICON_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                 </select>
+              </label>
+              <label className="text-xs font-semibold">Forma
+                <select value={sx.side_docentes_badge_format || "pill"} onChange={(e) => setSxField("side_docentes_badge_format", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-format">
+                  {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold">Efeito
+                <select value={sx.side_docentes_badge_effect || "none"} onChange={(e) => setSxField("side_docentes_badge_effect", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-docentes-effect">
+                  {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+                </select>
+              </label>
+              <label className="text-xs font-semibold col-span-2">Transparência: <b>{sx.side_docentes_badge_opacity ?? 100}%</b>
+                <input type="range" min="20" max="100" step="5" value={sx.side_docentes_badge_opacity ?? 100} onChange={(e) => setSxField("side_docentes_badge_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-opacity" />
               </label>
             </div>
           </div>

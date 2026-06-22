@@ -367,3 +367,10 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - Defaults detetados por análise da imagem (deteção de painéis brancos): ALUNOS left=5% top=6.5% width=17%; DOCENTES right=5% top=6.5%. Aplicados via /admin/settings (não eram "missing" no doc).
 - Admin (Botões X → Caixas e Badges): novos sliders de posição (largura, topo/lateral por grupo) para alinhar exatamente com qualquer imagem. Nota: usar "Altura do fundo: Automática" p/ alinhamento exato.
 - Nota: _base_settings só preenche chaves em falta; alterar defaults não sobrepõe valores já guardados → usar PUT /admin/settings.
+
+## Feature — 22 Jun 2026: Badges ALUNOS/DOCENTES com forma, efeito e transparência
+- Novas settings por grupo: side_{alunos,docentes}_badge_format (10 formatos), _badge_effect (18 efeitos), _badge_opacity (20-100%). Defaults pill/none/100. Em SettingsUpdate + _base_settings.
+- GroupBadge (SideButtons.jsx) e PreviewBadge (AdminSideButtons) reescritos para usar classes `home-btn side-badge fmt-X fx-Y` + CSS var de cor + opacity inline. Nova classe .side-badge.home-btn (width auto) em App.css.
+- Admin (Botões X → Caixas e Badges): selects Forma/Efeito + slider Transparência por grupo. Pré-visualização ao vivo.
+- Também: gerada e aplicada imagem de fundo limpa (cena natalícia sem painéis/botões) via Gemini, upload p/ object storage, definida em settings_x (bg auto, overlay 0).
+- Testado: classes fmt-clay/fx-glow e fmt-glass/fx-pulse aplicadas na Home; save via /admin/settings 200. Produção: precisa redeploy.

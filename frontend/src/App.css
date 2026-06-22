@@ -24,6 +24,14 @@
   color: inherit;
 }
 
+/* Side-block badge: reuse button formats/effects but auto width inline */
+.side-badge.home-btn {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  text-align: center;
+}
+
 /* ---------- Formats ---------- */
 .fmt-clay { background: var(--btn-bg); border-radius: 1.5rem; box-shadow: 0 10px 0 var(--btn-dark); }
 .fmt-clay:active { transform: translateY(8px); box-shadow: none; }
