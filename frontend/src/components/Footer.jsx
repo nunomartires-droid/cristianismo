@@ -46,7 +46,7 @@ export default function Footer() {
   const contactPill = "flex items-center gap-3 rounded-full border border-white/15 bg-white/5 px-4 py-3 text-white/90 hover:bg-white/10 transition-colors";
 
   return (
-    <footer className="relative z-30 mt-16 text-white" style={{ background: bg }} data-testid="site-footer">
+    <footer className="relative z-30 text-white" style={{ background: bg }} data-testid="site-footer">
       <div className="max-w-6xl mx-auto px-6 md:px-10 pt-12 pb-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16">
           {/* Left: brand + newsletter */}
