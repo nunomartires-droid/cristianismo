@@ -449,3 +449,8 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - PromoCard ganhou prop inline (sem wrapper fixed; width 100%). Home so renderiza o cartao fixed no modo anchor=corner.
 - Home.jsx calcula promoExtraPx de forma deterministica (sem loop): B = (col.offsetHeight + 56) / (1 - side_alunos_top_pct/100); bgMinHeight = max(modo atual, B). Garante que o fundo (entre cabecalho/rodape) e alto o suficiente para mostrar ALUNOS + cartao completos.
 - Testado: cartao inline abaixo do bloco ALUNOS, ambos 100% visiveis; fundo estende-se para os conter. Producao: precisa redeploy.
+
+## Feature — 22 Jun 2026: Cartao promo mais fiel + deslocacao a esquerda
+- Visual aproximado da referencia: titulo maior (30px) com contorno (WebkitTextStroke) + sombra; toldo com "neve" (cap branco arredondado por cima das riscas); rebordo dourado configuravel; botao no rebordo inferior.
+- Novo campo promo_card.shift_x (default -28): no modo below_alunos desloca o cartao para a esquerda (margin-left negativo) ficando mais perto da margem esquerda que o bloco de botoes. Slider no admin (-160..40).
+- Testado: card left=56 vs bloco=96 (mais a esquerda); ambos visiveis. Producao: precisa redeploy.

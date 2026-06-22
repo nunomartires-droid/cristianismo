@@ -571,6 +571,10 @@ export default function AdminSettings({ variant = "base" }) {
                   </select>
                 </label>
               </div>
+              <label className="text-xs font-semibold block">Deslocar para a esquerda (relativo aos botões): <b>{pc.shift_x ?? 0}px</b>
+                <input type="range" min="-160" max="40" value={pc.shift_x ?? 0} onChange={(e) => setPC("shift_x", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-shift-x" />
+                <span className="text-[10px] text-[#0B1D3A]/40">Valores negativos aproximam o cartão da margem esquerda (modo "abaixo do bloco ALUNOS").</span>
+              </label>
               <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
                 <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={!!pc.border_enabled} onChange={(e) => setPC("border_enabled", e.target.checked)} data-testid="promo-border-enabled" /> Rebordo à volta da caixa</label>
                 {pc.border_enabled && (

@@ -56,23 +56,36 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       <div className="flex items-start gap-3">
         <div className="relative shrink-0" style={{ marginTop: p.show_awning ? "13px" : 0 }}>
           {p.show_awning && (
-            <div
-              className="absolute left-1/2 -translate-x-1/2 z-10"
-              style={{
-                top: "0px",
-                width: "62px",
-                height: "17px",
-                borderRadius: "13px 13px 0 0",
-                background: "repeating-linear-gradient(90deg, #D7263D 0 10px, #FBF7F2 10px 20px)",
-                WebkitMaskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
-                WebkitMaskSize: "18px 100%",
-                WebkitMaskRepeat: "repeat-x",
-                maskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
-                maskSize: "18px 100%",
-                maskRepeat: "repeat-x",
-                filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.25))",
-              }}
-            />
+            <>
+              <div
+                className="absolute left-1/2 -translate-x-1/2 z-10"
+                style={{
+                  top: "0px",
+                  width: "62px",
+                  height: "17px",
+                  borderRadius: "13px 13px 0 0",
+                  background: "repeating-linear-gradient(90deg, #D7263D 0 10px, #FBF7F2 10px 20px)",
+                  WebkitMaskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
+                  WebkitMaskSize: "18px 100%",
+                  WebkitMaskRepeat: "repeat-x",
+                  maskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
+                  maskSize: "18px 100%",
+                  maskRepeat: "repeat-x",
+                  filter: "drop-shadow(0 2px 2px rgba(0,0,0,0.25))",
+                }}
+              />
+              <div
+                className="absolute left-1/2 -translate-x-1/2 z-20"
+                style={{
+                  top: "-5px",
+                  width: "60px",
+                  height: "11px",
+                  background: "#FFFFFF",
+                  borderRadius: "999px",
+                  boxShadow: "0 1px 2px rgba(0,0,0,0.18)",
+                }}
+              />
+            </>
           )}
           <div
             className="flex items-center justify-center"
@@ -93,12 +106,12 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
 
         <div className={`flex flex-col leading-none pt-1 font-${p.title_font || "luckiest"}`}>
           {title1 && (
-            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "26px", textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+            <span className="font-extrabold tracking-wide" style={{ color: p.title1_color || "#FFFFFF", fontSize: "30px", WebkitTextStroke: "1px rgba(0,0,0,0.28)", textShadow: "0 3px 0 rgba(0,0,0,0.28), 0 1px 1px rgba(0,0,0,0.3)" }}>
               {title1}
             </span>
           )}
           {title2 && (
-            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: "26px", textShadow: "0 2px 0 rgba(0,0,0,0.25)" }}>
+            <span className="font-extrabold tracking-wide" style={{ color: p.title2_color || "#FFD23F", fontSize: "30px", WebkitTextStroke: "1px rgba(0,0,0,0.28)", textShadow: "0 3px 0 rgba(0,0,0,0.28), 0 1px 1px rgba(0,0,0,0.3)" }}>
               {title2}
             </span>
           )}
@@ -163,7 +176,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   );
 
   if (preview) return card;
-  if (inline) return <div className="mt-5 animate-[promoIn_0.6s_ease]" data-testid="promo-card-wrap">{card}</div>;
+  if (inline) return <div className="mt-5 animate-[promoIn_0.6s_ease]" style={{ marginLeft: `${p.shift_x ?? 0}px` }} data-testid="promo-card-wrap">{card}</div>;
 
   return (
     <div
