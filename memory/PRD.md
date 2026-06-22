@@ -435,3 +435,11 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - ChristmasBackdrop.jsx: novo fit=height -> img com h-full w-auto max-w-none, left 50% + translateX(-50%); mostra a ALTURA TOTAL da imagem centrada (corta laterais se preciso), combinavel com paralaxe.
 - AdminSettings.jsx: seletor + ajuda atualizados; Posicionamento so no modo Preencher. bg_fit/bg_height_mode sao overrides em settings_x.
 - Testado: altura total mostra imagem completa centrada entre cabecalho/rodape. Producao: precisa redeploy.
+
+## Fixes/Features — 22 Jun 2026: Cartão promo (toldo/botão/inclinacoes) + previews de fundo
+- BUGFIX critico: AdminSettings rebentava com "Cannot access backendUrl before initialization" (bgPreviewUrl usava backendUrl declarado mais abaixo). Corrigido para usar process.env.REACT_APP_BACKEND_URL.
+- Mini-previews dos modos de fundo no admin (Definicoes X): 3 cartoes clicaveis (Preencher/Altura total/Imagem inteira) com a imagem real renderizada em cada object-fit; o ativo fica destacado. applyBgMode reutilizado pelo dropdown e pelos cartoes.
+- Cartao promo: toldo de riscas agora colado exatamente ao topo da caixa do icone (largura=caixa, top:0, sobreposicao). Botao CTA passou a estar centrado em cima do rebordo inferior (absolute, translate(-50%,50%)) com inclinacao regulavel (btn_tilt). Etiqueta e subtitulo tambem com inclinacao (badge_tilt, subtitle_tilt). Todos -20..20 graus, no editor do cartao.
+- Cartao cortado: corrigido o clamp da posicao below_alunos em Home.jsx (mede card.offsetHeight, maxTop = innerHeight - cardH - 16 - 30) para o cartao+botao caberem sempre no ecra.
+- Backend defaults promo_card: badge_tilt/subtitle_tilt/btn_tilt = 0.
+- Testado: Home (cartao completo, botao no rebordo, toldo colado) + admin (previews, sem erro). Producao: precisa redeploy.

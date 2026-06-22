@@ -104,6 +104,13 @@ export default function AdminSettings({ variant = "base" }) {
   const pc = form.promo_card || {};
   const setPC = (key, val) => { dirty.current.add("promo_card"); setForm((f) => ({ ...f, promo_card: { ...(f.promo_card || {}), [key]: val } })); };
   const uploadPC = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
+  const applyBgMode = (m) => {
+    if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
+    else if (m === "full_height") { set("bg_height_mode", "screen"); set("bg_fit", "height"); }
+    else if (m === "contain") { set("bg_height_mode", "screen"); set("bg_fit", "contain"); }
+    else { set("bg_height_mode", "manual"); set("bg_fit", "cover"); }
+  };
+  const bgPreviewUrl = form.background_image_path ? `${process.env.REACT_APP_BACKEND_URL}/api/files/${form.background_image_path}` : null;
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
@@ -333,13 +340,7 @@ export default function AdminSettings({ variant = "base" }) {
               <label className="block text-sm">Apresentação do fundo (dimensão e ajuste)
                 <select
                   value={form.bg_height_mode === "manual" ? "manual" : form.bg_fit === "height" ? "full_height" : form.bg_fit === "contain" ? "contain" : "fill_screen"}
-                  onChange={(e) => {
-                    const m = e.target.value;
-                    if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
-                    else if (m === "full_height") { set("bg_height_mode", "screen"); set("bg_fit", "height"); }
-                    else if (m === "contain") { set("bg_height_mode", "screen"); set("bg_fit", "contain"); }
-                    else { set("bg_height_mode", "manual"); set("bg_fit", "cover"); }
-                  }}
+                  onChange={(e) => applyBgMode(e.target.value)}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-present-mode">
                   <option value="fill_screen">Preencher o ecrã (corta o excesso)</option>
                   <option value="full_height">Altura total da imagem, centrada (recomendado)</option>
@@ -347,6 +348,38 @@ export default function AdminSettings({ variant = "base" }) {
                   <option value="manual">Altura personalizada</option>
                 </select>
               </label>
+              {bgPreviewUrl && (
+                <div className="md:col-span-2">
+                  <p className="text-xs font-semibold text-[#0B1D3A]/60 mb-2">Pré-visualização dos modos (toca para escolher)</p>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      { id: "fill_screen", label: "Preencher", fit: "cover" },
+                      { id: "full_height", label: "Altura total", fit: "height" },
+                      { id: "contain", label: "Imagem inteira", fit: "contain" },
+                    ].map((m) => {
+                      const active = form.bg_height_mode !== "manual" && (
+                        (m.id === "fill_screen" && form.bg_fit !== "height" && form.bg_fit !== "contain") ||
+                        (m.id === "full_height" && form.bg_fit === "height") ||
+                        (m.id === "contain" && form.bg_fit === "contain")
+                      );
+                      return (
+                        <button key={m.id} type="button" onClick={() => applyBgMode(m.id)}
+                          className={`rounded-xl overflow-hidden border-2 transition-all ${active ? "border-[#7B2CBF] ring-2 ring-[#7B2CBF]/30" : "border-[#0B1D3A]/10 hover:border-[#7B2CBF]/40"}`}
+                          data-testid={`bg-mode-preview-${m.id}`}>
+                          <div className="relative w-full h-24 overflow-hidden flex items-center justify-center" style={{ background: "#1a1030" }}>
+                            {m.fit === "height" ? (
+                              <img src={bgPreviewUrl} alt="" className="h-full w-auto max-w-none" />
+                            ) : (
+                              <img src={bgPreviewUrl} alt="" className="w-full h-full" style={{ objectFit: m.fit }} />
+                            )}
+                          </div>
+                          <div className={`text-xs font-bold py-1.5 text-center ${active ? "bg-[#7B2CBF] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{m.label}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
               {form.bg_height_mode === "manual" && (
                 <label className="block text-sm">Valor da altura
                   <input value={form.bg_height_value || ""} onChange={(e) => set("bg_height_value", e.target.value)}
@@ -610,6 +643,7 @@ export default function AdminSettings({ variant = "base" }) {
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold md:col-span-2">Inclinação: <b>{pc.badge_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.badge_tilt ?? 0} onChange={(e) => setPC("badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-badge-tilt" /></label>
               </div>
             </div>
 
@@ -624,6 +658,7 @@ export default function AdminSettings({ variant = "base" }) {
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold col-span-2">Inclinação: <b>{pc.subtitle_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.subtitle_tilt ?? 0} onChange={(e) => setPC("subtitle_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-subtitle-tilt" /></label>
               </div>
             </div>
 
@@ -640,6 +675,7 @@ export default function AdminSettings({ variant = "base" }) {
                     {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold md:col-span-2">Inclinação do botão: <b>{pc.btn_tilt ?? 0}°</b><input type="range" min="-20" max="20" value={pc.btn_tilt ?? 0} onChange={(e) => setPC("btn_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-btn-tilt" /></label>
               </div>
             </div>
 

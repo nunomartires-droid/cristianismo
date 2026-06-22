@@ -89,7 +89,11 @@ export default function Home() {
       });
       if (!el) { setPromoStyle(null); return; }
       const r = el.getBoundingClientRect();
+      const cardEl = document.querySelector('[data-testid="promo-card"]');
+      const cardH = cardEl ? cardEl.offsetHeight : 320;
       let top = r.bottom + 16;
+      const maxTop = window.innerHeight - cardH - 16 - 30;
+      if (top > maxTop) top = maxTop;
       if (top < 16) top = 16;
       setPromoStyle({ top: `${top}px`, left: `${r.left}px` });
     };

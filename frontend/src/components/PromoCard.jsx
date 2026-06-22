@@ -36,7 +36,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
         width: `${p.width || 260}px`,
         background: `linear-gradient(180deg, ${p.card_bg1 || "#5B2A86"} 0%, ${p.card_bg2 || "#2E1248"} 100%)`,
         borderRadius: `${p.card_radius ?? 28}px`,
-        padding: "20px 18px 22px",
+        padding: "20px 18px 30px",
         boxShadow: cardShadow,
         border: cardBorder,
       }}
@@ -53,14 +53,15 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
 
       {/* Header: icon + title */}
       <div className="flex items-start gap-3">
-        <div className="relative shrink-0" style={{ marginTop: p.show_awning ? "10px" : 0 }}>
+        <div className="relative shrink-0" style={{ marginTop: p.show_awning ? "13px" : 0 }}>
           {p.show_awning && (
             <div
-              className="absolute -top-3 left-1/2 -translate-x-1/2 z-10"
+              className="absolute left-1/2 -translate-x-1/2 z-10"
               style={{
-                width: "72px",
-                height: "16px",
-                borderRadius: "8px 8px 0 0",
+                top: "0px",
+                width: "62px",
+                height: "17px",
+                borderRadius: "13px 13px 0 0",
                 background: "repeating-linear-gradient(90deg, #D7263D 0 10px, #FBF7F2 10px 20px)",
                 WebkitMaskImage: "radial-gradient(circle at 9px 100%, transparent 0 7px, #000 8px)",
                 WebkitMaskSize: "18px 100%",
@@ -115,6 +116,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
               color: p.badge_color || "#FFFFFF",
               fontSize: "17px",
               boxShadow: "0 5px 12px rgba(233,30,140,0.45), inset 0 2px 2px rgba(255,255,255,0.3)",
+              transform: p.badge_tilt ? `rotate(${p.badge_tilt}deg)` : undefined,
             }}
           >
             {badge}
@@ -125,7 +127,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       {subtitle && (
         <p
           className={`mt-3 text-center font-bold uppercase leading-tight font-${p.subtitle_font || "baloo"}`}
-          style={{ color: p.subtitle_color || "#FFFFFF", fontSize: "12px", letterSpacing: "0.04em" }}
+          style={{ color: p.subtitle_color || "#FFFFFF", fontSize: "12px", letterSpacing: "0.04em", transform: p.subtitle_tilt ? `rotate(${p.subtitle_tilt}deg)` : undefined }}
         >
           {subtitle}
         </p>
@@ -137,7 +139,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
           target={p.btn_link && /^https?:\/\//.test(p.btn_link) ? "_blank" : undefined}
           rel="noopener noreferrer"
           data-testid="promo-card-cta"
-          className={`mt-4 mx-auto block text-center font-extrabold uppercase tracking-wide font-${p.btn_font || "luckiest"} hover:scale-105 transition-transform`}
+          className={`text-center font-extrabold uppercase tracking-wide font-${p.btn_font || "luckiest"}`}
           style={{
             background: `linear-gradient(180deg, ${p.btn_bg || "#FFC107"} 0%, #F4A700 100%)`,
             color: p.btn_color || "#C1121F",
@@ -145,6 +147,12 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
             padding: "11px 22px",
             fontSize: "16px",
             boxShadow: "0 7px 16px rgba(0,0,0,0.35), inset 0 2px 2px rgba(255,255,255,0.5)",
+            position: "absolute",
+            left: "50%",
+            bottom: "0px",
+            transform: `translate(-50%, 50%)${p.btn_tilt ? ` rotate(${p.btn_tilt}deg)` : ""}`,
+            whiteSpace: "nowrap",
+            zIndex: 2,
           }}
         >
           {btnLabel}
