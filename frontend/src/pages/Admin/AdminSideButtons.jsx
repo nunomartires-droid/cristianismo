@@ -8,6 +8,8 @@ import { BUTTON_ICON_OPTIONS, getButtonIcon } from "../../lib/buttonIcons";
 const COLORS = Object.entries(BUTTON_COLORS).map(([v, c]) => ({ v, label: c.label }));
 
 const SIZES = [
+  { v: "2xs", label: "Mini" },
+  { v: "xs", label: "Muito pequeno" },
   { v: "sm", label: "Pequeno" },
   { v: "md", label: "Médio" },
   { v: "lg", label: "Grande" },

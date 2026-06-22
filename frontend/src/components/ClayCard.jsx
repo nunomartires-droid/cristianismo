@@ -69,6 +69,8 @@ export default function ClayCard({
   const c = BUTTON_COLORS[color] || BUTTON_COLORS.coral;
   const style = { "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text };
   const SIZES = {
+    "2xs": { pad: "px-2.5 py-1.5", gap: "gap-2", icon: "h-6 w-6", iconSize: 13, title: "text-[11px] md:text-xs", sub: "text-[10px]" },
+    xs: { pad: "px-3 py-2", gap: "gap-2", icon: "h-8 w-8", iconSize: 16, title: "text-xs md:text-sm", sub: "text-[11px]" },
     sm: { pad: "px-4 py-3", gap: "gap-3", icon: "h-9 w-9", iconSize: 18, title: "text-sm md:text-base", sub: "text-xs" },
     md: { pad: "px-5 py-5", gap: "gap-3", icon: "h-11 w-11", iconSize: 22, title: "text-base md:text-lg", sub: "text-xs md:text-sm" },
     lg: { pad: "px-6 py-7 md:px-8 md:py-8", gap: "gap-4", icon: "h-12 w-12 md:h-14 md:w-14", iconSize: 28, title: "text-xl md:text-2xl", sub: "text-sm md:text-base" },
