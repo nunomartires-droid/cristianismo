@@ -4,6 +4,7 @@ import {
   Sparkles, Heart, Music, BarChart3, Newspaper, Puzzle, Crown, Rocket,
   Lightbulb, Info, Calendar, Mail, Gamepad2, PartyPopper,
   ShoppingCart, Store, Tag, ShoppingBag,
+  ScrollText, Files,
 } from "lucide-react";
 
 // Curated icon set for home buttons (festive + education themed).
@@ -19,6 +20,8 @@ export const BUTTON_ICONS = {
   trophy: { label: "Troféu", Comp: Trophy },
   medal: { label: "Medalha", Comp: Medal },
   award: { label: "Prémio/Diploma", Comp: Award },
+  diploma: { label: "Diploma", Comp: ScrollText },
+  diplomas: { label: "Vários diplomas", Comp: Files },
   crown: { label: "Coroa", Comp: Crown },
   graduation: { label: "Chapéu de finalista", Comp: GraduationCap },
   book: { label: "Livro", Comp: BookOpen },
