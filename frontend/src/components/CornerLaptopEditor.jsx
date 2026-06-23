@@ -51,7 +51,7 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <label className={lbl}>Largura do ecrã (px)<input type="number" min="140" max="600" value={c.width} onChange={(e) => setCL("width", parseInt(e.target.value, 10) || 320)} className={inp} data-testid="cl-width" /></label>
-          <label className={lbl}>Deslocar à esquerda (px)<input type="number" min="0" value={c.offset_x} onChange={(e) => setCL("offset_x", parseInt(e.target.value, 10) || 0)} className={inp} /></label>
+          <label className={lbl}>Deslocar horizontal (px) — + direita / − esquerda<input type="number" value={c.offset_x} onChange={(e) => setCL("offset_x", parseInt(e.target.value, 10) || 0)} className={inp} data-testid="cl-offset-x" /></label>
           <label className={lbl}>Espaço acima / aos botões (px)<input type="number" min="0" value={c.offset_y} onChange={(e) => setCL("offset_y", parseInt(e.target.value, 10) || 0)} className={inp} /></label>
           <label className={lbl}>Camada (z-index)<input type="number" min="0" value={c.z_index} onChange={(e) => setCL("z_index", parseInt(e.target.value, 10) || 0)} className={inp} /></label>
           <label className={lbl}>Sombra

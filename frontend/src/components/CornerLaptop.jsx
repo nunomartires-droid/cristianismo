@@ -231,8 +231,8 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
 
   if (inline) {
     return (
-      <div className="w-full flex justify-end" data-testid="corner-laptop-wrap" style={{ marginTop: `${c.offset_y ?? 20}px` }}>
-        <div className={wrapperFx} style={{ marginRight: `${c.offset_x ?? 0}px` }}>{assembly}</div>
+      <div className="w-full flex justify-end" data-testid="corner-laptop-wrap" style={{ marginTop: `${c.offset_y ?? 20}px`, transform: `translateX(${Number(c.offset_x) || 0}px)` }}>
+        <div className={wrapperFx}>{assembly}</div>
       </div>
     );
   }
