@@ -226,6 +226,12 @@ class SettingsUpdate(BaseModel):
     side_alunos_badge_visible: Optional[bool] = None
     side_docentes_badge_visible: Optional[bool] = None
     side_geral_badge_visible: Optional[bool] = None
+    side_alunos_box_color: Optional[str] = None
+    side_docentes_box_color: Optional[str] = None
+    side_geral_box_color: Optional[str] = None
+    side_alunos_box_opacity: Optional[int] = None
+    side_docentes_box_opacity: Optional[int] = None
+    side_geral_box_opacity: Optional[int] = None
     side_alunos_title_pt: Optional[str] = None
     side_alunos_title_en: Optional[str] = None
     side_alunos_badge_color: Optional[str] = None

@@ -154,6 +154,9 @@ export default function SideButtons() {
     const badgeShadow = settings[`side_${group}_badge_shadow`] !== false;
     const badgeVisible = settings[`side_${group}_badge_visible`] !== false;
     const boxShadowOn = settings.side_box_shadow !== false;
+    const grpBoxColor = settings[`side_${group}_box_color`] || settings.side_box_color || "#FFFFFF";
+    const grpBoxOpacity = settings[`side_${group}_box_opacity`] ?? settings.side_box_opacity ?? 85;
+    const grpBoxStyle = { backgroundColor: hexWithOpacity(grpBoxColor, grpBoxOpacity) };
     const sz = badgeSizes(ring);
     const badgeH = sz.module + 2 * sz.padY;
     const boxPadTop = badgeVisible ? Math.max(28, badgeH - 16 + 12) : 12;
@@ -176,7 +179,7 @@ export default function SideButtons() {
         {boxEnabled && badgeVisible && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div
           className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 px-3 pb-3` : ""}
-          style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}
+          style={boxEnabled ? { ...grpBoxStyle, paddingTop: `${boxPadTop}px` } : undefined}
         >
           {content}
         </div>

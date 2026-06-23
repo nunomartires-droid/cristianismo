@@ -128,6 +128,9 @@ function Preview({ items, sx }) {
     const badgeShadow = sx[`side_${group}_badge_shadow`] !== false;
     const badgeVisible = sx[`side_${group}_badge_visible`] !== false;
     const boxShadowOn = sx.side_box_shadow !== false;
+    const grpBoxColor = sx[`side_${group}_box_color`] || sx.side_box_color || "#FFFFFF";
+    const grpBoxOpacity = sx[`side_${group}_box_opacity`] ?? sx.side_box_opacity ?? 85;
+    const grpBoxStyle = { backgroundColor: hexRgba(grpBoxColor, grpBoxOpacity) };
     const sz = badgeSizesA(ring);
     const boxPadTop = badgeVisible ? Math.max(28, (sz.module + 2 * sz.padY) - 16 + 12) : 12;
     const cols = group === "geral" ? Math.max(1, Math.min(3, sx.side_geral_cols ?? 2)) : 1;
@@ -144,7 +147,7 @@ function Preview({ items, sx }) {
     return (
       <div className="relative" style={blockStyle}>
         {boxEnabled && badgeVisible && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
-        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3` : ""} style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
+        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3` : ""} style={boxEnabled ? { ...grpBoxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
           {content}
         </div>
       </div>
@@ -194,6 +197,8 @@ export default function AdminSideButtons() {
     const keys = ["side_box_enabled", "side_box_color", "side_box_opacity", "side_box_shadow",
       "side_alunos_badge_shadow", "side_docentes_badge_shadow",
       "side_alunos_badge_visible", "side_docentes_badge_visible", "side_geral_badge_visible",
+      "side_alunos_box_color", "side_docentes_box_color", "side_geral_box_color",
+      "side_alunos_box_opacity", "side_docentes_box_opacity", "side_geral_box_opacity",
       "side_alunos_title_pt", "side_alunos_title_en", "side_alunos_badge_color", "side_alunos_badge_icon",
       "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon",
       "side_alunos_badge_format", "side_alunos_badge_effect", "side_alunos_badge_opacity",
@@ -393,6 +398,8 @@ export default function AdminSideButtons() {
               </label>
               <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_alunos_badge_shadow !== false} onChange={(e) => setSxField("side_alunos_badge_shadow", e.target.checked)} data-testid="sx-alunos-shadow" /> Sombra no badge</label>
               <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_alunos_badge_visible !== false} onChange={(e) => setSxField("side_alunos_badge_visible", e.target.checked)} data-testid="sx-alunos-badge-visible" /> Badge visível</label>
+              <label className="text-xs font-semibold">Cor da caixa<ColorField value={sx.side_alunos_box_color || sx.side_box_color || "#FFFFFF"} onChange={(e) => setSxField("side_alunos_box_color", e.target.value)} className="w-full mt-1 h-8 rounded border border-[#0B1D3A]/15" data-testid="sx-alunos-box-color" /></label>
+              <label className="text-xs font-semibold">Transparência da caixa: <b>{sx.side_alunos_box_opacity ?? sx.side_box_opacity ?? 85}%</b><input type="range" min="0" max="100" step="5" value={sx.side_alunos_box_opacity ?? sx.side_box_opacity ?? 85} onChange={(e) => setSxField("side_alunos_box_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-box-opacity" /></label>
             </div>
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
@@ -448,6 +455,8 @@ export default function AdminSideButtons() {
               </label>
               <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_docentes_badge_shadow !== false} onChange={(e) => setSxField("side_docentes_badge_shadow", e.target.checked)} data-testid="sx-docentes-shadow" /> Sombra no badge</label>
               <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_docentes_badge_visible !== false} onChange={(e) => setSxField("side_docentes_badge_visible", e.target.checked)} data-testid="sx-docentes-badge-visible" /> Badge visível</label>
+              <label className="text-xs font-semibold">Cor da caixa<ColorField value={sx.side_docentes_box_color || sx.side_box_color || "#FFFFFF"} onChange={(e) => setSxField("side_docentes_box_color", e.target.value)} className="w-full mt-1 h-8 rounded border border-[#0B1D3A]/15" data-testid="sx-docentes-box-color" /></label>
+              <label className="text-xs font-semibold">Transparência da caixa: <b>{sx.side_docentes_box_opacity ?? sx.side_box_opacity ?? 85}%</b><input type="range" min="0" max="100" step="5" value={sx.side_docentes_box_opacity ?? sx.side_box_opacity ?? 85} onChange={(e) => setSxField("side_docentes_box_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-docentes-box-opacity" /></label>
             </div>
           </div>
         </div>
@@ -522,6 +531,10 @@ export default function AdminSideButtons() {
           </label>
           <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_badge_shadow !== false} onChange={(e) => setSxField("side_geral_badge_shadow", e.target.checked)} data-testid="sx-geral-shadow" /> Sombra no badge</label>
           <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_badge_visible !== false} onChange={(e) => setSxField("side_geral_badge_visible", e.target.checked)} data-testid="sx-geral-badge-visible" /> Badge visível</label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-xs font-semibold">Cor da caixa<ColorField value={sx.side_geral_box_color || sx.side_box_color || "#FFFFFF"} onChange={(e) => setSxField("side_geral_box_color", e.target.value)} className="w-full mt-1 h-8 rounded border border-[#0B1D3A]/15" data-testid="sx-geral-box-color" /></label>
+            <label className="text-xs font-semibold">Transparência da caixa: <b>{sx.side_geral_box_opacity ?? sx.side_box_opacity ?? 85}%</b><input type="range" min="0" max="100" step="5" value={sx.side_geral_box_opacity ?? sx.side_box_opacity ?? 85} onChange={(e) => setSxField("side_geral_box_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" data-testid="sx-geral-box-opacity" /></label>
+          </div>
         </div>
         <button onClick={saveSx} className="bg-[#005F73] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="sx-save-btn">
           <Save size={16} /> Guardar caixas e badges
