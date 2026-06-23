@@ -25,6 +25,7 @@ const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
 const lbl = "text-xs font-semibold";
 
 const COLOR_THEMES = [
+  { name: "Original", dot: "#C2C6CE", vals: { lid_color: "#C2C6CE", bezel_color: "#14171F", base_color: "#AFB3BC", glow_color: "#FFD93D", screen_bg1: "#1E3A8A", screen_bg2: "#3B82F6", tag_bg: "#1B8A3A", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 0 } },
   { name: "Azul", dot: "#0EA5E9", vals: { lid_color: "#0EA5E9", bezel_color: "#0B1D3A", base_color: "#0B1D3A", glow_color: "#0EA5E9", screen_bg1: "#0EA5E9", screen_bg2: "#6366F1", tag_bg: "#F97316", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
   { name: "Roxo", dot: "#7C3AED", vals: { lid_color: "#7C3AED", bezel_color: "#0B1D3A", base_color: "#4C1D95", glow_color: "#7C3AED", screen_bg1: "#7C3AED", screen_bg2: "#DB2777", tag_bg: "#FFD93D", tag_color: "#0B1D3A", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
   { name: "Coral", dot: "#FF6B6B", vals: { lid_color: "#FF6B6B", bezel_color: "#0B1D3A", base_color: "#C92A2A", glow_color: "#FF6B6B", screen_bg1: "#FF6B6B", screen_bg2: "#F472B6", tag_bg: "#10B981", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
