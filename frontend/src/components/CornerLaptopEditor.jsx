@@ -29,6 +29,7 @@ const COLOR_THEMES = [
   { name: "Roxo", dot: "#7C3AED", vals: { lid_color: "#7C3AED", bezel_color: "#0B1D3A", base_color: "#4C1D95", glow_color: "#7C3AED", screen_bg1: "#7C3AED", screen_bg2: "#DB2777", tag_bg: "#FFD93D", tag_color: "#0B1D3A", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
   { name: "Coral", dot: "#FF6B6B", vals: { lid_color: "#FF6B6B", bezel_color: "#0B1D3A", base_color: "#C92A2A", glow_color: "#FF6B6B", screen_bg1: "#FF6B6B", screen_bg2: "#F472B6", tag_bg: "#10B981", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
   { name: "Verde", dot: "#10B981", vals: { lid_color: "#10B981", bezel_color: "#0B1D3A", base_color: "#065F46", glow_color: "#10B981", screen_bg1: "#10B981", screen_bg2: "#0EA5E9", tag_bg: "#F97316", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
+  { name: "Amarelo", dot: "#FFD93D", vals: { lid_color: "#FFD93D", bezel_color: "#0B1D3A", base_color: "#B8860B", glow_color: "#FFD93D", screen_bg1: "#FFD93D", screen_bg2: "#F97316", tag_bg: "#7C3AED", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
 ];
 
 export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) {
