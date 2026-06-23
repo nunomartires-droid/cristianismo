@@ -73,6 +73,19 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
         {/* ===== ESTRELA ===== */}
         <div className="rounded-lg bg-[#FFF8E6] border border-[#0B1D3A]/10 p-3 space-y-3">
           <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={c.star_enabled === true} onChange={(e) => setHL("star_enabled", e.target.checked)} data-testid="hl-star-enabled" /> Estrela decorativa (independente)</label>
+          <div>
+            <p className="text-[10px] font-bold text-[#0B1D3A]/55 mb-1">Posição rápida</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                ["Topo", 0, -20], ["Topo esquerdo", -380, -10], ["Topo direito", 380, -10],
+                ["Sobre o texto", 0, 90], ["Esquerda", -470, 90], ["Direita", 470, 90],
+              ].map(([label, x, y]) => (
+                <button key={label} type="button" onClick={() => { setHL("star_offset_x", x); setHL("star_offset_y", y); }}
+                  data-testid={`hl-star-preset-${label}`}
+                  className="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0B1D3A]/8 hover:bg-[#F59E0B] hover:text-white transition-colors">{label}</button>
+              ))}
+            </div>
+          </div>
           <div className="text-xs font-semibold">Imagem da estrela
             <div className="flex items-center gap-2 mt-1">
               <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadHL(e.target.files[0], "star_image")} className="text-xs" data-testid="hl-star-img" />

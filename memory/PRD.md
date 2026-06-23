@@ -29,6 +29,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 - ✅ Halo/sombra configurável do logótipo (`logo_glow_*`).
 - Ficheiros: HeroLogo.jsx, HeroLogoEditor.jsx (reescritos). Verificado PT/EN por screenshot.
 
+- ✅ Estrela com predefinições de posição rápida no Admin (Topo, Topo esq/dir, Sobre o texto, Esquerda, Direita); estrela ancorada ao TOPO do logótipo (consistente entre PT/EN).
+- ⚠️ Causa de revert resolvida: uma sessão Admin (Definições X) com estado antigo regrava os caminhos das imagens ao Guardar. Mitigação à prova de falhas: bytes das imagens antigas (ed0b6e0e/e75f1570) substituídos pelos wordmarks. Nota: cache de /api/files é 24h.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)

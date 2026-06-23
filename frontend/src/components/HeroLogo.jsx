@@ -42,8 +42,8 @@ export const HERO_LOGO_DEFAULTS = {
   star_enabled: false,
   star_image: "",
   star_width: 140,
-  star_offset_x: 220,
-  star_offset_y: -70,
+  star_offset_x: 360,
+  star_offset_y: -10,
   star_tilt: 0,
   star_effect: "float",
   star_anim: "heroPop",
@@ -123,7 +123,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
       {showStar && (
         <div className={fx(c.star_effect)} data-testid="hero-star"
           style={{
-            position: "absolute", top: "50%", left: "50%",
+            position: "absolute", top: 0, left: "50%",
             transform: `translate(calc(-50% + ${Number(c.star_offset_x) || 0}px), calc(-50% + ${Number(c.star_offset_y) || 0}px))`,
             pointerEvents: "none", zIndex: 5,
           }}>
