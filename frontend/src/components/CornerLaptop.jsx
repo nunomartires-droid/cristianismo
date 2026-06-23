@@ -25,6 +25,12 @@ export const CORNER_LAPTOP_DEFAULTS = {
   screen_fit: "cover",
   screen_bg1: "#0EA5E9",
   screen_bg2: "#6366F1",
+  screen_brightness: 100,
+  screen_contrast: 100,
+  screen_saturate: 100,
+  screen_overlay_color: "#000000",
+  screen_overlay_opacity: 0,
+  screen_overlay_blend: "normal",
   // tag / speech bubble
   tag_enabled: true,
   tag_pt: "EXPERIMENTA O JOGO!",
@@ -157,7 +163,18 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
         <div style={{ position: "absolute", top: Math.max(2, bezel * 0.45), left: "50%", transform: "translateX(-50%)", width: 5, height: 5, borderRadius: "50%", background: "#3a3f48" }} />
         <div style={{ width: "100%", height: screenH, borderRadius: `${rad}px`, overflow: "hidden", background: screenBg, position: "relative" }}>
           {imgUrl && (
-            <img src={imgUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: c.screen_fit || "cover" }} />
+            <img src={imgUrl} alt="" style={{
+              position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: c.screen_fit || "cover",
+              filter: `brightness(${(Number(c.screen_brightness) ?? 100) / 100}) contrast(${(Number(c.screen_contrast) ?? 100) / 100}) saturate(${(Number(c.screen_saturate) ?? 100) / 100})`,
+            }} />
+          )}
+          {(Number(c.screen_overlay_opacity) || 0) > 0 && (
+            <div style={{
+              position: "absolute", inset: 0, pointerEvents: "none",
+              background: c.screen_overlay_color || "#000000",
+              opacity: (Number(c.screen_overlay_opacity) || 0) / 100,
+              mixBlendMode: c.screen_overlay_blend || "normal",
+            }} />
           )}
         </div>
       </div>

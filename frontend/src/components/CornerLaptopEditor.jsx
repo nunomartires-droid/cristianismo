@@ -134,6 +134,26 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
             <label className={lbl}>Fundo do ecrã (topo) — sem imagem<ColorField value={c.screen_bg1} onChange={(e) => setCL("screen_bg1", e.target.value)} className={cf} /></label>
             <label className={lbl}>Fundo do ecrã (base) — sem imagem<ColorField value={c.screen_bg2} onChange={(e) => setCL("screen_bg2", e.target.value)} className={cf} /></label>
           </div>
+          <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-3 mt-1">
+            <div className="flex items-center justify-between mb-2">
+              <p className="text-[11px] font-bold text-[#0B1D3A]/70">Filtros da imagem do ecrã</p>
+              <button type="button" data-testid="cl-screen-reset" onClick={() => { setCL("screen_brightness", 100); setCL("screen_contrast", 100); setCL("screen_saturate", 100); setCL("screen_overlay_opacity", 0); }}
+                className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#0B1D3A]/8 hover:bg-[#0B1D3A] hover:text-white transition-colors">Repor</button>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <label className={lbl}>Brilho: <b>{c.screen_brightness}%</b><input type="range" min="0" max="200" value={c.screen_brightness} onChange={(e) => setCL("screen_brightness", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="cl-screen-brightness" /></label>
+              <label className={lbl}>Contraste: <b>{c.screen_contrast}%</b><input type="range" min="0" max="200" value={c.screen_contrast} onChange={(e) => setCL("screen_contrast", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="cl-screen-contrast" /></label>
+              <label className={lbl}>Saturação: <b>{c.screen_saturate}%</b><input type="range" min="0" max="200" value={c.screen_saturate} onChange={(e) => setCL("screen_saturate", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="cl-screen-saturate" /></label>
+              <label className={lbl}>Cor sobreposta<ColorField value={c.screen_overlay_color} onChange={(e) => setCL("screen_overlay_color", e.target.value)} className={cf} /></label>
+              <label className={lbl}>Opacidade da cor: <b>{c.screen_overlay_opacity}%</b><input type="range" min="0" max="100" value={c.screen_overlay_opacity} onChange={(e) => setCL("screen_overlay_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="cl-screen-overlay-opacity" /></label>
+              <label className={lbl}>Modo de mistura
+                <select value={c.screen_overlay_blend} onChange={(e) => setCL("screen_overlay_blend", e.target.value)} className={inp} data-testid="cl-screen-blend">
+                  <option value="normal">Normal</option><option value="multiply">Multiplicar (escurece)</option><option value="screen">Ecrã (clareia)</option><option value="overlay">Sobrepor</option><option value="soft-light">Luz suave</option><option value="color">Cor (matiz)</option><option value="lighten">Clarear</option><option value="darken">Escurecer</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-[10px] text-[#0B1D3A]/45 mt-1">Sobe o "Brilho" para clarear a imagem do ecrã. Usa a "Cor sobreposta" + modo de mistura para dar um tom.</p>
+          </div>
         </div>
 
         <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={c.tag_enabled !== false} onChange={(e) => setCL("tag_enabled", e.target.checked)} data-testid="cl-tag-enabled" /> Etiqueta / balão</label>
