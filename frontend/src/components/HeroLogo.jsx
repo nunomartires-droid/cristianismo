@@ -1,5 +1,39 @@
 import React from "react";
 
+function ArcImage({ src, width, curve, style }) {
+  const canvasRef = React.useRef(null);
+  const [img, setImg] = React.useState(null);
+
+  React.useEffect(() => {
+    if (!src) return;
+    const im = new Image();
+    im.onload = () => setImg(im);
+    im.src = src;
+  }, [src]);
+
+  React.useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !img) return;
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const cv = Number(curve) || 0;
+    const amp = Math.round((Math.abs(cv) / 100) * w * 0.20);
+    const outH = h + amp;
+    canvas.width = w; canvas.height = outH;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, w, outH);
+    if (amp === 0) { ctx.drawImage(img, 0, 0); return; }
+    const cx = (w - 1) / 2;
+    for (let x = 0; x < w; x++) {
+      const t = (x - cx) / cx;
+      const delta = amp * (1 - t * t);
+      const dy = cv >= 0 ? (amp - delta) : delta;
+      ctx.drawImage(img, x, 0, 1, h, x, dy, 1, h);
+    }
+  }, [img, curve, width]);
+
+  return <canvas ref={canvasRef} style={{ width: `${width}px`, maxWidth: "90vw", height: "auto", display: "block", ...style }} data-testid="hero-logo-arc" />;
+}
+
 export const HERO_LOGO_DEFAULTS = {
   enabled: false,
   // Logo
@@ -19,6 +53,7 @@ export const HERO_LOGO_DEFAULTS = {
   logo_glow_opacity: 0.45,
   logo_mold: "none",
   logo_mold_intensity: 50,
+  logo_arc_curve: 0,
   // Badge
   badge_enabled: true,
   badge_image: "",
@@ -147,10 +182,15 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
             const filterStr = [glowFilter, mold.filter].filter(Boolean).join(" ") || undefined;
             return (
               <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
-                <img src={logoUrl} alt="logo" style={{
-                  width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
-                  filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin,
-                }} />
+                {Number(c.logo_arc_curve) ? (
+                  <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve}
+                    style={{ filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin }} />
+                ) : (
+                  <img src={logoUrl} alt="logo" style={{
+                    width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
+                    filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin,
+                  }} />
+                )}
               </div>
             );
           })()}
