@@ -440,11 +440,19 @@ export default function AdminSettings({ variant = "base" }) {
               <label className="block text-sm">Posicionamento (parte visível da imagem)
                 <select value={form.bg_position || "center"} onChange={(e) => set("bg_position", e.target.value)}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-position-select">
-                  <option value="center">Centro</option>
                   <option value="top">Topo</option>
+                  <option value="center 25%">Topo-centro (25%)</option>
+                  <option value="center">Centro</option>
+                  <option value="center 65%">Centro-baixo (65%)</option>
+                  <option value="center 80%">Mais abaixo (80%)</option>
+                  <option value="center 92%">Quase no fundo (92%)</option>
                   <option value="bottom">Fundo</option>
                   <option value="left">Esquerda</option>
                   <option value="right">Direita</option>
+                  <option value="left top">Topo-esquerda</option>
+                  <option value="right top">Topo-direita</option>
+                  <option value="left bottom">Fundo-esquerda</option>
+                  <option value="right bottom">Fundo-direita</option>
                   <option value="top left">Topo esquerda</option>
                   <option value="top right">Topo direita</option>
                   <option value="bottom left">Fundo esquerda</option>
@@ -545,7 +553,7 @@ export default function AdminSettings({ variant = "base" }) {
                   </label>
                   <label className="text-xs font-semibold">Posição
                     <select value={ov.position || "center"} onChange={(e) => setOverlay(idx, "position", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
-                      <option value="center">Centro</option><option value="top">Topo</option><option value="bottom">Fundo</option><option value="left">Esquerda</option><option value="right">Direita</option>
+                      <option value="top">Topo</option><option value="center 25%">Topo-centro (25%)</option><option value="center">Centro</option><option value="center 65%">Centro-baixo (65%)</option><option value="center 80%">Mais abaixo (80%)</option><option value="center 92%">Quase no fundo (92%)</option><option value="bottom">Fundo</option><option value="left">Esquerda</option><option value="right">Direita</option><option value="left top">Topo-esquerda</option><option value="right top">Topo-direita</option><option value="left bottom">Fundo-esquerda</option><option value="right bottom">Fundo-direita</option>
                     </select>
                   </label>
                   <label className="text-xs font-semibold">Animação
