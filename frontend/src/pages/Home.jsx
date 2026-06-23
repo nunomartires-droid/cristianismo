@@ -4,6 +4,7 @@ import { useApp } from "../contexts/AppContext";
 import api from "../lib/api";
 import ClayCard from "../components/ClayCard";
 import ChristmasBackdrop from "../components/ChristmasBackdrop";
+import HeroLogo from "../components/HeroLogo";
 import StylizedLogo from "../components/StylizedLogo";
 import Countdown from "../components/Countdown";
 import { GraduationCap, Trophy, Users, BookOpen, Medal, Sparkles, FileText, X, Award, Download } from "lucide-react";
@@ -178,6 +179,12 @@ export default function Home() {
               <Sparkles size={16} /> {editionBadge}
             </span>
           )
+        )}
+
+        {settings.hero_logo?.enabled && (
+          <div className="mt-5 mb-2">
+            <HeroLogo config={settings.hero_logo} lang={lang} backendUrl={backendUrl} />
+          </div>
         )}
 
         {showLogo && (

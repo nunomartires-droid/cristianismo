@@ -168,6 +168,12 @@ body {
   }
 }
 
+@keyframes heroDown { from { opacity:0; transform: translateY(-40px); } to { opacity:1; transform: translateY(0); } }
+@keyframes heroUp { from { opacity:0; transform: translateY(40px); } to { opacity:1; transform: translateY(0); } }
+@keyframes heroZoom { from { opacity:0; transform: scale(0.6); } to { opacity:1; transform: scale(1); } }
+@keyframes heroPop { 0% { opacity:0; transform: scale(0.3); } 70% { transform: scale(1.08); } 100% { opacity:1; transform: scale(1); } }
+@keyframes heroFade { from { opacity:0; } to { opacity:1; } }
+
 @layer base {
   * { @apply border-border; }
 }
