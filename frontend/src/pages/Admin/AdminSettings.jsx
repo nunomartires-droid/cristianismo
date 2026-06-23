@@ -21,6 +21,31 @@ const FONT_OPTIONS = [
   { v: "comic", label: "Comic Neue (banda desenhada)" },
 ];
 
+function BgDimsInfo({ url }) {
+  const [d, setD] = useState(null);
+  useEffect(() => {
+    if (!url) { setD(null); return; }
+    const img = new Image();
+    img.onload = () => setD({ w: img.naturalWidth, h: img.naturalHeight });
+    img.onerror = () => setD(null);
+    img.src = url;
+  }, [url]);
+  if (!d || !d.w) return null;
+  const r = d.w / d.h;
+  const commons = [["16:9", 16 / 9], ["4:3", 4 / 3], ["3:2", 3 / 2], ["1:1", 1], ["21:9", 21 / 9], ["9:16", 9 / 16], ["2:3", 2 / 3], ["3:4", 3 / 4]];
+  let best = commons[0], bd = Infinity;
+  for (const c of commons) { const diff = Math.abs(r - c[1]); if (diff < bd) { bd = diff; best = c; } }
+  const ratioLabel = bd < 0.04 ? best[0] : `${r.toFixed(2)}:1`;
+  const is169 = Math.abs(r - 16 / 9) < 0.05;
+  return (
+    <div className={`mt-2 rounded-lg px-3 py-2 text-xs ${is169 ? "bg-[#2D9C5A]/10 text-[#1d6b3d]" : "bg-amber-50 text-amber-800 border border-amber-200"}`} data-testid="bg-dims-info">
+      <b>{d.w}×{d.h}px</b> · rácio {ratioLabel}
+      {!is169 && <span> — para ecrãs típicos o ideal é <b>16:9</b> (ex.: 1920×1080). Com o modo "Imagem completa à largura" aparece na mesma toda a imagem, sem cortes.</span>}
+    </div>
+  );
+}
+
+
 const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
 
 const DIPLOMA_ELEMENTS = [
@@ -351,7 +376,9 @@ export default function AdminSettings({ variant = "base" }) {
             </div>
 
             <BgUploader label="Fundo da Home (PT)" field="background_image_path" ref_={ptRef} />
+            <BgDimsInfo url={form.background_image_path ? `${backendUrl}/api/files/${form.background_image_path}` : null} />
             <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
+            <BgDimsInfo url={form.background_image_path_en ? `${backendUrl}/api/files/${form.background_image_path_en}` : null} />
 
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block text-sm">Apresentação do fundo (dimensão e ajuste)
