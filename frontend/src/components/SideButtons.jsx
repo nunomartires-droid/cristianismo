@@ -5,6 +5,7 @@ import { useApp } from "../contexts/AppContext";
 import ClayCard, { BUTTON_COLORS, paletteFromColor } from "./ClayCard";
 import { getButtonIcon } from "../lib/buttonIcons";
 import PromoCard from "./PromoCard";
+import CornerLaptop from "./CornerLaptop";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 
@@ -92,6 +93,9 @@ export default function SideButtons() {
   const promo = settings.promo_card;
   const promoInline = promo && promo.enabled !== false && (promo.anchor || "below_alunos") === "below_alunos";
   const InlinePromo = promoInline ? <PromoCard promo={promo} lang={lang} backendUrl={backendUrl} inline /> : null;
+  const laptop = settings.corner_laptop;
+  const laptopOn = laptop && laptop.enabled !== false;
+  const InlineLaptop = laptopOn ? <CornerLaptop config={laptop} lang={lang} backendUrl={backendUrl} inline /> : null;
   const widthPct = settings.side_block_width_pct ?? 20;
   const alunosTop = settings.side_alunos_top_pct ?? 5;
   const alunosLeft = settings.side_alunos_left_pct ?? 3;
@@ -174,6 +178,7 @@ export default function SideButtons() {
       </div>
       <div className="hidden lg:block absolute z-20" style={{ top: `${docTop}%`, right: `${docRight}%`, width: `${widthPct}%` }}>
         <Block items={docentes} group="docentes" align="right" />
+        {InlineLaptop}
       </div>
 
       {/* Mobile/tablet: stacked below content */}
@@ -181,6 +186,7 @@ export default function SideButtons() {
         <Block items={alunos} group="alunos" align="left" />
         {InlinePromo}
         <Block items={docentes} group="docentes" align="left" />
+        {laptopOn && laptop.hide_mobile === false && InlineLaptop}
       </div>
     </>
   );

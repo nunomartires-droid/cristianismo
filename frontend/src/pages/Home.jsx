@@ -12,7 +12,6 @@ import DiplomaFetchModal from "../components/DiplomaFetchModal";
 import SideButtons from "../components/SideButtons";
 import PromoCard from "../components/PromoCard";
 import { CARD2_DEFAULTS } from "../components/PromoCardEditor";
-import CornerLaptop from "../components/CornerLaptop";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
 
@@ -265,9 +264,6 @@ export default function Home() {
     </div>
     <SideButtons />
     {promoAnchor === "corner" && <PromoCard promo={settings.promo_card} lang={lang} backendUrl={backendUrl} />}
-    {settings.corner_laptop?.enabled && (
-      <CornerLaptop config={settings.corner_laptop} lang={lang} backendUrl={backendUrl} />
-    )}
     </>
   );
 }

@@ -41,9 +41,18 @@ export const CORNER_LAPTOP_DEFAULTS = {
   tag_effect: "none",
   tag_offset_x: 0,
   tag_offset_y: 0,
-  card_view: "flat",
+  // view / perspective
+  card_view: "real3d",
+  // real 3d controls (used when card_view === "real3d")
+  scene_rx: -4,
+  scene_ry: -18,
+  scene_rz: 0,
+  screen_lean: 8,
+  base_tilt: 66,
+  persp: 1500,
 };
 
+// Flat (2D) perspective presets, same set as the Promo Card.
 const VIEWS = {
   flat: undefined,
   persp_left: "perspective(800px) rotateY(14deg)",
@@ -70,18 +79,16 @@ const SHADOWS = {
   strong: "0 34px 70px rgba(0,0,0,0.55)",
 };
 
-export default function CornerLaptop({ config, lang = "pt", backendUrl, preview = false }) {
+export default function CornerLaptop({ config, lang = "pt", backendUrl, preview = false, inline = false }) {
   const navigate = useNavigate();
   const c = { ...CORNER_LAPTOP_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
 
   const W = Math.max(140, Number(c.width) || 320);
   const screenH = Math.round(W * 0.625);
-  const baseW = Math.round(W * 1.16);
-  const baseH = Math.max(10, Math.round(W * 0.05));
-  const hingeH = Math.max(5, Math.round(W * 0.016));
   const bezel = Math.max(0, Number(c.bezel_width) || 0);
   const rad = Math.max(0, Number(c.screen_radius) || 0);
+  const screenUnitH = screenH + 2 * bezel + 10;
 
   const imgPath = lang === "en" && c.screen_image_en ? c.screen_image_en : c.screen_image;
   const imgUrl = imgPath ? `${backendUrl}/api/files/${imgPath}` : null;
@@ -90,6 +97,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
   const tagText = lang === "en" ? (c.tag_en || c.tag_pt) : c.tag_pt;
   const tagSize = Number(c.tag_size) || 22;
   const tail = Math.max(12, Math.round(tagSize * 0.7));
+  const is3d = c.card_view === "real3d";
 
   const handleClick = () => {
     if (preview || !c.link) return;
@@ -97,6 +105,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
     else navigate(c.link);
   };
 
+  // ---- Tag / speech bubble ----
   const TAG_POS = {
     top_right: { right: "-4px", bottom: "86%" },
     top_left: { left: "-4px", bottom: "86%" },
@@ -107,13 +116,12 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
   if (c.tag_pos === "top_center") tagTransforms.push("translateX(-50%)");
   tagTransforms.push(`translate(${Number(c.tag_offset_x) || 0}px, ${-(Number(c.tag_offset_y) || 0)}px)`);
   if (c.tag_tilt) tagTransforms.push(`rotate(${c.tag_tilt}deg)`);
-
   const tailLeft = c.tag_pos === "top_left" ? "22%" : c.tag_pos === "top_center" ? "50%" : "72%";
   const tagBorder = (Number(c.tag_border_width) || 0) > 0 ? `${c.tag_border_width}px solid ${c.tag_border_color || "#FFFFFF"}` : "none";
   const tagFxClass = c.tag_effect && c.tag_effect !== "none" ? `promo-card-fx-${c.tag_effect}` : "";
 
   const tag = c.tag_enabled !== false && tagText ? (
-    <div className={`absolute z-10 ${tagFxClass}`} data-testid="corner-laptop-tag"
+    <div className={`absolute z-20 ${tagFxClass}`} data-testid="corner-laptop-tag"
       style={{ ...posStyle, transform: tagTransforms.join(" "), transformOrigin: "center bottom" }}>
       <div className="relative">
         <div className={`relative font-${c.tag_font || "luckiest"} font-extrabold leading-tight text-center whitespace-pre-line`}
@@ -137,29 +145,67 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
     </div>
   ) : null;
 
-  const assembly = (
-    <div className="relative" style={{ width: baseW }} data-testid="corner-laptop">
-      {tag}
-      <div onClick={handleClick} style={{ cursor: !preview && c.link ? "pointer" : "default", transform: VIEWS[c.card_view || "flat"], transformStyle: VIEWS[c.card_view || "flat"] ? "preserve-3d" : undefined }}>
-        {/* Lid / screen */}
-        <div style={{
-          width: W, margin: "0 auto", background: c.lid_color || "#C2C6CE",
-          borderRadius: `${rad + 8}px`, padding: "5px",
-          boxShadow: SHADOWS[c.shadow] || SHADOWS.strong,
-          filter: c.glow ? `drop-shadow(0 0 14px ${c.glow_color || "#FFD93D"})` : undefined,
-        }}>
-          <div style={{ background: c.bezel_color || "#14171F", borderRadius: `${rad + 4}px`, padding: bezel, position: "relative" }}>
-            <div style={{ position: "absolute", top: Math.max(2, bezel * 0.45), left: "50%", transform: "translateX(-50%)", width: 5, height: 5, borderRadius: "50%", background: "#3a3f48" }} />
-            <div style={{ width: "100%", height: screenH, borderRadius: `${rad}px`, overflow: "hidden", background: screenBg, position: "relative" }}>
-              {imgUrl && (
-                <img src={imgUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: c.screen_fit || "cover" }} />
-              )}
-            </div>
+  // ---- Screen face (shared by flat + 3d) ----
+  const screenFace = (
+    <div style={{
+      width: W, background: c.lid_color || "#C2C6CE",
+      borderRadius: `${rad + 8}px`, padding: "5px",
+      boxShadow: is3d ? "0 2px 6px rgba(0,0,0,0.35)" : (SHADOWS[c.shadow] || SHADOWS.strong),
+      filter: c.glow ? `drop-shadow(0 0 14px ${c.glow_color || "#FFD93D"})` : undefined,
+    }}>
+      <div style={{ background: c.bezel_color || "#14171F", borderRadius: `${rad + 4}px`, padding: bezel, position: "relative" }}>
+        <div style={{ position: "absolute", top: Math.max(2, bezel * 0.45), left: "50%", transform: "translateX(-50%)", width: 5, height: 5, borderRadius: "50%", background: "#3a3f48" }} />
+        <div style={{ width: "100%", height: screenH, borderRadius: `${rad}px`, overflow: "hidden", background: screenBg, position: "relative" }}>
+          {imgUrl && (
+            <img src={imgUrl} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: c.screen_fit || "cover" }} />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  let body;
+  if (is3d) {
+    const baseDepth = Math.round(screenH * 0.8);
+    const baseW = Math.round(W * 1.02);
+    const sceneW = Math.round(W * 1.25);
+    const sceneH = Math.round((screenUnitH + baseDepth) * 1.05);
+    const keys = "repeating-linear-gradient(90deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 22px), repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 22px)";
+    body = (
+      <div onClick={handleClick} style={{ width: sceneW, height: sceneH, perspective: `${c.persp ?? 1500}px`, cursor: !preview && c.link ? "pointer" : "default" }}>
+        <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", transform: `rotateX(${c.scene_rx ?? -4}deg) rotateY(${c.scene_ry ?? -18}deg) rotateZ(${c.scene_rz ?? 0}deg)` }}>
+          {/* Screen panel (stands up, leans back) */}
+          <div style={{
+            position: "absolute", left: "50%", top: `${Math.round(sceneH * 0.04)}px`, width: W, height: screenUnitH,
+            marginLeft: -W / 2, transformOrigin: "center bottom",
+            transform: `rotateX(${-(c.screen_lean ?? 8)}deg)`,
+            filter: c.glow ? `drop-shadow(0 0 16px ${c.glow_color || "#FFD93D"})` : "drop-shadow(0 18px 30px rgba(0,0,0,0.5))",
+          }}>
+            {screenFace}
+          </div>
+          {/* Keyboard base (lies down, recedes) */}
+          <div style={{
+            position: "absolute", left: "50%", top: `${Math.round(sceneH * 0.04) + screenUnitH}px`, width: baseW, height: baseDepth,
+            marginLeft: -baseW / 2, transformOrigin: "center top",
+            transform: `rotateX(${c.base_tilt ?? 66}deg)`,
+            background: `linear-gradient(180deg, #FFFFFF 0%, ${c.base_color || "#AFB3BC"} 22%, ${c.base_color || "#AFB3BC"} 70%, rgba(0,0,0,0.35) 100%)`,
+            borderRadius: "4px 4px 10px 10px",
+            boxShadow: "0 30px 50px rgba(0,0,0,0.5)",
+          }}>
+            <div style={{ position: "absolute", inset: "12% 7% 30% 7%", borderRadius: 5, background: "rgba(0,0,0,0.18)", backgroundImage: keys, backgroundClip: "padding-box" }} />
+            <div style={{ position: "absolute", bottom: "8%", left: "50%", transform: "translateX(-50%)", width: "30%", height: "16%", borderRadius: 4, background: "rgba(255,255,255,0.35)", boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.12)" }} />
           </div>
         </div>
-        {/* Hinge */}
+      </div>
+    );
+  } else {
+    const baseW = Math.round(W * 1.16);
+    const baseH = Math.max(10, Math.round(W * 0.05));
+    const hingeH = Math.max(5, Math.round(W * 0.016));
+    body = (
+      <div onClick={handleClick} style={{ cursor: !preview && c.link ? "pointer" : "default", transform: VIEWS[c.card_view || "flat"], transformStyle: VIEWS[c.card_view || "flat"] ? "preserve-3d" : undefined }}>
+        {screenFace}
         <div style={{ width: W * 0.5, height: hingeH, margin: "0 auto", background: `linear-gradient(180deg, ${c.base_color || "#AFB3BC"}, rgba(0,0,0,0.25))`, borderRadius: "0 0 4px 4px" }} />
-        {/* Base / keyboard deck */}
         <div style={{
           width: baseW, height: baseH, margin: "0 auto", position: "relative",
           background: `linear-gradient(180deg, #FFFFFF 0%, ${c.base_color || "#AFB3BC"} 38%, rgba(0,0,0,0.32) 100%)`,
@@ -169,12 +215,28 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
           <div style={{ position: "absolute", top: "16%", left: "50%", transform: "translateX(-50%)", width: "26%", height: "34%", borderRadius: "2px", background: "rgba(0,0,0,0.18)" }} />
         </div>
       </div>
+    );
+  }
+
+  const assembly = (
+    <div className="relative" style={{ width: is3d ? "auto" : Math.round(W * 1.16) }} data-testid="corner-laptop">
+      {tag}
+      {body}
     </div>
   );
 
   if (preview) return assembly;
 
   const wrapperFx = c.float_anim ? "promo-card-fx-float" : "";
+
+  if (inline) {
+    return (
+      <div className="w-full flex justify-end" data-testid="corner-laptop-wrap" style={{ marginTop: `${c.offset_y ?? 20}px` }}>
+        <div className={wrapperFx} style={{ marginRight: `${c.offset_x ?? 0}px` }}>{assembly}</div>
+      </div>
+    );
+  }
+
   return (
     <div className={`fixed ${c.hide_mobile ? "hidden md:block" : "block"}`}
       style={{ right: `${c.offset_x ?? 20}px`, bottom: `${c.offset_y ?? 20}px`, zIndex: c.z_index ?? 30 }}
