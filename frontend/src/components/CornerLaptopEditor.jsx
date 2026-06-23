@@ -10,6 +10,14 @@ const FONTS = [
 const TAG_FX = [
   ["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"],
 ];
+const VIEWS = [
+  ["flat", "Normal"], ["persp_left", "Perspetiva esquerda"], ["persp_right", "Perspetiva direita"],
+  ["persp_left_strong", "Perspetiva forte esq."], ["persp_right_strong", "Perspetiva forte dir."],
+  ["tilt_up", "Inclinado p/ trás"], ["tilt_down", "Inclinado p/ frente"], ["iso", "Isométrica esq."],
+  ["iso_right", "Isométrica dir."], ["corner_tl", "3D canto sup. esq."], ["corner_tr", "3D canto sup. dir."],
+  ["corner_bl", "3D canto inf. esq."], ["corner_br", "3D canto inf. dir."], ["book_left", "Livro esq."],
+  ["book_right", "Livro dir."], ["float", "Flutuante"],
+];
 
 const inp = "w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-sm";
 const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
@@ -48,6 +56,11 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
           <label className={lbl}>Sombra
             <select value={c.shadow} onChange={(e) => setCL("shadow", e.target.value)} className={inp}>
               <option value="none">Nenhuma</option><option value="soft">Suave</option><option value="medium">Média</option><option value="strong">Forte</option>
+            </select>
+          </label>
+          <label className={lbl}>Vista / perspetiva
+            <select value={c.card_view || "flat"} onChange={(e) => setCL("card_view", e.target.value)} className={inp} data-testid="cl-card-view">
+              {VIEWS.map(([val, l]) => <option key={val} value={val}>{l}</option>)}
             </select>
           </label>
           {c.glow && <label className={lbl}>Cor do brilho<ColorField value={c.glow_color} onChange={(e) => setCL("glow_color", e.target.value)} className={cf} /></label>}

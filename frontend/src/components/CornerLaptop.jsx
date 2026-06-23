@@ -41,6 +41,26 @@ export const CORNER_LAPTOP_DEFAULTS = {
   tag_effect: "none",
   tag_offset_x: 0,
   tag_offset_y: 0,
+  card_view: "flat",
+};
+
+const VIEWS = {
+  flat: undefined,
+  persp_left: "perspective(800px) rotateY(14deg)",
+  persp_right: "perspective(800px) rotateY(-14deg)",
+  persp_left_strong: "perspective(700px) rotateY(26deg)",
+  persp_right_strong: "perspective(700px) rotateY(-26deg)",
+  tilt_up: "perspective(800px) rotateX(12deg)",
+  tilt_down: "perspective(800px) rotateX(-12deg)",
+  iso: "perspective(900px) rotateX(8deg) rotateY(-12deg)",
+  iso_right: "perspective(900px) rotateX(8deg) rotateY(12deg)",
+  corner_tl: "perspective(900px) rotateX(10deg) rotateY(14deg)",
+  corner_tr: "perspective(900px) rotateX(10deg) rotateY(-14deg)",
+  corner_bl: "perspective(900px) rotateX(-10deg) rotateY(14deg)",
+  corner_br: "perspective(900px) rotateX(-10deg) rotateY(-14deg)",
+  book_left: "perspective(600px) rotateY(38deg)",
+  book_right: "perspective(600px) rotateY(-38deg)",
+  float: "perspective(1200px) rotateX(5deg)",
 };
 
 const SHADOWS = {
@@ -120,7 +140,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
   const assembly = (
     <div className="relative" style={{ width: baseW }} data-testid="corner-laptop">
       {tag}
-      <div onClick={handleClick} style={{ cursor: !preview && c.link ? "pointer" : "default" }}>
+      <div onClick={handleClick} style={{ cursor: !preview && c.link ? "pointer" : "default", transform: VIEWS[c.card_view || "flat"], transformStyle: VIEWS[c.card_view || "flat"] ? "preserve-3d" : undefined }}>
         {/* Lid / screen */}
         <div style={{
           width: W, margin: "0 auto", background: c.lid_color || "#C2C6CE",
