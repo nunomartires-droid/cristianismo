@@ -1,0 +1,126 @@
+import React, { useState } from "react";
+import CornerLaptop, { CORNER_LAPTOP_DEFAULTS } from "./CornerLaptop";
+import ColorField from "./ColorField";
+
+const FONTS = [
+  { v: "nunito", label: "Nunito" }, { v: "fredoka", label: "Fredoka" }, { v: "outfit", label: "Outfit" },
+  { v: "manrope", label: "Manrope" }, { v: "baloo", label: "Baloo 2" }, { v: "luckiest", label: "Luckiest Guy" },
+  { v: "bangers", label: "Bangers" }, { v: "pacifico", label: "Pacifico" },
+];
+const TAG_FX = [
+  ["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"],
+];
+
+const inp = "w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-sm";
+const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
+const lbl = "text-xs font-semibold";
+
+export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) {
+  const [previewLang, setPreviewLang] = useState("pt");
+  const c = { ...CORNER_LAPTOP_DEFAULTS, ...cl };
+  const merged = { ...c, enabled: true };
+
+  return (
+    <div className="space-y-3" data-testid="corner-laptop-editor">
+      <div className="rounded-2xl bg-[#e9ebf2] p-8 border border-[#0B1D3A]/10 flex justify-center overflow-hidden" data-testid="corner-laptop-preview">
+        <CornerLaptop config={{ ...merged, width: Math.min(merged.width, 300) }} lang={previewLang} backendUrl={backendUrl} preview />
+      </div>
+      <div className="flex justify-center gap-1">
+        {["pt", "en"].map((l) => (
+          <button key={l} type="button" onClick={() => setPreviewLang(l)}
+            className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${previewLang === l ? "bg-[#0B1D3A] text-white" : "bg-[#0B1D3A]/10 text-[#0B1D3A]/60"}`}>{l}</button>
+        ))}
+      </div>
+
+      <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
+        <div className="flex flex-wrap items-center gap-5">
+          <label className="text-sm flex items-center gap-2 font-semibold"><input type="checkbox" checked={!!cl.enabled} onChange={(e) => setCL("enabled", e.target.checked)} data-testid="cl-enabled" /> Mostrar portátil no canto inferior direito</label>
+          <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={c.hide_mobile !== false} onChange={(e) => setCL("hide_mobile", e.target.checked)} data-testid="cl-hide-mobile" /> Esconder no telemóvel</label>
+          <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={c.float_anim !== false} onChange={(e) => setCL("float_anim", e.target.checked)} /> Animação flutuante</label>
+          <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={!!c.glow} onChange={(e) => setCL("glow", e.target.checked)} /> Brilho à volta</label>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <label className={lbl}>Largura do ecrã (px)<input type="number" min="140" max="600" value={c.width} onChange={(e) => setCL("width", parseInt(e.target.value, 10) || 320)} className={inp} data-testid="cl-width" /></label>
+          <label className={lbl}>Distância à direita (px)<input type="number" min="0" value={c.offset_x} onChange={(e) => setCL("offset_x", parseInt(e.target.value, 10) || 0)} className={inp} /></label>
+          <label className={lbl}>Distância ao fundo (px)<input type="number" min="0" value={c.offset_y} onChange={(e) => setCL("offset_y", parseInt(e.target.value, 10) || 0)} className={inp} /></label>
+          <label className={lbl}>Camada (z-index)<input type="number" min="0" value={c.z_index} onChange={(e) => setCL("z_index", parseInt(e.target.value, 10) || 0)} className={inp} /></label>
+          <label className={lbl}>Sombra
+            <select value={c.shadow} onChange={(e) => setCL("shadow", e.target.value)} className={inp}>
+              <option value="none">Nenhuma</option><option value="soft">Suave</option><option value="medium">Média</option><option value="strong">Forte</option>
+            </select>
+          </label>
+          {c.glow && <label className={lbl}>Cor do brilho<ColorField value={c.glow_color} onChange={(e) => setCL("glow_color", e.target.value)} className={cf} /></label>}
+          <label className={`${lbl} md:col-span-2`}>Link ao clicar (URL ou /pagina)<input value={c.link || ""} onChange={(e) => setCL("link", e.target.value)} placeholder="https://... ou /train" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="cl-link" /></label>
+        </div>
+
+        <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
+          <p className="text-xs font-bold text-[#0B1D3A]/70">Estrutura (CSS)</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <label className={lbl}>Corpo / aro<ColorField value={c.lid_color} onChange={(e) => setCL("lid_color", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Moldura do ecrã<ColorField value={c.bezel_color} onChange={(e) => setCL("bezel_color", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Base / teclado<ColorField value={c.base_color} onChange={(e) => setCL("base_color", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Espessura moldura: <b>{c.bezel_width}px</b><input type="range" min="0" max="24" value={c.bezel_width} onChange={(e) => setCL("bezel_width", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Cantos do ecrã: <b>{c.screen_radius}px</b><input type="range" min="0" max="20" value={c.screen_radius} onChange={(e) => setCL("screen_radius", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          </div>
+        </div>
+
+        <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
+          <p className="text-xs font-bold text-[#0B1D3A]/70">Conteúdo do ecrã</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="text-xs font-semibold">Imagem (PT)
+              <div className="flex items-center gap-2 mt-1">
+                <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadCL(e.target.files[0], "screen_image")} className="text-xs" data-testid="cl-img-pt" />
+                {c.screen_image && <img src={`${backendUrl}/api/files/${c.screen_image}`} alt="" className="h-9 w-14 object-cover rounded border" />}
+              </div>
+            </div>
+            <div className="text-xs font-semibold">Imagem (EN) — opcional
+              <div className="flex items-center gap-2 mt-1">
+                <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadCL(e.target.files[0], "screen_image_en")} className="text-xs" />
+                {c.screen_image_en && <img src={`${backendUrl}/api/files/${c.screen_image_en}`} alt="" className="h-9 w-14 object-cover rounded border" />}
+              </div>
+            </div>
+            <label className={lbl}>Ajuste da imagem
+              <select value={c.screen_fit} onChange={(e) => setCL("screen_fit", e.target.value)} className={inp}>
+                <option value="cover">Cobrir (preenche)</option><option value="contain">Conter (sem cortar)</option>
+              </select>
+            </label>
+            <div />
+            <label className={lbl}>Fundo do ecrã (topo) — sem imagem<ColorField value={c.screen_bg1} onChange={(e) => setCL("screen_bg1", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Fundo do ecrã (base) — sem imagem<ColorField value={c.screen_bg2} onChange={(e) => setCL("screen_bg2", e.target.value)} className={cf} /></label>
+          </div>
+        </div>
+
+        <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={c.tag_enabled !== false} onChange={(e) => setCL("tag_enabled", e.target.checked)} data-testid="cl-tag-enabled" /> Etiqueta / balão</label>
+        <div className="grid grid-cols-2 gap-3">
+          <label className={lbl}>Texto (PT)<input value={c.tag_pt || ""} onChange={(e) => setCL("tag_pt", e.target.value)} className={inp} data-testid="cl-tag-pt" /></label>
+          <label className={lbl}>Texto (EN)<input value={c.tag_en || ""} onChange={(e) => setCL("tag_en", e.target.value)} className={inp} /></label>
+          <label className={lbl}>Cor de fundo<ColorField value={c.tag_bg} onChange={(e) => setCL("tag_bg", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor do texto<ColorField value={c.tag_color} onChange={(e) => setCL("tag_color", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Fonte
+            <select value={c.tag_font || "luckiest"} onChange={(e) => setCL("tag_font", e.target.value)} className={inp}>
+              {FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className={lbl}>Efeito
+            <select value={c.tag_effect || "none"} onChange={(e) => setCL("tag_effect", e.target.value)} className={inp}>
+              {TAG_FX.map(([val, l]) => <option key={val} value={val}>{l}</option>)}
+            </select>
+          </label>
+          <label className={lbl}>Tamanho: <b>{c.tag_size}px</b><input type="range" min="11" max="40" value={c.tag_size} onChange={(e) => setCL("tag_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          <label className={lbl}>Cantos: <b>{c.tag_radius}px</b><input type="range" min="0" max="40" value={c.tag_radius} onChange={(e) => setCL("tag_radius", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          <label className={lbl}>Inclinação: <b>{c.tag_tilt}°</b><input type="range" min="-20" max="20" value={c.tag_tilt} onChange={(e) => setCL("tag_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          <label className={lbl}>Posição
+            <select value={c.tag_pos} onChange={(e) => setCL("tag_pos", e.target.value)} className={inp} data-testid="cl-tag-pos">
+              <option value="top_right">Topo direita</option><option value="top_left">Topo esquerda</option><option value="top_center">Topo centro</option>
+            </select>
+          </label>
+          <label className={lbl}>Espessura do contorno: <b>{c.tag_border_width}px</b><input type="range" min="0" max="6" value={c.tag_border_width} onChange={(e) => setCL("tag_border_width", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          {(c.tag_border_width || 0) > 0 && <label className={lbl}>Cor do contorno<ColorField value={c.tag_border_color} onChange={(e) => setCL("tag_border_color", e.target.value)} className={cf} /></label>}
+          <label className={lbl}>Deslocar X: <b>{c.tag_offset_x}px</b><input type="range" min="-80" max="80" value={c.tag_offset_x} onChange={(e) => setCL("tag_offset_x", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          <label className={lbl}>Deslocar Y: <b>{c.tag_offset_y}px</b><input type="range" min="-80" max="80" value={c.tag_offset_y} onChange={(e) => setCL("tag_offset_y", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+        </div>
+      </div>
+    </div>
+  );
+}

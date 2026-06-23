@@ -468,3 +468,10 @@ Christmas-themed math quiz platform for kids 7-12. Bilingual (PT/EN). All site t
 - NOVA 2a caixa "Caixa inferior" (promo_card_2): editor completo reutilizavel (PromoCardEditor.jsx) com as mesmas opcoes do Promo Card; ativar/desativar; renderiza centrada ao fundo da imagem de fundo (desktop+mobile); default caixa branca, texto escuro, cantos arredondados, sombra (CARD2_DEFAULTS).
 - Backend: novos campos promo_card_2 (dict), side button title_size/subtitle_size (int).
 - Testado via screenshots (editor + Home). Producao: precisa redeploy.
+
+## Feature — 23 Jun 2026: Portatil CSS + Etiqueta (canto inferior direito) e alinhamento exato das camadas
+- ChristmasBackdrop (Overlay): alinhamento vertical exato das camadas sobrepostas relativo a imagem de fundo. "No topo"=limite superior, "No fundo"=limite inferior; vp unificado (0/50/100). transform-origin = center vp% para que o zoom in/out mantenha a ancora (limite) fixa. Vale para todos os modos (cover/contain/width).
+- NOVO CornerLaptop.jsx: portatil 100% CSS (aro/moldura/dobradiça/base trapezoidal + camera + touchpad) fixo no canto inferior direito. Ecra mostra imagem (PT/EN, upload) ou gradiente. Etiqueta/balao editavel estilo "EXPERIMENTA O JOGO!" com bico, presa ao portatil (posicoes topo dir/esq/centro), bilingue, cores hex, fonte, tamanho, cantos, inclinacao, contorno, efeito (float/pulse/swing/glow/shine), offsets. Opcoes: largura, offsets, z-index, sombra, brilho, link ao clicar, esconder no telemovel, animacao flutuante.
+- NOVO CornerLaptopEditor.jsx (com CORNER_LAPTOP_DEFAULTS) integrado no AdminSettings apos "Caixa inferior". Estado corner_laptop em settings_x (setCL/uploadCL). Home renderiza quando settings.corner_laptop.enabled.
+- Backend: settings_x ja aceita chaves arbitrarias (corner_laptop como dict); /settings faz merge. Sem alteracoes de modelo.
+- Testado: compila OK; persistencia settings_x->/settings confirmada via curl. Validacao VISUAL PENDENTE (gateway de preview em repouso). Producao: precisa redeploy.
