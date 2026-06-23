@@ -253,6 +253,24 @@ class SettingsUpdate(BaseModel):
     side_docentes_badge_tilt: Optional[int] = None
     side_alunos_badge_ring_margin: Optional[int] = None
     side_docentes_badge_ring_margin: Optional[int] = None
+    side_geral_enabled: Optional[bool] = None
+    side_geral_cols: Optional[int] = None
+    side_geral_title_pt: Optional[str] = None
+    side_geral_title_en: Optional[str] = None
+    side_geral_badge_color: Optional[str] = None
+    side_geral_badge_icon: Optional[str] = None
+    side_geral_badge_format: Optional[str] = None
+    side_geral_badge_effect: Optional[str] = None
+    side_geral_badge_opacity: Optional[int] = None
+    side_geral_badge_shadow: Optional[bool] = None
+    side_geral_badge_ring_enabled: Optional[bool] = None
+    side_geral_badge_ring_color: Optional[str] = None
+    side_geral_badge_ring_thickness: Optional[int] = None
+    side_geral_badge_ring_size: Optional[int] = None
+    side_geral_badge_ring_opacity: Optional[int] = None
+    side_geral_badge_ring_anim: Optional[str] = None
+    side_geral_badge_ring_margin: Optional[int] = None
+    side_geral_badge_tilt: Optional[int] = None
     hero_badge_bg_color: Optional[str] = None
     hero_badge_text_color: Optional[str] = None
     hero_badge_font: Optional[str] = None
@@ -1808,6 +1826,24 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_docentes_badge_tilt": 0,
         "side_alunos_badge_ring_margin": 10,
         "side_docentes_badge_ring_margin": 10,
+        "side_geral_enabled": True,
+        "side_geral_cols": 2,
+        "side_geral_title_pt": "Geral",
+        "side_geral_title_en": "General",
+        "side_geral_badge_color": "mix_blue",
+        "side_geral_badge_icon": "sparkles",
+        "side_geral_badge_format": "pill",
+        "side_geral_badge_effect": "none",
+        "side_geral_badge_opacity": 100,
+        "side_geral_badge_shadow": True,
+        "side_geral_badge_ring_enabled": False,
+        "side_geral_badge_ring_color": "#FFFFFF",
+        "side_geral_badge_ring_thickness": 2,
+        "side_geral_badge_ring_size": 40,
+        "side_geral_badge_ring_opacity": 70,
+        "side_geral_badge_ring_anim": "none",
+        "side_geral_badge_ring_margin": 10,
+        "side_geral_badge_tilt": 0,
         "hero_badge_bg_color": "#FFD93D",
         "hero_badge_text_color": "#0B1D3A",
         "hero_badge_font": "nunito",
@@ -3752,6 +3788,22 @@ async def on_startup():
             await db.site_texts.insert_one({
                 "key": key, "pt": vals["pt"], "en": vals["en"], "updated_at": _now_iso(),
             })
+
+    # Seed default GERAL side buttons (idempotent: only if none exist yet)
+    if await db.side_buttons.count_documents({"group": "geral"}) == 0:
+        for i, (pt, en, color, icon) in enumerate([
+            ("Novidades", "News", "coral", "sparkles"),
+            ("Passatempo", "Giveaway", "teal", "gift"),
+        ]):
+            await db.side_buttons.insert_one({
+                "id": _gen_id(), "group": "geral",
+                "label_pt": pt, "label_en": en, "subtitle_pt": "", "subtitle_en": "",
+                "icon": icon, "color": color, "format": "clay", "effect": "lift", "size": "sm",
+                "title_size": 0, "subtitle_size": 0,
+                "link_type": "internal", "link_url": "/", "active": True, "order": i,
+                "created_at": _now_iso(),
+            })
+        logger.info("Seeded default GERAL side buttons")
 
     # Seed settings
     await get_settings()

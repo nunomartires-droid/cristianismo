@@ -86,6 +86,7 @@ export default function SideButtons() {
 
   const alunos = buttons.filter((b) => b.group === "alunos").sort(sortByOrder);
   const docentes = buttons.filter((b) => b.group === "docentes").sort(sortByOrder);
+  const geral = buttons.filter((b) => b.group === "geral").sort(sortByOrder);
   if (buttons.length === 0) return null;
 
   const boxEnabled = settings.side_box_enabled !== false;
@@ -96,6 +97,7 @@ export default function SideButtons() {
   const laptop = settings.corner_laptop;
   const laptopOn = laptop && laptop.enabled !== false;
   const InlineLaptop = laptopOn ? <CornerLaptop config={laptop} lang={lang} backendUrl={backendUrl} inline /> : null;
+  const geralOn = settings.side_geral_enabled !== false && geral.length > 0;
   const widthPct = settings.side_block_width_pct ?? 20;
   const alunosTop = settings.side_alunos_top_pct ?? 5;
   const alunosLeft = settings.side_alunos_left_pct ?? 3;
@@ -125,45 +127,42 @@ export default function SideButtons() {
 
   const Block = ({ items, group, align }) => {
     if (items.length === 0) return null;
-    const title = group === "alunos"
-      ? (lang === "pt" ? settings.side_alunos_title_pt : settings.side_alunos_title_en) || "Alunos"
-      : (lang === "pt" ? settings.side_docentes_title_pt : settings.side_docentes_title_en) || "Docentes";
-    const badgeColor = group === "alunos" ? (settings.side_alunos_badge_color || "mix_green") : (settings.side_docentes_badge_color || "mix_purple");
-    const badgeIcon = group === "alunos" ? (settings.side_alunos_badge_icon || "graduation") : (settings.side_docentes_badge_icon || "graduation");
-    const badgeFormat = group === "alunos" ? (settings.side_alunos_badge_format || "pill") : (settings.side_docentes_badge_format || "pill");
-    const badgeEffect = group === "alunos" ? (settings.side_alunos_badge_effect || "none") : (settings.side_docentes_badge_effect || "none");
-    const badgeOpacity = group === "alunos" ? (settings.side_alunos_badge_opacity ?? 100) : (settings.side_docentes_badge_opacity ?? 100);
-    const ring = group === "alunos" ? {
-      enabled: settings.side_alunos_badge_ring_enabled === true,
-      color: settings.side_alunos_badge_ring_color || "#FFFFFF",
-      thickness: settings.side_alunos_badge_ring_thickness ?? 2,
-      size: settings.side_alunos_badge_ring_size ?? 40,
-      opacity: settings.side_alunos_badge_ring_opacity ?? 70,
-      anim: settings.side_alunos_badge_ring_anim || "none",
-      margin: settings.side_alunos_badge_ring_margin ?? 10,
-    } : {
-      enabled: settings.side_docentes_badge_ring_enabled === true,
-      color: settings.side_docentes_badge_ring_color || "#FFFFFF",
-      thickness: settings.side_docentes_badge_ring_thickness ?? 2,
-      size: settings.side_docentes_badge_ring_size ?? 40,
-      opacity: settings.side_docentes_badge_ring_opacity ?? 70,
-      anim: settings.side_docentes_badge_ring_anim || "none",
-      margin: settings.side_docentes_badge_ring_margin ?? 10,
+    const defTitle = group === "alunos" ? (lang === "pt" ? "Alunos" : "Students")
+      : group === "docentes" ? (lang === "pt" ? "Docentes" : "Teachers")
+      : (lang === "pt" ? "Geral" : "General");
+    const title = (lang === "pt" ? settings[`side_${group}_title_pt`] : settings[`side_${group}_title_en`]) || defTitle;
+    const defColor = group === "alunos" ? "mix_green" : group === "docentes" ? "mix_purple" : "mix_blue";
+    const badgeColor = settings[`side_${group}_badge_color`] || defColor;
+    const badgeIcon = settings[`side_${group}_badge_icon`] || (group === "geral" ? "sparkles" : "graduation");
+    const badgeFormat = settings[`side_${group}_badge_format`] || "pill";
+    const badgeEffect = settings[`side_${group}_badge_effect`] || "none";
+    const badgeOpacity = settings[`side_${group}_badge_opacity`] ?? 100;
+    const ring = {
+      enabled: settings[`side_${group}_badge_ring_enabled`] === true,
+      color: settings[`side_${group}_badge_ring_color`] || "#FFFFFF",
+      thickness: settings[`side_${group}_badge_ring_thickness`] ?? 2,
+      size: settings[`side_${group}_badge_ring_size`] ?? 40,
+      opacity: settings[`side_${group}_badge_ring_opacity`] ?? 70,
+      anim: settings[`side_${group}_badge_ring_anim`] || "none",
+      margin: settings[`side_${group}_badge_ring_margin`] ?? 10,
     };
-    const tilt = group === "alunos" ? (settings.side_alunos_badge_tilt ?? 0) : (settings.side_docentes_badge_tilt ?? 0);
-    const badgeShadow = group === "alunos" ? (settings.side_alunos_badge_shadow !== false) : (settings.side_docentes_badge_shadow !== false);
+    const tilt = settings[`side_${group}_badge_tilt`] ?? 0;
+    const badgeShadow = settings[`side_${group}_badge_shadow`] !== false;
     const boxShadowOn = settings.side_box_shadow !== false;
     const sz = badgeSizes(ring);
     const badgeH = sz.module + 2 * sz.padY;
     const boxPadTop = Math.max(28, badgeH - 16 + 12);
+    const cols = group === "geral" ? Math.max(1, Math.min(3, settings.side_geral_cols ?? 2)) : 1;
     return (
       <div className="relative" data-testid={`side-block-${group}`}>
         {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div
-          className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"}
+          className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 px-3 pb-3` : ""}
           style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}
         >
-          {items.map(renderBtn)}
+          {cols > 1
+            ? <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{items.map(renderBtn)}</div>
+            : <div className="flex flex-col gap-3">{items.map(renderBtn)}</div>}
         </div>
       </div>
     );
@@ -175,6 +174,7 @@ export default function SideButtons() {
       <div className="hidden lg:block absolute z-20" style={{ top: `${alunosTop}%`, left: `${alunosLeft}%`, width: `${widthPct}%` }} data-testid="side-col-alunos">
         <Block items={alunos} group="alunos" align="left" />
         {InlinePromo}
+        {geralOn && <div className="mt-6"><Block items={geral} group="geral" align="left" /></div>}
       </div>
       <div className="hidden lg:block absolute z-20" style={{ top: `${docTop}%`, right: `${docRight}%`, width: `${widthPct}%` }}>
         <Block items={docentes} group="docentes" align="right" />
@@ -185,6 +185,7 @@ export default function SideButtons() {
       <div className="lg:hidden mt-12 space-y-10" data-testid="side-buttons-mobile">
         <Block items={alunos} group="alunos" align="left" />
         {InlinePromo}
+        {geralOn && <Block items={geral} group="geral" align="left" />}
         <Block items={docentes} group="docentes" align="left" />
         {laptopOn && laptop.hide_mobile === false && InlineLaptop}
       </div>

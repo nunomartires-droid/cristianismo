@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Trash2, Edit, Save, X, Copy, Eye, GraduationCap, Users } from "lucide-react";
+import { Plus, Trash2, Edit, Save, X, Copy, Eye, GraduationCap, Users, Sparkles } from "lucide-react";
 import ClayCard, { BUTTON_COLORS, BUTTON_FORMATS, BUTTON_EFFECTS, ColorSelect, paletteFromColor } from "../../components/ClayCard";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICON_OPTIONS, getButtonIcon } from "../../lib/buttonIcons";
@@ -88,6 +88,7 @@ function Preview({ items, sx }) {
   const sortO = (a, b) => (a.order || 0) - (b.order || 0);
   const alunos = items.filter((b) => b.group === "alunos" && b.active !== false).sort(sortO);
   const docentes = items.filter((b) => b.group === "docentes" && b.active !== false).sort(sortO);
+  const geral = items.filter((b) => b.group === "geral" && b.active !== false).sort(sortO);
   const boxEnabled = sx.side_box_enabled !== false;
   const boxStyle = { backgroundColor: hexRgba(sx.side_box_color || "#FFFFFF", sx.side_box_opacity ?? 85) };
   const card = (b) => (
@@ -97,41 +98,40 @@ function Preview({ items, sx }) {
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" />
   );
   const block = (rows, group, align) => {
-    const title = group === "alunos"
-      ? (lang === "pt" ? sx.side_alunos_title_pt : sx.side_alunos_title_en) || "Alunos"
-      : (lang === "pt" ? sx.side_docentes_title_pt : sx.side_docentes_title_en) || "Docentes";
-    const bc = group === "alunos" ? (sx.side_alunos_badge_color || "mix_green") : (sx.side_docentes_badge_color || "mix_purple");
-    const bi = group === "alunos" ? (sx.side_alunos_badge_icon || "graduation") : (sx.side_docentes_badge_icon || "graduation");
-    const bf = group === "alunos" ? (sx.side_alunos_badge_format || "pill") : (sx.side_docentes_badge_format || "pill");
-    const be = group === "alunos" ? (sx.side_alunos_badge_effect || "none") : (sx.side_docentes_badge_effect || "none");
-    const bo = group === "alunos" ? (sx.side_alunos_badge_opacity ?? 100) : (sx.side_docentes_badge_opacity ?? 100);
-    const ring = group === "alunos" ? {
-      enabled: sx.side_alunos_badge_ring_enabled === true,
-      color: sx.side_alunos_badge_ring_color || "#FFFFFF",
-      thickness: sx.side_alunos_badge_ring_thickness ?? 2,
-      size: sx.side_alunos_badge_ring_size ?? 40,
-      opacity: sx.side_alunos_badge_ring_opacity ?? 70,
-      anim: sx.side_alunos_badge_ring_anim || "none",
-      margin: sx.side_alunos_badge_ring_margin ?? 10,
-    } : {
-      enabled: sx.side_docentes_badge_ring_enabled === true,
-      color: sx.side_docentes_badge_ring_color || "#FFFFFF",
-      thickness: sx.side_docentes_badge_ring_thickness ?? 2,
-      size: sx.side_docentes_badge_ring_size ?? 40,
-      opacity: sx.side_docentes_badge_ring_opacity ?? 70,
-      anim: sx.side_docentes_badge_ring_anim || "none",
-      margin: sx.side_docentes_badge_ring_margin ?? 10,
+    const defTitle = group === "alunos" ? (lang === "pt" ? "Alunos" : "Students")
+      : group === "docentes" ? (lang === "pt" ? "Docentes" : "Teachers")
+      : (lang === "pt" ? "Geral" : "General");
+    const title = (lang === "pt" ? sx[`side_${group}_title_pt`] : sx[`side_${group}_title_en`]) || defTitle;
+    const defColor = group === "alunos" ? "mix_green" : group === "docentes" ? "mix_purple" : "mix_blue";
+    const bc = sx[`side_${group}_badge_color`] || defColor;
+    const bi = sx[`side_${group}_badge_icon`] || (group === "geral" ? "sparkles" : "graduation");
+    const bf = sx[`side_${group}_badge_format`] || "pill";
+    const be = sx[`side_${group}_badge_effect`] || "none";
+    const bo = sx[`side_${group}_badge_opacity`] ?? 100;
+    const ring = {
+      enabled: sx[`side_${group}_badge_ring_enabled`] === true,
+      color: sx[`side_${group}_badge_ring_color`] || "#FFFFFF",
+      thickness: sx[`side_${group}_badge_ring_thickness`] ?? 2,
+      size: sx[`side_${group}_badge_ring_size`] ?? 40,
+      opacity: sx[`side_${group}_badge_ring_opacity`] ?? 70,
+      anim: sx[`side_${group}_badge_ring_anim`] || "none",
+      margin: sx[`side_${group}_badge_ring_margin`] ?? 10,
     };
-    const tilt = group === "alunos" ? (sx.side_alunos_badge_tilt ?? 0) : (sx.side_docentes_badge_tilt ?? 0);
-    const badgeShadow = group === "alunos" ? (sx.side_alunos_badge_shadow !== false) : (sx.side_docentes_badge_shadow !== false);
+    const tilt = sx[`side_${group}_badge_tilt`] ?? 0;
+    const badgeShadow = sx[`side_${group}_badge_shadow`] !== false;
     const boxShadowOn = sx.side_box_shadow !== false;
     const sz = badgeSizesA(ring);
     const boxPadTop = Math.max(28, (sz.module + 2 * sz.padY) - 16 + 12);
+    const cols = group === "geral" ? Math.max(1, Math.min(3, sx.side_geral_cols ?? 2)) : 1;
     return (
       <div className="relative">
         {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
-        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3 flex flex-col gap-3` : "flex flex-col gap-3"} style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
-          {rows.length ? rows.map(card) : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
+        <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3` : ""} style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
+          {rows.length
+            ? (cols > 1
+              ? <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{rows.map(card)}</div>
+              : <div className="flex flex-col gap-3">{rows.map(card)}</div>)
+            : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
         </div>
       </div>
     );
@@ -147,7 +147,10 @@ function Preview({ items, sx }) {
       </div>
       <div className="bg-[#1c3a5e] p-6 pt-9">
         <div className="grid grid-cols-2 gap-8">
-          {block(alunos, "alunos", "left")}
+          <div className="space-y-6">
+            {block(alunos, "alunos", "left")}
+            {(sx.side_geral_enabled !== false) && block(geral, "geral", "left")}
+          </div>
           {block(docentes, "docentes", "right")}
         </div>
       </div>
@@ -184,6 +187,9 @@ export default function AdminSideButtons() {
       "side_docentes_badge_ring_enabled", "side_docentes_badge_ring_color", "side_docentes_badge_ring_thickness", "side_docentes_badge_ring_size", "side_docentes_badge_ring_opacity",
       "side_alunos_badge_ring_anim", "side_docentes_badge_ring_anim", "side_alunos_badge_tilt", "side_docentes_badge_tilt",
       "side_alunos_badge_ring_margin", "side_docentes_badge_ring_margin",
+      "side_geral_enabled", "side_geral_cols", "side_geral_title_pt", "side_geral_title_en",
+      "side_geral_badge_color", "side_geral_badge_icon", "side_geral_badge_format", "side_geral_badge_effect", "side_geral_badge_opacity", "side_geral_badge_shadow",
+      "side_geral_badge_ring_enabled", "side_geral_badge_ring_color", "side_geral_badge_ring_thickness", "side_geral_badge_ring_size", "side_geral_badge_ring_opacity", "side_geral_badge_ring_anim", "side_geral_badge_ring_margin", "side_geral_badge_tilt",
       "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
@@ -428,6 +434,69 @@ export default function AdminSideButtons() {
             </div>
           </div>
         </div>
+        <div className="rounded-xl bg-[#EAF3FF] border border-[#2563EB]/25 p-4 space-y-2 mt-2">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <p className="text-sm font-bold text-[#0B1D3A] flex items-center gap-1.5"><Sparkles size={15} /> Bloco GERAL (abaixo dos Alunos)</p>
+            <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_enabled !== false} onChange={(e) => setSxField("side_geral_enabled", e.target.checked)} data-testid="sx-geral-enabled" /> Mostrar bloco</label>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/55">Botões lado a lado. As configurações são iguais às dos outros blocos. Define no formulário abaixo o grupo <b>Geral</b> para adicionar botões.</p>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <label className="text-xs font-semibold">Botões por linha
+              <select value={sx.side_geral_cols ?? 2} onChange={(e) => setSxField("side_geral_cols", parseInt(e.target.value, 10))} className={inputCls + " mt-1"} data-testid="sx-geral-cols">
+                <option value={1}>1 (empilhados)</option><option value={2}>2 (lado a lado)</option><option value={3}>3</option>
+              </select>
+            </label>
+            <label className="text-xs font-semibold">Título (PT)
+              <input value={sx.side_geral_title_pt || ""} onChange={(e) => setSxField("side_geral_title_pt", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-geral-title-pt" placeholder="Geral" />
+            </label>
+            <label className="text-xs font-semibold">Title (EN)
+              <input value={sx.side_geral_title_en || ""} onChange={(e) => setSxField("side_geral_title_en", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-geral-title-en" placeholder="General" />
+            </label>
+            <label className="text-xs font-semibold">Cor
+              <ColorSelect value={sx.side_geral_badge_color || "mix_blue"} onChange={(v) => setSxField("side_geral_badge_color", v)} testId="sx-geral-color" className={inputCls + " mt-1"} />
+            </label>
+            <label className="text-xs font-semibold">Ícone
+              <select value={sx.side_geral_badge_icon || "sparkles"} onChange={(e) => setSxField("side_geral_badge_icon", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-geral-icon">
+                <option value="">Sem ícone</option>
+                {BUTTON_ICON_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-semibold">Forma
+              <select value={sx.side_geral_badge_format || "pill"} onChange={(e) => setSxField("side_geral_badge_format", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-geral-format">
+                {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-semibold">Efeito
+              <select value={sx.side_geral_badge_effect || "none"} onChange={(e) => setSxField("side_geral_badge_effect", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-geral-effect">
+                {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-semibold">Transparência: <b>{sx.side_geral_badge_opacity ?? 100}%</b>
+              <input type="range" min="20" max="100" step="5" value={sx.side_geral_badge_opacity ?? 100} onChange={(e) => setSxField("side_geral_badge_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" data-testid="sx-geral-opacity" />
+            </label>
+          </div>
+          <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-2.5 space-y-2">
+            <label className="text-xs font-bold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_badge_ring_enabled === true} onChange={(e) => setSxField("side_geral_badge_ring_enabled", e.target.checked)} data-testid="sx-geral-ring-enabled" /> Anel/círculo à volta do ícone</label>
+            {sx.side_geral_badge_ring_enabled && (
+              <div className="grid grid-cols-2 gap-2">
+                <label className="text-xs font-semibold">Cor<ColorField value={sx.side_geral_badge_ring_color || "#FFFFFF"} onChange={(e) => setSxField("side_geral_badge_ring_color", e.target.value)} className="w-full mt-1 h-8 rounded border border-[#0B1D3A]/15" /></label>
+                <label className="text-xs font-semibold">Espessura: <b>{sx.side_geral_badge_ring_thickness ?? 2}px</b><input type="range" min="1" max="8" value={sx.side_geral_badge_ring_thickness ?? 2} onChange={(e) => setSxField("side_geral_badge_ring_thickness", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" /></label>
+                <label className="text-xs font-semibold">Tamanho: <b>{sx.side_geral_badge_ring_size ?? 40}px</b><input type="range" min="28" max="64" value={sx.side_geral_badge_ring_size ?? 40} onChange={(e) => setSxField("side_geral_badge_ring_size", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" /></label>
+                <label className="text-xs font-semibold">Opacidade: <b>{sx.side_geral_badge_ring_opacity ?? 70}%</b><input type="range" min="10" max="100" step="5" value={sx.side_geral_badge_ring_opacity ?? 70} onChange={(e) => setSxField("side_geral_badge_ring_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" /></label>
+                <label className="text-xs font-semibold col-span-2">Animação
+                  <select value={sx.side_geral_badge_ring_anim || "none"} onChange={(e) => setSxField("side_geral_badge_ring_anim", e.target.value)} className={inputCls + " mt-1"}>
+                    <option value="none">Sem animação</option><option value="pulse">Pulsar</option><option value="spin">Rodar (tracejado)</option><option value="glow">Brilho</option>
+                  </select>
+                </label>
+                <label className="text-xs font-semibold col-span-2">Margem do anel: <b>{sx.side_geral_badge_ring_margin ?? 10}px</b><input type="range" min="0" max="30" value={sx.side_geral_badge_ring_margin ?? 10} onChange={(e) => setSxField("side_geral_badge_ring_margin", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" /></label>
+              </div>
+            )}
+          </div>
+          <label className="text-xs font-semibold block">Inclinação do badge: <b>{sx.side_geral_badge_tilt ?? 0}°</b>
+            <input type="range" min="-20" max="20" step="1" value={sx.side_geral_badge_tilt ?? 0} onChange={(e) => setSxField("side_geral_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" data-testid="sx-geral-tilt" />
+          </label>
+          <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_badge_shadow !== false} onChange={(e) => setSxField("side_geral_badge_shadow", e.target.checked)} data-testid="sx-geral-shadow" /> Sombra no badge</label>
+        </div>
         <button onClick={saveSx} className="bg-[#005F73] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="sx-save-btn">
           <Save size={16} /> Guardar caixas e badges
         </button>
@@ -440,6 +509,7 @@ export default function AdminSideButtons() {
             <select value={form.group} onChange={(e) => set("group", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-group">
               <option value="alunos">Alunos — canto superior esquerdo</option>
               <option value="docentes">Docentes — canto superior direito</option>
+              <option value="geral">Geral — abaixo do bloco Alunos (lado a lado)</option>
             </select>
           </label>
           <label className="text-sm font-semibold">Tamanho
@@ -540,6 +610,7 @@ export default function AdminSideButtons() {
 
       <GroupTable group="alunos" label="Alunos (canto superior esquerdo)" Icon={GraduationCap} />
       <GroupTable group="docentes" label="Docentes (canto superior direito)" Icon={Users} />
+      <GroupTable group="geral" label="Geral (abaixo dos Alunos · lado a lado)" Icon={Sparkles} />
     </div>
   );
 }
