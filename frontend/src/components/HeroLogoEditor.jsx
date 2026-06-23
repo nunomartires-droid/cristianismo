@@ -54,6 +54,15 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
             <label className={lbl}>Atraso (s): <b>{c.logo_delay}</b><input type="range" min="0" max="3" step="0.1" value={c.logo_delay} onChange={(e) => setHL("logo_delay", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
             <label className={lbl}>Duração (s): <b>{c.logo_duration}</b><input type="range" min="0.2" max="3" step="0.1" value={c.logo_duration} onChange={(e) => setHL("logo_duration", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
           </div>
+          <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-3 space-y-3 mt-1">
+            <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={!!c.logo_glow_enabled} onChange={(e) => setHL("logo_glow_enabled", e.target.checked)} data-testid="hl-glow-enabled" /> Sombra / halo por trás do logótipo</label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={lbl}>Cor<ColorField value={c.logo_glow_color} onChange={(e) => setHL("logo_glow_color", e.target.value)} className={cf} /></label>
+              <label className={lbl}>Intensidade: <b>{Math.round((c.logo_glow_opacity ?? 0) * 100)}%</b><input type="range" min="0" max="1" step="0.05" value={c.logo_glow_opacity} onChange={(e) => setHL("logo_glow_opacity", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" data-testid="hl-glow-opacity" /></label>
+              <label className={lbl}>Desfoque: <b>{c.logo_glow_blur}px</b><input type="range" min="0" max="60" value={c.logo_glow_blur} onChange={(e) => setHL("logo_glow_blur", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-glow-blur" /></label>
+            </div>
+            <p className="text-[10px] text-[#0B1D3A]/45">Dica: cor escura para destacar em fundos claros, ou cor clara/branca para um efeito de brilho em fundos escuros.</p>
+          </div>
         </div>
 
         <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">

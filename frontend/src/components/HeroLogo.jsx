@@ -27,6 +27,17 @@ export const HERO_LOGO_DEFAULTS = {
   badge_delay: 0.35,
   badge_duration: 0.9,
   badge_width: 0,
+  logo_glow_enabled: false,
+  logo_glow_color: "#000000",
+  logo_glow_blur: 18,
+  logo_glow_opacity: 0.45,
+};
+
+const hexToRgba = (hex, a) => {
+  const h = (hex || "#000000").replace("#", "");
+  const f = h.length === 3 ? h.split("").map((x) => x + x).join("") : h;
+  const n = parseInt(f, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 };
 
 const ANIMS = {
@@ -53,7 +64,10 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
     <div className="flex flex-col items-center gap-4" data-testid="hero-logo">
       {logoUrl && (
         <div className={fx(c.logo_effect)} style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
-          <img src={logoUrl} alt="logo" style={{ width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto" }} />
+          <img src={logoUrl} alt="logo" style={{
+            width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
+            filter: c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : undefined,
+          }} />
         </div>
       )}
       {c.badge_enabled !== false && (badgeImgUrl || badgeText) && (
