@@ -272,7 +272,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
   );
 
   if (preview) return cardFxClass ? <div className={cardFxClass}>{card}</div> : card;
-  if (inline) return <div className="mt-5 animate-[promoIn_0.6s_ease]" style={{ marginLeft: `${p.shift_x ?? 0}px` }} data-testid="promo-card-wrap"><div className={cardFxClass}>{card}</div></div>;
+  if (inline) return <div className="animate-[promoIn_0.6s_ease]" style={{ marginLeft: `${p.shift_x ?? 0}px`, marginTop: `${p.space_top ?? 20}px` }} data-testid="promo-card-wrap"><div className={cardFxClass}>{card}</div></div>;
 
   return (
     <div

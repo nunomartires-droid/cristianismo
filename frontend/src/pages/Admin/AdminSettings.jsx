@@ -646,6 +646,10 @@ export default function AdminSettings({ variant = "base" }) {
                 <input type="range" min="-160" max="40" value={pc.shift_x ?? 0} onChange={(e) => setPC("shift_x", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-shift-x" />
                 <span className="text-[10px] text-[#0B1D3A]/40">Valores negativos aproximam o cartão da margem esquerda (modo "abaixo do bloco ALUNOS").</span>
               </label>
+              <label className="text-xs font-semibold block">Espaço acima / aos botões: <b>{pc.space_top ?? 20}px</b>
+                <input type="range" min="0" max="160" value={pc.space_top ?? 20} onChange={(e) => setPC("space_top", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo-space-top" />
+                <span className="text-[10px] text-[#0B1D3A]/40">Distância entre o cartão e os botões acima (modo "abaixo do bloco ALUNOS").</span>
+              </label>
               <label className="text-xs font-semibold block">Vista / perspetiva do cartão
                 <select value={pc.card_view || "flat"} onChange={(e) => setPC("card_view", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid="promo-card-view">
                   <option value="flat">Normal (sem perspetiva)</option>
