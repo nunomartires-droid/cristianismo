@@ -65,19 +65,40 @@ const ANIMS = {
 };
 
 export const MOLD_OPTIONS = [
-  ["none", "Nenhum"], ["arch", "Arco"], ["arch_inv", "Arco invertido"], ["convex", "Convexo"],
-  ["tilt_left", "Inclinar esquerda"], ["tilt_right", "Inclinar direita"], ["skew", "Inclinado"], ["wave", "Onda"],
+  ["none", "Nenhum"], ["arch", "Arco"], ["arch_strong", "Arco acentuado"], ["arch_inv", "Arco invertido"],
+  ["convex", "Convexo"], ["dome", "Cúpula"], ["floor", "Perspetiva (chão)"], ["ceiling", "Perspetiva (teto)"],
+  ["tilt_left", "Inclinar esquerda"], ["tilt_right", "Inclinar direita"], ["skew", "Itálico"], ["diagonal", "Diagonal"],
+  ["squeeze", "Espremido"], ["stretch", "Esticado"], ["spin3d", "Rodar 3D"],
+  ["wave", "Onda"], ["flag", "Bandeira"], ["ripple", "Ondulação"], ["bubble", "Bolha"],
 ];
+
+const SVG_MOLDS = {
+  wave: { bf: "0.012 0.02", oct: 2, k: 0.45, seed: 7 },
+  flag: { bf: "0.008 0.002", oct: 2, k: 0.55, seed: 3 },
+  ripple: { bf: "0.03 0.03", oct: 2, k: 0.30, seed: 11 },
+  bubble: { bf: "0.02 0.02", oct: 1, k: 0.60, seed: 5 },
+};
 
 const MOLD = {
   none: () => ({}),
   arch: (i) => ({ transform: `perspective(700px) rotateX(${i * 0.35}deg)`, transformOrigin: "center bottom" }),
+  arch_strong: (i) => ({ transform: `perspective(600px) rotateX(${i * 0.6}deg)`, transformOrigin: "center bottom" }),
   arch_inv: (i) => ({ transform: `perspective(700px) rotateX(${-i * 0.35}deg)`, transformOrigin: "center top" }),
   convex: (i) => ({ transform: `perspective(600px) rotateX(${i * 0.18}deg) scaleY(${1 + i * 0.0015})` }),
+  dome: (i) => ({ transform: `perspective(500px) rotateX(${i * 0.3}deg) scale(${1 + i * 0.001})`, transformOrigin: "center top" }),
+  floor: (i) => ({ transform: `perspective(400px) rotateX(${i * 0.55}deg)`, transformOrigin: "center bottom" }),
+  ceiling: (i) => ({ transform: `perspective(400px) rotateX(${-i * 0.55}deg)`, transformOrigin: "center top" }),
   tilt_left: (i) => ({ transform: `perspective(900px) rotateY(${-i * 0.4}deg)`, transformOrigin: "left center" }),
   tilt_right: (i) => ({ transform: `perspective(900px) rotateY(${i * 0.4}deg)`, transformOrigin: "right center" }),
   skew: (i) => ({ transform: `skewX(${-i * 0.18}deg)` }),
-  wave: () => ({ filter: "url(#hero-wave-filter)" }),
+  diagonal: (i) => ({ transform: `skewY(${i * 0.12}deg)` }),
+  squeeze: (i) => ({ transform: `scaleX(${Math.max(0.4, 1 - i * 0.004)})` }),
+  stretch: (i) => ({ transform: `scaleY(${1 + i * 0.006})` }),
+  spin3d: (i) => ({ transform: `perspective(900px) rotateY(${i * 0.55}deg)` }),
+  wave: () => ({ filter: "url(#hero-mold-wave)" }),
+  flag: () => ({ filter: "url(#hero-mold-flag)" }),
+  ripple: () => ({ filter: "url(#hero-mold-ripple)" }),
+  bubble: () => ({ filter: "url(#hero-mold-bubble)" }),
 };
 
 export default function HeroLogo({ config, lang = "pt", backendUrl, preview = false }) {
@@ -107,14 +128,18 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
     <div className="relative flex flex-col items-center gap-4" data-testid="hero-logo">
       {showLogo && (
         <div className={fx(c.logo_effect)} style={{ transform: translate(c.logo_offset_x, c.logo_offset_y) }} data-testid="hero-logo-wrap">
-          {c.logo_mold === "wave" && (
-            <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
-              <filter id="hero-wave-filter">
-                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="7" result="noise" />
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(2, Number(c.logo_mold_intensity) || 50) * 0.45} xChannelSelector="R" yChannelSelector="G" />
-              </filter>
-            </svg>
-          )}
+          {SVG_MOLDS[c.logo_mold] && (() => {
+            const s = SVG_MOLDS[c.logo_mold];
+            const i = Number(c.logo_mold_intensity) || 50;
+            return (
+              <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+                <filter id={`hero-mold-${c.logo_mold}`}>
+                  <feTurbulence type="fractalNoise" baseFrequency={s.bf} numOctaves={s.oct} seed={s.seed} result="noise" />
+                  <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(2, i * s.k)} xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+              </svg>
+            );
+          })()}
           {(() => {
             const moldFn = MOLD[c.logo_mold] || MOLD.none;
             const mold = moldFn(Number(c.logo_mold_intensity) || 50);
