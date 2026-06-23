@@ -24,6 +24,13 @@ const inp = "w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-
 const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
 const lbl = "text-xs font-semibold";
 
+const COLOR_THEMES = [
+  { name: "Azul", dot: "#0EA5E9", vals: { lid_color: "#0EA5E9", bezel_color: "#0B1D3A", base_color: "#0B1D3A", glow_color: "#0EA5E9", screen_bg1: "#0EA5E9", screen_bg2: "#6366F1", tag_bg: "#F97316", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
+  { name: "Roxo", dot: "#7C3AED", vals: { lid_color: "#7C3AED", bezel_color: "#0B1D3A", base_color: "#4C1D95", glow_color: "#7C3AED", screen_bg1: "#7C3AED", screen_bg2: "#DB2777", tag_bg: "#FFD93D", tag_color: "#0B1D3A", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
+  { name: "Coral", dot: "#FF6B6B", vals: { lid_color: "#FF6B6B", bezel_color: "#0B1D3A", base_color: "#C92A2A", glow_color: "#FF6B6B", screen_bg1: "#FF6B6B", screen_bg2: "#F472B6", tag_bg: "#10B981", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
+  { name: "Verde", dot: "#10B981", vals: { lid_color: "#10B981", bezel_color: "#0B1D3A", base_color: "#065F46", glow_color: "#10B981", screen_bg1: "#10B981", screen_bg2: "#0EA5E9", tag_bg: "#F97316", tag_color: "#FFFFFF", tag_border_color: "#FFFFFF", tag_border_width: 2 } },
+];
+
 export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) {
   const [previewLang, setPreviewLang] = useState("pt");
   const c = { ...CORNER_LAPTOP_DEFAULTS, ...cl };
@@ -82,6 +89,16 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
 
         <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
           <p className="text-xs font-bold text-[#0B1D3A]/70">Estrutura (CSS)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold text-[#0B1D3A]/55">Tema de cor (1 clique):</span>
+            {COLOR_THEMES.map((t) => (
+              <button key={t.name} type="button" data-testid={`cl-theme-${t.name}`}
+                onClick={() => Object.entries(t.vals).forEach(([k, v]) => setCL(k, v))}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#0B1D3A]/8 hover:bg-[#0B1D3A] hover:text-white transition-colors">
+                <span className="inline-block w-3 h-3 rounded-full border border-white/60" style={{ background: t.dot }} />{t.name}
+              </button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <label className={lbl}>Corpo / aro<ColorField value={c.lid_color} onChange={(e) => setCL("lid_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Moldura do ecrã<ColorField value={c.bezel_color} onChange={(e) => setCL("bezel_color", e.target.value)} className={cf} /></label>
