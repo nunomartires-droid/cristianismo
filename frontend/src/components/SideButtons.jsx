@@ -173,8 +173,8 @@ export default function SideButtons() {
       {/* Desktop: floating boxes positioned over the background panels (% of full-width area) */}
       <div className="hidden lg:block absolute z-20" style={{ top: `${alunosTop}%`, left: `${alunosLeft}%`, width: `${widthPct}%` }} data-testid="side-col-alunos">
         <Block items={alunos} group="alunos" align="left" />
-        {InlinePromo}
         {geralOn && <div className="mt-6"><Block items={geral} group="geral" align="left" /></div>}
+        {InlinePromo}
       </div>
       <div className="hidden lg:block absolute z-20" style={{ top: `${docTop}%`, right: `${docRight}%`, width: `${widthPct}%` }}>
         <Block items={docentes} group="docentes" align="right" />
@@ -184,8 +184,8 @@ export default function SideButtons() {
       {/* Mobile/tablet: stacked below content */}
       <div className="lg:hidden mt-12 space-y-10" data-testid="side-buttons-mobile">
         <Block items={alunos} group="alunos" align="left" />
-        {InlinePromo}
         {geralOn && <Block items={geral} group="geral" align="left" />}
+        {InlinePromo}
         <Block items={docentes} group="docentes" align="left" />
         {laptopOn && laptop.hide_mobile === false && InlineLaptop}
       </div>
