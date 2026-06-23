@@ -17,7 +17,7 @@ export default function ChristmasBackdrop({
   bgUrl, gradient, customGradient, overlayOpacity,
   fit = "cover", position = "center", blur = 0, kenBurns = false,
   parallax = false, glass = false, blendMode = "normal", fixed = false,
-  overlayColor = "#ffffff", topOffset = 0, overlays = [], preview = false,
+  overlayColor = "#ffffff", topOffset = 0, overlays = [], preview = false, zoom = 1,
 }) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
@@ -37,7 +37,10 @@ export default function ChristmasBackdrop({
   const fitHeight = fit === "height";
   const transforms = [];
   if (fitHeight) transforms.push("translateX(-50%)");
-  if (parallax) transforms.push(`translate3d(0, ${scrollY * 0.3}px, 0)`, "scale(1.15)");
+  if (parallax) transforms.push(`translate3d(0, ${scrollY * 0.3}px, 0)`);
+  const zz = Number(zoom) || 1;
+  const baseScale = parallax ? 1.15 * zz : zz;
+  if (baseScale !== 1) transforms.push(`scale(${baseScale})`);
   const imgStyle = {
     objectFit: fitHeight ? undefined : fit,
     objectPosition: fitHeight ? undefined : position,

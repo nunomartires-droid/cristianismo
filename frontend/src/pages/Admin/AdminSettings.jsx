@@ -354,6 +354,7 @@ export default function AdminSettings({ variant = "base" }) {
                   fit={form.bg_fit}
                   position={form.bg_position}
                   blur={form.bg_blur}
+                  zoom={form.bg_zoom}
                   kenBurns={form.bg_ken_burns}
                   parallax={false}
                   glass={form.bg_glass}
@@ -469,6 +470,12 @@ export default function AdminSettings({ variant = "base" }) {
                   onChange={(e) => set("bg_blur", parseInt(e.target.value, 10))}
                   className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg-blur-slider" />
               </label>
+              <label className="block text-sm">Zoom da imagem: <span className="font-bold">{Number(form.bg_zoom ?? 1).toFixed(2)}x</span>
+                <input type="range" min="0.2" max="3" step="0.05" value={form.bg_zoom ?? 1}
+                  onChange={(e) => set("bg_zoom", parseFloat(e.target.value))}
+                  className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg-zoom-slider" />
+                <span className="block text-[10px] text-[#0B1D3A]/50">Abaixo de 1.00x reduz a imagem (mostra mais à volta); acima amplia.</span>
+              </label>
             </div>
 
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
@@ -549,7 +556,7 @@ export default function AdminSettings({ variant = "base" }) {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <label className="text-xs font-semibold">Zoom: <b>{Number(ov.zoom ?? 1).toFixed(2)}x</b>
-                    <input type="range" min="1" max="3" step="0.05" value={ov.zoom ?? 1} onChange={(e) => setOverlay(idx, "zoom", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" data-testid={`overlay-zoom-${idx}`}/>
+                    <input type="range" min="0.2" max="3" step="0.05" value={ov.zoom ?? 1} onChange={(e) => setOverlay(idx, "zoom", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" data-testid={`overlay-zoom-${idx}`}/>
                   </label>
                   <label className="text-xs font-semibold">Opacidade: <b>{ov.opacity ?? 100}%</b>
                     <input type="range" min="0" max="100" step="5" value={ov.opacity ?? 100} onChange={(e) => setOverlay(idx, "opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]"/>

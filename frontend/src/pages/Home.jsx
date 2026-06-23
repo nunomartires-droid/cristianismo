@@ -140,6 +140,7 @@ export default function Home() {
         fit={settings.bg_fit}
         position={settings.bg_position}
         blur={settings.bg_blur}
+        zoom={settings.bg_zoom}
         kenBurns={settings.bg_ken_burns}
         parallax={settings.bg_parallax}
         glass={settings.bg_glass}
