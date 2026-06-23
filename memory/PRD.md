@@ -21,6 +21,14 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
   - PT: natalmatico/images/ed0b6e0e-3fe9-44e0-9d7c-de89a68b231b.png
   - EN: natalmatico/images/e75f1570-3861-4822-bf72-e2f7d4cf7810.png
 
+## Implementado (2026-06-23 — sessão 2)
+- ✅ Logos recriados SEM arco-íris e SEM estrela (apenas o texto candy): PT `9f45807c...`, EN `7b4b1114...`.
+- ✅ Estrela passou a ELEMENTO INDEPENDENTE e formatável (imagem própria `a62242d7...`, tamanho, posição X/Y, inclinação, efeito, animação). `star_enabled`/`star_*`.
+- ✅ Toggles independentes no HeroLogoEditor: `logo_visible`, `badge_enabled`, `star_enabled`.
+- ✅ Posicionamento independente no ecrã: `logo_offset_x/y`, `badge_offset_x/y`, `star_offset_x/y` (estrela em posição absoluta relativa ao centro).
+- ✅ Halo/sombra configurável do logótipo (`logo_glow_*`).
+- Ficheiros: HeroLogo.jsx, HeroLogoEditor.jsx (reescritos). Verificado PT/EN por screenshot.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)

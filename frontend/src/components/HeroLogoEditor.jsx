@@ -31,10 +31,11 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
       </div>
 
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
-        <label className="text-sm flex items-center gap-2 font-semibold"><input type="checkbox" checked={!!hl.enabled} onChange={(e) => setHL("enabled", e.target.checked)} data-testid="hl-enabled" /> Mostrar logótipo + badge na zona central</label>
+        <label className="text-sm flex items-center gap-2 font-semibold"><input type="checkbox" checked={!!hl.enabled} onChange={(e) => setHL("enabled", e.target.checked)} data-testid="hl-enabled" /> Mostrar este conjunto (logótipo + badge + estrela) na zona central</label>
 
+        {/* ===== LOGOTIPO ===== */}
         <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
-          <p className="text-xs font-bold text-[#0B1D3A]/70">Logótipo principal</p>
+          <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={c.logo_visible !== false} onChange={(e) => setHL("logo_visible", e.target.checked)} data-testid="hl-logo-visible" /> Mostrar logótipo</label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <div className="text-xs font-semibold">Imagem (PT)
               <div className="flex items-center gap-2 mt-1">
@@ -54,6 +55,10 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
             <label className={lbl}>Atraso (s): <b>{c.logo_delay}</b><input type="range" min="0" max="3" step="0.1" value={c.logo_delay} onChange={(e) => setHL("logo_delay", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
             <label className={lbl}>Duração (s): <b>{c.logo_duration}</b><input type="range" min="0.2" max="3" step="0.1" value={c.logo_duration} onChange={(e) => setHL("logo_duration", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
           </div>
+          <div className="grid grid-cols-2 gap-3 pt-1 border-t border-[#0B1D3A]/10 mt-1">
+            <label className={lbl}>Posição horizontal: <b>{c.logo_offset_x}px</b><input type="range" min="-400" max="400" value={c.logo_offset_x} onChange={(e) => setHL("logo_offset_x", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-logo-x" /></label>
+            <label className={lbl}>Posição vertical: <b>{c.logo_offset_y}px</b><input type="range" min="-300" max="300" value={c.logo_offset_y} onChange={(e) => setHL("logo_offset_y", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-logo-y" /></label>
+          </div>
           <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-3 space-y-3 mt-1">
             <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={!!c.logo_glow_enabled} onChange={(e) => setHL("logo_glow_enabled", e.target.checked)} data-testid="hl-glow-enabled" /> Sombra / halo por trás do logótipo</label>
             <div className="grid grid-cols-2 gap-3">
@@ -65,8 +70,31 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
           </div>
         </div>
 
+        {/* ===== ESTRELA ===== */}
+        <div className="rounded-lg bg-[#FFF8E6] border border-[#0B1D3A]/10 p-3 space-y-3">
+          <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={c.star_enabled === true} onChange={(e) => setHL("star_enabled", e.target.checked)} data-testid="hl-star-enabled" /> Estrela decorativa (independente)</label>
+          <div className="text-xs font-semibold">Imagem da estrela
+            <div className="flex items-center gap-2 mt-1">
+              <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadHL(e.target.files[0], "star_image")} className="text-xs" data-testid="hl-star-img" />
+              {c.star_image && <img src={`${backendUrl}/api/files/${c.star_image}`} alt="" className="h-9 rounded border bg-[#0B1D3A]" />}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={lbl}>Tamanho: <b>{c.star_width}px</b><input type="range" min="40" max="360" value={c.star_width} onChange={(e) => setHL("star_width", parseInt(e.target.value, 10))} className="w-full accent-[#F59E0B]" data-testid="hl-star-w" /></label>
+            <label className={lbl}>Inclinação: <b>{c.star_tilt}°</b><input type="range" min="-45" max="45" value={c.star_tilt} onChange={(e) => setHL("star_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#F59E0B]" /></label>
+            <label className={lbl}>Posição horizontal: <b>{c.star_offset_x}px</b><input type="range" min="-500" max="500" value={c.star_offset_x} onChange={(e) => setHL("star_offset_x", parseInt(e.target.value, 10))} className="w-full accent-[#F59E0B]" data-testid="hl-star-x" /></label>
+            <label className={lbl}>Posição vertical: <b>{c.star_offset_y}px</b><input type="range" min="-400" max="400" value={c.star_offset_y} onChange={(e) => setHL("star_offset_y", parseInt(e.target.value, 10))} className="w-full accent-[#F59E0B]" data-testid="hl-star-y" /></label>
+            <label className={lbl}>Efeito especial<select value={c.star_effect} onChange={(e) => setHL("star_effect", e.target.value)} className={inp}>{FX.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className={lbl}>Animação de entrada<select value={c.star_anim} onChange={(e) => setHL("star_anim", e.target.value)} className={inp}>{ANIMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className={lbl}>Atraso (s): <b>{c.star_delay}</b><input type="range" min="0" max="3" step="0.1" value={c.star_delay} onChange={(e) => setHL("star_delay", parseFloat(e.target.value))} className="w-full accent-[#F59E0B]" /></label>
+            <label className={lbl}>Duração (s): <b>{c.star_duration}</b><input type="range" min="0.2" max="3" step="0.1" value={c.star_duration} onChange={(e) => setHL("star_duration", parseFloat(e.target.value))} className="w-full accent-[#F59E0B]" /></label>
+          </div>
+          <p className="text-[10px] text-[#0B1D3A]/45">A posição da estrela é relativa ao centro da zona do logótipo.</p>
+        </div>
+
+        {/* ===== BADGE ===== */}
         <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
-          <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={c.badge_enabled !== false} onChange={(e) => setHL("badge_enabled", e.target.checked)} data-testid="hl-badge-enabled" /> Badge / etiqueta</label>
+          <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={c.badge_enabled !== false} onChange={(e) => setHL("badge_enabled", e.target.checked)} data-testid="hl-badge-enabled" /> Mostrar badge / etiqueta</label>
           <div className="grid grid-cols-2 gap-3">
             <label className={lbl}>Texto (PT)<input value={c.badge_pt || ""} onChange={(e) => setHL("badge_pt", e.target.value)} className={inp} data-testid="hl-badge-pt" /></label>
             <label className={lbl}>Texto (EN)<input value={c.badge_en || ""} onChange={(e) => setHL("badge_en", e.target.value)} className={inp} /></label>
@@ -82,6 +110,8 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
             <label className={lbl}>Animação de entrada<select value={c.badge_anim} onChange={(e) => setHL("badge_anim", e.target.value)} className={inp}>{ANIMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className={lbl}>Atraso (s): <b>{c.badge_delay}</b><input type="range" min="0" max="3" step="0.1" value={c.badge_delay} onChange={(e) => setHL("badge_delay", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
             <label className={lbl}>Duração (s): <b>{c.badge_duration}</b><input type="range" min="0.2" max="3" step="0.1" value={c.badge_duration} onChange={(e) => setHL("badge_duration", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Posição horizontal: <b>{c.badge_offset_x}px</b><input type="range" min="-400" max="400" value={c.badge_offset_x} onChange={(e) => setHL("badge_offset_x", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-badge-x" /></label>
+            <label className={lbl}>Posição vertical: <b>{c.badge_offset_y}px</b><input type="range" min="-300" max="300" value={c.badge_offset_y} onChange={(e) => setHL("badge_offset_y", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-badge-y" /></label>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
             <div className="text-xs font-semibold">Em alternativa, imagem de badge (PT)

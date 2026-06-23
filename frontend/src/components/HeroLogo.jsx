@@ -2,6 +2,8 @@ import React from "react";
 
 export const HERO_LOGO_DEFAULTS = {
   enabled: false,
+  // Logo
+  logo_visible: true,
   logo_image: "",
   logo_image_en: "",
   logo_width: 440,
@@ -9,6 +11,13 @@ export const HERO_LOGO_DEFAULTS = {
   logo_anim: "heroDown",
   logo_delay: 0,
   logo_duration: 0.9,
+  logo_offset_x: 0,
+  logo_offset_y: 0,
+  logo_glow_enabled: false,
+  logo_glow_color: "#000000",
+  logo_glow_blur: 18,
+  logo_glow_opacity: 0.45,
+  // Badge
   badge_enabled: true,
   badge_image: "",
   badge_image_en: "",
@@ -27,10 +36,19 @@ export const HERO_LOGO_DEFAULTS = {
   badge_delay: 0.35,
   badge_duration: 0.9,
   badge_width: 0,
-  logo_glow_enabled: false,
-  logo_glow_color: "#000000",
-  logo_glow_blur: 18,
-  logo_glow_opacity: 0.45,
+  badge_offset_x: 0,
+  badge_offset_y: 0,
+  // Star (independent decorative element)
+  star_enabled: false,
+  star_image: "",
+  star_width: 140,
+  star_offset_x: 220,
+  star_offset_y: -70,
+  star_tilt: 0,
+  star_effect: "float",
+  star_anim: "heroPop",
+  star_delay: 0.25,
+  star_duration: 0.9,
 };
 
 const hexToRgba = (hex, a) => {
@@ -48,45 +66,73 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
   const c = { ...HERO_LOGO_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
 
+  const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
   const logoPath = lang === "en" && c.logo_image_en ? c.logo_image_en : c.logo_image;
-  const logoUrl = logoPath ? `${backendUrl}/api/files/${logoPath}` : null;
+  const logoUrl = fileUrl(logoPath);
   const badgeImgPath = lang === "en" && c.badge_image_en ? c.badge_image_en : c.badge_image;
-  const badgeImgUrl = badgeImgPath ? `${backendUrl}/api/files/${badgeImgPath}` : null;
+  const badgeImgUrl = fileUrl(badgeImgPath);
   const badgeText = lang === "en" ? (c.badge_en || c.badge_pt) : c.badge_pt;
+  const starUrl = fileUrl(c.star_image);
 
   const animStyle = (name, dur, delay) => {
     const a = ANIMS[name];
-    return a ? { animation: `${a} ${Math.max(0.1, Number(dur) || 0.9)}s ease both`, animationDelay: `${Number(delay) || 0}s` } : undefined;
+    return a ? { animation: `${a} ${Math.max(0.1, Number(dur) || 0.9)}s ease both`, animationDelay: `${Number(delay) || 0}s` } : {};
   };
   const fx = (e) => (e && e !== "none" ? `promo-card-fx-${e}` : "");
+  const translate = (x, y) => `translate(${Number(x) || 0}px, ${Number(y) || 0}px)`;
+
+  const showLogo = c.logo_visible !== false && !!logoUrl;
+  const showBadge = c.badge_enabled !== false && (badgeImgUrl || badgeText);
+  const showStar = c.star_enabled === true && !!starUrl;
 
   return (
-    <div className="flex flex-col items-center gap-4" data-testid="hero-logo">
-      {logoUrl && (
-        <div className={fx(c.logo_effect)} style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
-          <img src={logoUrl} alt="logo" style={{
-            width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
-            filter: c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : undefined,
-          }} />
+    <div className="relative flex flex-col items-center gap-4" data-testid="hero-logo">
+      {showLogo && (
+        <div className={fx(c.logo_effect)} style={{ transform: translate(c.logo_offset_x, c.logo_offset_y) }} data-testid="hero-logo-wrap">
+          <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
+            <img src={logoUrl} alt="logo" style={{
+              width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
+              filter: c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : undefined,
+            }} />
+          </div>
         </div>
       )}
-      {c.badge_enabled !== false && (badgeImgUrl || badgeText) && (
-        <div className={fx(c.badge_effect)} style={animStyle(c.badge_anim, c.badge_duration, c.badge_delay)} data-testid="hero-badge">
-          {badgeImgUrl ? (
-            <img src={badgeImgUrl} alt="badge" style={{ width: c.badge_width ? `${c.badge_width}px` : undefined, maxWidth: "90vw", height: "auto" }} />
-          ) : (
-            <span className={`inline-block font-${c.badge_font || "luckiest"} font-extrabold`}
-              style={{
-                background: c.badge_bg, color: c.badge_color,
-                border: (Number(c.badge_border_width) || 0) > 0 ? `${c.badge_border_width}px solid ${c.badge_border_color}` : "none",
-                borderRadius: `${c.badge_radius}px`, padding: "8px 22px", fontSize: `${c.badge_size}px`,
-                transform: c.badge_tilt ? `rotate(${c.badge_tilt}deg)` : undefined,
-                boxShadow: "0 8px 20px rgba(0,0,0,0.28)", textShadow: "1px 1px 0 rgba(0,0,0,0.18)",
-                letterSpacing: "0.5px",
-              }}>
-              {badgeText}
-            </span>
-          )}
+
+      {showBadge && (
+        <div className={fx(c.badge_effect)} style={{ transform: translate(c.badge_offset_x, c.badge_offset_y) }} data-testid="hero-badge">
+          <div style={animStyle(c.badge_anim, c.badge_duration, c.badge_delay)}>
+            {badgeImgUrl ? (
+              <img src={badgeImgUrl} alt="badge" style={{ width: c.badge_width ? `${c.badge_width}px` : undefined, maxWidth: "90vw", height: "auto" }} />
+            ) : (
+              <span className={`inline-block font-${c.badge_font || "luckiest"} font-extrabold`}
+                style={{
+                  background: c.badge_bg, color: c.badge_color,
+                  border: (Number(c.badge_border_width) || 0) > 0 ? `${c.badge_border_width}px solid ${c.badge_border_color}` : "none",
+                  borderRadius: `${c.badge_radius}px`, padding: "8px 22px", fontSize: `${c.badge_size}px`,
+                  transform: c.badge_tilt ? `rotate(${c.badge_tilt}deg)` : undefined,
+                  boxShadow: "0 8px 20px rgba(0,0,0,0.28)", textShadow: "1px 1px 0 rgba(0,0,0,0.18)",
+                  letterSpacing: "0.5px",
+                }}>
+                {badgeText}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showStar && (
+        <div className={fx(c.star_effect)} data-testid="hero-star"
+          style={{
+            position: "absolute", top: "50%", left: "50%",
+            transform: `translate(calc(-50% + ${Number(c.star_offset_x) || 0}px), calc(-50% + ${Number(c.star_offset_y) || 0}px))`,
+            pointerEvents: "none", zIndex: 5,
+          }}>
+          <div style={animStyle(c.star_anim, c.star_duration, c.star_delay)}>
+            <img src={starUrl} alt="star" style={{
+              width: `${c.star_width}px`, maxWidth: "60vw", height: "auto",
+              transform: c.star_tilt ? `rotate(${c.star_tilt}deg)` : undefined,
+            }} />
+          </div>
         </div>
       )}
     </div>
