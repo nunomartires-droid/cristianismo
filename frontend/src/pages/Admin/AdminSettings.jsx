@@ -111,6 +111,7 @@ export default function AdminSettings({ variant = "base" }) {
   const uploadPC2 = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC2(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const applyBgMode = (m) => {
     if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
+    else if (m === "full_image") { set("bg_height_mode", "auto"); set("bg_fit", "cover"); set("bg_fixed", false); }
     else if (m === "full_height") { set("bg_height_mode", "screen"); set("bg_fit", "height"); }
     else if (m === "contain") { set("bg_height_mode", "screen"); set("bg_fit", "contain"); }
     else { set("bg_height_mode", "manual"); set("bg_fit", "cover"); }
@@ -308,6 +309,16 @@ export default function AdminSettings({ variant = "base" }) {
             <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Home — Imagem & Efeitos</h2>
 
             <div className="rounded-2xl border border-[#0B1D3A]/10 overflow-hidden" data-testid="x-bg-live-preview">
+              {form.bg_height_mode === "auto" ? (
+                <div className="relative isolate">
+                  {form.background_image_path
+                    ? <img src={`${backendUrl}/api/files/${form.background_image_path}`} alt="" className="w-full h-auto block" />
+                    : <div className="h-64" style={{ background: form.background_gradient_custom || "#1a1030" }} />}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <span className="px-3 py-1.5 rounded-full bg-white/70 text-[#0B1D3A] font-outfit font-bold text-sm shadow">Imagem completa à largura — sem cortar, sem margens</span>
+                  </div>
+                </div>
+              ) : (
               <div className="relative h-64 isolate">
                 <ChristmasBackdrop
                   bgUrl={(form.background_image_path ? `${backendUrl}/api/files/${form.background_image_path}` : null)}
@@ -335,6 +346,7 @@ export default function AdminSettings({ variant = "base" }) {
                   <span className="px-3 py-1.5 rounded-full bg-white/70 text-[#0B1D3A] font-outfit font-bold text-sm shadow">Pré-visualização ao vivo</span>
                 </div>
               </div>
+              )}
               <p className="text-xs text-[#0B1D3A]/50 px-4 py-2 bg-white border-t border-[#0B1D3A]/10">Mostra a imagem (PT) com os efeitos aplicados. A paralaxe e o "fixo" só se notam no site real ao deslizar.</p>
             </div>
 
@@ -344,11 +356,12 @@ export default function AdminSettings({ variant = "base" }) {
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block text-sm">Apresentação do fundo (dimensão e ajuste)
                 <select
-                  value={form.bg_height_mode === "manual" ? "manual" : form.bg_fit === "height" ? "full_height" : form.bg_fit === "contain" ? "contain" : "fill_screen"}
+                  value={form.bg_height_mode === "manual" ? "manual" : form.bg_height_mode === "auto" ? "full_image" : form.bg_fit === "height" ? "full_height" : form.bg_fit === "contain" ? "contain" : "fill_screen"}
                   onChange={(e) => applyBgMode(e.target.value)}
                   className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="bg-present-mode">
                   <option value="fill_screen">Preencher o ecrã (corta o excesso)</option>
-                  <option value="full_height">Altura total da imagem, centrada (recomendado)</option>
+                  <option value="full_image">Imagem completa à largura (sem cortar, sem margens) — recomendado</option>
+                  <option value="full_height">Altura total da imagem, centrada</option>
                   <option value="contain">Imagem inteira com margens (conter)</option>
                   <option value="manual">Altura personalizada</option>
                 </select>
@@ -356,13 +369,16 @@ export default function AdminSettings({ variant = "base" }) {
               {bgPreviewUrl && (
                 <div className="md:col-span-2">
                   <p className="text-xs font-semibold text-[#0B1D3A]/60 mb-2">Pré-visualização dos modos (toca para escolher)</p>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {[
                       { id: "fill_screen", label: "Preencher", fit: "cover" },
+                      { id: "full_image", label: "Completa (largura)", fit: "contain" },
                       { id: "full_height", label: "Altura total", fit: "height" },
                       { id: "contain", label: "Imagem inteira", fit: "contain" },
                     ].map((m) => {
-                      const active = form.bg_height_mode !== "manual" && (
+                      const active = m.id === "full_image"
+                        ? form.bg_height_mode === "auto"
+                        : form.bg_height_mode !== "manual" && form.bg_height_mode !== "auto" && (
                         (m.id === "fill_screen" && form.bg_fit !== "height" && form.bg_fit !== "contain") ||
                         (m.id === "full_height" && form.bg_fit === "height") ||
                         (m.id === "contain" && form.bg_fit === "contain")
