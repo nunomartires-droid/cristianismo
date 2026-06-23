@@ -114,18 +114,26 @@ function Overlay({ url, fit = "cover", position = "center", blend = "normal", bl
 
   const blurPx = Math.max(0, Math.min(40, Number(blur) || 0));
   const z = Number(zoom) || 1;
+  const isWidth = fit === "width";
+  const tParts = [];
+  if (parallax) tParts.push(`translate3d(0, ${sy * 0.2}px, 0)`);
+  if (isWidth && position === "center") tParts.push("translateY(-50%)");
+  if (z !== 1) tParts.push(`scale(${parallax ? 1.15 * z : z})`);
   const style = {
-    objectFit: fit,
+    objectFit: isWidth ? undefined : fit,
     objectPosition: position,
     filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
     mixBlendMode: blend !== "normal" ? blend : undefined,
-    transform: parallax ? `translate3d(0, ${sy * 0.2}px, 0) scale(${1.15 * z})` : (z !== 1 ? `scale(${z})` : undefined),
+    transform: tParts.length ? tParts.join(" ") : undefined,
     opacity: shown ? Math.max(0, Math.min(100, Number(opacity))) / 100 : 0,
     transition: `opacity ${Math.max(0, Number(fade) || 0)}s ease`,
   };
+  const posCls = isWidth
+    ? `left-0 right-0 w-full h-auto ${position === "top" ? "top-0" : position === "bottom" ? "bottom-0" : "top-1/2"}`
+    : "inset-0 w-full h-full";
   return (
     <img src={url} alt="" data-testid="bg-overlay-layer"
-      className={`absolute inset-0 w-full h-full ${kenBurns ? "bg-ken-burns" : ""}`}
+      className={`absolute ${posCls} ${kenBurns ? "bg-ken-burns" : ""}`}
       style={style} />
   );
 }

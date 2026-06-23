@@ -524,6 +524,7 @@ export default function AdminSettings({ variant = "base" }) {
                     </div>
                   </div>
                 </div>
+                <BgDimsInfo url={ov.image_path ? `${backendUrl}/api/files/${ov.image_path}` : null} />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <label className="text-xs font-semibold">Mesclagem
                     <select value={ov.blend || "normal"} onChange={(e) => setOverlay(idx, "blend", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15" data-testid={`overlay-blend-${idx}`}>
@@ -532,7 +533,7 @@ export default function AdminSettings({ variant = "base" }) {
                   </label>
                   <label className="text-xs font-semibold">Ajuste
                     <select value={ov.fit || "cover"} onChange={(e) => setOverlay(idx, "fit", e.target.value)} className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15">
-                      <option value="cover">Preencher</option><option value="contain">Conter</option><option value="fill">Esticar</option><option value="none">Original</option>
+                      <option value="cover">Preencher</option><option value="width">Largura completa (sem cortar)</option><option value="contain">Conter</option><option value="fill">Esticar</option><option value="none">Original</option>
                     </select>
                   </label>
                   <label className="text-xs font-semibold">Posição
