@@ -11,6 +11,7 @@ const TAG_FX = [
   ["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"],
 ];
 const VIEWS = [
+  ["real3d", "Realista 3D (como anexo)"],
   ["flat", "Normal"], ["persp_left", "Perspetiva esquerda"], ["persp_right", "Perspetiva direita"],
   ["persp_left_strong", "Perspetiva forte esq."], ["persp_right_strong", "Perspetiva forte dir."],
   ["tilt_up", "Inclinado p/ trás"], ["tilt_down", "Inclinado p/ frente"], ["iso", "Isométrica esq."],
@@ -66,6 +67,18 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
           {c.glow && <label className={lbl}>Cor do brilho<ColorField value={c.glow_color} onChange={(e) => setCL("glow_color", e.target.value)} className={cf} /></label>}
           <label className={`${lbl} md:col-span-2`}>Link ao clicar (URL ou /pagina)<input value={c.link || ""} onChange={(e) => setCL("link", e.target.value)} placeholder="https://... ou /train" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="cl-link" /></label>
         </div>
+
+        {c.card_view === "real3d" && (
+          <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 grid grid-cols-2 md:grid-cols-3 gap-3" data-testid="cl-3d-controls">
+            <label className={lbl}>Rodar horizontal (Y): <b>{c.scene_ry}°</b><input type="range" min="-45" max="45" value={c.scene_ry} onChange={(e) => setCL("scene_ry", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Rodar vertical (X): <b>{c.scene_rx}°</b><input type="range" min="-25" max="25" value={c.scene_rx} onChange={(e) => setCL("scene_rx", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Rodar plano (Z): <b>{c.scene_rz}°</b><input type="range" min="-20" max="20" value={c.scene_rz} onChange={(e) => setCL("scene_rz", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Inclinação do teclado: <b>{c.base_tilt}°</b><input type="range" min="30" max="85" value={c.base_tilt} onChange={(e) => setCL("base_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Reclinação do ecrã: <b>{c.screen_lean}°</b><input type="range" min="-10" max="30" value={c.screen_lean} onChange={(e) => setCL("screen_lean", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+            <label className={lbl}>Profundidade (perspetiva): <b>{c.persp}px</b><input type="range" min="700" max="2600" step="50" value={c.persp} onChange={(e) => setCL("persp", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
+          </div>
+        )}
+
 
         <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
           <p className="text-xs font-bold text-[#0B1D3A]/70">Estrutura (CSS)</p>
