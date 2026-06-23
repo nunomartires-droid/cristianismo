@@ -127,6 +127,7 @@ export default function AdminSettings({ variant = "base" }) {
   const addOverlay = () => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: [...(f.bg_overlays || []), { ...NEW_OVERLAY }] })); };
   const removeOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: (f.bg_overlays || []).filter((_, i) => i !== idx) })); };
   const dupOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a.splice(idx + 1, 0, { ...a[idx] }); return { ...f, bg_overlays: a }; }); };
+  const moveOverlay = (idx, dir) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; const j = idx + dir; if (j < 0 || j >= a.length) return f; [a[idx], a[j]] = [a[j], a[idx]]; return { ...f, bg_overlays: a }; }); };
   const uploadOverlay = async (file, idx, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setOverlay(idx, key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const pc = form.promo_card || {};
   const setPC = (key, val) => { dirty.current.add("promo_card"); setForm((f) => ({ ...f, promo_card: { ...(f.promo_card || {}), [key]: val } })); };
@@ -520,6 +521,8 @@ export default function AdminSettings({ variant = "base" }) {
                 <div className="flex items-center justify-between">
                   <p className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><ImageIcon size={18}/> Camada {idx + 1}</p>
                   <div className="flex items-center gap-2">
+                    <button onClick={() => moveOverlay(idx, -1)} disabled={idx === 0} className="text-xs px-2 py-1 rounded bg-[#0B1D3A]/5 disabled:opacity-30" title="Mover para cima (atrás)" data-testid={`overlay-up-${idx}`}>↑</button>
+                    <button onClick={() => moveOverlay(idx, 1)} disabled={idx === overlays.length - 1} className="text-xs px-2 py-1 rounded bg-[#0B1D3A]/5 disabled:opacity-30" title="Mover para baixo (à frente)" data-testid={`overlay-down-${idx}`}>↓</button>
                     <label className="text-xs flex items-center gap-1"><input type="checkbox" checked={ov.enabled !== false} onChange={(e) => setOverlay(idx, "enabled", e.target.checked)} data-testid={`overlay-enabled-${idx}`}/> Ativa</label>
                     <button onClick={() => dupOverlay(idx)} className="text-xs px-2 py-1 rounded bg-[#005F73]/10 text-[#005F73]">Duplicar</button>
                     <button onClick={() => removeOverlay(idx)} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600" data-testid={`overlay-remove-${idx}`}>Eliminar</button>
