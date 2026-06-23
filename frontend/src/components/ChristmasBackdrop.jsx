@@ -127,15 +127,20 @@ function Overlay({ url, fit = "cover", position = "center", blend = "normal", bl
   const blurPx = Math.max(0, Math.min(40, Number(blur) || 0));
   const z = Number(zoom) || 1;
   const isWidth = fit === "width";
-  const vp = isWidth ? vPct(position) : 50;
+  // Âncora vertical: 0 = topo, 100 = fundo, 50 = centro (relativa à imagem de fundo).
+  const vp = vPct(position);
   const tParts = [];
   if (parallax) tParts.push(`translate3d(0, ${sy * 0.2}px, 0)`);
+  // No modo "largura completa" a imagem tem altura natural: ancoramos o limite
+  // superior (vp=0) ou inferior (vp=100) ao limite da imagem de fundo.
   if (isWidth) tParts.push(`translateY(-${vp}%)`);
   if (z !== 1) tParts.push(`scale(${parallax ? 1.15 * z : z})`);
   const style = {
     objectFit: isWidth ? undefined : fit,
-    objectPosition: position,
+    objectPosition: isWidth ? undefined : `center ${vp}%`,
     top: isWidth ? `${vp}%` : undefined,
+    // O pivô do zoom coincide com a âncora, mantendo o limite alinhado ao fazer zoom in/out.
+    transformOrigin: `center ${vp}%`,
     filter: blurPx > 0 ? `blur(${blurPx}px)` : undefined,
     mixBlendMode: blend !== "normal" ? blend : undefined,
     transform: tParts.length ? tParts.join(" ") : undefined,
