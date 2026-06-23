@@ -223,6 +223,9 @@ class SettingsUpdate(BaseModel):
     side_box_shadow: Optional[bool] = None
     side_alunos_badge_shadow: Optional[bool] = None
     side_docentes_badge_shadow: Optional[bool] = None
+    side_alunos_badge_visible: Optional[bool] = None
+    side_docentes_badge_visible: Optional[bool] = None
+    side_geral_badge_visible: Optional[bool] = None
     side_alunos_title_pt: Optional[str] = None
     side_alunos_title_en: Optional[str] = None
     side_alunos_badge_color: Optional[str] = None
@@ -498,6 +501,8 @@ class SideButtonCreate(BaseModel):
     size: str = "sm"  # sm | md | lg
     title_size: Optional[int] = None
     subtitle_size: Optional[int] = None
+    title_font: Optional[str] = None
+    subtitle_font: Optional[str] = None
     link_type: str = "internal"  # internal | external
     link_url: str = ""
     active: bool = True
@@ -517,6 +522,8 @@ class SideButtonUpdate(BaseModel):
     size: Optional[str] = None
     title_size: Optional[int] = None
     subtitle_size: Optional[int] = None
+    title_font: Optional[str] = None
+    subtitle_font: Optional[str] = None
     link_type: Optional[str] = None
     link_url: Optional[str] = None
     active: Optional[bool] = None
@@ -1798,6 +1805,9 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_box_shadow": True,
         "side_alunos_badge_shadow": True,
         "side_docentes_badge_shadow": True,
+        "side_alunos_badge_visible": True,
+        "side_docentes_badge_visible": True,
+        "side_geral_badge_visible": True,
         "side_alunos_title_pt": "Alunos",
         "side_alunos_title_en": "Students",
         "side_alunos_badge_color": "mix_green",

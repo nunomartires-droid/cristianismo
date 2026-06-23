@@ -121,6 +121,8 @@ export default function ClayCard({
   size = "lg",
   titleSize,
   subtitleSize,
+  titleFont,
+  subtitleFont,
   className = "",
   style: styleProp,
   testId,
@@ -150,9 +152,9 @@ export default function ClayCard({
           </span>
         )}
         <div className="flex-1">
-          <h3 className={`font-fredoka ${s.title} font-bold leading-snug break-words`} style={ts(titleSize)}>{title}</h3>
+          <h3 className={`font-${titleFont || "fredoka"} ${s.title} font-bold leading-snug break-words`} style={ts(titleSize)}>{title}</h3>
           {subtitle && (
-            <p className={`font-nunito ${s.sub} mt-1 opacity-90`} style={ts(subtitleSize)}>{subtitle}</p>
+            <p className={`font-${subtitleFont || "nunito"} ${s.sub} mt-1 opacity-90`} style={ts(subtitleSize)}>{subtitle}</p>
           )}
         </div>
       </div>

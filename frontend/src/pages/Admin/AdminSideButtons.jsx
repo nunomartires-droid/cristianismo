@@ -31,9 +31,15 @@ const INTERNAL_ROUTES = [
 const EMPTY = {
   group: "alunos", label_pt: "", label_en: "", subtitle_pt: "", subtitle_en: "",
   icon: "", color: "coral", format: "clay", effect: "lift", size: "sm",
-  title_size: 0, subtitle_size: 0,
+  title_size: 0, subtitle_size: 0, title_font: "", subtitle_font: "",
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
+
+const FONTS = [
+  { v: "", label: "Padrão" },
+  { v: "fredoka", label: "Fredoka" }, { v: "nunito", label: "Nunito" }, { v: "outfit", label: "Outfit" },
+  { v: "manrope", label: "Manrope" }, { v: "baloo", label: "Baloo 2" }, { v: "luckiest", label: "Luckiest Guy" },
+];
 
 function badgeSizesA(ring) {
   const on = ring && ring.enabled;
@@ -94,6 +100,7 @@ function Preview({ items, sx }) {
   const card = (b, style) => (
     <ClayCard key={b.id} color={b.color} format={b.format} effect={b.effect} size={b.size || "sm"}
       titleSize={b.title_size} subtitleSize={b.subtitle_size}
+      titleFont={b.title_font} subtitleFont={b.subtitle_font}
       icon={getButtonIcon(b.icon, null)} title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" style={style} />
   );
@@ -119,21 +126,24 @@ function Preview({ items, sx }) {
     };
     const tilt = sx[`side_${group}_badge_tilt`] ?? 0;
     const badgeShadow = sx[`side_${group}_badge_shadow`] !== false;
+    const badgeVisible = sx[`side_${group}_badge_visible`] !== false;
     const boxShadowOn = sx.side_box_shadow !== false;
     const sz = badgeSizesA(ring);
-    const boxPadTop = Math.max(28, (sz.module + 2 * sz.padY) - 16 + 12);
+    const boxPadTop = badgeVisible ? Math.max(28, (sz.module + 2 * sz.padY) - 16 + 12) : 12;
     const cols = group === "geral" ? Math.max(1, Math.min(3, sx.side_geral_cols ?? 2)) : 1;
     const gW = group === "geral" ? (Number(sx.side_geral_btn_width) || 0) : 0;
     const gH = group === "geral" ? (Number(sx.side_geral_btn_height) || 0) : 0;
     const stl = gH ? { minHeight: `${gH}px` } : undefined;
     let content;
     if (!rows.length) content = <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>;
-    else if (group === "geral" && gW > 0) content = <div className="flex flex-wrap gap-3">{rows.map((b) => <div key={b.id} style={{ width: `${gW}px` }}>{card(b, stl)}</div>)}</div>;
-    else if (cols > 1) content = <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{rows.map((b) => card(b, stl))}</div>;
-    else content = <div className="flex flex-col gap-3">{rows.map((b) => card(b, stl))}</div>;
+    else if (group === "geral") {
+      const colTpl = gW > 0 ? `${gW}px` : "minmax(0, 1fr)";
+      content = <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, ${colTpl})` }}>{rows.map((b) => card(b, stl))}</div>;
+    } else content = <div className="flex flex-col gap-3">{rows.map((b) => card(b, stl))}</div>;
+    const blockStyle = group === "geral" && (cols > 1 || gW > 0) ? { width: "max-content", maxWidth: "100%" } : undefined;
     return (
-      <div className="relative">
-        {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
+      <div className="relative" style={blockStyle}>
+        {boxEnabled && badgeVisible && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3` : ""} style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
           {content}
         </div>
@@ -183,6 +193,7 @@ export default function AdminSideButtons() {
   const saveSx = async () => {
     const keys = ["side_box_enabled", "side_box_color", "side_box_opacity", "side_box_shadow",
       "side_alunos_badge_shadow", "side_docentes_badge_shadow",
+      "side_alunos_badge_visible", "side_docentes_badge_visible", "side_geral_badge_visible",
       "side_alunos_title_pt", "side_alunos_title_en", "side_alunos_badge_color", "side_alunos_badge_icon",
       "side_docentes_title_pt", "side_docentes_title_en", "side_docentes_badge_color", "side_docentes_badge_icon",
       "side_alunos_badge_format", "side_alunos_badge_effect", "side_alunos_badge_opacity",
@@ -381,6 +392,7 @@ export default function AdminSideButtons() {
                 <input type="range" min="-20" max="20" step="1" value={sx.side_alunos_badge_tilt ?? 0} onChange={(e) => setSxField("side_alunos_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#2D9C5A]" data-testid="sx-alunos-tilt" />
               </label>
               <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_alunos_badge_shadow !== false} onChange={(e) => setSxField("side_alunos_badge_shadow", e.target.checked)} data-testid="sx-alunos-shadow" /> Sombra no badge</label>
+              <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_alunos_badge_visible !== false} onChange={(e) => setSxField("side_alunos_badge_visible", e.target.checked)} data-testid="sx-alunos-badge-visible" /> Badge visível</label>
             </div>
           </div>
           <div className="rounded-xl bg-[#F8FAFC] p-4 space-y-2 border border-[#0B1D3A]/5">
@@ -435,6 +447,7 @@ export default function AdminSideButtons() {
                 <input type="range" min="-20" max="20" step="1" value={sx.side_docentes_badge_tilt ?? 0} onChange={(e) => setSxField("side_docentes_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-tilt" />
               </label>
               <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_docentes_badge_shadow !== false} onChange={(e) => setSxField("side_docentes_badge_shadow", e.target.checked)} data-testid="sx-docentes-shadow" /> Sombra no badge</label>
+              <label className="text-xs font-semibold col-span-2 flex items-center gap-2"><input type="checkbox" checked={sx.side_docentes_badge_visible !== false} onChange={(e) => setSxField("side_docentes_badge_visible", e.target.checked)} data-testid="sx-docentes-badge-visible" /> Badge visível</label>
             </div>
           </div>
         </div>
@@ -508,6 +521,7 @@ export default function AdminSideButtons() {
             <input type="range" min="-20" max="20" step="1" value={sx.side_geral_badge_tilt ?? 0} onChange={(e) => setSxField("side_geral_badge_tilt", parseInt(e.target.value, 10))} className="w-full accent-[#2563EB]" data-testid="sx-geral-tilt" />
           </label>
           <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_badge_shadow !== false} onChange={(e) => setSxField("side_geral_badge_shadow", e.target.checked)} data-testid="sx-geral-shadow" /> Sombra no badge</label>
+          <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={sx.side_geral_badge_visible !== false} onChange={(e) => setSxField("side_geral_badge_visible", e.target.checked)} data-testid="sx-geral-badge-visible" /> Badge visível</label>
         </div>
         <button onClick={saveSx} className="bg-[#005F73] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="sx-save-btn">
           <Save size={16} /> Guardar caixas e badges
@@ -560,6 +574,16 @@ export default function AdminSideButtons() {
           <label className="text-sm font-semibold">Tamanho do subtítulo: <b>{form.subtitle_size ? `${form.subtitle_size}px` : "auto"}</b>
             <input type="range" min="0" max="28" value={form.subtitle_size || 0} onChange={(e) => set("subtitle_size", parseInt(e.target.value, 10))} className="w-full mt-1 accent-[#2D9C5A]" data-testid="side-subtitle-size" />
             <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático</span>
+          </label>
+          <label className="text-sm font-semibold">Tipo de letra (título)
+            <select value={form.title_font || ""} onChange={(e) => set("title_font", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-title-font">
+              {FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+          <label className="text-sm font-semibold">Tipo de letra (subtítulo)
+            <select value={form.subtitle_font || ""} onChange={(e) => set("subtitle_font", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-subtitle-font">
+              {FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
           </label>
         </div>
 

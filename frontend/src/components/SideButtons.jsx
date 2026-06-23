@@ -116,6 +116,8 @@ export default function SideButtons() {
       size={b.size || "sm"}
       titleSize={b.title_size}
       subtitleSize={b.subtitle_size}
+      titleFont={b.title_font}
+      subtitleFont={b.subtitle_font}
       icon={getButtonIcon(b.icon, null)}
       title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en}
@@ -150,25 +152,28 @@ export default function SideButtons() {
     };
     const tilt = settings[`side_${group}_badge_tilt`] ?? 0;
     const badgeShadow = settings[`side_${group}_badge_shadow`] !== false;
+    const badgeVisible = settings[`side_${group}_badge_visible`] !== false;
     const boxShadowOn = settings.side_box_shadow !== false;
     const sz = badgeSizes(ring);
     const badgeH = sz.module + 2 * sz.padY;
-    const boxPadTop = Math.max(28, badgeH - 16 + 12);
+    const boxPadTop = badgeVisible ? Math.max(28, badgeH - 16 + 12) : 12;
     const cols = group === "geral" ? Math.max(1, Math.min(3, settings.side_geral_cols ?? 2)) : 1;
     const gW = group === "geral" ? (Number(settings.side_geral_btn_width) || 0) : 0;
     const gH = group === "geral" ? (Number(settings.side_geral_btn_height) || 0) : 0;
     const geralBtn = mkBtn(gH ? { minHeight: `${gH}px` } : undefined);
     let content;
     if (group === "geral") {
-      content = gW > 0
-        ? <div className="flex flex-wrap gap-3">{items.map((b) => <div key={b.id} style={{ width: `${gW}px` }}>{geralBtn(b)}</div>)}</div>
-        : <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{items.map(geralBtn)}</div>;
+      const colTpl = gW > 0 ? `${gW}px` : "minmax(0, 1fr)";
+      content = <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, ${colTpl})` }}>{items.map(geralBtn)}</div>;
     } else {
       content = <div className="flex flex-col gap-3">{items.map(renderBtn)}</div>;
     }
+    // When laying buttons side by side with a fixed width, let the block grow
+    // beyond the (narrow) column so they actually sit next to each other.
+    const blockStyle = group === "geral" && (cols > 1 || gW > 0) ? { width: "max-content", maxWidth: "92vw" } : undefined;
     return (
-      <div className="relative" data-testid={`side-block-${group}`}>
-        {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
+      <div className="relative" style={blockStyle} data-testid={`side-block-${group}`}>
+        {boxEnabled && badgeVisible && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div
           className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 px-3 pb-3` : ""}
           style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}
