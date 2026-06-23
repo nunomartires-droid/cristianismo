@@ -205,6 +205,7 @@ export default function PromoCardEditor({ pc, setPC, uploadPC, backendUrl }) {
               {FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
             </select>
           </label>
+          <label className={lbl}>Tamanho: <b>{pc.subtitle_size || 12}px</b><input type="range" min="9" max="40" value={pc.subtitle_size || 12} onChange={(e) => setPC("subtitle_size", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="promo2-subtitle-size" /></label>
         </div>
 
         <label className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><input type="checkbox" checked={pc.btn_enabled !== false} onChange={(e) => setPC("btn_enabled", e.target.checked)} data-testid="promo2-btn-enabled" /> Botão (CTA)</label>

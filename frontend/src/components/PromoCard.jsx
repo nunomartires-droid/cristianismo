@@ -237,7 +237,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       {p.subtitle_enabled !== false && subtitle && (
         <p
           className={`mt-3 text-center font-bold uppercase leading-tight font-${p.subtitle_font || "baloo"}`}
-          style={{ color: p.subtitle_color || "#FFFFFF", fontSize: "12px", letterSpacing: "0.04em", transform: p.subtitle_tilt ? `rotate(${p.subtitle_tilt}deg)` : undefined }}
+          style={{ color: p.subtitle_color || "#FFFFFF", fontSize: `${p.subtitle_size || 12}px`, letterSpacing: "0.04em", transform: p.subtitle_tilt ? `rotate(${p.subtitle_tilt}deg)` : undefined }}
         >
           {subtitle}
         </p>
