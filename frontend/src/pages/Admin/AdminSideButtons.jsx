@@ -91,11 +91,11 @@ function Preview({ items, sx }) {
   const geral = items.filter((b) => b.group === "geral" && b.active !== false).sort(sortO);
   const boxEnabled = sx.side_box_enabled !== false;
   const boxStyle = { backgroundColor: hexRgba(sx.side_box_color || "#FFFFFF", sx.side_box_opacity ?? 85) };
-  const card = (b) => (
+  const card = (b, style) => (
     <ClayCard key={b.id} color={b.color} format={b.format} effect={b.effect} size={b.size || "sm"}
       titleSize={b.title_size} subtitleSize={b.subtitle_size}
       icon={getButtonIcon(b.icon, null)} title={lang === "pt" ? b.label_pt : b.label_en}
-      subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" />
+      subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" style={style} />
   );
   const block = (rows, group, align) => {
     const defTitle = group === "alunos" ? (lang === "pt" ? "Alunos" : "Students")
@@ -123,15 +123,19 @@ function Preview({ items, sx }) {
     const sz = badgeSizesA(ring);
     const boxPadTop = Math.max(28, (sz.module + 2 * sz.padY) - 16 + 12);
     const cols = group === "geral" ? Math.max(1, Math.min(3, sx.side_geral_cols ?? 2)) : 1;
+    const gW = group === "geral" ? (Number(sx.side_geral_btn_width) || 0) : 0;
+    const gH = group === "geral" ? (Number(sx.side_geral_btn_height) || 0) : 0;
+    const stl = gH ? { minHeight: `${gH}px` } : undefined;
+    let content;
+    if (!rows.length) content = <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>;
+    else if (group === "geral" && gW > 0) content = <div className="flex flex-wrap gap-3">{rows.map((b) => <div key={b.id} style={{ width: `${gW}px` }}>{card(b, stl)}</div>)}</div>;
+    else if (cols > 1) content = <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{rows.map((b) => card(b, stl))}</div>;
+    else content = <div className="flex flex-col gap-3">{rows.map((b) => card(b, stl))}</div>;
     return (
       <div className="relative">
         {boxEnabled && <PreviewBadge title={title} color={bc} iconKey={bi} align={align} format={bf} effect={be} opacity={bo} ring={ring} tilt={tilt} shadow={badgeShadow} />}
         <div className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-lg" : ""} border border-white/40 px-3 pb-3` : ""} style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}>
-          {rows.length
-            ? (cols > 1
-              ? <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{rows.map(card)}</div>
-              : <div className="flex flex-col gap-3">{rows.map(card)}</div>)
-            : <p className="text-xs text-[#0B1D3A]/40 py-4 text-center">Sem botões.</p>}
+          {content}
         </div>
       </div>
     );
@@ -187,7 +191,7 @@ export default function AdminSideButtons() {
       "side_docentes_badge_ring_enabled", "side_docentes_badge_ring_color", "side_docentes_badge_ring_thickness", "side_docentes_badge_ring_size", "side_docentes_badge_ring_opacity",
       "side_alunos_badge_ring_anim", "side_docentes_badge_ring_anim", "side_alunos_badge_tilt", "side_docentes_badge_tilt",
       "side_alunos_badge_ring_margin", "side_docentes_badge_ring_margin",
-      "side_geral_enabled", "side_geral_cols", "side_geral_title_pt", "side_geral_title_en",
+      "side_geral_enabled", "side_geral_cols", "side_geral_btn_width", "side_geral_btn_height", "side_geral_title_pt", "side_geral_title_en",
       "side_geral_badge_color", "side_geral_badge_icon", "side_geral_badge_format", "side_geral_badge_effect", "side_geral_badge_opacity", "side_geral_badge_shadow",
       "side_geral_badge_ring_enabled", "side_geral_badge_ring_color", "side_geral_badge_ring_thickness", "side_geral_badge_ring_size", "side_geral_badge_ring_opacity", "side_geral_badge_ring_anim", "side_geral_badge_ring_margin", "side_geral_badge_tilt",
       "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
@@ -445,6 +449,14 @@ export default function AdminSideButtons() {
               <select value={sx.side_geral_cols ?? 2} onChange={(e) => setSxField("side_geral_cols", parseInt(e.target.value, 10))} className={inputCls + " mt-1"} data-testid="sx-geral-cols">
                 <option value={1}>1 (empilhados)</option><option value={2}>2 (lado a lado)</option><option value={3}>3</option>
               </select>
+            </label>
+            <label className="text-xs font-semibold">Largura do botão (px)
+              <input type="number" min="0" value={sx.side_geral_btn_width ?? 0} onChange={(e) => setSxField("side_geral_btn_width", parseInt(e.target.value, 10) || 0)} className={inputCls + " mt-1"} data-testid="sx-geral-btn-width" placeholder="0 = automático" />
+              <span className="block text-[10px] text-[#0B1D3A]/45 font-normal">0 = automático (preenche a coluna). Se definido, os botões ficam com esta largura fixa.</span>
+            </label>
+            <label className="text-xs font-semibold">Altura do botão (px)
+              <input type="number" min="0" value={sx.side_geral_btn_height ?? 0} onChange={(e) => setSxField("side_geral_btn_height", parseInt(e.target.value, 10) || 0)} className={inputCls + " mt-1"} data-testid="sx-geral-btn-height" placeholder="0 = automático" />
+              <span className="block text-[10px] text-[#0B1D3A]/45 font-normal">0 = automático (ajusta ao conteúdo).</span>
             </label>
             <label className="text-xs font-semibold">Título (PT)
               <input value={sx.side_geral_title_pt || ""} onChange={(e) => setSxField("side_geral_title_pt", e.target.value)} className={inputCls + " mt-1"} data-testid="sx-geral-title-pt" placeholder="Geral" />

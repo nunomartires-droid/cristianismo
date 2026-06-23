@@ -255,6 +255,8 @@ class SettingsUpdate(BaseModel):
     side_docentes_badge_ring_margin: Optional[int] = None
     side_geral_enabled: Optional[bool] = None
     side_geral_cols: Optional[int] = None
+    side_geral_btn_width: Optional[int] = None
+    side_geral_btn_height: Optional[int] = None
     side_geral_title_pt: Optional[str] = None
     side_geral_title_en: Optional[str] = None
     side_geral_badge_color: Optional[str] = None
@@ -1828,6 +1830,8 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "side_docentes_badge_ring_margin": 10,
         "side_geral_enabled": True,
         "side_geral_cols": 2,
+        "side_geral_btn_width": 0,
+        "side_geral_btn_height": 0,
         "side_geral_title_pt": "Geral",
         "side_geral_title_en": "General",
         "side_geral_badge_color": "mix_blue",

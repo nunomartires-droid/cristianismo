@@ -107,7 +107,7 @@ export default function SideButtons() {
     backgroundColor: hexWithOpacity(settings.side_box_color || "#FFFFFF", settings.side_box_opacity ?? 85),
   };
 
-  const renderBtn = (b) => (
+  const mkBtn = (extraStyle) => (b) => (
     <ClayCard
       key={b.id}
       color={b.color}
@@ -121,9 +121,11 @@ export default function SideButtons() {
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en}
       onClick={() => go(b)}
       className="w-full"
+      style={extraStyle}
       testId={`side-btn-${b.id}`}
     />
   );
+  const renderBtn = mkBtn(undefined);
 
   const Block = ({ items, group, align }) => {
     if (items.length === 0) return null;
@@ -153,6 +155,17 @@ export default function SideButtons() {
     const badgeH = sz.module + 2 * sz.padY;
     const boxPadTop = Math.max(28, badgeH - 16 + 12);
     const cols = group === "geral" ? Math.max(1, Math.min(3, settings.side_geral_cols ?? 2)) : 1;
+    const gW = group === "geral" ? (Number(settings.side_geral_btn_width) || 0) : 0;
+    const gH = group === "geral" ? (Number(settings.side_geral_btn_height) || 0) : 0;
+    const geralBtn = mkBtn(gH ? { minHeight: `${gH}px` } : undefined);
+    let content;
+    if (group === "geral") {
+      content = gW > 0
+        ? <div className="flex flex-wrap gap-3">{items.map((b) => <div key={b.id} style={{ width: `${gW}px` }}>{geralBtn(b)}</div>)}</div>
+        : <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{items.map(geralBtn)}</div>;
+    } else {
+      content = <div className="flex flex-col gap-3">{items.map(renderBtn)}</div>;
+    }
     return (
       <div className="relative" data-testid={`side-block-${group}`}>
         {boxEnabled && <GroupBadge title={title} color={badgeColor} iconKey={badgeIcon} align={align} format={badgeFormat} effect={badgeEffect} opacity={badgeOpacity} ring={ring} tilt={tilt} shadow={badgeShadow} />}
@@ -160,9 +173,7 @@ export default function SideButtons() {
           className={boxEnabled ? `rounded-3xl ${boxShadowOn ? "shadow-xl" : ""} backdrop-blur-sm border border-white/40 px-3 pb-3` : ""}
           style={boxEnabled ? { ...boxStyle, paddingTop: `${boxPadTop}px` } : undefined}
         >
-          {cols > 1
-            ? <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>{items.map(renderBtn)}</div>
-            : <div className="flex flex-col gap-3">{items.map(renderBtn)}</div>}
+          {content}
         </div>
       </div>
     );
