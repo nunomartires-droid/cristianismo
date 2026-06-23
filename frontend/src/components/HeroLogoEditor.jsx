@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import HeroLogo, { HERO_LOGO_DEFAULTS } from "./HeroLogo";
+import HeroLogo, { HERO_LOGO_DEFAULTS, MOLD_OPTIONS } from "./HeroLogo";
 import ColorField from "./ColorField";
 
 const FONTS = [
@@ -51,6 +51,8 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
             </div>
             <label className={lbl}>Largura (px): <b>{c.logo_width}</b><input type="range" min="160" max="900" value={c.logo_width} onChange={(e) => setHL("logo_width", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
             <label className={lbl}>Efeito especial<select value={c.logo_effect} onChange={(e) => setHL("logo_effect", e.target.value)} className={inp}>{FX.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className={lbl}>Moldagem<select value={c.logo_mold} onChange={(e) => setHL("logo_mold", e.target.value)} className={inp} data-testid="hl-logo-mold">{MOLD_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className={lbl}>Intensidade da moldagem: <b>{c.logo_mold_intensity}%</b><input type="range" min="0" max="100" value={c.logo_mold_intensity} onChange={(e) => setHL("logo_mold_intensity", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-logo-mold-intensity" disabled={c.logo_mold === "none"} /></label>
             <label className={lbl}>Animação de entrada<select value={c.logo_anim} onChange={(e) => setHL("logo_anim", e.target.value)} className={inp}>{ANIMS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className={lbl}>Atraso (s): <b>{c.logo_delay}</b><input type="range" min="0" max="3" step="0.1" value={c.logo_delay} onChange={(e) => setHL("logo_delay", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>
             <label className={lbl}>Duração (s): <b>{c.logo_duration}</b><input type="range" min="0.2" max="3" step="0.1" value={c.logo_duration} onChange={(e) => setHL("logo_duration", parseFloat(e.target.value))} className="w-full accent-[#7B2CBF]" /></label>

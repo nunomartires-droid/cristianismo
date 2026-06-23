@@ -17,6 +17,8 @@ export const HERO_LOGO_DEFAULTS = {
   logo_glow_color: "#000000",
   logo_glow_blur: 18,
   logo_glow_opacity: 0.45,
+  logo_mold: "none",
+  logo_mold_intensity: 50,
   // Badge
   badge_enabled: true,
   badge_image: "",
@@ -62,6 +64,22 @@ const ANIMS = {
   none: null, heroDown: "heroDown", heroUp: "heroUp", heroZoom: "heroZoom", heroPop: "heroPop", heroFade: "heroFade",
 };
 
+export const MOLD_OPTIONS = [
+  ["none", "Nenhum"], ["arch", "Arco"], ["arch_inv", "Arco invertido"], ["convex", "Convexo"],
+  ["tilt_left", "Inclinar esquerda"], ["tilt_right", "Inclinar direita"], ["skew", "Inclinado"], ["wave", "Onda"],
+];
+
+const MOLD = {
+  none: () => ({}),
+  arch: (i) => ({ transform: `perspective(700px) rotateX(${i * 0.35}deg)`, transformOrigin: "center bottom" }),
+  arch_inv: (i) => ({ transform: `perspective(700px) rotateX(${-i * 0.35}deg)`, transformOrigin: "center top" }),
+  convex: (i) => ({ transform: `perspective(600px) rotateX(${i * 0.18}deg) scaleY(${1 + i * 0.0015})` }),
+  tilt_left: (i) => ({ transform: `perspective(900px) rotateY(${-i * 0.4}deg)`, transformOrigin: "left center" }),
+  tilt_right: (i) => ({ transform: `perspective(900px) rotateY(${i * 0.4}deg)`, transformOrigin: "right center" }),
+  skew: (i) => ({ transform: `skewX(${-i * 0.18}deg)` }),
+  wave: () => ({ filter: "url(#hero-wave-filter)" }),
+};
+
 export default function HeroLogo({ config, lang = "pt", backendUrl, preview = false }) {
   const c = { ...HERO_LOGO_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
@@ -89,12 +107,28 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
     <div className="relative flex flex-col items-center gap-4" data-testid="hero-logo">
       {showLogo && (
         <div className={fx(c.logo_effect)} style={{ transform: translate(c.logo_offset_x, c.logo_offset_y) }} data-testid="hero-logo-wrap">
-          <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
-            <img src={logoUrl} alt="logo" style={{
-              width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
-              filter: c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : undefined,
-            }} />
-          </div>
+          {c.logo_mold === "wave" && (
+            <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+              <filter id="hero-wave-filter">
+                <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="2" seed="7" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale={Math.max(2, Number(c.logo_mold_intensity) || 50) * 0.45} xChannelSelector="R" yChannelSelector="G" />
+              </filter>
+            </svg>
+          )}
+          {(() => {
+            const moldFn = MOLD[c.logo_mold] || MOLD.none;
+            const mold = moldFn(Number(c.logo_mold_intensity) || 50);
+            const glowFilter = c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : "";
+            const filterStr = [glowFilter, mold.filter].filter(Boolean).join(" ") || undefined;
+            return (
+              <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
+                <img src={logoUrl} alt="logo" style={{
+                  width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
+                  filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin,
+                }} />
+              </div>
+            );
+          })()}
         </div>
       )}
 
