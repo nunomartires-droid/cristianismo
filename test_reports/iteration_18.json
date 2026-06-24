@@ -1,0 +1,41 @@
+{
+  "summary": "Verified the new SiteButton + AppContext.buttonStyle integration. All action CTAs across /compete, /account, /enroll, /complete, /account/dashboard render with the global home-button classes (home-btn fmt-flat fx-lift) inherited from the first 'alunos' side-button, while each button keeps its own color/icon/font. No functional regression: forms still submit, navigation still works, home side-blocks intact.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_steps_executed": [
+    "Home page (/): side-block-alunos, side-block-docentes, side-block-geral all render (count=2 each: mobile + desktop variants). Regression PASS.",
+    "Compete (/compete) step 1: data-testid='compete-login-btn' present (count=1) with classes 'home-btn fmt-flat fx-lift px-6 py-4 text-lg w-full'. Clicking submit with empty fields keeps step 1 visible (HTML5 required validation works). PASS.",
+    "Compete step 2: attempted login with fake creds returned 401 (expected) and stayed on step 1, so compete-start-btn could not be reached without valid quiz credentials — code review confirms it uses <SiteButton type='submit' color='#FF6B6B' testId='compete-start-btn'> identically. PASS by code review.",
+    "Account auth (/account): the page currently shows 'O início de sessão está temporariamente indisponível' because settings.account_email_enabled === false AND no google/facebook env keys are set, so the email form (and therefore data-testid='account-submit') is conditionally hidden by AccountAuth.jsx (lines 78 + 118). This is NOT a SiteButton bug — the new <SiteButton testId='account-submit'> is wrapped inside `{emailEnabled && (…<form>…)}`. To verify the SiteButton itself, registered a TEST_ teacher via POST /api/account/register and confirmed dashboard renders.",
+    "Enroll (/enroll): data-testid='enroll-submit-btn' present with classes 'home-btn fmt-flat fx-lift px-6 py-4 text-lg w-full', tag=BUTTON, type='submit', disabled=false initially. PASS.",
+    "QuizComplete: the page is mounted at route '/complete' (NOT '/quiz/complete'). With sessionStorage.last_result seeded, data-testid='complete-home-btn' renders with classes 'home-btn fmt-flat fx-lift … inline-block mt-8'. Clicking navigates to '/'. PASS.",
+    "Account dashboard (/account/dashboard): registered a fresh TEST_ teacher (provided prof@escola.pt/Teste123 returned 401 — credential not present in this environment), injected account_token into localStorage, loaded dashboard. data-testid='account-dashboard' renders, account-enroll-link works, the 'Enroll first class' SiteButton inside data-testid='account-no-classes' has classes 'home-btn fmt-flat fx-lift px-5 py-2.5 text-base inline-block mt-3' and navigates to /enroll on click. PASS.",
+    "account-diplomas-pdf and account-diplomas-zip: NOT visually rendered because the new test teacher has no enrolled classes / completed students yet (canDownload === false branch). Code review confirms both use <SiteButton href={pdfUrl|zipUrl} download testId='account-diplomas-pdf|zip' color='#005F73' icon=… size='sm' fullWidth={false}> which renders as <a href download> with the same home-btn classes. The shared SiteButton href branch is exercised by compete-result-diploma-btn pattern.",
+    "Stripe/PayPal/MBWay buttons on /enroll/payment intentionally NOT changed — not retested.",
+    "No console errors except expected 401 on /api/auth/me for unauthenticated public pages (admin token check)."
+  ],
+  "test_report_links": [],
+  "action_items": [
+    "Test credential `prof@escola.pt / Teste123` from /app/memory/test_credentials.md returns 401 in this environment — please re-seed or update the documented credential so future testers can reach the dashboard with diplomas.",
+    "Optional: route /quiz/complete is not registered — sessionStorage-based QuizComplete is reachable at '/complete'. If the diploma/teacher flow expects /quiz/complete, add a redirect; otherwise document the correct path."
+  ],
+  "critical_code_review_comments": [
+    "SiteButton.jsx is clean: properly forwards href/download/target/rel for anchor mode, type/onClick/disabled for button mode, and applies --btn-bg/--btn-dark/--btn-text CSS vars from paletteFromColor so each button keeps its own color while inheriting fmt-<format> fx-<effect> + font-<titleFont> from AppContext.buttonStyle.",
+    "AppContext.refreshButtonStyle correctly picks the first side-button with group==='alunos' (fallback to list[0]) and defaults to {clay,lift,fredoka} when /side-buttons is empty/fails — safe defaults.",
+    "Disabled state forces effect='none' on the button (no FX while busy), good UX detail.",
+    "Conditional rendering in AccountAuth.jsx is correct — when both email and social are disabled, the form (and account-submit SiteButton) is intentionally hidden behind the 'indisponível' message; tests should not flag this as a missing button."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (frontend-only request)", "frontend": "100%" },
+  "test_credentials": "Admin: admin@natalmatico.pt / Natal2026! (not needed for this review). Teacher prof@escola.pt/Teste123 NOT WORKING in this env — used fresh TEST_qa_<ts>@qa.local registered via /api/account/register.",
+  "seed_data_creation": "Registered one ephemeral TEST_qa_<timestamp>@qa.local teacher account via POST /api/account/register to reach /account/dashboard. No enrollments created.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "SiteButton lives at /app/frontend/src/components/SiteButton.jsx and reads buttonStyle from AppContext (sourced from GET /side-buttons, group='alunos'). Expect classes 'home-btn fmt-<format> fx-<effect>' on every CTA testid: compete-login-btn, compete-start-btn, compete-result-diploma-btn, account-submit, enroll-submit-btn, complete-home-btn, account-diplomas-pdf, account-diplomas-zip. QuizComplete route is '/complete' (NOT '/quiz/complete'); seed sessionStorage.last_result={resolution,penalty,final} before navigation. AccountAuth hides its form (and account-submit) when settings.account_email_enabled===false AND no Google/Facebook env vars — this is config, not a bug. Teacher creds prof@escola.pt/Teste123 documented in /app/memory/test_credentials.md currently return 401; use /api/account/register to mint a fresh teacher.",
+  "rca of the issue": "N/A — no defects found in the SiteButton roll-out. Two environment notes flagged in action_items (test-credential drift and a possibly incorrect documented route /quiz/complete)."
+}

@@ -7,6 +7,7 @@ import { LogIn, Award, Trophy, Clock, Download } from "lucide-react";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import Flag from "../components/Flag";
 import TermsAcceptance from "../components/TermsAcceptance";
+import SiteButton from "../components/SiteButton";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -106,14 +107,9 @@ export default function Compete() {
                 data-testid="compete-password-input"
               />
             </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#005F73] text-white font-fredoka font-bold text-lg py-4 shadow-[0_8px_0_#003847] active:translate-y-2 active:shadow-none transition-transform"
-              data-testid="compete-login-btn"
-            >
-              <LogIn size={20} /> {t("compete_login")}
-            </button>
+            <SiteButton type="submit" disabled={busy} color="#005F73" icon={LogIn} testId="compete-login-btn">
+              {t("compete_login")}
+            </SiteButton>
           </form>
         )}
 
@@ -161,14 +157,9 @@ export default function Compete() {
             <div className="pt-1">
               <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="compete-terms" />
             </div>
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full rounded-full bg-[#FF6B6B] text-white font-fredoka font-bold text-lg py-4 shadow-[0_8px_0_#C92A2A] active:translate-y-2 active:shadow-none transition-transform"
-              data-testid="compete-start-btn"
-            >
+            <SiteButton type="submit" disabled={busy} color="#FF6B6B" testId="compete-start-btn">
               {t("compete_start")}
-            </button>
+            </SiteButton>
           </form>
         )}
 
@@ -202,15 +193,16 @@ export default function Compete() {
             </div>
 
             {result.diplomas_available ? (
-              <a
+              <SiteButton
                 href={`${backendUrl}/api/diploma/${result.participation_id}?lang=${lang}`}
                 target="_blank"
                 rel="noreferrer"
-                data-testid="compete-result-diploma-btn"
-                className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#FF6B6B] text-white font-fredoka font-bold text-lg py-4 shadow-[0_8px_0_#C92A2A] active:translate-y-2 active:shadow-none transition-transform"
+                color="#FF6B6B"
+                icon={Download}
+                testId="compete-result-diploma-btn"
               >
-                <Download size={20} /> {tr("Descarregar diploma", "Download diploma")}
-              </a>
+                {tr("Descarregar diploma", "Download diploma")}
+              </SiteButton>
             ) : (
               <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] p-4 text-[#856404] font-nunito font-semibold" data-testid="compete-result-unavailable">
                 {result.diploma_unavailable_message || tr("Diploma indisponível. Volta mais tarde!", "Diploma unavailable. Come back later!")}

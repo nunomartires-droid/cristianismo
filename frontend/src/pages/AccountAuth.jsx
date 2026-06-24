@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { LogIn, UserPlus } from "lucide-react";
 import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
+import SiteButton from "../components/SiteButton";
 
 export default function AccountAuth() {
   const { lang, settings } = useApp();
@@ -99,11 +100,10 @@ export default function AccountAuth() {
             <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="account-terms" />
           )}
 
-          <button type="submit" disabled={busy} data-testid="account-submit"
-            className="w-full flex items-center justify-center gap-2 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-bold py-3 rounded-xl transition-colors disabled:opacity-60">
-            {mode === "register" ? <UserPlus size={18} /> : <LogIn size={18} />}
+          <SiteButton type="submit" disabled={busy} testId="account-submit" color="#FF6B6B"
+            icon={mode === "register" ? UserPlus : LogIn}>
             {busy ? tr("Aguarde...", "Please wait...") : mode === "register" ? tr("Criar conta", "Create account") : tr("Entrar", "Sign in")}
-          </button>
+          </SiteButton>
         </form>
         )}
 

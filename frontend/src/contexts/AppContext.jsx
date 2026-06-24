@@ -15,6 +15,18 @@ export function AppProvider({ children }) {
   });
   const [admin, setAdmin] = useState(null); // null=loading, false=guest, obj=user
   const [loadedOnce, setLoadedOnce] = useState(false);
+  // Global button style inherited from the Home buttons (X). Format/effect/font
+  // are applied site-wide to action buttons; each button keeps its own color.
+  const [buttonStyle, setButtonStyle] = useState({ format: "clay", effect: "lift", titleFont: "fredoka" });
+
+  const refreshButtonStyle = useCallback(async () => {
+    try {
+      const { data } = await api.get("/side-buttons");
+      const list = data || [];
+      const src = list.find((b) => b.group === "alunos") || list[0];
+      if (src) setButtonStyle({ format: src.format || "clay", effect: src.effect || "lift", titleFont: src.title_font || "fredoka" });
+    } catch (e) { /* keep defaults */ }
+  }, []);
 
   const refreshTexts = useCallback(async () => {
     try {
@@ -50,10 +62,10 @@ export function AppProvider({ children }) {
 
   useEffect(() => {
     (async () => {
-      await Promise.all([refreshTexts(), refreshSettings(), checkAdmin()]);
+      await Promise.all([refreshTexts(), refreshSettings(), checkAdmin(), refreshButtonStyle()]);
       setLoadedOnce(true);
     })();
-  }, [refreshTexts, refreshSettings, checkAdmin]);
+  }, [refreshTexts, refreshSettings, checkAdmin, refreshButtonStyle]);
 
   const switchLang = () => {
     const next = lang === "pt" ? "en" : "pt";
@@ -81,6 +93,8 @@ export function AppProvider({ children }) {
         setAdmin,
         checkAdmin,
         loadedOnce,
+        buttonStyle,
+        refreshButtonStyle,
         t,
       }}
     >

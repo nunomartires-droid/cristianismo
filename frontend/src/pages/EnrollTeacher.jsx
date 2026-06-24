@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Send, Users, LogIn, LogOut, CheckCircle2 } from "lucide-react";
 import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
+import SiteButton from "../components/SiteButton";
 
 export default function EnrollTeacher() {
   const { lang, settings } = useApp();
@@ -150,9 +151,9 @@ export default function EnrollTeacher() {
           <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="enroll-terms" />
         </div>
 
-        <button type="submit" disabled={submitting} className="w-full inline-flex items-center justify-center gap-2 px-6 py-4 rounded-full bg-[#FF6B6B] hover:bg-[#e85a5a] text-white font-fredoka font-bold text-lg transition-colors disabled:opacity-60" data-testid="enroll-submit-btn">
-          <Send size={18} /> {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
-        </button>
+        <SiteButton type="submit" disabled={submitting} color="#FF6B6B" icon={Send} testId="enroll-submit-btn">
+          {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
+        </SiteButton>
         <p className="text-center text-xs text-[#0B1D3A]/50 font-nunito">
           {tr(
             "As credenciais dos alunos são geradas automaticamente e enviadas por email após confirmação do pagamento.",

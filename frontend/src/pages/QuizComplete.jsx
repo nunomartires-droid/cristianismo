@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import confetti from "canvas-confetti";
 import { Home, PartyPopper } from "lucide-react";
+import SiteButton from "../components/SiteButton";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -71,13 +72,9 @@ export default function QuizComplete() {
         </div>
       </div>
 
-      <button
-        onClick={() => navigate("/")}
-        className="mt-8 inline-flex items-center gap-2 rounded-full bg-[#FF6B6B] text-white font-fredoka font-bold text-lg px-8 py-4 shadow-[0_8px_0_#C92A2A] active:translate-y-2 active:shadow-none transition-transform"
-        data-testid="complete-home-btn"
-      >
-        <Home size={20} /> {t("quiz_complete_home")}
-      </button>
+      <SiteButton onClick={() => navigate("/")} color="#FF6B6B" icon={Home} testId="complete-home-btn" fullWidth={false} className="mt-8">
+        {t("quiz_complete_home")}
+      </SiteButton>
     </div>
   );
 }

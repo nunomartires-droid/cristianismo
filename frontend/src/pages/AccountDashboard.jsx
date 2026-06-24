@@ -4,6 +4,7 @@ import { useAccount } from "../contexts/AccountContext";
 import { useNavigate, Navigate, Link } from "react-router-dom";
 import api, { API_BASE } from "../lib/api";
 import { LogOut, GraduationCap, UserCircle, FileDown, Images, CheckCircle2, Clock, Plus } from "lucide-react";
+import SiteButton from "../components/SiteButton";
 
 export default function AccountDashboard() {
   const { lang } = useApp();
@@ -66,9 +67,9 @@ export default function AccountDashboard() {
           <div className="rounded-2xl border-2 border-dashed border-[#0B1D3A]/15 p-6 text-center" data-testid="account-no-classes">
             <GraduationCap className="mx-auto text-[#0B1D3A]/30" />
             <p className="mt-2 text-sm text-[#0B1D3A]/60 font-nunito">{tr("Ainda não inscreveu nenhuma turma.", "You haven't enrolled any class yet.")}</p>
-            <Link to="/enroll" className="inline-flex items-center gap-2 mt-3 bg-[#FF6B6B] hover:bg-[#ff5252] text-white font-bold px-4 py-2 rounded-xl text-sm transition-colors">
-              <Plus size={16} /> {tr("Inscrever a primeira turma", "Enroll your first class")}
-            </Link>
+            <SiteButton onClick={() => navigate("/enroll")} color="#FF6B6B" icon={Plus} size="sm" fullWidth={false} className="mt-3">
+              {tr("Inscrever a primeira turma", "Enroll your first class")}
+            </SiteButton>
           </div>
         ) : (
           <div className="space-y-3" data-testid="account-classes-list">
@@ -98,14 +99,12 @@ export default function AccountDashboard() {
               {tr(`${data.diploma_count} diploma(s) disponível(eis) para os seus alunos.`, `${data.diploma_count} diploma(s) available for your students.`)}
             </p>
             <div className="flex gap-3 flex-wrap">
-              <a href={pdfUrl} download data-testid="account-diplomas-pdf"
-                className="inline-flex items-center gap-2 bg-[#005F73] hover:bg-[#00485a] text-white font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">
-                <FileDown size={16} /> {tr("Descarregar PDF", "Download PDF")}
-              </a>
-              <a href={zipUrl} download data-testid="account-diplomas-zip"
-                className="inline-flex items-center gap-2 bg-white border-2 border-[#005F73]/30 hover:border-[#005F73] text-[#005F73] font-bold px-4 py-2.5 rounded-xl text-sm transition-colors">
-                <Images size={16} /> {tr("Imagens (ZIP)", "Images (ZIP)")}
-              </a>
+              <SiteButton href={pdfUrl} download testId="account-diplomas-pdf" color="#005F73" icon={FileDown} size="sm" fullWidth={false}>
+                {tr("Descarregar PDF", "Download PDF")}
+              </SiteButton>
+              <SiteButton href={zipUrl} download testId="account-diplomas-zip" color="#005F73" icon={Images} size="sm" fullWidth={false} format="outline">
+                {tr("Imagens (ZIP)", "Images (ZIP)")}
+              </SiteButton>
             </div>
           </div>
         ) : (
