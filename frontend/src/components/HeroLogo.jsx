@@ -1,7 +1,7 @@
 import React from "react";
-import { effectGradient } from "../lib/effectPresets";
+import { effectGradient, effectStops } from "../lib/effectPresets";
 
-function ArcImage({ src, width, curve, style }) {
+function ArcImage({ src, width, curve, style, tintStops, tintOpacity = 1 }) {
   const canvasRef = React.useRef(null);
   const [img, setImg] = React.useState(null);
 
@@ -21,16 +21,42 @@ function ArcImage({ src, width, curve, style }) {
     const outH = h + amp;
     canvas.width = w; canvas.height = outH;
     const ctx = canvas.getContext("2d");
-    ctx.clearRect(0, 0, w, outH);
-    if (amp === 0) { ctx.drawImage(img, 0, 0); return; }
     const cx = (w - 1) / 2;
-    for (let x = 0; x < w; x++) {
-      const t = (x - cx) / cx;
-      const delta = amp * (1 - t * t);
-      const dy = cv >= 0 ? (amp - delta) : delta;
-      ctx.drawImage(img, x, 0, 1, h, x, dy, 1, h);
+
+    const draw = (time) => {
+      ctx.clearRect(0, 0, w, outH);
+      if (amp === 0) {
+        ctx.drawImage(img, 0, 0);
+      } else {
+        for (let x = 0; x < w; x++) {
+          const t = (x - cx) / cx;
+          const delta = amp * (1 - t * t);
+          const dy = cv >= 0 ? (amp - delta) : delta;
+          ctx.drawImage(img, x, 0, 1, h, x, dy, 1, h);
+        }
+      }
+      if (tintStops && tintStops.length) {
+        const off = (((time || 0) / 6000) % 1) * w;
+        const g = ctx.createLinearGradient(-w + off, 0, 2 * w + off, 0);
+        const n = tintStops.length;
+        tintStops.forEach((col, i) => g.addColorStop(i / (n - 1), col));
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.globalAlpha = tintOpacity;
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, outH);
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      }
+    };
+
+    if (tintStops && tintStops.length) {
+      let raf;
+      const loop = (ts) => { draw(ts); raf = requestAnimationFrame(loop); };
+      raf = requestAnimationFrame(loop);
+      return () => cancelAnimationFrame(raf);
     }
-  }, [img, curve, width]);
+    draw(0);
+  }, [img, curve, width, tintStops, tintOpacity]);
 
   return <canvas ref={canvasRef} style={{ width: `${width}px`, maxWidth: "90vw", height: "auto", display: "block", ...style }} data-testid="hero-logo-arc" />;
 }
@@ -185,42 +211,33 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
             const mold = moldFn(Number(c.logo_mold_intensity) || 50);
             const glowFilter = c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : "";
             const filterStr = [glowFilter, mold.filter].filter(Boolean).join(" ") || undefined;
-            const fxg = effectGradient(c.logo_fx_theme);
-            const maskCss = fxg ? {
-              WebkitMaskImage: `url(${logoUrl})`, maskImage: `url(${logoUrl})`,
-              WebkitMaskSize: "100% 100%", maskSize: "100% 100%",
-              WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat",
-              WebkitMaskPosition: "center", maskPosition: "center",
-            } : null;
-            const logoEl = (Number(c.logo_arc_curve) ? (
-              <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve}
-                style={{ filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin }} />
-            ) : (
-              <img src={logoUrl} alt="logo" style={{
-                width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
-                filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin,
-              }} />
-            ));
-            return (
-              <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
-                {fxg ? (
+            const stops = effectStops(c.logo_fx_theme);
+            const fxOpacity = Math.max(0, Math.min(100, Number(c.logo_fx_opacity ?? 100))) / 100;
+            const moldStyle = { transform: mold.transform, transformOrigin: mold.transformOrigin };
+            if (stops) {
+              // Effect is baked into the warped canvas so it follows mold + arc exactly.
+              return (
+                <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
                   <span style={{ position: "relative", display: "inline-block", lineHeight: 0 }} data-testid="hero-logo-fx">
                     {c.logo_fx_aura !== false && (
-                      <span aria-hidden style={{
-                        position: "absolute", inset: 0, ...maskCss, background: fxg.bg, backgroundSize: fxg.size,
-                        animation: fxg.anim, filter: "blur(16px)", transform: "scale(1.12)", opacity: 0.85, zIndex: 0, pointerEvents: "none",
-                      }} />
+                      <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: 0, filter: "blur(16px)", transform: "scale(1.1)", opacity: 0.85, pointerEvents: "none" }}>
+                        <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} tintStops={stops} tintOpacity={1} style={moldStyle} />
+                      </span>
                     )}
-                    <span style={{ position: "relative", zIndex: 1, display: "inline-block" }}>{logoEl}</span>
-                    {c.logo_fx_paint !== false && (
-                      <span aria-hidden style={{
-                        position: "absolute", inset: 0, ...maskCss, background: fxg.bg, backgroundSize: fxg.size,
-                        animation: fxg.anim, opacity: Math.max(0, Math.min(100, Number(c.logo_fx_opacity ?? 100))) / 100,
-                        zIndex: 2, pointerEvents: "none",
-                      }} />
-                    )}
+                    <span style={{ position: "relative", zIndex: 1, display: "inline-block" }}>
+                      <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} tintStops={c.logo_fx_paint !== false ? stops : null} tintOpacity={fxOpacity} style={{ ...moldStyle, filter: glowFilter || undefined }} />
+                    </span>
                   </span>
-                ) : logoEl}
+                </div>
+              );
+            }
+            return (
+              <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
+                {Number(c.logo_arc_curve) ? (
+                  <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} style={{ filter: filterStr, ...moldStyle }} />
+                ) : (
+                  <img src={logoUrl} alt="logo" style={{ width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto", filter: filterStr, ...moldStyle }} />
+                )}
               </div>
             );
           })()}
