@@ -3473,6 +3473,62 @@ async def admin_update_settings_x(request: Request):
     return await admin_get_settings_x(request)
 
 
+@api.post("/admin/i18n/sync-pt-to-en")
+async def sync_i18n_pt_to_en(request: Request):
+    """Copy the whole Home configuration PT -> EN: AI-translate every text field,
+    copy non-logo media assets, keep links and EN logo images. Idempotent."""
+    await _ensure_admin(request)
+    from i18n_sync import collect_translatable, translate_strings
+
+    text_jobs = []        # (node, en_key, pt_value)
+    docs_to_write = []    # (collection_name, filter, doc)
+
+    base = await db.settings.find_one({"id": "global"})
+    if base:
+        text_jobs += collect_translatable(base)
+        docs_to_write.append(("settings", {"id": "global"}, base))
+    overlay = await db.settings.find_one({"id": "x_overlay"})
+    if overlay:
+        text_jobs += collect_translatable(overlay)
+        docs_to_write.append(("settings", {"id": "x_overlay"}, overlay))
+    side = await db.side_buttons.find({}).to_list(1000)
+    for sb in side:
+        text_jobs += collect_translatable(sb)
+        docs_to_write.append(("side_buttons", {"id": sb.get("id")}, sb))
+
+    texts = await db.site_texts.find({}).to_list(2000)
+    text_text_jobs = []   # (text_doc, pt_value)
+    for tdoc in texts:
+        pt = tdoc.get("pt")
+        if isinstance(pt, str) and pt.strip():
+            text_text_jobs.append((tdoc, pt))
+
+    all_strings = [pt for (_n, _ek, pt) in text_jobs] + [pt for (_t, pt) in text_text_jobs]
+    translations = await translate_strings(all_strings)
+
+    i = 0
+    for (node, ek, _pt) in text_jobs:
+        node[ek] = translations[i]
+        i += 1
+    for (tdoc, _pt) in text_text_jobs:
+        tdoc["en"] = translations[i]
+        i += 1
+
+    for (coll, filt, doc) in docs_to_write:
+        d = {k: v for k, v in doc.items() if k != "_id"}
+        await db[coll].update_one(filt, {"$set": d}, upsert=True)
+    for (tdoc, _pt) in text_text_jobs:
+        await db.site_texts.update_one({"key": tdoc.get("key")}, {"$set": {"en": tdoc.get("en")}})
+
+    return {
+        "ok": True,
+        "translated_fields": len(text_jobs),
+        "translated_texts": len(text_text_jobs),
+        "side_buttons": len(side),
+    }
+
+
+
 # ============= EMAIL LOGS (audit) =============
 
 @api.get("/admin/email-logs")

@@ -44,6 +44,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 - ✅ Verificado (req. 23) o fluxo de geração em lote de credenciais no preview: POST /api/admin/credentials/bulk gera 7 credenciais únicas (HTTP 200) e persiste; credenciais de teste removidas após validação.
 - ℹ️ Req. 18 (ecrã "tempo esgotado") já estava implementado: ecrã cinzento neutro + mensagem configurável (`quiz_time_up_message`) + botão discreto "Voltar ao início" (QuizPlay.jsx).
 
+## Implementado (2026-06-24 — sessão 5)
+- ✅ Sincronização Home PT → EN com tradução IA: novo endpoint `POST /api/admin/i18n/sync-pt-to-en` + módulo `backend/i18n_sync.py` (Claude sonnet-4-6 via Emergent LLM key). Traduz TODOS os textos `_pt`→`_en` em Definições (base + X), objetos aninhados (promo_card, hero_logo, corner_laptop), botões laterais (label/subtitle/content) e textos i18n (`site_texts`). Copia media não-logo PT→EN (fundo, música, intro). **Preserva o logótipo EN** e PDFs (conteúdo específico do idioma); mantém os links. Botão no Admin → Definições (`data-testid="i18n-sync-btn"`). Testado e2e no preview: 73 campos + 37 textos + 9 botões traduzidos (HTTP 200, ~32s); traduções validadas (ex.: "I WANT TO PRACTISE", "Time's up!", "VISIT THE SHOP").
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)

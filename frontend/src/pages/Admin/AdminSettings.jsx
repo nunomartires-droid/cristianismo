@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { Save, Image as ImageIcon, Eye, Music, Volume2 } from "lucide-react";
+import { Save, Image as ImageIcon, Eye, Music, Volume2, Languages } from "lucide-react";
 import PromoCardEditor from "../../components/PromoCardEditor";
 import CornerLaptopEditor from "../../components/CornerLaptopEditor";
 import HeroLogoEditor from "../../components/HeroLogoEditor";
@@ -34,6 +34,7 @@ export default function AdminSettings({ variant = "base" }) {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
   const [previewLang, setPreviewLang] = useState("pt");
+  const [syncing, setSyncing] = useState(false);
   const ptRef = useRef(null);
   const enRef = useRef(null);
   const dirty = useRef(new Set());
@@ -81,6 +82,18 @@ export default function AdminSettings({ variant = "base" }) {
   };
 
   const set = (k, v) => { dirty.current.add(k); setForm((f) => ({ ...f, [k]: v })); };
+
+  const syncEn = async () => {
+    if (!window.confirm("Traduzir e copiar TODA a configuração da Home PT para EN?\n\nIsto substitui os textos EN existentes (o logótipo EN é mantido, imagens/música são copiadas e os links mantêm-se). Pode demorar cerca de 30 segundos.")) return;
+    setSyncing(true);
+    try {
+      const { data } = await api.post("/admin/i18n/sync-pt-to-en");
+      toast.success(`EN sincronizado: ${data.translated_fields} campos + ${data.translated_texts} textos + ${data.side_buttons} botões`);
+      await refreshSettings();
+      if (!isX) { const r = await api.get("/admin/settings/base"); setForm(r.data); dirty.current = new Set(); }
+    } catch (e) { toast.error("Falha na sincronização EN"); }
+    finally { setSyncing(false); }
+  };
   const overlays = form.bg_overlays || [];
   const setOverlay = (idx, key, val) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a[idx] = { ...a[idx], [key]: val }; return { ...f, bg_overlays: a }; }); };
   const addOverlay = () => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: [...(f.bg_overlays || []), { ...NEW_OVERLAY }] })); };
@@ -176,6 +189,14 @@ export default function AdminSettings({ variant = "base" }) {
         <Save size={18}/> {isX ? "Guardar Definições X" : "Guardar"}
       </button>
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-2">{isX ? "Definições X" : "Definições"}</h1>
+
+      <div className="rounded-2xl bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/25 px-4 py-3 mb-6 max-w-2xl" data-testid="i18n-sync-box">
+        <button onClick={syncEn} disabled={syncing} data-testid="i18n-sync-btn"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2D6A4F] hover:bg-[#245a42] text-white font-bold transition-colors disabled:opacity-60">
+          <Languages size={16} /> {syncing ? "A traduzir PT → EN..." : "Sincronizar EN a partir do PT (traduzir com IA)"}
+        </button>
+        <p className="text-xs text-[#0B1D3A]/55 mt-2">Copia toda a Home PT para EN e traduz os textos com IA (botões, badge, contagem, rodapé, etc.). <b>Mantém o logótipo EN</b> e os links; copia imagens/música. <b>Substitui</b> os textos EN existentes.</p>
+      </div>
       {isX && (
         <div className="rounded-2xl bg-[#7B2CBF]/[0.07] border border-[#7B2CBF]/25 px-4 py-3 mb-6 text-sm text-[#0B1D3A]/80 max-w-2xl" data-testid="settings-x-banner">
           Os valores que <strong>alterar aqui</strong> sobrepõem-se às Definições originais no site. Os campos que <strong>não tocar</strong> continuam a usar as Definições originais.
