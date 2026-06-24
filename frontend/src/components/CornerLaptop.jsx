@@ -1,6 +1,14 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 
+export function parseYouTubeId(input) {
+  if (!input) return "";
+  const s = String(input).trim();
+  if (/^[\w-]{11}$/.test(s)) return s;
+  const m = s.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+  return m ? m[1] : "";
+}
+
 export const CORNER_LAPTOP_DEFAULTS = {
   enabled: false,
   hide_mobile: true,
@@ -22,6 +30,10 @@ export const CORNER_LAPTOP_DEFAULTS = {
   // screen content
   screen_image: "",
   screen_image_en: "",
+  screen_video: "",
+  screen_video_en: "",
+  screen_youtube: "",
+  screen_youtube_en: "",
   screen_fit: "cover",
   screen_bg1: "#0EA5E9",
   screen_bg2: "#6366F1",
@@ -98,7 +110,12 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
 
   const imgPath = lang === "en" && c.screen_image_en ? c.screen_image_en : c.screen_image;
   const imgUrl = imgPath ? `${backendUrl}/api/files/${imgPath}` : null;
+  const videoPath = lang === "en" && c.screen_video_en ? c.screen_video_en : c.screen_video;
+  const videoUrl = videoPath ? `${backendUrl}/api/files/${videoPath}` : null;
+  const ytRaw = lang === "en" && c.screen_youtube_en ? c.screen_youtube_en : c.screen_youtube;
+  const ytId = parseYouTubeId(ytRaw);
   const screenBg = `linear-gradient(150deg, ${c.screen_bg1 || "#1E3A8A"} 0%, ${c.screen_bg2 || "#3B82F6"} 100%)`;
+  const screenFilter = `brightness(${(Number(c.screen_brightness) ?? 100) / 100}) contrast(${(Number(c.screen_contrast) ?? 100) / 100}) saturate(${(Number(c.screen_saturate) ?? 100) / 100})`;
 
   const tagText = lang === "en" ? (c.tag_en || c.tag_pt) : c.tag_pt;
   const tagSize = Number(c.tag_size) || 22;
@@ -162,12 +179,23 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
       <div style={{ background: c.bezel_color || "#14171F", borderRadius: `${rad + 4}px`, padding: bezel, position: "relative" }}>
         <div style={{ position: "absolute", top: Math.max(2, bezel * 0.45), left: "50%", transform: "translateX(-50%)", width: 5, height: 5, borderRadius: "50%", background: "#3a3f48" }} />
         <div style={{ width: "100%", height: screenH, borderRadius: `${rad}px`, overflow: "hidden", background: screenBg, position: "relative" }}>
-          {imgUrl && (
+          {ytId ? (
+            <iframe
+              title="laptop-video"
+              src={`https://www.youtube.com/embed/${ytId}?autoplay=1&mute=1&loop=1&playlist=${ytId}&controls=0&modestbranding=1&playsinline=1&rel=0`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, filter: screenFilter, pointerEvents: preview ? "none" : "auto" }}
+            />
+          ) : videoUrl ? (
+            <video src={videoUrl} autoPlay muted loop playsInline
+              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: c.screen_fit || "cover", filter: screenFilter }} />
+          ) : imgUrl ? (
             <img src={imgUrl} alt="" style={{
               position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: c.screen_fit || "cover",
-              filter: `brightness(${(Number(c.screen_brightness) ?? 100) / 100}) contrast(${(Number(c.screen_contrast) ?? 100) / 100}) saturate(${(Number(c.screen_saturate) ?? 100) / 100})`,
+              filter: screenFilter,
             }} />
-          )}
+          ) : null}
           {(Number(c.screen_overlay_opacity) || 0) > 0 && (
             <div style={{
               position: "absolute", inset: 0, pointerEvents: "none",

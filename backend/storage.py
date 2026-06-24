@@ -71,4 +71,8 @@ MIME_TYPES = {
     "ogg": "audio/ogg",
     "wav": "audio/wav",
     "aac": "audio/aac",
+    "mp4": "video/mp4",
+    "webm": "video/webm",
+    "mov": "video/quicktime",
+    "ogv": "video/ogg",
 }

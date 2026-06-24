@@ -134,6 +134,35 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
             <label className={lbl}>Fundo do ecrã (topo) — sem imagem<ColorField value={c.screen_bg1} onChange={(e) => setCL("screen_bg1", e.target.value)} className={cf} /></label>
             <label className={lbl}>Fundo do ecrã (base) — sem imagem<ColorField value={c.screen_bg2} onChange={(e) => setCL("screen_bg2", e.target.value)} className={cf} /></label>
           </div>
+
+          <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-3 mt-1 space-y-3">
+            <p className="text-[11px] font-bold text-[#0B1D3A]/70">Vídeo no ecrã (ajusta-se automaticamente)</p>
+            <p className="text-[10px] text-[#0B1D3A]/45">Prioridade de exibição: <b>YouTube</b> → <b>Vídeo</b> → <b>Imagem</b> → cor de fundo. O vídeo reproduz em loop, sem som.</p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label className={lbl}>Link YouTube (PT)
+                <input value={c.screen_youtube || ""} onChange={(e) => setCL("screen_youtube", e.target.value)} placeholder="https://youtu.be/... ou ID" className={inp} data-testid="cl-yt-pt" />
+              </label>
+              <label className={lbl}>Link YouTube (EN) — opcional
+                <input value={c.screen_youtube_en || ""} onChange={(e) => setCL("screen_youtube_en", e.target.value)} placeholder="https://youtu.be/... ou ID" className={inp} data-testid="cl-yt-en" />
+              </label>
+              <div className="text-xs font-semibold">Carregar vídeo (PT) — mp4/webm, curto
+                <div className="flex items-center gap-2 mt-1">
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" onChange={(e) => e.target.files?.[0] && uploadCL(e.target.files[0], "screen_video")} className="text-xs" data-testid="cl-video-pt" />
+                  {c.screen_video && <span className="text-[10px] text-emerald-600 font-bold">✓ carregado</span>}
+                </div>
+              </div>
+              <div className="text-xs font-semibold">Carregar vídeo (EN) — opcional
+                <div className="flex items-center gap-2 mt-1">
+                  <input type="file" accept="video/mp4,video/webm,video/quicktime,video/*" onChange={(e) => e.target.files?.[0] && uploadCL(e.target.files[0], "screen_video_en")} className="text-xs" data-testid="cl-video-en" />
+                  {c.screen_video_en && <span className="text-[10px] text-emerald-600 font-bold">✓ carregado</span>}
+                </div>
+              </div>
+            </div>
+            {(c.screen_youtube || c.screen_video || c.screen_image) && (
+              <button type="button" onClick={() => { setCL("screen_youtube", ""); setCL("screen_youtube_en", ""); setCL("screen_video", ""); setCL("screen_video_en", ""); }}
+                className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#0B1D3A]/8 hover:bg-[#C1121F] hover:text-white transition-colors" data-testid="cl-clear-video">Remover vídeos/links (voltar à imagem)</button>
+            )}
+          </div>
           <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-3 mt-1">
             <div className="flex items-center justify-between mb-2">
               <p className="text-[11px] font-bold text-[#0B1D3A]/70">Filtros da imagem do ecrã</p>
