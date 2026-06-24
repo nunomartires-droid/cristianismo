@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, Music, Volume2 } from "lucide-react";
 import Countdown from "../../components/Countdown";
 import ChristmasBackdrop from "../../components/ChristmasBackdrop";
+import { EFFECT_OPTIONS } from "../../lib/effectPresets";
 import PromoCard from "../../components/PromoCard";
 import PromoCardEditor, { CARD2_DEFAULTS } from "../../components/PromoCardEditor";
 import CornerLaptopEditor from "../../components/CornerLaptopEditor";
@@ -377,6 +378,9 @@ export default function AdminSettings({ variant = "base" }) {
                   blendMode={form.bg_blend_mode}
                   fixed={false}
                   preview={true}
+                  effect={form.background_effect}
+                  effectOpacity={form.background_effect_opacity}
+                  effectBlend={form.background_effect_blend}
                   overlays={(form.bg_overlays || []).map((o) => ({
                     enabled: o.enabled,
                     url: o.image_path ? `${backendUrl}/api/files/${o.image_path}` : "",
@@ -396,6 +400,26 @@ export default function AdminSettings({ variant = "base" }) {
             <BgDimsInfo url={form.background_image_path ? `${backendUrl}/api/files/${form.background_image_path}` : null} />
             <BgUploader label="Home background (EN)" field="background_image_path_en" ref_={enRef} />
             <BgDimsInfo url={form.background_image_path_en ? `${backendUrl}/api/files/${form.background_image_path_en}` : null} />
+
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5" data-testid="x-bg-effect-section">
+              <h3 className="font-outfit font-bold text-[#0B1D3A]/70 mb-1">Efeito de cor animado (sobre a imagem de fundo)</h3>
+              <p className="text-xs text-[#0B1D3A]/50 mb-4">Aplica uma camada de gradiente animado por cima da imagem (a imagem continua visível por baixo).</p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <label className="text-xs font-semibold">Efeito
+                  <select value={form.background_effect || "none"} onChange={(e) => set("background_effect", e.target.value)} className="w-full mt-1 px-2 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="x-bg-effect">
+                    {EFFECT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </select>
+                </label>
+                <label className="text-xs font-semibold">Intensidade: <b>{form.background_effect_opacity ?? 50}%</b>
+                  <input type="range" min="0" max="100" value={form.background_effect_opacity ?? 50} onChange={(e) => set("background_effect_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="x-bg-effect-opacity" disabled={(form.background_effect || "none") === "none"} />
+                </label>
+                <label className="text-xs font-semibold">Modo de mistura
+                  <select value={form.background_effect_blend || "overlay"} onChange={(e) => set("background_effect_blend", e.target.value)} className="w-full mt-1 px-2 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="x-bg-effect-blend" disabled={(form.background_effect || "none") === "none"}>
+                    <option value="normal">Normal</option><option value="overlay">Sobrepor</option><option value="soft-light">Luz suave</option><option value="multiply">Multiplicar</option><option value="screen">Ecrã</option><option value="color">Cor (matiz)</option><option value="lighten">Clarear</option><option value="hard-light">Luz forte</option>
+                  </select>
+                </label>
+              </div>
+            </div>
 
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block text-sm">Apresentação do fundo (dimensão e ajuste)

@@ -1,4 +1,5 @@
 import React from "react";
+import { effectGradient } from "../lib/effectPresets";
 
 function ArcImage({ src, width, curve, style }) {
   const canvasRef = React.useRef(null);
@@ -54,6 +55,10 @@ export const HERO_LOGO_DEFAULTS = {
   logo_mold: "none",
   logo_mold_intensity: 50,
   logo_arc_curve: 0,
+  logo_fx_theme: "none",
+  logo_fx_paint: true,
+  logo_fx_aura: true,
+  logo_fx_opacity: 100,
   // Badge
   badge_enabled: true,
   badge_image: "",
@@ -180,17 +185,42 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
             const mold = moldFn(Number(c.logo_mold_intensity) || 50);
             const glowFilter = c.logo_glow_enabled ? `drop-shadow(0 0 ${Number(c.logo_glow_blur) || 0}px ${hexToRgba(c.logo_glow_color, Number(c.logo_glow_opacity))})` : "";
             const filterStr = [glowFilter, mold.filter].filter(Boolean).join(" ") || undefined;
+            const fxg = effectGradient(c.logo_fx_theme);
+            const maskCss = fxg ? {
+              WebkitMaskImage: `url(${logoUrl})`, maskImage: `url(${logoUrl})`,
+              WebkitMaskSize: "100% 100%", maskSize: "100% 100%",
+              WebkitMaskRepeat: "no-repeat", maskRepeat: "no-repeat",
+              WebkitMaskPosition: "center", maskPosition: "center",
+            } : null;
+            const logoEl = (Number(c.logo_arc_curve) ? (
+              <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve}
+                style={{ filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin }} />
+            ) : (
+              <img src={logoUrl} alt="logo" style={{
+                width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
+                filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin,
+              }} />
+            ));
             return (
               <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
-                {Number(c.logo_arc_curve) ? (
-                  <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve}
-                    style={{ filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin }} />
-                ) : (
-                  <img src={logoUrl} alt="logo" style={{
-                    width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto",
-                    filter: filterStr, transform: mold.transform, transformOrigin: mold.transformOrigin,
-                  }} />
-                )}
+                {fxg ? (
+                  <span style={{ position: "relative", display: "inline-block", lineHeight: 0 }} data-testid="hero-logo-fx">
+                    {c.logo_fx_aura !== false && (
+                      <span aria-hidden style={{
+                        position: "absolute", inset: 0, ...maskCss, background: fxg.bg, backgroundSize: fxg.size,
+                        animation: fxg.anim, filter: "blur(16px)", transform: "scale(1.12)", opacity: 0.85, zIndex: 0, pointerEvents: "none",
+                      }} />
+                    )}
+                    <span style={{ position: "relative", zIndex: 1, display: "inline-block" }}>{logoEl}</span>
+                    {c.logo_fx_paint !== false && (
+                      <span aria-hidden style={{
+                        position: "absolute", inset: 0, ...maskCss, background: fxg.bg, backgroundSize: fxg.size,
+                        animation: fxg.anim, opacity: Math.max(0, Math.min(100, Number(c.logo_fx_opacity ?? 100))) / 100,
+                        zIndex: 2, pointerEvents: "none",
+                      }} />
+                    )}
+                  </span>
+                ) : logoEl}
               </div>
             );
           })()}

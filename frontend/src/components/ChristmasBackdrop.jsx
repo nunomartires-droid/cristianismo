@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { effectLayerStyle } from "../lib/effectPresets";
 
 const PRESETS = {
   warm: "linear-gradient(180deg, #FDFBF7 0%, #FFE8D6 35%, #FFD6BA 60%, #E8D5C4 80%, #DDE5C9 100%)",
@@ -27,6 +28,7 @@ export default function ChristmasBackdrop({
   fit = "cover", position = "center", blur = 0, kenBurns = false,
   parallax = false, glass = false, blendMode = "normal", fixed = false,
   overlayColor = "#ffffff", topOffset = 0, overlays = [], preview = false, zoom = 1,
+  effect = "none", effectOpacity = 50, effectBlend = "overlay",
 }) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
@@ -80,6 +82,11 @@ export default function ChristmasBackdrop({
         </>
       ) : (
         <div className="absolute inset-0" style={{ background: grad }} />
+      )}
+      {effect && effect !== "none" && (
+        <div className="absolute inset-0 overflow-hidden">
+          <div data-testid="bg-effect-layer" style={effectLayerStyle(effect, effectOpacity, effectBlend)} />
+        </div>
       )}
       {(overlays || []).map((o, i) => (
         (o && o.enabled !== false && o.url)

@@ -147,6 +147,9 @@ export default function Home() {
         glass={settings.bg_glass}
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
+        effect={settings.background_effect}
+        effectOpacity={settings.background_effect_opacity}
+        effectBlend={settings.background_effect_blend}
         topOffset={belowHeader ? 0 : headerH}
         overlays={(settings.bg_overlays || []).map((o) => {
           const path = lang === "en" && o.image_path_en ? o.image_path_en : o.image_path;

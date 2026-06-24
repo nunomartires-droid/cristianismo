@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import HeroLogo, { HERO_LOGO_DEFAULTS, MOLD_OPTIONS } from "./HeroLogo";
 import ColorField from "./ColorField";
+import { EFFECT_OPTIONS } from "../lib/effectPresets";
 
 const FONTS = [
   ["luckiest", "Luckiest Guy"], ["fredoka", "Fredoka"], ["nunito", "Nunito"], ["outfit", "Outfit"], ["manrope", "Manrope"], ["baloo", "Baloo 2"],
@@ -70,6 +71,17 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
               <label className={lbl}>Desfoque: <b>{c.logo_glow_blur}px</b><input type="range" min="0" max="60" value={c.logo_glow_blur} onChange={(e) => setHL("logo_glow_blur", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-glow-blur" /></label>
             </div>
             <p className="text-[10px] text-[#0B1D3A]/45">Dica: cor escura para destacar em fundos claros, ou cor clara/branca para um efeito de brilho em fundos escuros.</p>
+          </div>
+          <div className="rounded-lg bg-white border border-[#0B1D3A]/10 p-3 space-y-3 mt-1">
+            <p className="text-xs font-bold text-[#0B1D3A]/70">Efeito de cor animado (sobre o logótipo)</p>
+            <div className="grid grid-cols-2 gap-3">
+              <label className={lbl}>Efeito<select value={c.logo_fx_theme} onChange={(e) => setHL("logo_fx_theme", e.target.value)} className={inp} data-testid="hl-fx-theme">{EFFECT_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+              <label className={lbl}>Intensidade da cor: <b>{c.logo_fx_opacity}%</b><input type="range" min="0" max="100" value={c.logo_fx_opacity} onChange={(e) => setHL("logo_fx_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-fx-opacity" disabled={c.logo_fx_theme === "none"} /></label>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={c.logo_fx_paint !== false} onChange={(e) => setHL("logo_fx_paint", e.target.checked)} data-testid="hl-fx-paint" /> Cor nas letras</label>
+              <label className="text-xs font-semibold flex items-center gap-2"><input type="checkbox" checked={c.logo_fx_aura !== false} onChange={(e) => setHL("logo_fx_aura", e.target.checked)} data-testid="hl-fx-aura" /> Aura/brilho animado</label>
+            </div>
           </div>
         </div>
 
