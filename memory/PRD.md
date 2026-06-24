@@ -47,6 +47,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 ## Implementado (2026-06-24 — sessão 5)
 - ✅ Sincronização Home PT → EN com tradução IA: novo endpoint `POST /api/admin/i18n/sync-pt-to-en` + módulo `backend/i18n_sync.py` (Claude sonnet-4-6 via Emergent LLM key). Traduz TODOS os textos `_pt`→`_en` em Definições (base + X), objetos aninhados (promo_card, hero_logo, corner_laptop), botões laterais (label/subtitle/content) e textos i18n (`site_texts`). Copia media não-logo PT→EN (fundo, música, intro). **Preserva o logótipo EN** e PDFs (conteúdo específico do idioma); mantém os links. Botão no Admin → Definições (`data-testid="i18n-sync-btn"`). Testado e2e no preview: 73 campos + 37 textos + 9 botões traduzidos (HTTP 200, ~32s); traduções validadas (ex.: "I WANT TO PRACTISE", "Time's up!", "VISIT THE SHOP").
 
+## Implementado (2026-06-24 — sessão 6)
+- ✅ Correção do logo/badge EN vs PT: as imagens dos logos têm rácios diferentes (PT 1094×198 / EN 1049×459); com a `logo_width` partilhada o logo EN ficava ~2× mais alto e o badge deslocava-se. `HeroLogo.jsx` passa a escalar a largura do logo EN para que a sua ALTURA renderizada iguale a do PT (`effWidth = logo_width × enRatio/ptRatio`; flag `logo_en_match_pt`, default on; PT inalterado). Verificado (iteration_19.json): altura EN≈PT (rácio 0.88) e badge na mesma posição relativa nos dois idiomas; 100% pass.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
