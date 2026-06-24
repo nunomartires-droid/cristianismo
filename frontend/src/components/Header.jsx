@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
-import { Globe, Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle } from "lucide-react";
+import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, Shield, LogOut } from "lucide-react";
 import Countdown from "./Countdown";
 import HeaderLogoRing from "./HeaderLogoRing";
 
@@ -16,6 +16,10 @@ export default function Header() {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const autohide = !!settings.header_autohide;
   const [hidden, setHidden] = useState(false);
+  const hasAdmin = typeof window !== "undefined" && !!localStorage.getItem("admin_token");
+
+  const setLangTo = (target) => { if (lang !== target) switchLang(); };
+  const adminLogout = () => { localStorage.removeItem("admin_token"); window.location.href = "/"; };
 
   useEffect(() => {
     if (!autohide) { setHidden(false); return; }
@@ -110,47 +114,70 @@ export default function Header() {
             <Countdown />
           </div>
         )}
-        <div className="flex items-center gap-2 md:gap-3 ml-auto">
+        <div className="flex items-center gap-1 md:gap-2 ml-auto" data-testid="header-nav">
           {settings.contact_email_enabled && (lang === "en" ? settings.contact_email_en : settings.contact_email) && (
             <a
               href={`mailto:${lang === "en" ? settings.contact_email_en : settings.contact_email}`}
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#FF6B6B] hover:text-[#FF6B6B] transition"
-              title={lang === "pt" ? "Enviar email" : "Send email"}
-              data-testid="header-email-btn"
-              aria-label="email"
-            >
+              title={lang === "pt" ? "Enviar email" : "Send email"} data-testid="header-email-btn" aria-label="email">
               <Mail size={18} />
             </a>
           )}
           {settings.contact_whatsapp_enabled && (lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp) && (
             <a
               href={`https://wa.me/${(lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp).replace(/[^0-9]/g, "")}?text=${encodeURIComponent((lang === "en" ? settings.whatsapp_default_message_en : settings.whatsapp_default_message_pt) || "")}`}
-              target="_blank"
-              rel="noreferrer"
+              target="_blank" rel="noreferrer"
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] text-white hover:bg-[#1FAE54] transition"
-              title="WhatsApp"
-              data-testid="header-whatsapp-btn"
-              aria-label="whatsapp"
-            >
+              title="WhatsApp" data-testid="header-whatsapp-btn" aria-label="whatsapp">
               <MessageCircle size={18} />
             </a>
           )}
+
+          {/* Nav tabs (icon + label) */}
+          <button onClick={() => navigate("/")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-home-btn" title={lang === "pt" ? "Início" : "Home"}>
+            <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${isHome ? "bg-[#16A34A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#16A34A] group-hover:text-white"}`}><HomeIcon size={18} /></span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Início" : "Home"}</span>
+          </button>
+          <button onClick={() => navigate("/results")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-ranking-btn" title="Ranking">
+            <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${location.pathname === "/results" ? "bg-[#16A34A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#FFD93D] group-hover:text-[#0B1D3A]"}`}><Trophy size={18} /></span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">Ranking</span>
+          </button>
+
           {(account ||
             settings.account_email_enabled !== false ||
             (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) ||
             (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
-            <button onClick={() => navigate(account ? "/account/dashboard" : "/account")}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#005F73] hover:text-[#005F73] transition"
-              title={lang === "pt" ? "Área de conta" : "Account area"} data-testid="header-account-btn" aria-label="account">
-              <UserCircle size={18} />
+            <button onClick={() => navigate(account ? "/account/dashboard" : "/account")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-account-btn" title={lang === "pt" ? "Conta" : "Account"}>
+              <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#005F73] group-hover:text-white transition-colors"><UserCircle size={18} /></span>
+              <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Conta" : "Account"}</span>
             </button>
           )}
-          <button onClick={() => navigate("/")} className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] font-nunito font-semibold hover:border-[#0B1D3A]/30 transition" data-testid="header-home-btn">
-            <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
-          </button>
-          <button onClick={switchLang} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#0B1D3A] text-white font-nunito font-semibold hover:bg-[#1a2f5a] transition" data-testid="language-switcher">
-            <Globe size={18} /> {lang === "pt" ? "EN" : "PT"}
-          </button>
+
+          <span className="h-9 w-px bg-[#0B1D3A]/10 mx-1" />
+
+          {/* Language pills */}
+          <div className="flex items-center gap-1" data-testid="language-switcher">
+            {["pt", "en"].map((l) => (
+              <button key={l} onClick={() => setLangTo(l)} data-testid={`lang-${l}`}
+                className={`h-9 min-w-9 px-3 rounded-full text-xs font-extrabold uppercase transition-colors ${lang === l ? "bg-[#16A34A] text-white shadow-[0_3px_0_#0d7a35]" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#16A34A] hover:text-[#16A34A]"}`}>
+                {l}
+              </button>
+            ))}
+          </div>
+
+          {hasAdmin && (
+            <>
+              <span className="h-9 w-px bg-[#0B1D3A]/10 mx-1" />
+              <button onClick={() => navigate("/admin")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-admin-btn" title="Admin">
+                <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#7C3AED] group-hover:text-white transition-colors"><Shield size={18} /></span>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">Admin</span>
+              </button>
+              <button onClick={adminLogout} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-logout-btn" title={lang === "pt" ? "Sair" : "Sign out"}>
+                <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C1121F] group-hover:text-white transition-colors"><LogOut size={18} /></span>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Sair" : "Out"}</span>
+              </button>
+            </>
+          )}
         </div>
       </header>
       {settings.countdown_position === "header_below_buttons" && (
