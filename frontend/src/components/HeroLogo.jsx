@@ -214,6 +214,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
             const stops = effectStops(c.logo_fx_theme);
             const fxOpacity = Math.max(0, Math.min(100, Number(c.logo_fx_opacity ?? 100))) / 100;
             const moldStyle = { transform: mold.transform, transformOrigin: mold.transformOrigin };
+            const mainFilter = [glowFilter, mold.filter].filter(Boolean).join(" ") || undefined;
             if (stops) {
               // Effect is baked into the warped canvas so it follows mold + arc exactly.
               return (
@@ -225,7 +226,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
                       </span>
                     )}
                     <span style={{ position: "relative", zIndex: 1, display: "inline-block" }}>
-                      <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} tintStops={c.logo_fx_paint !== false ? stops : null} tintOpacity={fxOpacity} style={{ ...moldStyle, filter: glowFilter || undefined }} />
+                      <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} tintStops={c.logo_fx_paint !== false ? stops : null} tintOpacity={fxOpacity} style={{ ...moldStyle, filter: mainFilter }} />
                     </span>
                   </span>
                 </div>

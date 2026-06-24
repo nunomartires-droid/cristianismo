@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
-import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, Shield, LogOut, Menu, X } from "lucide-react";
+import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X } from "lucide-react";
 import Countdown from "./Countdown";
 import HeaderLogoRing from "./HeaderLogoRing";
 
@@ -169,10 +169,6 @@ export default function Header() {
           {hasAdmin && (
             <>
               <span className="h-9 w-px bg-[#0B1D3A]/10 mx-1" />
-              <button onClick={() => navigate("/admin")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-admin-btn" title="Admin">
-                <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#7C3AED] group-hover:text-white transition-colors"><Shield size={18} /></span>
-                <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">Admin</span>
-              </button>
               <button onClick={adminLogout} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-logout-btn" title={lang === "pt" ? "Sair" : "Sign out"}>
                 <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C1121F] group-hover:text-white transition-colors"><LogOut size={18} /></span>
                 <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Sair" : "Out"}</span>
@@ -200,9 +196,6 @@ export default function Header() {
           )}
           {hasAdmin && (
             <>
-              <button onClick={() => { setMenuOpen(false); navigate("/admin"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-admin">
-                <Shield size={18} /> Admin
-              </button>
               <button onClick={() => { setMenuOpen(false); adminLogout(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#C1121F] font-nunito font-semibold hover:bg-[#C1121F]/5" data-testid="m-logout">
                 <LogOut size={18} /> {lang === "pt" ? "Sair" : "Sign out"}
               </button>
