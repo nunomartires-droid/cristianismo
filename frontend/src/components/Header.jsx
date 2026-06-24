@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
-import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, Shield, LogOut } from "lucide-react";
+import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, Shield, LogOut, Menu, X } from "lucide-react";
 import Countdown from "./Countdown";
 import HeaderLogoRing from "./HeaderLogoRing";
 
@@ -16,6 +16,7 @@ export default function Header() {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const autohide = !!settings.header_autohide;
   const [hidden, setHidden] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const hasAdmin = typeof window !== "undefined" && !!localStorage.getItem("admin_token");
 
   const setLangTo = (target) => { if (lang !== target) switchLang(); };
@@ -178,8 +179,37 @@ export default function Header() {
               </button>
             </>
           )}
+
+          <button onClick={() => setMenuOpen((v) => !v)} className="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#0B1D3A] text-white ml-1" data-testid="header-mobile-menu-btn" aria-label="menu">
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
         </div>
       </header>
+      {menuOpen && (
+        <div className="sm:hidden bg-white/95 backdrop-blur-md border-t border-[#0B1D3A]/10 px-6 py-3 space-y-1" data-testid="header-mobile-menu">
+          <button onClick={() => { setMenuOpen(false); navigate("/"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-home">
+            <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
+          </button>
+          <button onClick={() => { setMenuOpen(false); navigate("/results"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-ranking">
+            <Trophy size={18} /> Ranking
+          </button>
+          {(account || settings.account_email_enabled !== false || (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) || (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
+            <button onClick={() => { setMenuOpen(false); navigate(account ? "/account/dashboard" : "/account"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-account">
+              <UserCircle size={18} /> {lang === "pt" ? "Conta" : "Account"}
+            </button>
+          )}
+          {hasAdmin && (
+            <>
+              <button onClick={() => { setMenuOpen(false); navigate("/admin"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-admin">
+                <Shield size={18} /> Admin
+              </button>
+              <button onClick={() => { setMenuOpen(false); adminLogout(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#C1121F] font-nunito font-semibold hover:bg-[#C1121F]/5" data-testid="m-logout">
+                <LogOut size={18} /> {lang === "pt" ? "Sair" : "Sign out"}
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {settings.countdown_position === "header_below_buttons" && (
         <div className="relative z-30 px-6 md:px-10 pb-3 flex justify-end" data-testid="countdown-header-below-buttons">
           <Countdown />
