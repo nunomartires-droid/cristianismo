@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the Home background upload + Save fix on /admin/settings-x (x-home-background-section). Upload + persistence flow works correctly: thumbnail updates immediately, save toast appears, GET /api/settings reflects the new background_image_path, and after a full reload the new image is shown — NOT an old historic image. dirty.current cleanup also verified via a follow-up opacity change + save (no field reverted across two consecutive saves).",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_steps_executed": [
+    "Admin login (admin@natalmatico.pt / Natal2026!) -> OK, redirected to /admin, admin_token in localStorage.",
+    "GET /api/settings PRE -> background_image_path = natalmatico/images/3076fc98-ecbe-408f-9b7a-14e9020ed9a3.png, opacity=0.",
+    "Navigated to /admin/settings-x and confirmed [data-testid=x-home-background-section] is present.",
+    "set_input_files on the 'Fundo da Home (PT)' input[type=file] (inside section) with a generated 100x100 PNG -> toast 'Imagem carregada' appeared, thumbnail src updated to new UUID path.",
+    "Clicked [data-testid=settings-save-floating] ('Guardar Definições X') -> toast 'Definições X guardadas (sobrepõem as Definições)' appeared.",
+    "GET /api/settings POST -> background_image_path changed to natalmatico/images/f4dada15-ab8f-42ea-bf9d-25abe0f08a99.png (NEW upload), no fallback to old image.",
+    "Reloaded /admin/settings-x -> thumbnails in section all show the NEW path; old historic path no longer rendered (one residual reference was the preview image which also reflected the new path).",
+    "Regression: changed background_overlay_opacity slider from 0 to 20, saved -> persisted as 20; second save (no change) did NOT revert any previously-saved field; bg path remained stable across both saves."
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AdminSettings.jsx useEffect (isX branch) now correctly preserves keys present in dirty.current when re-merging with global settings — fixes the overwrite-on-context-refresh issue.",
+    "save() now resets dirty.current = new Set() on both X and base branches — fixes the 'dirty leaking into next save' bug.",
+    "BgUploader file inputs do not carry a data-testid; QA had to locate them via label text. Consider adding data-testid like 'bg-uploader-{field}' (e.g., bg-uploader-background_image_path) to harden future tests.",
+    "background_overlay_opacity slider appears to have step>1 (set 22 snapped to 20). Not a bug, but document the step or expose it explicitly for testability.",
+    "AdminSettings.jsx is 1413 lines — exceeds the 700-line guideline. Consider splitting into smaller components (BgUploader, X overlay section, diploma layout, etc.) for maintainability."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (skipped per request)", "frontend": "100%" },
+  "test_credentials": "Admin: admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Uploaded one ephemeral 100x100 red PNG via /api/admin/upload -> natalmatico/images/f4dada15-ab8f-42ea-bf9d-25abe0f08a99.png. Settings (x_overlay.background_image_path and background_overlay_opacity=20) updated and left as the current admin background; not destructive.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Background upload + Save persistence on /admin/settings-x is fully working. Section is [data-testid=x-home-background-section]; floating save button is [data-testid=settings-save-floating] (text 'Guardar Definições X'). PT BgUploader is the input[type=file][accept=image/*] sibling under the <p>'Fundo da Home (PT)'</p>. Backend settings endpoint already validated by main agent via curl.",
+  "rca of the issue": "Original bug had two causes confirmed by the fix: (1) dirty.current Set was never cleared after a successful save, so subsequent saves re-sent stale field values; (2) useEffect dependent on the global `settings` context did setForm(settings) unconditionally, overwriting an unsaved edit/upload whenever AppContext refetched settings. The new code clears dirty.current = new Set() in save() AND in the isX useEffect branch merges incoming settings while preserving keys present in dirty.current. Verified end-to-end: upload -> save -> reload now shows the freshly uploaded image, NOT a stale one."
+}

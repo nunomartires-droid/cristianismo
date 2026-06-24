@@ -91,7 +91,12 @@ export default function AdminSettings({ variant = "base" }) {
 
   useEffect(() => {
     if (isX) {
-      setForm(settings); // show effective values (base + overlay) for context
+      setForm((prev) => {
+        if (!prev) return settings;
+        const merged = { ...settings };
+        dirty.current.forEach((k) => { merged[k] = prev[k]; });
+        return merged;
+      });
     } else {
       api.get("/admin/settings/base").then((r) => setForm(r.data)).catch(() => setForm(settings));
     }
@@ -114,9 +119,11 @@ export default function AdminSettings({ variant = "base" }) {
         const payload = {};
         dirty.current.forEach((k) => { payload[k] = form[k]; });
         await api.put("/admin/settings_x", payload);
+        dirty.current = new Set();
         toast.success("Definições X guardadas (sobrepõem as Definições)");
       } else {
         await api.put("/admin/settings", form);
+        dirty.current = new Set();
         toast.success("Definições guardadas");
       }
       await refreshSettings();
