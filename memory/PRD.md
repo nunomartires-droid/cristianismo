@@ -40,6 +40,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 ## Implementado (2026-06-24 — sessão 4)
 - ✅ Estilo GLOBAL de botões do site: criado `SiteButton` (src/components/SiteButton.jsx) que herda FORMATO + FONTE + EFEITO dos botões da Home (1.º botão do grupo "Alunos", via `/side-buttons` exposto em `AppContext.buttonStyle`), mantendo a COR própria de cada botão. Aplicado aos CTAs principais: Compete (login/iniciar/diploma), AccountAuth (entrar/criar conta), EnrollTeacher (inscrever turma), QuizComplete (voltar à Home), AccountDashboard (inscrever + descarregar diplomas PDF/ZIP). Botões de pagamento (Stripe/PayPal/MBWay) e botões dentro do jogo mantidos com estilo próprio. Verificado por testing agent (iteration_18.json — 100%, sem regressões).
 - ✅ Conta de professor semeada: prof@escola.pt / Teste123.
+- ✅ Admin → Botões: adicionada pré-visualização "Estilo global dos botões do site" (data-testid `global-buttons-preview`) que reflete o formato/efeito/letra herdados do 1.º botão "Alunos" (atualiza ao vivo ao editar esse grupo).
+- ✅ Verificado (req. 23) o fluxo de geração em lote de credenciais no preview: POST /api/admin/credentials/bulk gera 7 credenciais únicas (HTTP 200) e persiste; credenciais de teste removidas após validação.
+- ℹ️ Req. 18 (ecrã "tempo esgotado") já estava implementado: ecrã cinzento neutro + mensagem configurável (`quiz_time_up_message`) + botão discreto "Voltar ao início" (QuizPlay.jsx).
 
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
