@@ -192,7 +192,7 @@ export default function AdminSettings({ variant = "base" }) {
     <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
       <p className="font-outfit font-semibold text-[#0B1D3A] mb-3 flex items-center gap-2"><ImageIcon size={18}/> {label}</p>
       <div className="flex items-center gap-3">
-        <input type="file" accept="image/*" ref={ref_}
+        <input type="file" accept="image/*" ref={ref_} data-testid={`bg-uploader-${field}`}
           onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], field)} className="text-sm" />
         {form[field] && (
           <>
