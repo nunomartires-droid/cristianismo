@@ -305,6 +305,8 @@ class SettingsUpdate(BaseModel):
     bg_overlays: Optional[List[dict]] = None
     promo_card: Optional[dict] = None
     promo_card_2: Optional[dict] = None
+    hero_logo: Optional[dict] = None
+    corner_laptop: Optional[dict] = None
     side_block_width_pct: Optional[float] = None
     side_alunos_top_pct: Optional[float] = None
     side_alunos_left_pct: Optional[float] = None

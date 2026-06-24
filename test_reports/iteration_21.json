@@ -1,0 +1,39 @@
+{
+  "summary": "RETEST after main agent added `hero_logo: Optional[dict] = None` (and `corner_laptop`) to SettingsUpdate in backend/server.py (~line 308). Confirmed fix end-to-end. (1) Backend pytest /app/backend/tests/test_iter20_lang_independence.py: ALL 3/3 GREEN, including the previously-failing test_hero_logo_persistence_via_admin_settings_BASE. (2) UI round-trip on /admin/settings via Playwright: PT initial width=750 captured; switched to EN tab, set hl-logo-width=412, clicked settings-save-floating (toast 'Definições guardadas' visible), reloaded. After reload EN=412 (persisted) and PT=750 (unchanged) — INDEPENDENCE + PERSISTENCE both confirmed. (3) Reverse direction also verified: changed PT to 775, saved, reloaded — PT=775 persisted AND EN=412 override remained. PT then restored to 750 for cleanup. (4) Side-buttons title_size_en was already fully verified in iter20 (backend test re-passed here). NO REGRESSIONS.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "backend_pytest_test_iter20_lang_independence": "3/3 PASS",
+    "test_create_and_update_title_size_en": "PASS",
+    "test_hero_logo_en_overrides_independent_via_settings_x": "PASS",
+    "test_hero_logo_persistence_via_admin_settings_BASE": "PASS (previously FAIL — fixed)",
+    "ui_admin_settings_EN_width_round_trip": "PASS (412 persisted across reload)",
+    "ui_admin_settings_PT_independence_on_EN_edit": "PASS (PT 750 unchanged when EN edited)",
+    "ui_admin_settings_PT_round_trip_with_EN_override_preserved": "PASS (PT 775 persisted, EN 412 retained)",
+    "save_toast": "Visible — 'Definições guardadas'"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter20_lang_independence.py",
+    "/app/test_reports/pytest/iter21.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Consider also adding `model_config = ConfigDict(extra='allow')` (or warn-on-drop logging) to SettingsUpdate to prevent silent data loss recurrence for future nested settings objects that admins might add (badge_ring_*, promo_card variants, etc.).",
+    "AdminSettings.jsx still PUTs the entire form on every save (vs settings_x's dirty-diff pattern) — works fine but increases stale-overwrite risk on concurrent edits; consider unifying on the dirty-diff pattern at some point."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "100% (3/3)", "frontend": "100% (3/3 UI assertions)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "PT logo_width was temporarily changed to 775, then restored to original 750 in the cleanup step. EN override logo_width=412 was left in place because that was the explicit acceptance criterion (verify EN persists). If you want EN reset, send `PUT /api/admin/settings` with hero_logo.en.logo_width removed/null.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Bug from iter20 (hero_logo dropped by SettingsUpdate) is fully resolved. Both PT/EN independence and persistence work end-to-end via /admin/settings (base endpoint). The settings_x overlay route was already working and still works. Side-buttons title_size_en remains functional. Note: EN hl-logo-width is currently 412 in the DB (intentional, see seed_data_creation).",
+  "rca of the issue": "Original iter20 bug: SettingsUpdate Pydantic model lacked `hero_logo` field, so Pydantic v2 dropped it from `body.model_dump()` (default extra='ignore'), causing the MongoDB `$set` to omit hero_logo and silently lose all HeroLogoEditor edits. FIX (confirmed in server.py:308-309): `hero_logo: Optional[dict] = None` and `corner_laptop: Optional[dict] = None` added to SettingsUpdate. Now `body.model_dump(exclude_unset=True)` includes hero_logo so the update_one persists it. Verified by: (a) curl/pytest round-trip on PUT /admin/settings then GET /admin/settings/base, (b) full Playwright UI flow on /admin/settings with PT and EN tabs of HeroLogoEditor across page reloads."
+}
