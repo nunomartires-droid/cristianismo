@@ -506,6 +506,7 @@ class SideButtonCreate(BaseModel):
     effect: str = "lift"
     size: str = "sm"  # sm | md | lg
     title_size: Optional[int] = None
+    title_size_en: Optional[int] = None
     subtitle_size: Optional[int] = None
     title_font: Optional[str] = None
     subtitle_font: Optional[str] = None
@@ -527,6 +528,7 @@ class SideButtonUpdate(BaseModel):
     effect: Optional[str] = None
     size: Optional[str] = None
     title_size: Optional[int] = None
+    title_size_en: Optional[int] = None
     subtitle_size: Optional[int] = None
     title_font: Optional[str] = None
     subtitle_font: Optional[str] = None

@@ -114,7 +114,7 @@ export default function SideButtons() {
       format={b.format}
       effect={b.effect}
       size={b.size || "sm"}
-      titleSize={b.title_size}
+      titleSize={lang === "en" ? (b.title_size_en ?? b.title_size) : b.title_size}
       subtitleSize={b.subtitle_size}
       titleFont={b.title_font}
       subtitleFont={b.subtitle_font}

@@ -1,0 +1,57 @@
+{
+  "summary": "Tested PT/EN independence for (A) HeroLogo on /admin/settings and (B) Side-buttons title_size_en. CRITICAL BUG FOUND: PUT /api/admin/settings silently drops the `hero_logo` field because it is NOT declared in the SettingsUpdate Pydantic model. As a result, edits made in the HeroLogoEditor on /admin/settings (base) are NEVER persisted — neither PT base values nor EN overrides. The /admin/settings_x (X overlay) endpoint works because it accepts an arbitrary dict. The side-buttons title_size_en feature works correctly end-to-end on the backend.",
+  "backend_issues": {
+    "critical": [
+      {
+        "endpoint": "PUT /api/admin/settings",
+        "issue": "`hero_logo` field is dropped by the SettingsUpdate Pydantic model (no `hero_logo: Optional[dict] = None` declared). Reproduced: PUT body with hero_logo.logo_width=555 + hero_logo.en.logo_width=333 returns 200, but a subsequent GET /api/admin/settings/base shows logo_width=900 (unchanged). This breaks the entire HeroLogoEditor on /admin/settings — both PT base AND EN overrides — for ALL keys (logo_width, badge, star, effects, positions, etc.).",
+        "priority": "CRITICAL"
+      }
+    ],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "/admin/settings -> HeroLogoEditor -> save-floating",
+        "issue": "End-to-end UI repro: opened /admin/settings, switched to EN tab (hl-lang-en), changed hl-logo-width to 412 via slider input event, clicked settings-save-floating, reloaded. After reload, EN width reverted to 900 (PT also 900). Toast appears but data is silently lost server-side. PT stays unchanged not because of independence — but because nothing was saved at all.",
+        "affected_selectors": ["[data-testid='hl-lang-en']", "[data-testid='hl-logo-width']", "[data-testid='settings-save-floating']"]
+      }
+    ],
+    "design_issues": []
+  },
+  "test_results": {
+    "side_buttons_title_size_en_create_get_update": "PASS (POST stores title_size_en=30 alongside title_size=22; PUT {title_size_en:36} preserves title_size=22; PUT {title_size:18} preserves title_size_en=36)",
+    "hero_logo_persistence_via_settings_x_overlay": "PASS (PUT /admin/settings_x with {hero_logo:{...,en:{...}}} round-trips correctly; EN-only edits leave PT.logo_width intact)",
+    "hero_logo_persistence_via_admin_settings_BASE": "FAIL — hero_logo silently dropped (SettingsUpdate model missing field)",
+    "ui_admin_settings_en_width_round_trip": "FAIL — EN width 412 reverts to 900 after reload",
+    "hl-lang-pt_/_hl-lang-en_selectors_present": "PASS",
+    "side-title-size-en_selector_present_in_admin_side_buttons": "PASS (confirmed in code; backend persistence verified)"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_iter20_lang_independence.py",
+    "/app/test_reports/pytest/iter20.xml"
+  ],
+  "action_items": [
+    "Add `hero_logo: Optional[dict] = None` to class SettingsUpdate (backend/server.py around line 285, with other hero_* fields), so PUT /api/admin/settings can persist HeroLogoEditor changes (both PT base values and the nested `en` overrides). This is the single line that fixes the /admin/settings page editor.",
+    "Alternative: change PUT /admin/settings to accept a raw dict (mirroring PUT /admin/settings_x) — but adding the typed field is safer and matches the rest of the model.",
+    "After the fix, re-run /app/backend/tests/test_iter20_lang_independence.py — the third test (test_hero_logo_persistence_via_admin_settings_BASE) should turn green.",
+    "Also consider adding `promo_card` is already Optional[dict]; verify whether OTHER nested objects sent by AdminSettings.jsx (e.g., diploma_layout already present) are all listed — they appear to be. The only missing one is `hero_logo`."
+  ],
+  "critical_code_review_comments": [
+    "SettingsUpdate (server.py:163-414) is missing `hero_logo: Optional[dict] = None`, causing silent data loss for the entire HeroLogo editor on /admin/settings.",
+    "PUT /admin/settings uses `body.model_dump()` which strips unknown keys — there is no logging when fields are dropped. Consider Pydantic `model_config = ConfigDict(extra='allow')` OR adding explicit field declarations OR logging dropped keys at request boundary, to prevent recurrence of this class of bug for future nested settings.",
+    "The save flow on the BASE page sends the ENTIRE form on every save (PUT /admin/settings with full body), while the X page sends only dirty fields (PUT /admin/settings_x). The inconsistency increases bandwidth and the risk of stale-overwrite — consider unifying both pages around the dirty-diff pattern used by settings_x."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_iter20_lang_independence.py (new)"
+  ],
+  "success_rate": {"backend": "67% (2/3 tests passing)", "frontend": "50% (PT/EN selectors render & side-buttons UI controls present; hero_logo save round-trip broken via base endpoint)"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created/deleted a TEST_PT/TEST_EN side button (cleaned up in finally block). No persistent data created.",
+  "retest_needed": true,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Root cause is `hero_logo` missing from SettingsUpdate model in /app/backend/server.py. After the main agent adds `hero_logo: Optional[dict] = None`, rerun: `pytest /app/backend/tests/test_iter20_lang_independence.py -v`. Also UI-verify /admin/settings: set EN logo_width to a distinct value, save, reload, confirm EN==new value and PT unchanged. The /admin/settings-x (X overlay) page already works because it accepts a raw dict. Side-buttons title_size_en is fully working end-to-end; no further action needed there.",
+  "rca of the issue": "AdminSettings.jsx save() PUTs the entire form (including hero_logo dict) to /api/admin/settings. The endpoint coerces the body through `SettingsUpdate` Pydantic model and then calls `body.model_dump()`. Because `hero_logo` is not declared in SettingsUpdate, Pydantic (v2, default extra='ignore') drops it before model_dump() runs. The MongoDB update_one $set therefore never receives hero_logo, leaving the stored document unchanged. The HeroLogoEditor's PT base writes (setHL(k,v)) and EN override writes (setHL('en', {...})) BOTH route to the same form.hero_logo branch and BOTH are lost. Fix: add `hero_logo: Optional[dict] = None` to SettingsUpdate (server.py near other hero_* fields ~line 285)."
+}

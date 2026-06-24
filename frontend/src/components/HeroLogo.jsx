@@ -85,7 +85,6 @@ export const HERO_LOGO_DEFAULTS = {
   logo_fx_paint: true,
   logo_fx_aura: true,
   logo_fx_opacity: 100,
-  logo_en_match_pt: true,
   // Badge
   badge_enabled: true,
   badge_image: "",
@@ -169,33 +168,10 @@ const MOLD = {
 };
 
 export default function HeroLogo({ config, lang = "pt", backendUrl, preview = false }) {
-  const c = { ...HERO_LOGO_DEFAULTS, ...(config || {}) };
-
-  // Normalize the EN logo so it renders at the SAME visual height as the PT logo.
-  // The two language logos can have different aspect ratios; with a shared logo_width
-  // that makes EN look bigger/smaller and shifts the badge. We scale the EN width so
-  // its rendered height matches PT's. PT rendering is untouched. (Hooks must run
-  // unconditionally, before any early return.)
-  const [natRatios, setNatRatios] = React.useState({});
-  React.useEffect(() => {
-    let alive = true;
-    const load = (key, path) => {
-      if (!path) return;
-      const im = new Image();
-      im.onload = () => { if (alive && im.naturalHeight) setNatRatios((s) => ({ ...s, [key]: im.naturalWidth / im.naturalHeight })); };
-      im.src = `${backendUrl}/api/files/${path}`;
-    };
-    load("pt", c.logo_image);
-    if (c.logo_image_en) load("en", c.logo_image_en);
-    return () => { alive = false; };
-  }, [c.logo_image, c.logo_image_en, backendUrl]);
-
+  const base = { ...HERO_LOGO_DEFAULTS, ...(config || {}) };
+  // EN can fully override geometry/style/effects via base.en (independent per-language settings).
+  const c = lang === "en" && base.en ? { ...base, ...base.en } : base;
   if (!preview && c.enabled === false) return null;
-
-  const usingEnDistinct = lang === "en" && c.logo_image_en && c.logo_image_en !== c.logo_image;
-  const effWidth = (c.logo_en_match_pt !== false && usingEnDistinct && natRatios.pt && natRatios.en)
-    ? Math.round(Number(c.logo_width) * (natRatios.en / natRatios.pt))
-    : Number(c.logo_width);
 
   const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
   const logoPath = lang === "en" && c.logo_image_en ? c.logo_image_en : c.logo_image;
@@ -203,7 +179,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
   const badgeImgPath = lang === "en" && c.badge_image_en ? c.badge_image_en : c.badge_image;
   const badgeImgUrl = fileUrl(badgeImgPath);
   const badgeText = lang === "en" ? (c.badge_en || c.badge_pt) : c.badge_pt;
-  const starUrl = fileUrl(c.star_image);
+  const starUrl = fileUrl(lang === "en" && c.star_image_en ? c.star_image_en : c.star_image);
 
   const animStyle = (name, dur, delay) => {
     const a = ANIMS[name];
@@ -248,11 +224,11 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
                   <span style={{ position: "relative", display: "inline-block", lineHeight: 0 }} data-testid="hero-logo-fx">
                     {c.logo_fx_aura !== false && (
                       <span aria-hidden style={{ position: "absolute", inset: 0, zIndex: 0, filter: "blur(16px)", transform: "scale(1.1)", opacity: 0.85, pointerEvents: "none" }}>
-                        <ArcImage src={logoUrl} width={effWidth} curve={c.logo_arc_curve} tintStops={stops} tintOpacity={1} style={moldStyle} />
+                        <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} tintStops={stops} tintOpacity={1} style={moldStyle} />
                       </span>
                     )}
                     <span style={{ position: "relative", zIndex: 1, display: "inline-block" }}>
-                      <ArcImage src={logoUrl} width={effWidth} curve={c.logo_arc_curve} tintStops={c.logo_fx_paint !== false ? stops : null} tintOpacity={fxOpacity} style={{ ...moldStyle, filter: mainFilter }} />
+                      <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} tintStops={c.logo_fx_paint !== false ? stops : null} tintOpacity={fxOpacity} style={{ ...moldStyle, filter: mainFilter }} />
                     </span>
                   </span>
                 </div>
@@ -261,9 +237,9 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
             return (
               <div style={animStyle(c.logo_anim, c.logo_duration, c.logo_delay)} data-testid="hero-logo-img">
                 {Number(c.logo_arc_curve) ? (
-                  <ArcImage src={logoUrl} width={effWidth} curve={c.logo_arc_curve} style={{ filter: filterStr, ...moldStyle }} />
+                  <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} style={{ filter: filterStr, ...moldStyle }} />
                 ) : (
-                  <img src={logoUrl} alt="logo" style={{ width: `${effWidth}px`, maxWidth: "90vw", height: "auto", filter: filterStr, ...moldStyle }} />
+                  <img src={logoUrl} alt="logo" style={{ width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto", filter: filterStr, ...moldStyle }} />
                 )}
               </div>
             );

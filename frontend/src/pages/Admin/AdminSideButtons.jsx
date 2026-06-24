@@ -31,7 +31,7 @@ const INTERNAL_ROUTES = [
 const EMPTY = {
   group: "alunos", label_pt: "", label_en: "", subtitle_pt: "", subtitle_en: "",
   icon: "", color: "coral", format: "clay", effect: "lift", size: "sm",
-  title_size: 0, subtitle_size: 0, title_font: "", subtitle_font: "",
+  title_size: 0, title_size_en: 0, subtitle_size: 0, title_font: "", subtitle_font: "",
   link_type: "internal", link_url: "/train", active: true, order: 0,
 };
 
@@ -99,7 +99,7 @@ function Preview({ items, sx }) {
   const boxStyle = { backgroundColor: hexRgba(sx.side_box_color || "#FFFFFF", sx.side_box_opacity ?? 85) };
   const card = (b, style) => (
     <ClayCard key={b.id} color={b.color} format={b.format} effect={b.effect} size={b.size || "sm"}
-      titleSize={b.title_size} subtitleSize={b.subtitle_size}
+      titleSize={lang === "en" ? (b.title_size_en ?? b.title_size) : b.title_size} subtitleSize={b.subtitle_size}
       titleFont={b.title_font} subtitleFont={b.subtitle_font}
       icon={getButtonIcon(b.icon, null)} title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en} onClick={() => {}} className="w-full" style={style} />
@@ -611,9 +611,13 @@ export default function AdminSideButtons() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="text-sm font-semibold">Tamanho do título: <b>{form.title_size ? `${form.title_size}px` : "auto"}</b>
+          <label className="text-sm font-semibold">Tamanho do título (PT): <b>{form.title_size ? `${form.title_size}px` : "auto"}</b>
             <input type="range" min="0" max="40" value={form.title_size || 0} onChange={(e) => set("title_size", parseInt(e.target.value, 10))} className="w-full mt-1 accent-[#2D9C5A]" data-testid="side-title-size" />
             <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático (segue o "Tamanho")</span>
+          </label>
+          <label className="text-sm font-semibold">Tamanho do título (EN): <b>{form.title_size_en ? `${form.title_size_en}px` : "auto"}</b>
+            <input type="range" min="0" max="40" value={form.title_size_en || 0} onChange={(e) => set("title_size_en", parseInt(e.target.value, 10))} className="w-full mt-1 accent-[#005F73]" data-testid="side-title-size-en" />
+            <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático · independente do PT</span>
           </label>
           <label className="text-sm font-semibold">Tamanho do subtítulo: <b>{form.subtitle_size ? `${form.subtitle_size}px` : "auto"}</b>
             <input type="range" min="0" max="28" value={form.subtitle_size || 0} onChange={(e) => set("subtitle_size", parseInt(e.target.value, 10))} className="w-full mt-1 accent-[#2D9C5A]" data-testid="side-subtitle-size" />
