@@ -175,6 +175,37 @@ function Preview({ items, sx }) {
   );
 }
 
+function GlobalButtonsPreview({ items, form }) {
+  const live = form && form.group === "alunos" && (form.label_pt || form.label_en) ? form : null;
+  const src = live || (items || []).find((b) => b.group === "alunos") || (items || [])[0];
+  const format = src?.format || "clay";
+  const effect = src?.effect || "lift";
+  const font = src?.title_font || "fredoka";
+  const samples = [
+    { label: "Entrar", color: "#005F73" },
+    { label: "Inscrever turma", color: "#FF6B6B" },
+    { label: "Descarregar diploma", color: "#2FBF4F" },
+  ];
+  return (
+    <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6" data-testid="global-buttons-preview">
+      <h2 className="font-outfit font-bold text-[#0B1D3A] mb-1">Estilo global dos botões do site</h2>
+      <p className="text-sm text-[#0B1D3A]/55 mb-4">Os botões de ação das <b>restantes páginas</b> (Competir, Conta, Inscrição, Fim do quiz, etc.) herdam o <b>formato</b>, o <b>efeito</b> e o <b>tipo de letra</b> do <b>1.º botão do grupo “Alunos”</b>. A cor de cada botão mantém-se própria. Atual: formato <b>{format}</b> · efeito <b>{effect}</b> · letra <b>{font}</b>. <i>(Aplica-se após Guardar.)</i></p>
+      <div className="flex flex-wrap gap-3">
+        {samples.map((s, i) => {
+          const c = paletteFromColor(s.color);
+          return (
+            <span key={i} className={`home-btn fmt-${format} fx-${effect} px-6 py-3 font-${font} font-bold`}
+              style={{ "--btn-bg": c.bg, "--btn-dark": c.dark, "--btn-text": c.text, width: "auto", display: "inline-block", textAlign: "center" }}
+              data-testid={`global-btn-preview-${i}`}>
+              {s.label}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminSideButtons() {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState(EMPTY);

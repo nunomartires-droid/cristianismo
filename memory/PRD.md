@@ -37,6 +37,10 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 - ✅ Ícone "Admin" (escudo) removido do cabeçalho público (Header.jsx); mantém-se apenas o botão "Sair" para admins autenticados (desktop e menu mobile).
 - ✅ Refactor do AdminSettings.jsx: 1437 → 353 linhas. Blocos extraídos para `src/components/admin/`: AdminBackgroundSection, AdminPromoCard1Section, AdminCountdownSection, AdminContentSection. FONT_OPTIONS movido p/ `lib/fontOptions.js`. Tracking `dirty.current` preservado no pai (setters passados por props). Verificado por testing agent (iteration_17.json — 100%, sem regressão de edição/gravação em /admin/settings e /admin/settings-x).
 
+## Implementado (2026-06-24 — sessão 4)
+- ✅ Estilo GLOBAL de botões do site: criado `SiteButton` (src/components/SiteButton.jsx) que herda FORMATO + FONTE + EFEITO dos botões da Home (1.º botão do grupo "Alunos", via `/side-buttons` exposto em `AppContext.buttonStyle`), mantendo a COR própria de cada botão. Aplicado aos CTAs principais: Compete (login/iniciar/diploma), AccountAuth (entrar/criar conta), EnrollTeacher (inscrever turma), QuizComplete (voltar à Home), AccountDashboard (inscrever + descarregar diplomas PDF/ZIP). Botões de pagamento (Stripe/PayPal/MBWay) e botões dentro do jogo mantidos com estilo próprio. Verificado por testing agent (iteration_18.json — 100%, sem regressões).
+- ✅ Conta de professor semeada: prof@escola.pt / Teste123.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
