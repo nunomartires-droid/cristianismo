@@ -32,6 +32,11 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 - ✅ Estrela com predefinições de posição rápida no Admin (Topo, Topo esq/dir, Sobre o texto, Esquerda, Direita); estrela ancorada ao TOPO do logótipo (consistente entre PT/EN).
 - ⚠️ Causa de revert resolvida: uma sessão Admin (Definições X) com estado antigo regrava os caminhos das imagens ao Guardar. Mitigação à prova de falhas: bytes das imagens antigas (ed0b6e0e/e75f1570) substituídos pelos wordmarks. Nota: cache de /api/files é 24h.
 
+## Implementado (2026-06-24 — sessão 3)
+- ✅ Efeito de cor animado do HeroLogo agora segue a moldagem: nos moldes por filtro SVG (Onda/Bandeira/Ondulação/Bolha) o `filter` deixa de ser descartado quando há efeito ativo (HeroLogo.jsx — `mainFilter` combina glow + mold.filter).
+- ✅ Ícone "Admin" (escudo) removido do cabeçalho público (Header.jsx); mantém-se apenas o botão "Sair" para admins autenticados (desktop e menu mobile).
+- ✅ Refactor do AdminSettings.jsx: 1437 → 353 linhas. Blocos extraídos para `src/components/admin/`: AdminBackgroundSection, AdminPromoCard1Section, AdminCountdownSection, AdminContentSection. FONT_OPTIONS movido p/ `lib/fontOptions.js`. Tracking `dirty.current` preservado no pai (setters passados por props). Verificado por testing agent (iteration_17.json — 100%, sem regressão de edição/gravação em /admin/settings e /admin/settings-x).
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
