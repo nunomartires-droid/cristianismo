@@ -50,6 +50,12 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 ## Implementado (2026-06-24 — sessão 6)
 - ✅ Correção do logo/badge EN vs PT: as imagens dos logos têm rácios diferentes (PT 1094×198 / EN 1049×459); com a `logo_width` partilhada o logo EN ficava ~2× mais alto e o badge deslocava-se. `HeroLogo.jsx` passa a escalar a largura do logo EN para que a sua ALTURA renderizada iguale a do PT (`effWidth = logo_width × enRatio/ptRatio`; flag `logo_en_match_pt`, default on; PT inalterado). Verificado (iteration_19.json): altura EN≈PT (rácio 0.88) e badge na mesma posição relativa nos dois idiomas; 100% pass.
 
+## Implementado (2026-06-24 — sessão 7)
+- ✅ "Logótipo principal + Badge (zona central)" agora com definições **independentes PT/EN**: seletor PT/EN no `HeroLogoEditor`; os valores EN ficam em `hero_logo.en` (override sobre o PT). `HeroLogo.jsx` faz merge `base+base.en` no EN; suporte a `star_image_en`. O auto-match de altura EN→PT foi removido (já não faz sentido). EN começa igual ao PT até ser editado.
+- ✅ Botões X: tamanho da fonte do **Título independente por idioma** (`title_size` = PT, novo `title_size_en` = EN) no Admin → Botões e no render (`SideButtons.jsx`).
+- 🐞 Corrigido bug crítico: `hero_logo` (e `corner_laptop`) faltavam no modelo `SettingsUpdate` do backend → o PUT `/admin/settings` (página base) descartava-os silenciosamente. Adicionados; persistência confirmada.
+- Verificado por testing agent (iteration_21.json): 100% backend (3/3) e UI (independência + persistência PT/EN). Nota: o pedido dizia "EN e ES" mas a app só suporta PT/EN — implementado como PT/EN.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
