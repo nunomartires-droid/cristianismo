@@ -12,6 +12,7 @@ Emojis in the configurable texts are rendered with a bundled monochrome emoji fo
 """
 import io
 import os
+import qrcode
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor
@@ -67,6 +68,35 @@ def _resolve_layout(layout: dict | None) -> dict:
                 cfg[k] = v
         out[key] = cfg
     return out
+
+
+# QR code element: position (x,y fractions, centre), size in points, optional caption.
+QR_DEFAULT = {"x": 0.86, "y": 0.20, "size": 92, "visible": True}
+
+
+def _resolve_qr(layout: dict | None) -> dict:
+    cfg = dict(QR_DEFAULT)
+    ov = (layout or {}).get("qr") or {}
+    for k, v in ov.items():
+        if v is not None:
+            cfg[k] = v
+    return cfg
+
+
+def _make_qr_png(url: str, ink: str = "#0B1D3A") -> bytes | None:
+    if not url:
+        return None
+    try:
+        qr = qrcode.QRCode(version=None, box_size=10, border=2,
+                           error_correction=qrcode.constants.ERROR_CORRECT_M)
+        qr.add_data(url)
+        qr.make(fit=True)
+        img = qr.make_image(fill_color=ink, back_color="white").convert("RGB")
+        buf = io.BytesIO()
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+    except Exception:
+        return None
 
 
 def _is_emoji(ch: str) -> bool:
@@ -166,7 +196,8 @@ def _draw_frame(c, w, h, ink):
 
 def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
                  text_color, title, subtitle, footer, ranking, ranking_total,
-                 custom_text="", layout=None, avg_seconds=None, logo_bytes=None):
+                 custom_text="", layout=None, avg_seconds=None, logo_bytes=None,
+                 qr_url="", qr_caption=""):
     ink = text_color or "#0B1D3A"
     if template_bytes:
         try:
@@ -220,6 +251,26 @@ def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name
     _draw_element(c, w, h, L["ranking"], rank_text, ink)
     _draw_element(c, w, h, L["footer"], footer or "", ink)
 
+    # QR code linking to the public ranking (drawn centred on its anchor).
+    qr_cfg = _resolve_qr(layout)
+    if qr_url and qr_cfg.get("visible", True):
+        qr_png = _make_qr_png(qr_url, ink)
+        if qr_png:
+            try:
+                qimg = ImageReader(io.BytesIO(qr_png))
+                qs = float(qr_cfg.get("size", 92))
+                qx = float(qr_cfg.get("x", 0.86)) * w - qs / 2
+                qy = float(qr_cfg.get("y", 0.20)) * h - qs / 2
+                # white backing card for contrast on templates/frames
+                c.setFillColor(HexColor("#FFFFFF"))
+                c.rect(qx - 6, qy - 6, qs + 12, qs + 12, fill=1, stroke=0)
+                c.drawImage(qimg, qx, qy, width=qs, height=qs, mask='auto')
+                if qr_caption:
+                    c.setFillColor(HexColor(ink))
+                    _draw_text(c, qx + qs / 2, qy - 16, qr_caption, "Helvetica-Bold", 9, "center")
+            except Exception:
+                pass
+
     # Decorative underline beneath the name (designed mode only).
     if not template_bytes and L["name"].get("visible", True) and name:
         ny = float(L["name"].get("y", 0.583)) * h
@@ -235,14 +286,15 @@ def generate_diploma_pdf(template_bytes: bytes | None, name: str, final_seconds:
                          title: str = "", subtitle: str = "", footer: str = "",
                          ranking=None, ranking_total=None, custom_text="",
                          layout: dict | None = None, avg_seconds=None,
-                         logo_bytes: bytes | None = None) -> bytes:
+                         logo_bytes: bytes | None = None,
+                         qr_url: str = "", qr_caption: str = "") -> bytes:
     buf = io.BytesIO()
     page = landscape(A4)  # 842 x 595 pt
     w, h = page
     c = canvas.Canvas(buf, pagesize=page)
     _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name, lang,
                  text_color, title, subtitle, footer, ranking, ranking_total,
-                 custom_text, layout, avg_seconds, logo_bytes)
+                 custom_text, layout, avg_seconds, logo_bytes, qr_url, qr_caption)
     c.showPage()
     c.save()
     return buf.getvalue()
@@ -273,6 +325,8 @@ def generate_diplomas_pdf(entries: list, common: dict) -> bytes:
             e.get("custom_text", common.get("custom_text", "")),
             common.get("layout"), e.get("avg_seconds"),
             e.get("logo_bytes", common.get("logo_bytes")),
+            e.get("qr_url", common.get("qr_url", "")),
+            common.get("qr_caption", ""),
         )
         c.showPage()
     c.save()

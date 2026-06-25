@@ -254,6 +254,26 @@ export default function AdminContentSection({ form, set, save, getL, setL, BgUpl
               </tbody>
             </table>
           </div>
+          {/* QR Code → ranking público */}
+          <div className="rounded-xl border border-[#0B1D3A]/10 bg-[#FDFBF7] p-3 space-y-3" data-testid="diploma-qr-block">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <p className="text-sm font-semibold text-[#0B1D3A]">QR Code → ranking público</p>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={!!getL("qr", "visible")} onChange={(e) => setL("qr", "visible", e.target.checked)} data-testid="diploma-qr-visible"/>
+                Mostrar QR Code no diploma
+              </label>
+            </div>
+            <p className="text-xs text-[#0B1D3A]/55">O QR aponta para a página de resultados/ranking do concurso. X/Y em fração da página (0–1), tamanho em pontos.</p>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <label className="block text-xs">X<input type="number" step="0.01" min="0" max="1" value={getL("qr", "x")} onChange={(e) => setL("qr", "x", parseFloat(e.target.value))} className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-x"/></label>
+              <label className="block text-xs">Y<input type="number" step="0.01" min="0" max="1" value={getL("qr", "y")} onChange={(e) => setL("qr", "y", parseFloat(e.target.value))} className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-y"/></label>
+              <label className="block text-xs">Tamanho<input type="number" min="40" max="200" value={getL("qr", "size")} onChange={(e) => setL("qr", "size", parseInt(e.target.value) || 92)} className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-size"/></label>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label className="block text-xs">Legenda do QR (PT)<input value={form.diploma_qr_caption_pt || ""} onChange={(e) => set("diploma_qr_caption_pt", e.target.value)} placeholder="Vê o ranking" className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-caption-pt"/></label>
+              <label className="block text-xs">QR caption (EN)<input value={form.diploma_qr_caption_en || ""} onChange={(e) => set("diploma_qr_caption_en", e.target.value)} placeholder="See the ranking" className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-caption-en"/></label>
+            </div>
+          </div>
           <p className="text-xs text-[#0B1D3A]/60">Textos do diploma (usados no modelo automático quando <b>não</b> há imagem de template carregada):</p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             <label className="block text-sm">Título (PT)<input value={form.diploma_title_pt || ""} onChange={(e) => set("diploma_title_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-title-pt"/></label>

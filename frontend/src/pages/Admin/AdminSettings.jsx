@@ -28,6 +28,7 @@ const DEFAULT_LAYOUT = {
   avgtime:  { x: 0.5, y: 0.295, size: 12, font: "regular", color: "", align: "center", visible: true },
   ranking:  { x: 0.5, y: 0.24,  size: 12, font: "bold",    color: "", align: "center", visible: true },
   footer:   { x: 0.5, y: 0.108, size: 13, font: "italic",  color: "", align: "center", visible: true },
+  qr:       { x: 0.86, y: 0.20, size: 92, visible: true },
 };
 
 export default function AdminSettings({ variant = "base" }) {

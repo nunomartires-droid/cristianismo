@@ -371,6 +371,8 @@ class SettingsUpdate(BaseModel):
     diplomas_available: Optional[bool] = None
     diploma_unavailable_message_pt: Optional[str] = None
     diploma_unavailable_message_en: Optional[str] = None
+    diploma_qr_caption_pt: Optional[str] = None
+    diploma_qr_caption_en: Optional[str] = None
     enrollment_price_eur: Optional[float] = None
     enrollment_price_gbp: Optional[float] = None
     parental_auth_pdf_pt: Optional[str] = None
@@ -1785,6 +1787,8 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "diplomas_available": True,
         "diploma_unavailable_message_pt": "Diploma indisponível. Volta mais tarde!",
         "diploma_unavailable_message_en": "Diploma unavailable. Come back later!",
+        "diploma_qr_caption_pt": "Vê o ranking",
+        "diploma_qr_caption_en": "See the ranking",
         "enrollment_price_eur": 0.50,
         "enrollment_price_gbp": 0.40,
         "parental_auth_pdf_pt": "",
@@ -2102,6 +2106,15 @@ def _load_object_bytes(path: str):
 
 
 
+def _diploma_qr(quiz_id: str, settings_doc: dict, lang: str) -> tuple[str, str]:
+    """Public-ranking QR target URL + localized caption for the diploma."""
+    site = (os.environ.get("SITE_URL", "") or "").rstrip("/")
+    url = f"{site}/results?quiz={quiz_id}" if (site and quiz_id) else ""
+    default_cap = "Vê o ranking" if lang != "en" else "See the ranking"
+    cap = settings_doc.get(f"diploma_qr_caption_{lang}") or default_cap
+    return url, cap
+
+
 async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes, str, str]:
     part = await db.participations.find_one({"id": participation_id})
     if not part:
@@ -2116,6 +2129,7 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
     tpl_bytes = _load_object_bytes(style["template_path"])
     logo_bytes = _load_object_bytes(style["logo_path"])
     is_timeout = bool(part.get("timed_out"))
+    qr_url, qr_caption = _diploma_qr(part["quiz_id"], settings_doc, lang)
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=part.get("participant_name", ""),
@@ -2133,6 +2147,8 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         layout=settings_doc.get("diploma_layout") or {},
         avg_seconds=avg,
         logo_bytes=logo_bytes,
+        qr_url=qr_url,
+        qr_caption=qr_caption,
     )
     return pdf, part.get("participant_name", "diploma"), part.get("email", "")
 
@@ -2151,6 +2167,7 @@ async def preview_diploma(lang: str = "pt", category: str = "top10"):
     sample_quiz = "Concurso de Natal 2026" if lang != "en" else "Xmas Contest 2026"
     is_timeout = category == "timeout"
     sample_rank = {"top10": 3, "top20": 15, "top50": 33, "above_avg": 60, "below_avg": 75, "timeout": 88}.get(category, 3)
+    qr_url, qr_caption = _diploma_qr("preview", settings_doc, lang)
     pdf = generate_diploma_pdf(
         tpl_bytes,
         name=sample_name,
@@ -2168,6 +2185,8 @@ async def preview_diploma(lang: str = "pt", category: str = "top10"):
         layout=settings_doc.get("diploma_layout") or {},
         avg_seconds=48.0,
         logo_bytes=logo_bytes,
+        qr_url=qr_url,
+        qr_caption=qr_caption,
     )
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diploma-preview.pdf"'})
@@ -2297,7 +2316,8 @@ async def _teacher_entries(email: str, lang: str):
         raise HTTPException(404, "Ainda não há diplomas (nenhum aluno concluiu o concurso)." if lang != "en"
                             else "No diplomas yet (no student has completed the contest).")
     settings_doc = await get_settings()
-    common = {"lang": lang, "layout": settings_doc.get("diploma_layout") or {}}
+    _, _qr_caption = _diploma_qr("", settings_doc, lang)
+    common = {"lang": lang, "layout": settings_doc.get("diploma_layout") or {}, "qr_caption": _qr_caption}
     quiz_cache: dict = {}
     avg_cache: dict = {}
     style_cache: dict = {}
@@ -2341,6 +2361,7 @@ async def _teacher_entries(email: str, lang: str):
             "subtitle": style["subtitle"],
             "footer": style["footer"],
             "custom_text": style["message"],
+            "qr_url": _diploma_qr(qid, settings_doc, lang)[0],
         })
     return entries, common
 

@@ -17,8 +17,13 @@ export default function Results() {
 
   useEffect(() => {
     api.get("/quizzes", { params: { type: "competition" } }).then((r) => {
-      setQuizzes(r.data || []);
-      if ((r.data || []).length > 0) setQuizId(r.data[0].id);
+      const list = r.data || [];
+      setQuizzes(list);
+      const params = new URLSearchParams(window.location.search);
+      const wanted = params.get("quiz");
+      const match = wanted && list.find((q) => q.id === wanted);
+      if (match) setQuizId(match.id);
+      else if (list.length > 0) setQuizId(list[0].id);
     });
   }, []);
 
