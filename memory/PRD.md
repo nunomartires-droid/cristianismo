@@ -56,6 +56,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 - 🐞 Corrigido bug crítico: `hero_logo` (e `corner_laptop`) faltavam no modelo `SettingsUpdate` do backend → o PUT `/admin/settings` (página base) descartava-os silenciosamente. Adicionados; persistência confirmada.
 - Verificado por testing agent (iteration_21.json): 100% backend (3/3) e UI (independência + persistência PT/EN). Nota: o pedido dizia "EN e ES" mas a app só suporta PT/EN — implementado como PT/EN.
 
+## Implementado (2026-06-24 — sessão 8)
+- ✅ Fundo da Home EN = PT: no X (home ativo) o `background_image_path_en` estava vazio e caía numa imagem base diferente; definido igual ao PT (`background_image_path`). As restantes definições de fundo (ajuste, posição, blur, zoom, efeito, overlay) são partilhadas, logo aplicam-se igualmente aos dois idiomas. Correção de dados verificada via API (PT==EN).
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
