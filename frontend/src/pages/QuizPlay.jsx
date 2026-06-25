@@ -225,22 +225,22 @@ export default function QuizPlay() {
       </div>
 
       {/* Question area */}
-      <div className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 pb-16">
-        <div className="font-nunito text-sm font-bold text-[#0B1D3A]/50 mb-3 text-center">
+      <div className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 pb-16 [@media(max-height:520px)]:pt-2 [@media(max-height:520px)]:pb-4">
+        <div className="font-nunito text-sm font-bold text-[#0B1D3A]/50 mb-3 text-center [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:text-xs">
           {t("quiz_question", "Pergunta")} {idx + 1} {t("quiz_of", "de")} {questions.length}
         </div>
 
         {imageUrl && (
-          <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6">
-            <img src={imageUrl} alt="" className={`w-full ${imageMax} object-contain bg-white`} />
+          <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6 [@media(max-height:520px)]:mb-2">
+            <img src={imageUrl} alt="" className={`w-full ${imageMax} object-contain bg-white [@media(max-height:520px)]:!max-h-[26vh]`} />
           </div>
         )}
 
-        <h2 className={`font-fredoka ${fontSize} font-bold text-[#0B1D3A] mb-8 text-center`} data-testid="quiz-question-text">
+        <h2 className={`font-fredoka ${fontSize} font-bold text-[#0B1D3A] mb-8 text-center [@media(max-height:520px)]:mb-3 [@media(max-height:520px)]:!text-xl`} data-testid="quiz-question-text">
           {questionText}
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 [@media(max-height:520px)]:gap-2">
           {opts
             .map((opt, i) => ({ opt, i }))
             .filter(({ opt }) => opt && String(opt).trim())
@@ -257,9 +257,9 @@ export default function QuizPlay() {
                   onClick={() => onAnswer(i)}
                   disabled={isWrong || correctIdx !== null}
                   data-testid={`quiz-answer-option-${i}`}
-                  className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""} ${cls}`}
+                  className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] [@media(max-height:520px)]:py-2.5 [@media(max-height:520px)]:px-4 [@media(max-height:520px)]:text-base [@media(max-height:520px)]:rounded-xl ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""} ${cls}`}
                 >
-                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
+                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:mr-2 [@media(max-height:520px)]:text-sm ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
                     {String.fromCharCode(65 + i)}
                   </span>
                   {opt}
