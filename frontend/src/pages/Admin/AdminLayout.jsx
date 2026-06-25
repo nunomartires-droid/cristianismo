@@ -17,6 +17,7 @@ import {
   Award,
   FlaskConical,
   Activity,
+  DatabaseBackup,
 } from "lucide-react";
 
 export default function AdminLayout() {
@@ -50,6 +51,7 @@ export default function AdminLayout() {
     { to: "/admin/settings", label: "Definições", icon: Cog },
     { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },
     { to: "/admin/settings-x", label: "Definições X", icon: Cog },
+    { to: "/admin/migration", label: "Migração", icon: DatabaseBackup },
   ];
 
   return (

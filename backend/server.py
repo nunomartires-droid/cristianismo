@@ -3498,6 +3498,127 @@ async def admin_update_settings_x(request: Request):
     return await admin_get_settings_x(request)
 
 
+# --- Configuration Export / Import (preview -> production migration) ---------
+CONFIG_COLLECTIONS = ["settings", "site_texts", "side_buttons", "home_buttons",
+                      "home_fixed_buttons", "diploma_configs", "enrollment_config"]
+CONTENT_COLLECTIONS = ["quizzes", "questions"]
+
+
+def _collect_storage_paths(value, out: set):
+    """Recursively gather all storage object paths (start with APP_NAME/) inside a doc."""
+    if isinstance(value, str):
+        if value.startswith(f"{APP_NAME}/"):
+            out.add(value)
+    elif isinstance(value, dict):
+        for v in value.values():
+            _collect_storage_paths(v, out)
+    elif isinstance(value, list):
+        for v in value:
+            _collect_storage_paths(v, out)
+
+
+@api.get("/admin/config/export")
+async def admin_config_export(request: Request, include_content: bool = True):
+    """Export all site configuration (+ optional quizzes/questions) and the referenced
+    media files (base64) as a single JSON bundle for importing into another environment."""
+    await _ensure_admin(request)
+    import base64
+    cols = list(CONFIG_COLLECTIONS) + (CONTENT_COLLECTIONS if include_content else [])
+    collections: dict = {}
+    paths: set = set()
+    for name in cols:
+        docs = await db[name].find({}, {"_id": 0}).to_list(10000)
+        collections[name] = docs
+        for d in docs:
+            _collect_storage_paths(d, paths)
+    files: dict = {}
+    for p in sorted(paths):
+        try:
+            data, ct = get_object(p)
+        except Exception:
+            continue
+        rec = await db.files.find_one({"storage_path": p}, {"_id": 0})
+        files[p] = {
+            "content_type": (rec or {}).get("content_type") or ct or "application/octet-stream",
+            "original_filename": (rec or {}).get("original_filename", ""),
+            "data_b64": base64.b64encode(data).decode("ascii"),
+        }
+    bundle = {
+        "version": 1,
+        "app_name": APP_NAME,
+        "exported_at": _now_iso(),
+        "include_content": include_content,
+        "collections": collections,
+        "files": files,
+    }
+    import json as _json
+    payload = _json.dumps(bundle).encode("utf-8")
+    return Response(content=payload, media_type="application/json",
+                    headers={"Content-Disposition": f'attachment; filename="natalmatico-config-{_now_iso()[:10]}.json"'})
+
+
+@api.post("/admin/config/import")
+async def admin_config_import(request: Request, file: UploadFile = File(...)):
+    """Import a configuration bundle: re-upload media files to this environment's storage
+    and apply the configuration. Config collections are replaced; quizzes/questions are
+    upserted by id (production-only content is preserved)."""
+    await _ensure_admin(request)
+    import base64, json as _json
+    raw = await file.read()
+    try:
+        bundle = _json.loads(raw.decode("utf-8"))
+    except Exception:
+        raise HTTPException(400, "Ficheiro inválido (não é JSON)")
+    if not isinstance(bundle, dict) or "collections" not in bundle:
+        raise HTTPException(400, "Bundle de configuração inválido")
+
+    report = {"files": 0, "files_failed": 0, "collections": {}}
+
+    # 1) Restore media files into this environment's storage + db.files index.
+    for path, meta in (bundle.get("files") or {}).items():
+        try:
+            data = base64.b64decode(meta["data_b64"])
+            ct = meta.get("content_type") or "application/octet-stream"
+            put_object(path, data, ct)
+            await db.files.update_one(
+                {"storage_path": path},
+                {"$set": {
+                    "id": _gen_id(),
+                    "storage_path": path,
+                    "original_filename": meta.get("original_filename", ""),
+                    "content_type": ct,
+                    "size": len(data),
+                    "is_deleted": False,
+                    "created_at": _now_iso(),
+                }},
+                upsert=True,
+            )
+            report["files"] += 1
+        except Exception as e:
+            logger.error(f"Import file failed {path}: {e}")
+            report["files_failed"] += 1
+
+    # 2) Apply configuration collections.
+    for name, docs in (bundle.get("collections") or {}).items():
+        if not isinstance(docs, list):
+            continue
+        clean = [{k: v for k, v in d.items() if k != "_id"} for d in docs]
+        if name in CONFIG_COLLECTIONS:
+            await db[name].delete_many({})
+            if clean:
+                await db[name].insert_many(clean)
+        elif name in CONTENT_COLLECTIONS:
+            for d in clean:
+                if d.get("id"):
+                    await db[name].update_one({"id": d["id"]}, {"$set": d}, upsert=True)
+        else:
+            continue
+        report["collections"][name] = len(clean)
+
+    return {"ok": True, "report": report}
+
+
+
 @api.post("/admin/i18n/sync-pt-to-en")
 async def sync_i18n_pt_to_en(request: Request):
     """Copy the whole Home configuration PT -> EN: AI-translate every text field,
