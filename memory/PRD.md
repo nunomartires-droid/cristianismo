@@ -59,6 +59,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 ## Implementado (2026-06-24 — sessão 8)
 - ✅ Fundo da Home EN = PT: no X (home ativo) o `background_image_path_en` estava vazio e caía numa imagem base diferente; definido igual ao PT (`background_image_path`). As restantes definições de fundo (ajuste, posição, blur, zoom, efeito, overlay) são partilhadas, logo aplicam-se igualmente aos dois idiomas. Correção de dados verificada via API (PT==EN).
 
+## Implementado (2026-06-24 — sessão 9)
+- ✅ "Logótipo principal + Badge (zona central)" EN passa a usar as MESMAS definições do PT: o X tinha um bloco de overrides `hero_logo.en` divergente (badge_size 16 vs 23, badge_offset_y -300, etc.); removido. Sem `en` override, o EN herda todas as dimensões/efeitos/posições do PT. A imagem EN do logótipo mantém-se (per-idioma). Verificado via API.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
