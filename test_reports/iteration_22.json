@@ -1,0 +1,44 @@
+{
+  "summary": "Responsive design retest for mobile/landscape/tablet on home '/'. All 7 viewport tests PASS: phone portrait 390x844, phone landscape 844x390, small phone 360x640, iPad portrait 768x1024, iPad landscape 1024x768, /compete @ 390x844, /account @ 390x844. Horizontal overflow is exactly 0px on every viewport (document.documentElement.scrollWidth === clientWidth). Hero logo (data-testid='hero-logo') fits inside viewport bounds at every size — confirmed via bounding box checks (left >= 0, right <= innerWidth). data-testid='side-buttons-mobile' is visible on phone portrait/landscape/small phone/iPad portrait and hidden at iPad landscape (1024 >= lg breakpoint), matching lg:hidden behavior. ZERO JS console errors at any viewport.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_results": {
+    "phone_portrait_390x844_home": "PASS overflow=0px hero_fit=OK side_mobile=visible",
+    "phone_landscape_844x390_home": "PASS overflow=0px hero_fit=OK side_mobile=visible",
+    "small_phone_360x640_home": "PASS overflow=0px hero_fit=OK side_mobile=visible",
+    "ipad_portrait_768x1024_home": "PASS overflow=0px hero_fit=OK side_mobile=visible (below lg breakpoint)",
+    "ipad_landscape_1024x768_home": "PASS overflow=0px hero_fit=OK side_mobile=hidden (at lg breakpoint, desktop floating blocks active)",
+    "compete_phone_portrait_390x844": "PASS overflow=0px",
+    "account_phone_portrait_390x844": "PASS overflow=0px",
+    "console_errors": "None on any viewport"
+  },
+  "hero_logo_measurements": {
+    "phone_portrait_390": "x=19.5, width=351 (scaled from 750 natural ~0.47)",
+    "phone_landscape_844": "x=47, width=750 (natural, fits without scaling)",
+    "small_phone_360": "x=18, width=324 (scaled ~0.43)",
+    "ipad_portrait_768": "x=39.9, width=688.2 (scaled ~0.92)",
+    "ipad_landscape_1024": "x=137, width=750 (natural)"
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "HeroLogo ResizeObserver + transform-scale approach is working perfectly — no overflow at any tested viewport including very small 360px screens.",
+    "Consider also adding a visual regression test for very narrow odd sizes (e.g., 320px iPhone SE 1st gen) if support is required; not currently a stated requirement.",
+    "iPad portrait 768 currently shows the mobile side-buttons-stack (lg:hidden activates because Tailwind lg=1024). This is correct per code but worth confirming with product whether iPad portrait should show desktop floating side blocks instead."
+  ],
+  "updated_files": [],
+  "success_rate": {"frontend": "100% (7/7 viewports)"},
+  "test_credentials": "Not required (public home page)",
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Responsive fixes (HeroLogo auto-scaling via ResizeObserver, overflow-x-clip on home container, html/body overflow-x:hidden + max-width:100%) are fully verified across phone portrait/landscape, small phone, iPad portrait/landscape, and on /compete and /account routes. Zero horizontal overflow everywhere, zero console errors. Allow ~2s settle time after page load before measuring (ResizeObserver + entrance animations).",
+  "rca of the issue": "N/A — feature verification, no bug to RCA. Fix confirmed working: scrollWidth equals clientWidth (0px overflow) on all 7 tested viewports including the previously problematic small phone (360px) and phone landscape (844x390). Hero logo always stays inside viewport horizontal bounds due to transform-scale fit calculated by ResizeObserver."
+}

@@ -171,6 +171,28 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
   const base = { ...HERO_LOGO_DEFAULTS, ...(config || {}) };
   // EN can fully override geometry/style/effects via base.en (independent per-language settings).
   const c = lang === "en" && base.en ? { ...base, ...base.en } : base;
+
+  // Responsive fit: scale the whole composed logo (logo + badge + star + px offsets)
+  // down to fit the available width, so it never overflows on small/landscape mobile.
+  const outerRef = React.useRef(null);
+  const stageRef = React.useRef(null);
+  const [fit, setFit] = React.useState({ scale: 1, h: undefined });
+  React.useEffect(() => {
+    const el = outerRef.current, st = stageRef.current;
+    if (!el || !st) return;
+    const recalc = () => {
+      const avail = el.clientWidth || 1;
+      const natural = st.offsetWidth || 1;
+      const s = Math.min(1, avail / natural);
+      setFit({ scale: s, h: s < 1 ? Math.ceil(st.offsetHeight * s) : undefined });
+    };
+    recalc();
+    const ro = new ResizeObserver(recalc);
+    ro.observe(el); ro.observe(st);
+    window.addEventListener("resize", recalc);
+    return () => { ro.disconnect(); window.removeEventListener("resize", recalc); };
+  }, []);
+
   if (!preview && c.enabled === false) return null;
 
   const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
@@ -193,7 +215,9 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
   const showStar = c.star_enabled === true && !!starUrl;
 
   return (
-    <div className="relative flex flex-col items-center gap-4" data-testid="hero-logo">
+    <div ref={outerRef} style={{ width: "100%", display: "flex", justifyContent: "center", height: fit.h ? `${fit.h}px` : undefined }}>
+      <div ref={stageRef} style={{ transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined, transformOrigin: "top center" }}>
+        <div className="relative flex flex-col items-center gap-4" data-testid="hero-logo">
       {showLogo && (
         <div className={fx(c.logo_effect)} style={{ transform: translate(c.logo_offset_x, c.logo_offset_y) }} data-testid="hero-logo-wrap">
           {SVG_MOLDS[c.logo_mold] && (() => {
@@ -284,6 +308,8 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
           </div>
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }

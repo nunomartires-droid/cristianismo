@@ -162,7 +162,7 @@ export default function Home() {
           };
         })}
       />
-    <div className="relative px-6 md:px-10 pt-10 pb-10 max-w-7xl mx-auto" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
+    <div className="relative px-4 sm:px-6 md:px-10 pt-8 md:pt-10 pb-10 max-w-7xl mx-auto overflow-x-clip" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
 
       <div className="text-center mb-10 md:mb-14 relative">
         {position === "below_badge" ? (
