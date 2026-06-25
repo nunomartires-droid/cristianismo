@@ -62,6 +62,9 @@ Aplicação bilingue (PT: NATALMÁTICO / EN: X-MATHS Challenge) de desafios de m
 ## Implementado (2026-06-24 — sessão 9)
 - ✅ "Logótipo principal + Badge (zona central)" EN passa a usar as MESMAS definições do PT: o X tinha um bloco de overrides `hero_logo.en` divergente (badge_size 16 vs 23, badge_offset_y -300, etc.); removido. Sem `en` override, o EN herda todas as dimensões/efeitos/posições do PT. A imagem EN do logótipo mantém-se (per-idioma). Verificado via API.
 
+## Implementado (2026-06-25 — sessão 10)
+- ✅ Responsividade mobile/landscape (iOS/Android, telemóveis/tablets/iPad): `HeroLogo` passou a escalar toda a composição (logo+badge+estrela+offsets) para caber na largura disponível (ResizeObserver + transform scale), eliminando o overflow horizontal. Home com `overflow-x-clip` e padding responsivo; `html/body` com `overflow-x:hidden`. Verificado (iteration_22.json): 0px de overflow em 390×844, 844×390, 360×640, 768×1024, 1024×768 e em /compete e /account; botões empilham em mobile; sem erros de consola.
+
 ## Backlog
 - P1: QR Code nos Diplomas PDF a apontar para o ranking público
 - P1: Emails SMTP/SendGrid — BLOQUEADO (egress/infra do fornecedor; aguarda ação do utilizador)
