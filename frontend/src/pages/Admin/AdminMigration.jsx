@@ -8,6 +8,8 @@ export default function AdminMigration() {
   const [importing, setImporting] = useState(false);
   const [includeContent, setIncludeContent] = useState(true);
   const [report, setReport] = useState(null);
+  const [uploadPct, setUploadPct] = useState(0);
+  const [phase, setPhase] = useState(""); // "uploading" | "processing" | "done" | "error"
   const fileRef = useRef(null);
 
   const doExport = async () => {
@@ -42,16 +44,27 @@ export default function AdminMigration() {
     )) return;
     setImporting(true);
     setReport(null);
+    setUploadPct(0);
+    setPhase("uploading");
     try {
       const fd = new FormData();
       fd.append("file", f);
       const { data } = await api.post("/admin/config/import", fd, {
         headers: { "Content-Type": "multipart/form-data" },
-        timeout: 180000,
+        timeout: 300000,
+        onUploadProgress: (evt) => {
+          if (evt.total) {
+            const pct = Math.round((evt.loaded / evt.total) * 100);
+            setUploadPct(pct);
+            if (pct >= 100) setPhase("processing");
+          }
+        },
       });
       setReport(data.report);
+      setPhase("done");
       toast.success("Configuração importada");
     } catch (e) {
+      setPhase("error");
       toast.error("Falha ao importar: " + (e?.response?.data?.detail || "erro"));
     } finally {
       setImporting(false);
@@ -94,7 +107,29 @@ export default function AdminMigration() {
         <h2 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><Upload size={18} /> Importar configuração</h2>
         <p className="text-xs text-[#0B1D3A]/55">Selecione o ficheiro JSON exportado de outro ambiente.</p>
         <input ref={fileRef} type="file" accept="application/json,.json" onChange={doImport} disabled={importing} data-testid="import-config-input" className="text-sm" />
-        {importing && <p className="text-sm text-[#005F73]">A importar e a carregar ficheiros... pode demorar.</p>}
+
+        {importing && (
+          <div className="space-y-2" data-testid="import-progress">
+            <div className="flex items-center justify-between text-sm font-semibold text-[#0B1D3A]">
+              <span>
+                {phase === "uploading" && "A enviar ficheiro..."}
+                {phase === "processing" && "A processar no servidor (a restaurar imagens e configuração)..."}
+              </span>
+              {phase === "uploading" && <span data-testid="import-upload-pct">{uploadPct}%</span>}
+            </div>
+            <div className="h-2.5 rounded-full bg-[#0B1D3A]/10 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-200 ${phase === "processing" ? "animate-pulse" : ""}`}
+                style={{ width: `${phase === "processing" ? 100 : uploadPct}%`, background: "#005F73" }}
+                data-testid="import-progress-bar"
+              />
+            </div>
+            {phase === "processing" && (
+              <p className="text-xs text-[#0B1D3A]/55">O envio terminou. O servidor está a guardar os ficheiros e a aplicar a configuração — aguarde, não feche a página.</p>
+            )}
+          </div>
+        )}
+
         {report && (
           <div className="rounded-xl border border-[#2D9C5A]/30 bg-[#2D9C5A]/10 p-4 text-sm" data-testid="import-report">
             <p className="font-bold text-[#2D9C5A] flex items-center gap-2 mb-2"><CheckCircle2 size={16} /> Importação concluída</p>
