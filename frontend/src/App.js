@@ -39,7 +39,6 @@ import AdminTexts from "./pages/Admin/AdminTexts";
 import AdminSettings from "./pages/Admin/AdminSettings";
 import AdminEnrollments from "./pages/Admin/AdminEnrollments";
 import AdminPayments from "./pages/Admin/AdminPayments";
-import AdminHomeButtons from "./pages/Admin/AdminHomeButtons";
 import AdminSideButtons from "./pages/Admin/AdminSideButtons";
 import AdminEmails from "./pages/Admin/AdminEmails";
 import AdminDiplomas from "./pages/Admin/AdminDiplomas";
@@ -113,7 +112,6 @@ function AppRoutes() {
         <Route path="payments" element={<AdminPayments />} />
         <Route path="emails" element={<AdminEmails />} />
         <Route path="diplomas" element={<AdminDiplomas />} />
-        <Route path="home-buttons" element={<AdminHomeButtons />} />
         <Route path="side-buttons" element={<AdminSideButtons />} />
         <Route path="test-zone" element={<AdminTestZone />} />
         <Route path="metrics" element={<AdminMetrics />} />
