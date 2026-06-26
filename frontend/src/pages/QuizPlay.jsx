@@ -4,6 +4,7 @@ import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
 import { LogOut, Clock } from "lucide-react";
+import { paletteFromColor } from "../components/ClayCard";
 
 const QUESTION_FONT = { sm: "text-xl md:text-2xl", md: "text-2xl md:text-3xl", lg: "text-3xl md:text-4xl", xl: "text-4xl md:text-5xl" };
 const IMAGE_MAX = { sm: "max-h-[24vh]", md: "max-h-[36vh]", lg: "max-h-[48vh]", xl: "max-h-[60vh]" };
@@ -50,6 +51,11 @@ export default function QuizPlay() {
   const imageAspect = settings.quiz_image_aspect || "auto"; // "auto" | "1/1" | "4/3" | "16/9" | "3/4"
   const imageFit = settings.quiz_image_fit === "cover" ? "cover" : "contain";
   const fixedAspect = imageAspect !== "auto";
+  // Answer button styling (configured in Admin → Aparência do Quiz, inspired by "Botões X")
+  const answerFormat = settings.quiz_answer_format || "soft";
+  const answerEffect = settings.quiz_answer_effect || "lift";
+  const answerFont = settings.quiz_answer_font || "fredoka";
+  const answerPalette = paletteFromColor(settings.quiz_answer_color || "snow");
 
   useEffect(() => {
     let active = true;
@@ -263,22 +269,22 @@ export default function QuizPlay() {
               const isWrong = wrongIdx.includes(i);
               const isCorrect = correctIdx === i;
               const isLastOdd = arr.length % 2 === 1 && pos === arr.length - 1;
-              let cls = "bg-white border-[#0B1D3A]/10 hover:border-[#005F73] hover:-translate-y-0.5 text-[#0B1D3A]";
-              if (isCorrect) cls = "bg-[#2D9C5A] border-[#2D9C5A] text-white";
-              else if (isWrong) cls = "bg-[#E63946] border-[#E63946] text-white cursor-not-allowed opacity-90";
+              let vars = { "--btn-bg": answerPalette.bg, "--btn-dark": answerPalette.dark, "--btn-text": answerPalette.text };
+              if (isCorrect) vars = { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" };
+              else if (isWrong) vars = { "--btn-bg": "#E63946", "--btn-dark": "#a82531", "--btn-text": "#FFFFFF" };
               return (
                 <button
                   key={i}
                   onClick={() => onAnswer(i)}
                   disabled={isWrong || correctIdx !== null}
                   data-testid={`quiz-answer-option-${i}`}
-                  style={{ fontSize: `${answerPx}px` }}
-                  className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] [@media(max-height:520px)]:py-2.5 [@media(max-height:520px)]:px-4 [@media(max-height:520px)]:rounded-xl ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""} ${cls}`}
+                  style={{ fontSize: `${answerPx}px`, ...vars }}
+                  className={`home-btn fmt-${answerFormat} fx-${isCorrect || isWrong ? "none" : answerEffect} px-5 py-4 font-${answerFont} font-semibold [@media(max-height:520px)]:py-2.5 [@media(max-height:520px)]:px-4 ${isWrong ? "cursor-not-allowed opacity-90" : ""} ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""}`}
                 >
-                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:mr-2 [@media(max-height:520px)]:text-sm ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
+                  <span className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-white/25 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:mr-2 [@media(max-height:520px)]:text-sm" style={{ color: "var(--btn-text)" }}>
                     {String.fromCharCode(65 + i)}
                   </span>
-                  {opt}
+                  <span className="relative z-[1]">{opt}</span>
                 </button>
               );
             })}

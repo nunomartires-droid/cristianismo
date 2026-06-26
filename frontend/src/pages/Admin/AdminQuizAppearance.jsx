@@ -3,6 +3,12 @@ import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Image as ImageIcon } from "lucide-react";
+import { ColorSelect, BUTTON_FORMATS, BUTTON_EFFECTS, paletteFromColor } from "../../components/ClayCard";
+
+const FONTS = [
+  { v: "fredoka", label: "Fredoka" }, { v: "nunito", label: "Nunito" }, { v: "outfit", label: "Outfit" },
+  { v: "manrope", label: "Manrope" }, { v: "baloo", label: "Baloo 2" }, { v: "luckiest", label: "Luckiest Guy" },
+];
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, Number(v) || min));
 
@@ -37,6 +43,10 @@ export default function AdminQuizAppearance() {
   const [answerPx, setAnswerPx] = useState(16);
   const [aspect, setAspect] = useState("auto");
   const [fit, setFit] = useState("contain");
+  const [ansColor, setAnsColor] = useState("snow");
+  const [ansFormat, setAnsFormat] = useState("soft");
+  const [ansEffect, setAnsEffect] = useState("lift");
+  const [ansFont, setAnsFont] = useState("fredoka");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -46,6 +56,10 @@ export default function AdminQuizAppearance() {
     setAnswerPx(clamp(settings.quiz_answer_text_px ?? 16, 12, 36));
     setAspect(settings.quiz_image_aspect || "auto");
     setFit(settings.quiz_image_fit === "cover" ? "cover" : "contain");
+    setAnsColor(settings.quiz_answer_color || "snow");
+    setAnsFormat(settings.quiz_answer_format || "soft");
+    setAnsEffect(settings.quiz_answer_effect || "lift");
+    setAnsFont(settings.quiz_answer_font || "fredoka");
   }, [settings]);
 
   const save = async () => {
@@ -57,6 +71,10 @@ export default function AdminQuizAppearance() {
         quiz_answer_text_px: answerPx,
         quiz_image_aspect: aspect,
         quiz_image_fit: fit,
+        quiz_answer_color: ansColor,
+        quiz_answer_format: ansFormat,
+        quiz_answer_effect: ansEffect,
+        quiz_answer_font: ansFont,
       });
       await refreshSettings();
       toast.success("Aparência do quiz guardada");
@@ -69,6 +87,7 @@ export default function AdminQuizAppearance() {
 
   const fixedAspect = aspect !== "auto";
   const previewAspect = fixedAspect ? aspect.replace("/", " / ") : "4 / 3";
+  const ansPalette = paletteFromColor(ansColor);
 
   return (
     <div className="space-y-6" data-testid="admin-quiz-appearance">
@@ -124,8 +143,39 @@ export default function AdminQuizAppearance() {
             onChange={(v) => setQuestionPx(clamp(v, 12, 48))} testId="slider-question-px" />
           <Slider label="Tamanho do texto das respostas" value={answerPx} min={12} max={36} suffix="px"
             onChange={(v) => setAnswerPx(clamp(v, 12, 36))} testId="slider-answer-px" />
+
+          <div className="pt-4 border-t border-[#0B1D3A]/10 space-y-3">
+            <p className="text-sm font-bold text-[#0B1D3A]">Estilo dos botões de resposta</p>
+            <label className="block">
+              <span className="text-xs font-semibold text-[#0B1D3A]/70">Cor</span>
+              <ColorSelect value={ansColor} onChange={setAnsColor} testId="ans-color"
+                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" />
+            </label>
+            <label className="block">
+              <span className="text-xs font-semibold text-[#0B1D3A]/70">Formato</span>
+              <select value={ansFormat} onChange={(e) => setAnsFormat(e.target.value)} data-testid="ans-format"
+                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm">
+                {BUTTON_FORMATS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-xs font-semibold text-[#0B1D3A]/70">Efeito</span>
+              <select value={ansEffect} onChange={(e) => setAnsEffect(e.target.value)} data-testid="ans-effect"
+                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm">
+                {BUTTON_EFFECTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-xs font-semibold text-[#0B1D3A]/70">Tipo de letra</span>
+              <select value={ansFont} onChange={(e) => setAnsFont(e.target.value)} data-testid="ans-font"
+                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm">
+                {FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+              </select>
+            </label>
+          </div>
+
           <button
-            onClick={() => { setImageWidth(70); setQuestionPx(22); setAnswerPx(16); setAspect("auto"); setFit("contain"); }}
+            onClick={() => { setImageWidth(70); setQuestionPx(22); setAnswerPx(16); setAspect("auto"); setFit("contain"); setAnsColor("snow"); setAnsFormat("soft"); setAnsEffect("lift"); setAnsFont("fredoka"); }}
             className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="quiz-appearance-reset"
           >
             Repor valores recomendados
@@ -153,18 +203,24 @@ export default function AdminQuizAppearance() {
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {SAMPLE.options.map((opt, i) => (
-              <div key={i}
-                style={{ fontSize: `${answerPx}px` }}
-                className="rounded-2xl border-2 border-[#0B1D3A]/10 bg-white px-5 py-4 text-left font-fredoka font-semibold text-[#0B1D3A] shadow-[0_4px_0_rgba(11,29,58,0.08)]"
-                data-testid={`preview-answer-${i}`}
-              >
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-[#FFD93D] text-[#0B1D3A]">
-                  {String.fromCharCode(65 + i)}
-                </span>
-                {opt}
-              </div>
-            ))}
+            {SAMPLE.options.map((opt, i) => {
+              const correct = i === 1;
+              const vars = correct
+                ? { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" }
+                : { "--btn-bg": ansPalette.bg, "--btn-dark": ansPalette.dark, "--btn-text": ansPalette.text };
+              return (
+                <button key={i} type="button"
+                  style={{ fontSize: `${answerPx}px`, ...vars }}
+                  className={`home-btn fmt-${ansFormat} fx-${correct ? "none" : ansEffect} px-5 py-4 font-${ansFont} font-semibold`}
+                  data-testid={`preview-answer-${i}`}
+                >
+                  <span className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-white/25" style={{ color: "var(--btn-text)" }}>
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  <span className="relative z-[1]">{opt}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

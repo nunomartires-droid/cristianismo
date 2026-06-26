@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
+import { paletteFromColor } from "../../components/ClayCard";
 import { toast } from "sonner";
 import { Plus, Trash2, Upload, ArrowLeft, Eye } from "lucide-react";
 
@@ -100,6 +101,10 @@ export default function AdminQuestions() {
   const pvAspect = settings?.quiz_image_aspect || "auto";
   const pvFit = settings?.quiz_image_fit === "cover" ? "cover" : "contain";
   const pvFixed = pvAspect !== "auto";
+  const pvAnsFormat = settings?.quiz_answer_format || "soft";
+  const pvAnsEffect = settings?.quiz_answer_effect || "lift";
+  const pvAnsFont = settings?.quiz_answer_font || "fredoka";
+  const pvAnsPalette = paletteFromColor(settings?.quiz_answer_color || "snow");
   const pvImageUrl = form.image_path ? `${backendUrl}/api/files/${form.image_path}` : null;
   const pvIsEn = pvLang === "en";
   const pvQuestionText = pvIsEn ? form.question_en : form.question_pt;
@@ -202,14 +207,17 @@ export default function AdminQuestions() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {pvOptions.map(({ o, i }) => {
               const correct = form.correct_index === i;
+              const vars = correct
+                ? { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" }
+                : { "--btn-bg": pvAnsPalette.bg, "--btn-dark": pvAnsPalette.dark, "--btn-text": pvAnsPalette.text };
               return (
-                <div key={i} style={{ fontSize: `${pvAnswerPx}px` }}
-                  className={`rounded-2xl border-2 px-5 py-4 text-left font-fredoka font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] ${correct ? "bg-[#2D9C5A] border-[#2D9C5A] text-white" : "bg-white border-[#0B1D3A]/10 text-[#0B1D3A]"}`}>
-                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 ${correct ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
+                <button key={i} type="button" style={{ fontSize: `${pvAnswerPx}px`, ...vars }}
+                  className={`home-btn fmt-${pvAnsFormat} fx-${correct ? "none" : pvAnsEffect} px-5 py-4 font-${pvAnsFont} font-semibold`}>
+                  <span className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-white/25" style={{ color: "var(--btn-text)" }}>
                     {String.fromCharCode(65 + i)}
                   </span>
-                  {o}
-                </div>
+                  <span className="relative z-[1]">{o}</span>
+                </button>
               );
             })}
           </div>
