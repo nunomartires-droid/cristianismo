@@ -276,7 +276,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
 
   if (inline) {
     return (
-      <div className="w-full flex justify-center md:justify-end" data-testid="corner-laptop-wrap"
+      <div className="w-full flex justify-center md:justify-end max-[1023px]:!-mb-32" data-testid="corner-laptop-wrap"
         style={{ marginTop: `${c.offset_y ?? 20}px` }}>
         <div className="origin-top scale-[0.8] sm:scale-90 md:scale-100">
           <div className={wrapperFx} style={{ transform: `translateX(${Number(c.offset_x) || 0}px)` }}>{assembly}</div>

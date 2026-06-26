@@ -204,7 +204,7 @@ export default function SideButtons() {
       </div>
 
       {/* Mobile/tablet: stacked below content. Order: alunos, geral, docentes, laptop, loja, caixa inferior */}
-      <div className="lg:hidden mt-12 space-y-10 px-4 sm:px-6 max-w-2xl mx-auto" data-testid="side-buttons-mobile">
+      <div className="lg:hidden mt-2 space-y-8 px-4 sm:px-6 max-w-2xl mx-auto" data-testid="side-buttons-mobile">
         <Block items={alunos} group="alunos" align="left" />
         {geralOn && <Block items={geral} group="geral" align="left" />}
         <Block items={docentes} group="docentes" align="left" />
