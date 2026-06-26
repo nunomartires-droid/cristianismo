@@ -24,15 +24,16 @@ export default function Header() {
 
   useEffect(() => {
     if (!autohide) { setHidden(false); return; }
-    let last = window.scrollY;
+    const getY = () => window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    let last = getY();
     const onScroll = () => {
-      const y = window.scrollY;
+      const y = getY();
       if (y > last && y > 120) setHidden(true);
       else if (y < last) setHidden(false);
       last = y;
     };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
+    return () => window.removeEventListener("scroll", onScroll, { capture: true });
   }, [autohide]);
 
   const logoPath = lang === "en" ? settings.logo_image_path_en : settings.logo_image_path_pt;
