@@ -47,7 +47,6 @@ export default function AdminLayout() {
     { to: "/admin/side-buttons", label: "Botões X", icon: MousePointerClick },
     { to: "/admin/test-zone", label: "Zona de Testes", icon: FlaskConical },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
-    { to: "/admin/settings", label: "Definições", icon: Cog },
     { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },
     { to: "/admin/settings-x", label: "Definições X", icon: Cog },
     { to: "/admin/migration", label: "Migração", icon: DatabaseBackup },
