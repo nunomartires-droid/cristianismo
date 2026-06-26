@@ -4,6 +4,8 @@ import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Image as ImageIcon, Eye, Music, Volume2, Languages } from "lucide-react";
 import CornerLaptopEditor from "../../components/CornerLaptopEditor";
+import HeroLogoEditor from "../../components/HeroLogoEditor";
+import PromoCardEditor from "../../components/PromoCardEditor";
 import ColorField from "../../components/ColorField";
 import { FONT_OPTIONS } from "../../lib/fontOptions";
 import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
@@ -106,6 +108,12 @@ export default function AdminSettings({ variant = "base" }) {
   const cl = form.corner_laptop || {};
   const setCL = (key, val) => { dirty.current.add("corner_laptop"); setForm((f) => ({ ...f, corner_laptop: { ...(f.corner_laptop || {}), [key]: val } })); };
   const uploadCL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setCL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
+  const pc2 = form.promo_card_2 || {};
+  const setPC2 = (key, val) => { dirty.current.add("promo_card_2"); setForm((f) => ({ ...f, promo_card_2: { ...(f.promo_card_2 || {}), [key]: val } })); };
+  const uploadPC2 = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC2(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
+  const hl = form.hero_logo || {};
+  const setHL = (key, val) => { dirty.current.add("hero_logo"); setForm((f) => ({ ...f, hero_logo: { ...(f.hero_logo || {}), [key]: val } })); };
+  const uploadHL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setHL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const applyBgMode = (m) => {
     if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
     else if (m === "full_image") { set("bg_height_mode", "auto"); set("bg_fit", "cover"); set("bg_fixed", false); }
@@ -238,6 +246,7 @@ export default function AdminSettings({ variant = "base" }) {
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logo e Texto</h2>
         <Toggle label="Mostrar imagem do logotipo" field="show_logo_image" icon={Eye} color="#0B1D3A" testId="toggle-show-logo-image" />
+        {isX && <Toggle label="Mostrar texto estilizado (NATALMÁTICO / X-MATHS Challenge)" field="show_logo_text" icon={Eye} color="#2D6A4F" testId="toggle-show-logo-text" />}
         <BgUploader label="Logo do cabeçalho (PT) — circular topo esquerdo" field="header_logo_path_pt" ref_={null} />
         <BgUploader label="Header logo (EN) — circular top-left" field="header_logo_path_en" ref_={null} />
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
@@ -254,6 +263,53 @@ export default function AdminSettings({ variant = "base" }) {
           </label>
           <p className="text-xs text-[#0B1D3A]/50 mt-2">Sugestão: <b>Sólido</b> ou <b>Sem anel</b> nas fases de inscrição; <b>Arco-íris</b> ou <b>Pulsante</b> à medida que o concurso se aproxima; <b>Neve</b> no dia do concurso.</p>
         </div>
+
+        {isX && (
+        <>
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Badge "Edição" & Subtítulo (Home)</h2>
+        <p className="text-xs text-[#0B1D3A]/50 -mt-2">O <b>texto</b> edita-se no separador <b>Textos</b> (chaves <code>edition_badge</code> e <code>tagline</code>). Aqui defines a <b>cor</b> e o <b>tipo de letra</b>.</p>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="md:col-span-3 text-sm font-bold text-[#0B1D3A]/70">Badge "Edição 2026"</div>
+          <label className="block text-sm">Cor de fundo do badge
+            <ColorField value={form.hero_badge_bg_color || "#FFD93D"} onChange={(e) => set("hero_badge_bg_color", e.target.value)}
+              className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-badge-bg" />
+          </label>
+          <label className="block text-sm">Cor do texto do badge
+            <ColorField value={form.hero_badge_text_color || "#0B1D3A"} onChange={(e) => set("hero_badge_text_color", e.target.value)}
+              className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-badge-text" />
+          </label>
+          <label className="block text-sm">Tipo de letra do badge
+            <select value={form.hero_badge_font || "nunito"} onChange={(e) => set("hero_badge_font", e.target.value)}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-badge-font">
+              {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+
+          <div className="md:col-span-3 text-sm font-bold text-[#0B1D3A]/70 mt-2">Subtítulo (tagline)</div>
+          <label className="block text-sm">Cor do subtítulo
+            <ColorField value={form.hero_tagline_color || "#0B1D3A"} onChange={(e) => set("hero_tagline_color", e.target.value)}
+              className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-tagline-color" />
+          </label>
+          <label className="block text-sm md:col-span-2">Tipo de letra do subtítulo
+            <select value={form.hero_tagline_font || "nunito"} onChange={(e) => set("hero_tagline_font", e.target.value)}
+              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="hero-tagline-font">
+              {FONT_OPTIONS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}
+            </select>
+          </label>
+
+          <div className="md:col-span-3 mt-2 p-4 rounded-xl bg-[#F8FAFC] flex flex-col items-center gap-2">
+            <span className="text-xs text-[#0B1D3A]/40">Pré-visualização</span>
+            <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${form.hero_badge_font || "nunito"} font-bold text-sm`}
+              style={{ backgroundColor: form.hero_badge_bg_color || "#FFD93D", borderColor: form.hero_badge_bg_color || "#FFD93D", color: form.hero_badge_text_color || "#0B1D3A" }}>
+              ✦ Edição 2026
+            </span>
+            <p className={`font-${form.hero_tagline_font || "nunito"} text-base md:text-lg`} style={{ color: form.hero_tagline_color || "#0B1D3A" }}>
+              O desafio matemático mais mágico do Natal
+            </p>
+          </div>
+        </div>
+        </>
+        )}
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Página</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
@@ -274,6 +330,14 @@ export default function AdminSettings({ variant = "base" }) {
               Toggle={Toggle} BgUploader={BgUploader} />
             <AdminPromoCard1Section
               pc={pc} setPC={setPC} uploadPC={uploadPC} previewLang={previewLang} setPreviewLang={setPreviewLang} backendUrl={backendUrl} />
+
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Caixa inferior (sobre a imagem de fundo)</h2>
+            <p className="text-xs text-[#0B1D3A]/50 -mt-2">2ª caixa, centrada ao fundo da imagem de fundo. Mesmas opções do Cartão promocional. Por defeito é branca com texto escuro.</p>
+            <PromoCardEditor pc={pc2} setPC={setPC2} uploadPC={uploadPC2} backendUrl={backendUrl} />
+
+            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logótipo principal + Badge (zona central)</h2>
+            <p className="text-xs text-[#0B1D3A]/50 -mt-2">Carrega a imagem do logótipo (PT/EN) e configura o badge (texto editável, cores, efeitos e tempo de entrada).</p>
+            <HeroLogoEditor hl={hl} setHL={setHL} uploadHL={uploadHL} backendUrl={backendUrl} />
           </div>
         )}
 
