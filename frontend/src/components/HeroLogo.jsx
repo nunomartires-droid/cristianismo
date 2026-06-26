@@ -58,7 +58,7 @@ function ArcImage({ src, width, curve, style, tintStops, tintOpacity = 1 }) {
     draw(0);
   }, [img, curve, width, tintStops, tintOpacity]);
 
-  return <canvas ref={canvasRef} style={{ width: `${width}px`, maxWidth: "90vw", height: "auto", display: "block", ...style }} data-testid="hero-logo-arc" />;
+  return <canvas ref={canvasRef} style={{ width: `${width}px`, height: "auto", display: "block", ...style }} data-testid="hero-logo-arc" />;
 }
 
 export const HERO_LOGO_DEFAULTS = {
@@ -263,7 +263,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
                 {Number(c.logo_arc_curve) ? (
                   <ArcImage src={logoUrl} width={c.logo_width} curve={c.logo_arc_curve} style={{ filter: filterStr, ...moldStyle }} />
                 ) : (
-                  <img src={logoUrl} alt="logo" style={{ width: `${c.logo_width}px`, maxWidth: "90vw", height: "auto", filter: filterStr, ...moldStyle }} />
+                  <img src={logoUrl} alt="logo" style={{ width: `${c.logo_width}px`, height: "auto", filter: filterStr, ...moldStyle }} />
                 )}
               </div>
             );
@@ -275,7 +275,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
         <div className={fx(c.badge_effect)} style={{ transform: translate(c.badge_offset_x, c.badge_offset_y) }} data-testid="hero-badge">
           <div style={animStyle(c.badge_anim, c.badge_duration, c.badge_delay)}>
             {badgeImgUrl ? (
-              <img src={badgeImgUrl} alt="badge" style={{ width: c.badge_width ? `${c.badge_width}px` : undefined, maxWidth: "90vw", height: "auto" }} />
+              <img src={badgeImgUrl} alt="badge" style={{ width: c.badge_width ? `${c.badge_width}px` : undefined, height: "auto" }} />
             ) : (
               <span className={`inline-block font-${c.badge_font || "luckiest"} font-extrabold`}
                 style={{
@@ -302,7 +302,7 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
           }}>
           <div style={animStyle(c.star_anim, c.star_duration, c.star_delay)}>
             <img src={starUrl} alt="star" style={{
-              width: `${c.star_width}px`, maxWidth: "60vw", height: "auto",
+              width: `${c.star_width}px`, height: "auto",
               transform: c.star_tilt ? `rotate(${c.star_tilt}deg)` : undefined,
             }} />
           </div>

@@ -63,7 +63,7 @@ export default function Header() {
           `}</style>
         </div>
       )}
-      <header className="px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
+      <header className="px-3 sm:px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center group shrink-0" data-testid="header-logo">
             {headerLogoUrl ? (
@@ -89,7 +89,7 @@ export default function Header() {
                 )}
               </>
             );
-            const cls = "flex flex-col justify-center leading-none";
+            const cls = "hidden sm:flex flex-col justify-center leading-none";
             return brandUrl ? (
               <a href={brandUrl} target="_blank" rel="noreferrer" className={`group/brand ${cls} hover:opacity-90`} data-testid="header-brand" title={brandTitle || ""}>
                 {inner}

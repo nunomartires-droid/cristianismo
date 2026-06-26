@@ -201,7 +201,7 @@ export default function SideButtons() {
       </div>
 
       {/* Mobile/tablet: stacked below content */}
-      <div className="lg:hidden mt-12 space-y-10" data-testid="side-buttons-mobile">
+      <div className="lg:hidden mt-12 space-y-10 px-4 sm:px-6 max-w-2xl mx-auto" data-testid="side-buttons-mobile">
         <Block items={alunos} group="alunos" align="left" />
         {geralOn && <Block items={geral} group="geral" align="left" />}
         {InlinePromo}

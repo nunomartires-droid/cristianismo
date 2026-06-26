@@ -112,7 +112,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
       data-testid="promo-card"
       style={{
         width: inline ? "100%" : `${p.width || 260}px`,
-        maxWidth: inline ? `${(p.width || 260) + 40}px` : undefined,
+        maxWidth: inline ? `${(p.width || 260) + 40}px` : "calc(100vw - 24px)",
         background: `linear-gradient(180deg, ${p.card_bg1 || "#5B2A86"} 0%, ${p.card_bg2 || "#2E1248"} 100%)`,
         borderRadius: `${p.card_radius ?? 28}px`,
         padding: "20px 18px 30px",
