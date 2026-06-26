@@ -26,6 +26,7 @@ export default function AdminQuestions() {
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [pvLang, setPvLang] = useState("pt");
   const fileRef = useRef(null);
 
   const load = async () => {
@@ -100,7 +101,10 @@ export default function AdminQuestions() {
   const pvFit = settings?.quiz_image_fit === "cover" ? "cover" : "contain";
   const pvFixed = pvAspect !== "auto";
   const pvImageUrl = form.image_path ? `${backendUrl}/api/files/${form.image_path}` : null;
-  const pvOptions = (form.options_pt || []).map((o, i) => ({ o, i })).filter(({ o }) => o && String(o).trim());
+  const pvIsEn = pvLang === "en";
+  const pvQuestionText = pvIsEn ? form.question_en : form.question_pt;
+  const pvOptsSrc = pvIsEn ? (form.options_en || []) : (form.options_pt || []);
+  const pvOptions = pvOptsSrc.map((o, i) => ({ o, i })).filter(({ o }) => o && String(o).trim());
 
   return (
     <div data-testid="admin-questions-page">
@@ -167,7 +171,17 @@ export default function AdminQuestions() {
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide">
             <Eye size={13} /> Pré-visualização no jogo
           </span>
-          <Link to="/admin/quiz-appearance" className="text-xs font-semibold text-[#005F73] hover:underline">Ajustar tamanhos</Link>
+          <div className="flex items-center gap-3">
+            <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold" data-testid="preview-lang-toggle">
+              {["pt", "en"].map((lg) => (
+                <button key={lg} type="button" onClick={() => setPvLang(lg)} data-testid={`preview-lang-${lg}`}
+                  className={`px-3 py-1 transition-colors ${pvLang === lg ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60 hover:text-[#0B1D3A]"}`}>
+                  {lg.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <Link to="/admin/quiz-appearance" className="text-xs font-semibold text-[#005F73] hover:underline">Ajustar tamanhos</Link>
+          </div>
         </div>
 
         {pvImageUrl ? (
@@ -181,7 +195,7 @@ export default function AdminQuestions() {
         )}
 
         <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 text-center leading-snug" style={{ fontSize: `${pvQuestionPx}px` }} data-testid="preview-q-text">
-          {form.question_pt || "A tua pergunta aparecerá aqui…"}
+          {pvQuestionText || (pvIsEn ? "Your question will appear here…" : "A tua pergunta aparecerá aqui…")}
         </h2>
 
         {pvOptions.length > 0 && (
