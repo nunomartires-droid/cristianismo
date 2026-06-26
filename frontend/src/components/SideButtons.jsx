@@ -209,8 +209,8 @@ export default function SideButtons() {
         {geralOn && <Block items={geral} group="geral" align="left" />}
         <Block items={docentes} group="docentes" align="left" />
         {laptopOn && laptop.hide_mobile !== true && InlineLaptop}
-        {InlinePromo}
-        {InlinePromo2}
+        {InlinePromo && <div className="flex justify-center [&>div]:!ml-0">{InlinePromo}</div>}
+        {InlinePromo2 && <div className="flex justify-center [&>div]:!ml-0 pb-20">{InlinePromo2}</div>}
       </div>
     </>
   );
