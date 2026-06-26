@@ -1,5 +1,5 @@
-import React from "react";
-import { Outlet, NavLink, useNavigate, Navigate } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Outlet, NavLink, useNavigate, Navigate, useLocation } from "react-router-dom";
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
 import {
@@ -18,11 +18,17 @@ import {
   FlaskConical,
   Activity,
   DatabaseBackup,
+  Menu,
+  X,
 } from "lucide-react";
 
 export default function AdminLayout() {
   const { admin, setAdmin } = useApp();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => { setOpen(false); }, [location.pathname]);
 
   if (admin === null) return <div className="p-10">Loading...</div>;
   if (!admin) return <Navigate to="/admin/login" replace />;
@@ -53,16 +59,37 @@ export default function AdminLayout() {
   ];
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] font-manrope" data-testid="admin-layout">
-      <aside className="w-64 shrink-0 bg-[#0B1D3A] text-white flex flex-col">
+    <div className="min-h-screen md:flex bg-[#F8FAFC] font-manrope" data-testid="admin-layout">
+      {/* Mobile top bar */}
+      <div className="md:hidden sticky top-0 z-30 flex items-center justify-between bg-[#0B1D3A] text-white px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B6B]">
+            <Sparkles size={18} strokeWidth={2.5} />
+          </span>
+          <p className="font-outfit font-bold text-sm">NATALMÁTICO <span className="opacity-60 font-normal">Back Office</span></p>
+        </div>
+        <button onClick={() => setOpen(true)} data-testid="admin-menu-open" aria-label="Abrir menu" className="p-1.5 rounded-lg hover:bg-white/10">
+          <Menu size={24} />
+        </button>
+      </div>
+
+      {/* Mobile overlay */}
+      {open && (
+        <div className="md:hidden fixed inset-0 z-40 bg-black/50" onClick={() => setOpen(false)} data-testid="admin-sidebar-overlay" />
+      )}
+
+      <aside className={`fixed md:static inset-y-0 left-0 z-50 w-64 shrink-0 bg-[#0B1D3A] text-white flex flex-col overflow-y-auto transform transition-transform duration-300 md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="px-5 py-6 flex items-center gap-3 border-b border-white/10">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF6B6B]">
             <Sparkles size={20} strokeWidth={2.5} />
           </span>
-          <div>
+          <div className="flex-1">
             <p className="font-outfit font-bold">NATALMÁTICO</p>
             <p className="text-xs opacity-60">Back Office</p>
           </div>
+          <button onClick={() => setOpen(false)} data-testid="admin-menu-close" aria-label="Fechar menu" className="md:hidden p-1.5 rounded-lg hover:bg-white/10">
+            <X size={20} />
+          </button>
         </div>
         <nav className="p-3 space-y-1 flex-1">
           {nav.map((n) => (
@@ -90,7 +117,7 @@ export default function AdminLayout() {
           <LogOut size={18} /> Sair
         </button>
       </aside>
-      <main className="flex-1 p-8 overflow-x-auto">
+      <main className="flex-1 min-w-0 p-4 md:p-8 overflow-x-auto">
         <Outlet />
       </main>
     </div>
