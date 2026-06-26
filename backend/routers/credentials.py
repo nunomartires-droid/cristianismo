@@ -1,0 +1,207 @@
+"""Competition credentials: generation, bulk, listing, deletion."""
+from typing import Optional, List
+import re
+import secrets as pysecrets
+from fastapi import Request, HTTPException
+from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email
+from email_service import class_credentials_email_html
+from models import CredentialCreate, ParticipantEdit
+
+
+def _gen_credential() -> tuple[str, str]:
+    user = "".join(pysecrets.choice("0123456789") for _ in range(8))
+    pwd = "".join(pysecrets.choice("0123456789") for _ in range(4))
+    return user, pwd
+
+
+USERNAME_RE = re.compile(r"^\d{8}$")
+PASSWORD_RE = re.compile(r"^\d{4}$")
+
+
+async def _gen_unique_credential(quiz_id: str, taken: set) -> tuple[str, str]:
+    for _ in range(50):
+        u, p = _gen_credential()
+        if u in taken:
+            continue
+        exists = await db.credentials.find_one({"quiz_id": quiz_id, "username": u})
+        if not exists:
+            taken.add(u)
+            return u, p
+    return _gen_credential()
+
+
+async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str = "pt"):
+    """Treat backoffice credential generation as a paid enrollment + auto-send credentials."""
+    enrollment_id = _gen_id()
+    seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
+    base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
+    code = f"{base}-{seq:03d}"
+    cred_ids = [c["id"] for c in creds]
+    await db.credentials.update_many({"id": {"$in": cred_ids}}, {"$set": {"enrollment_id": enrollment_id}})
+    doc = {
+        "id": enrollment_id, "code": code,
+        "teacher_name": email, "teacher_email": email,
+        "school": "", "class_name": "(Backoffice)", "num_students": len(creds),
+        "quiz_id": quiz["id"], "quiz_name_pt": quiz.get("name_pt", ""), "quiz_name_en": quiz.get("name_en", ""),
+        "extra": {}, "credential_ids": cred_ids,
+        "payment_confirmed": True, "payment_confirmed_at": _now_iso(),
+        "credentials_sent": False, "credentials_sent_at": None,
+        "source": "backoffice", "created_at": _now_iso(),
+    }
+    await db.enrollments.insert_one(doc)
+    try:
+        site_url = os.environ.get("SITE_URL", "")
+        qname = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
+        subject, html, text = class_credentials_email_html(lang, email, "(Backoffice)", qname or "", site_url, creds, code)
+        ok = await _send_email(email, subject, html, text, lang=lang, context="bo_credentials")
+        if ok:
+            await db.enrollments.update_one({"id": enrollment_id}, {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}})
+    except Exception as e:
+        logger.error("BO enrollment credentials email failed: %s", e)
+    return code
+
+
+@api.get("/admin/quizzes/{quiz_id}/credentials")
+async def list_credentials(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
+    quiz_name = quiz.get("name_pt", "") if quiz else ""
+    items = await db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).to_list(2000)
+    # Join with participation results (by username, latest submission)
+    parts = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("submitted_at", 1).to_list(5000)
+    by_username = {}
+    for p in parts:
+        u = p.get("username")
+        if u:
+            by_username[u] = p  # keep latest because sorted ascending
+    # Ranking map: completed first by ascending final time; timed-out always last
+    completed = sorted([p for p in parts if not p.get("timed_out")], key=lambda x: float(x.get("final_seconds", 0)))
+    timed = sorted([p for p in parts if p.get("timed_out")], key=lambda x: x.get("submitted_at", ""))
+    ranked = completed + timed
+    rank_by_pid = {p.get("id"): i + 1 for i, p in enumerate(ranked)}
+    out = []
+    for d in items:
+        d = _clean(d)
+        d["result_quiz"] = quiz_name
+        p = by_username.get(d.get("username"))
+        if p:
+            d["result_name"] = p.get("participant_name", "")
+            d["result_school"] = p.get("school", "")
+            d["result_nationality"] = p.get("nationality", "")
+            d["result_time"] = p.get("final_seconds")
+            d["result_timed_out"] = bool(p.get("timed_out"))
+            d["result_wrong"] = p.get("wrong_attempts", 0)
+            d["result_correct"] = p.get("correct_count", 0)
+            d["result_ranking"] = rank_by_pid.get(p.get("id"))
+        out.append(d)
+    return out
+
+
+@api.patch("/admin/credentials/{cred_id}/participant")
+async def edit_credential_participant(cred_id: str, body: ParticipantEdit, request: Request):
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"id": cred_id})
+    if not cred:
+        raise HTTPException(404, "Credencial não encontrada")
+    part = await db.participations.find_one(
+        {"quiz_id": cred["quiz_id"], "username": cred["username"]}, sort=[("submitted_at", -1)]
+    )
+    if not part:
+        raise HTTPException(400, "Este aluno ainda não participou")
+    name = (body.name or "").strip()
+    school = (body.school or "").strip()
+    await db.participations.update_one(
+        {"id": part["id"]}, {"$set": {"participant_name": name, "school": school}}
+    )
+    await db.participants.update_many(
+        {"quiz_id": cred["quiz_id"], "username": cred["username"]},
+        {"$set": {"name": name, "school": school}},
+    )
+    return {"ok": True, "name": name, "school": school}
+
+
+@api.post("/admin/credentials")
+async def create_credential(body: CredentialCreate, request: Request):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": body.quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    email = (body.email or "").strip().lower()
+    if not email or "@" not in email:
+        raise HTTPException(400, "O email do professor é obrigatório")
+    username = (body.username or "").strip() or None
+    password = (body.password or "").strip() or None
+    if username and not USERNAME_RE.match(username):
+        raise HTTPException(400, "O nome de utilizador deve ter exatamente 8 dígitos numéricos")
+    if password and not PASSWORD_RE.match(password):
+        raise HTTPException(400, "A palavra-passe deve ter exatamente 4 dígitos numéricos")
+    if username and await db.credentials.find_one({"quiz_id": body.quiz_id, "username": username}):
+        raise HTTPException(400, "Já existe uma credencial com esse nome de utilizador neste quiz")
+    if not username or not password:
+        u, p = await _gen_unique_credential(body.quiz_id, set([username] if username else []))
+        username = username or u
+        password = password or p
+    doc = {
+        "id": _gen_id(),
+        "quiz_id": body.quiz_id,
+        "email": email,
+        "username": username,
+        "password": password,
+        "used": False,
+        "created_at": _now_iso(),
+    }
+    await db.credentials.insert_one(doc)
+    await _register_bo_enrollment(quiz, email, [doc])
+    return _clean(doc)
+
+
+@api.post("/admin/credentials/bulk")
+async def create_credentials_bulk(quiz_id: str, count: int, email: str, request: Request):
+    await _ensure_admin(request)
+    quiz = await db.quizzes.find_one({"id": quiz_id})
+    if not quiz:
+        raise HTTPException(404, "Quiz not found")
+    teacher_email = (email or "").strip().lower()
+    if not teacher_email or "@" not in teacher_email:
+        raise HTTPException(400, "O email do professor é obrigatório")
+    out = []
+    taken: set = set()
+    for _ in range(min(count, 500)):
+        u, p = await _gen_unique_credential(quiz_id, taken)
+        doc = {
+            "id": _gen_id(),
+            "quiz_id": quiz_id,
+            "email": teacher_email,
+            "username": u,
+            "password": p,
+            "used": False,
+            "created_at": _now_iso(),
+        }
+        await db.credentials.insert_one(doc)
+        out.append(_clean(doc))
+    await _register_bo_enrollment(quiz, teacher_email, out)
+    return out
+
+
+@api.delete("/admin/credentials/{cred_id}")
+async def delete_credential(cred_id: str, request: Request):
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"id": cred_id})
+    await db.credentials.delete_one({"id": cred_id})
+    # Cascade: remove this student's results (participations)
+    if cred and cred.get("username"):
+        await db.participations.delete_many(
+            {"quiz_id": cred.get("quiz_id"), "username": cred["username"]}
+        )
+    return {"ok": True}
+
+
+@api.delete("/admin/quizzes/{quiz_id}/credentials")
+async def delete_all_credentials(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    await db.credentials.delete_many({"quiz_id": quiz_id})
+    # Cascade: remove competition results tied to credentials of this quiz
+    await db.participations.delete_many({"quiz_id": quiz_id, "username": {"$exists": True, "$ne": ""}})
+    return {"ok": True}
+
+

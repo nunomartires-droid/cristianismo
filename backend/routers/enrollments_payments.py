@@ -1,0 +1,814 @@
+"""Class enrollments + online payments (Stripe, PayPal, Ifthenpay).
+
+Enrollments and payments are kept together because they are mutually
+dependent (pricing helpers + credential fulfilment).
+"""
+import os
+import asyncio
+import re
+import uuid
+from typing import Optional
+from fastapi import Request, HTTPException, Response
+from pydantic import BaseModel
+from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email
+from email_service import enrollment_confirmation_email_html, class_credentials_email_html
+from models import EnrollmentField, EnrollmentConfigUpdate, EnrollmentSubmit
+from routers.settings import get_settings
+from routers.credentials import _gen_unique_credential
+
+
+CONFIRMATION_CC = os.environ.get("ENROLLMENT_CC_EMAIL", "natalmatico@eudactica.com")
+
+
+async def _active_competition_quiz() -> Optional[dict]:
+    return await db.quizzes.find_one(
+        {"type": "competition", "active": True}, {"_id": 0}, sort=[("order", 1)]
+    )
+
+
+@api.get("/enrollment/config")
+async def enrollment_config_public():
+    cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
+    extra_fields = cfg.get("extra_fields", []) if cfg else []
+    quizzes = await db.quizzes.find(
+        {"type": "competition", "active": True}, {"_id": 0}
+    ).sort("order", 1).to_list(200)
+    settings_doc = await get_settings()
+    quiz_opts = [
+        {"id": q["id"], "name_pt": q.get("name_pt", ""), "name_en": q.get("name_en", ""),
+         "price_eur": _effective_price(q, "eur", settings_doc),
+         "price_gbp": _effective_price(q, "gbp", settings_doc)}
+        for q in quizzes
+    ]
+    return {
+        "extra_fields": extra_fields,
+        "open": len(quiz_opts) > 0,
+        "quizzes": quiz_opts,
+    }
+
+
+@api.post("/enrollment/submit")
+async def enrollment_submit(body: EnrollmentSubmit):
+    if body.quiz_id:
+        quiz = await db.quizzes.find_one({"id": body.quiz_id, "type": "competition", "active": True}, {"_id": 0})
+    else:
+        quiz = await _active_competition_quiz()
+    if not quiz:
+        raise HTTPException(400, "As inscrições não estão abertas de momento")
+    n = max(1, min(int(body.num_students or 0), 300))
+    if not body.teacher_name.strip() or not body.teacher_email.strip() or not body.class_name.strip():
+        raise HTTPException(400, "Campos obrigatórios em falta")
+    enrollment_id = _gen_id()
+    # Unique enrollment code: <SanitizedQuizName>-<sequential per quiz, 3 digits>
+    seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
+    base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
+    code = f"{base}-{seq:03d}"
+    teacher_email = body.teacher_email.strip().lower()
+    # Generate N unique credentials for the active competition quiz, tagged with this enrollment
+    taken: set = set()
+    cred_ids = []
+    for _ in range(n):
+        u, p = await _gen_unique_credential(quiz["id"], taken)
+        cdoc = {
+            "id": _gen_id(),
+            "quiz_id": quiz["id"],
+            "email": teacher_email,
+            "username": u,
+            "password": p,
+            "used": False,
+            "enrollment_id": enrollment_id,
+            "created_at": _now_iso(),
+        }
+        await db.credentials.insert_one(cdoc)
+        cred_ids.append(cdoc["id"])
+    doc = {
+        "id": enrollment_id,
+        "code": code,
+        "teacher_name": body.teacher_name.strip(),
+        "teacher_email": teacher_email,
+        "school": body.school.strip(),
+        "class_name": body.class_name.strip(),
+        "num_students": n,
+        "quiz_id": quiz["id"],
+        "quiz_name_pt": quiz.get("name_pt", ""),
+        "quiz_name_en": quiz.get("name_en", ""),
+        "extra": body.extra or {},
+        "credential_ids": cred_ids,
+        "payment_confirmed": False,
+        "payment_confirmed_at": None,
+        "credentials_sent": False,
+        "credentials_sent_at": None,
+        "created_at": _now_iso(),
+    }
+    await db.enrollments.insert_one(doc)
+    # Automatic confirmation email to teacher + copy to NATALMATICO inbox
+    try:
+        lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
+        quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
+        site_url = os.environ.get("SITE_URL", "")
+        settings_doc = await get_settings()
+        eff_eur = _effective_price(quiz, "eur", settings_doc)
+        eff_gbp = _effective_price(quiz, "gbp", settings_doc)
+        payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
+        subject, html, text = enrollment_confirmation_email_html(
+            lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
+            price_eur=eff_eur, price_gbp=eff_gbp,
+            payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
+            payment_url=payment_url,
+        )
+        await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
+    except Exception as e:
+        logger.error("Enrollment confirmation email failed: %s", e)
+    return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}
+
+
+@api.get("/admin/enrollment/config")
+async def admin_enrollment_config(request: Request):
+    await _ensure_admin(request)
+    cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
+    return {"extra_fields": cfg.get("extra_fields", []) if cfg else []}
+
+
+@api.put("/admin/enrollment/config")
+async def admin_update_enrollment_config(body: EnrollmentConfigUpdate, request: Request):
+    await _ensure_admin(request)
+    fields = [f.model_dump() for f in body.extra_fields]
+    await db.enrollment_config.update_one(
+        {"id": "global"}, {"$set": {"id": "global", "extra_fields": fields}}, upsert=True
+    )
+    return {"extra_fields": fields}
+
+
+@api.get("/admin/enrollments")
+async def admin_list_enrollments(request: Request):
+    await _ensure_admin(request)
+    items = await db.enrollments.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    return [_clean(d) for d in items]
+
+
+@api.post("/admin/enrollments/{enrollment_id}/confirm-payment")
+async def admin_confirm_payment(enrollment_id: str, request: Request):
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    await db.enrollments.update_one(
+        {"id": enrollment_id},
+        {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso()}},
+    )
+    return {"ok": True}
+
+
+async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", site_url: Optional[str] = None) -> dict:
+    """Send the class credentials email for an enrollment. Shared by admin + payment flows."""
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    creds = await db.credentials.find({"enrollment_id": enrollment_id}, {"_id": 0}).to_list(2000)
+    if not creds:
+        raise HTTPException(400, "Sem credenciais associadas a esta inscrição")
+    quiz_name = enr.get("quiz_name_en") if lang == "en" else enr.get("quiz_name_pt")
+    target_url = site_url or os.environ.get("SITE_URL", "")
+    subject, html, text = class_credentials_email_html(
+        lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds, enr.get("code", "")
+    )
+    ok = await _send_email(enr["teacher_email"], subject, html, text, lang=lang, context="enrollment_credentials")
+    if ok:
+        await db.enrollments.update_one(
+            {"id": enrollment_id},
+            {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}},
+        )
+    return {"ok": ok, "count": len(creds)}
+
+
+@api.post("/admin/enrollments/{enrollment_id}/send-credentials")
+async def admin_send_enrollment_credentials(enrollment_id: str, request: Request, lang: str = "pt", site_url: Optional[str] = None):
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if not enr.get("payment_confirmed"):
+        raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
+    return await _do_send_enrollment_credentials(enrollment_id, lang, site_url)
+
+
+@api.delete("/admin/enrollments")
+async def admin_delete_all_enrollments(request: Request):
+    await _ensure_admin(request)
+    creds = await db.credentials.find(
+        {"enrollment_id": {"$ne": None}}, {"_id": 0, "username": 1, "quiz_id": 1}
+    ).to_list(100000)
+    by_quiz: dict = {}
+    for c in creds:
+        if c.get("username"):
+            by_quiz.setdefault(c.get("quiz_id"), []).append(c["username"])
+    for qid, users in by_quiz.items():
+        await db.participations.delete_many({"quiz_id": qid, "username": {"$in": users}})
+    await db.credentials.delete_many({"enrollment_id": {"$ne": None}})
+    res = await db.enrollments.delete_many({})
+    return {"ok": True, "deleted": res.deleted_count}
+
+
+@api.delete("/admin/enrollments/{enrollment_id}")
+async def admin_delete_enrollment(enrollment_id: str, request: Request):
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
+    creds = await db.credentials.find(
+        {"enrollment_id": enrollment_id}, {"_id": 0, "username": 1}
+    ).to_list(5000)
+    usernames = [c.get("username") for c in creds if c.get("username")]
+    await db.credentials.delete_many({"enrollment_id": enrollment_id})
+    # Cascade: remove results of this class' students
+    if enr and usernames:
+        await db.participations.delete_many(
+            {"quiz_id": enr.get("quiz_id"), "username": {"$in": usernames}}
+        )
+    await db.enrollments.delete_one({"id": enrollment_id})
+    return {"ok": True}
+
+
+@api.get("/admin/enrollments/export")
+async def admin_export_enrollments(request: Request):
+    await _ensure_admin(request)
+    import io
+    from openpyxl import Workbook
+    items = await db.enrollments.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Inscrições"
+    headers = ["Código", "Data", "Professor", "Email", "Escola", "Turma", "Nº Alunos", "Concurso", "Pagamento", "Envio"]
+    ws.append(headers)
+    for e in items:
+        ws.append([
+            e.get("code", ""),
+            (e.get("created_at") or "")[:19].replace("T", " "),
+            e.get("teacher_name", ""),
+            e.get("teacher_email", ""),
+            e.get("school", ""),
+            e.get("class_name", ""),
+            e.get("num_students", 0),
+            e.get("quiz_name_pt", ""),
+            "Confirmado" if e.get("payment_confirmed") else "Pendente",
+            "Enviado" if e.get("credentials_sent") else "Não enviado",
+        ])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return Response(
+        content=buf.read(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="inscricoes.xlsx"'},
+    )
+
+
+# ============= PAYMENTS (Stripe) =============
+
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, CheckoutSessionRequest,
+)
+
+
+def _effective_price(quiz: dict, currency: str, settings_doc: dict) -> float:
+    """Per-student price: quiz price if > 0, otherwise the global default from settings."""
+    cur = (currency or "eur").lower()
+    key = "price_gbp" if cur == "gbp" else "price_eur"
+    price = float((quiz or {}).get(key, 0) or 0)
+    if price <= 0:
+        dkey = "enrollment_price_gbp" if cur == "gbp" else "enrollment_price_eur"
+        price = float((settings_doc or {}).get(dkey, 0) or 0)
+    return round(price, 2)
+
+
+async def _enrollment_amount(quiz: dict, num_students: int, currency: str) -> float:
+    """Server-side amount = per-student price × number of students (price never trusted from frontend)."""
+    settings_doc = await get_settings()
+    price = _effective_price(quiz, currency, settings_doc)
+    return round(price * max(1, int(num_students or 0)), 2)
+
+
+@api.get("/enrollment/{enrollment_id}/payment-info")
+async def enrollment_payment_info(enrollment_id: str):
+    enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    settings_doc = await get_settings()
+    n = int(enr.get("num_students", 0))
+    eff_eur = _effective_price(quiz, "eur", settings_doc)
+    eff_gbp = _effective_price(quiz, "gbp", settings_doc)
+    return {
+        "id": enr["id"],
+        "code": enr.get("code", ""),
+        "teacher_name": enr.get("teacher_name", ""),
+        "class_name": enr.get("class_name", ""),
+        "quiz_name_pt": enr.get("quiz_name_pt", ""),
+        "quiz_name_en": enr.get("quiz_name_en", ""),
+        "num_students": n,
+        "price_eur": eff_eur,
+        "price_gbp": eff_gbp,
+        "amount_eur": round(eff_eur * n, 2),
+        "amount_gbp": round(eff_gbp * n, 2),
+        "payment_confirmed": bool(enr.get("payment_confirmed")),
+        "credentials_sent": bool(enr.get("credentials_sent")),
+        "payment_method": enr.get("payment_method", ""),
+        "payment_instructions_pt": settings_doc.get("payment_instructions_pt", ""),
+        "payment_instructions_en": settings_doc.get("payment_instructions_en", ""),
+    }
+
+
+class CheckoutReq(BaseModel):
+    origin_url: str
+    currency: str = "eur"
+    lang: str = "pt"
+
+
+def _safe_origin(origin_url: str) -> str:
+    """Only allow the configured site origin or emergent preview domains; else fall back to SITE_URL.
+    Prevents open-redirect via attacker-supplied origin_url on the Stripe success/cancel URLs."""
+    from urllib.parse import urlparse
+    site = os.environ.get("SITE_URL", "")
+    try:
+        oh = urlparse(origin_url)
+        sh = urlparse(site)
+        if oh.scheme in ("http", "https") and oh.netloc and (
+            oh.netloc == sh.netloc or oh.netloc.endswith(".emergentagent.com")
+        ):
+            return f"{oh.scheme}://{oh.netloc}"
+    except Exception:
+        pass
+    return site.rstrip("/")
+
+
+@api.post("/payments/enrollment/{enrollment_id}/checkout")
+async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, request: Request):
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if enr.get("payment_confirmed"):
+        raise HTTPException(400, "Esta inscrição já foi paga.")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    currency = "gbp" if (body.currency or "eur").lower() == "gbp" else "eur"
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), currency)
+    if amount <= 0:
+        raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
+    host_url = str(request.base_url)
+    webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
+    origin = _safe_origin(body.origin_url)
+    success_url = f"{origin}/enroll/payment/{enrollment_id}?session_id={{CHECKOUT_SESSION_ID}}"
+    cancel_url = f"{origin}/enroll/payment/{enrollment_id}"
+    metadata = {"enrollment_id": enrollment_id, "type": "enrollment", "lang": body.lang}
+    req = CheckoutSessionRequest(
+        amount=float(amount), currency=currency,
+        success_url=success_url, cancel_url=cancel_url, metadata=metadata,
+    )
+    session = await stripe_checkout.create_checkout_session(req)
+    await db.payment_transactions.insert_one({
+        "id": _gen_id(),
+        "enrollment_id": enrollment_id,
+        "provider": "stripe",
+        "session_id": session.session_id,
+        "amount": float(amount),
+        "currency": currency,
+        "metadata": metadata,
+        "status": "initiated",
+        "payment_status": "pending",
+        "created_at": _now_iso(),
+        "updated_at": _now_iso(),
+    })
+    return {"url": session.url, "session_id": session.session_id}
+
+
+async def _fulfil_enrollment_payment(enrollment_id: str, provider: str, lang: str = "pt"):
+    """Idempotently mark an enrollment paid and email credentials. Shared by all online providers."""
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr or enr.get("credentials_sent"):
+        return
+    await db.enrollments.update_one(
+        {"id": enrollment_id},
+        {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso(), "payment_method": provider}},
+    )
+    try:
+        await _do_send_enrollment_credentials(enrollment_id, lang)
+    except Exception as e:
+        logger.error("Auto-send credentials after payment failed: %s", e)
+
+
+async def _process_paid_session(session_id: str, payment_status: str, status: str):
+    """Idempotently mark a Stripe transaction paid and trigger enrollment fulfilment."""
+    tx = await db.payment_transactions.find_one({"session_id": session_id})
+    if not tx:
+        return
+    already_paid = tx.get("payment_status") == "paid"
+    await db.payment_transactions.update_one(
+        {"session_id": session_id},
+        {"$set": {"status": status, "payment_status": payment_status, "updated_at": _now_iso()}},
+    )
+    if payment_status == "paid" and not already_paid:
+        lang = (tx.get("metadata") or {}).get("lang", "pt")
+        await _fulfil_enrollment_payment(tx.get("enrollment_id"), tx.get("provider", "stripe"), lang)
+
+
+@api.get("/payments/status/{session_id}")
+async def payment_status(session_id: str, request: Request):
+    host_url = str(request.base_url)
+    webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
+    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
+    cs = await stripe_checkout.get_checkout_status(session_id)
+    await _process_paid_session(session_id, cs.payment_status, cs.status)
+    return {"status": cs.status, "payment_status": cs.payment_status,
+            "amount_total": cs.amount_total, "currency": cs.currency}
+
+
+@api.post("/webhook/stripe")
+async def stripe_webhook(request: Request):
+    body = await request.body()
+    sig = request.headers.get("Stripe-Signature")
+    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url="")
+    try:
+        event = await stripe_checkout.handle_webhook(body, sig)
+    except Exception as e:
+        logger.error("Stripe webhook error: %s", e)
+        raise HTTPException(400, "Invalid webhook")
+    if event.session_id:
+        await _process_paid_session(event.session_id, event.payment_status, "complete")
+    return {"received": True}
+
+
+# ============= PAYMENTS (PayPal) =============
+
+import httpx
+
+
+def _paypal_base() -> str:
+    return "https://api-m.paypal.com" if os.environ.get("PAYPAL_MODE", "live") == "live" else "https://api-m.sandbox.paypal.com"
+
+
+async def _paypal_token() -> str:
+    async with httpx.AsyncClient(timeout=20) as client:
+        r = await client.post(
+            f"{_paypal_base()}/v1/oauth2/token",
+            auth=(os.environ["PAYPAL_CLIENT_ID"], os.environ["PAYPAL_SECRET"]),
+            data={"grant_type": "client_credentials"},
+            headers={"Accept": "application/json"},
+        )
+        r.raise_for_status()
+        return r.json()["access_token"]
+
+
+class PaypalCreateReq(BaseModel):
+    origin_url: str
+    currency: str = "eur"
+    lang: str = "pt"
+
+
+@api.post("/payments/enrollment/{enrollment_id}/paypal/create-order")
+async def paypal_create_order(enrollment_id: str, body: PaypalCreateReq):
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if enr.get("payment_confirmed"):
+        raise HTTPException(400, "Esta inscrição já foi paga.")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    currency = "GBP" if (body.currency or "eur").lower() == "gbp" else "EUR"
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), currency.lower())
+    if amount <= 0:
+        raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
+    origin = _safe_origin(body.origin_url)
+    token = await _paypal_token()
+    async with httpx.AsyncClient(timeout=20) as client:
+        r = await client.post(
+            f"{_paypal_base()}/v2/checkout/orders",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={
+                "intent": "CAPTURE",
+                "purchase_units": [{
+                    "reference_id": enrollment_id,
+                    "amount": {"currency_code": currency, "value": f"{amount:.2f}"},
+                    "description": f"{enr.get('quiz_name_pt', 'Concurso')} - {enr.get('class_name', '')}",
+                }],
+                "application_context": {
+                    "brand_name": "NATALMATICO",
+                    "user_action": "PAY_NOW",
+                    "return_url": f"{origin}/enroll/payment/{enrollment_id}",
+                    "cancel_url": f"{origin}/enroll/payment/{enrollment_id}",
+                },
+            },
+        )
+    if r.status_code not in (200, 201):
+        logger.error("PayPal create order failed: %s %s", r.status_code, r.text)
+        raise HTTPException(502, "Não foi possível iniciar o pagamento PayPal.")
+    data = r.json()
+    approve = next((l["href"] for l in data.get("links", []) if l.get("rel") == "approve"), None)
+    await db.payment_transactions.insert_one({
+        "id": _gen_id(), "enrollment_id": enrollment_id, "provider": "paypal",
+        "session_id": data["id"], "amount": float(amount), "currency": currency.lower(),
+        "metadata": {"lang": body.lang}, "status": "initiated", "payment_status": "pending",
+        "created_at": _now_iso(), "updated_at": _now_iso(),
+    })
+    return {"order_id": data["id"], "approve_url": approve}
+
+
+@api.post("/payments/enrollment/{enrollment_id}/paypal/capture/{order_id}")
+async def paypal_capture(enrollment_id: str, order_id: str):
+    tx = await db.payment_transactions.find_one({"session_id": order_id, "enrollment_id": enrollment_id})
+    if not tx:
+        raise HTTPException(404, "Transação não encontrada")
+    token = await _paypal_token()
+    async with httpx.AsyncClient(timeout=20) as client:
+        r = await client.post(
+            f"{_paypal_base()}/v2/checkout/orders/{order_id}/capture",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+        )
+    data = r.json() if r.content else {}
+    completed = data.get("status") == "COMPLETED"
+    await db.payment_transactions.update_one(
+        {"session_id": order_id},
+        {"$set": {"status": data.get("status", "unknown"),
+                  "payment_status": "paid" if completed else "failed", "updated_at": _now_iso()}},
+    )
+    if completed and tx.get("payment_status") != "paid":
+        await _fulfil_enrollment_payment(enrollment_id, "paypal", (tx.get("metadata") or {}).get("lang", "pt"))
+    return {"status": data.get("status", "unknown"), "paid": completed}
+
+
+# ============= PAYMENTS (Ifthenpay: MB WAY, Multibanco) =============
+
+def _ifthenpay_order_id() -> str:
+    """Short numeric order id (<=15 chars) required by Ifthenpay."""
+    return str(uuid.uuid4().int)[:12]
+
+
+class MbwayReq(BaseModel):
+    mobile: str
+    lang: str = "pt"
+
+
+@api.post("/payments/enrollment/{enrollment_id}/ifthenpay/mbway")
+async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if enr.get("payment_confirmed"):
+        raise HTTPException(400, "Esta inscrição já foi paga.")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
+    if amount <= 0:
+        raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
+    order_id = _ifthenpay_order_id()
+    async with httpx.AsyncClient(timeout=25) as client:
+        r = await client.post(
+            "https://api.ifthenpay.com/spg/payment/mbway",
+            json={
+                "mbWayKey": os.environ["IFTHENPAY_MBWAY_KEY"],
+                "orderId": order_id,
+                "amount": f"{amount:.2f}",
+                "mobileNumber": body.mobile.strip(),
+                "email": enr.get("teacher_email", ""),
+                "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+            },
+        )
+    data = r.json() if r.content else {}
+    request_id = data.get("RequestId")
+    if not request_id or str(data.get("Status")) not in ("000", "0"):
+        logger.error("Ifthenpay MBWAY failed: %s %s", r.status_code, r.text)
+        raise HTTPException(502, data.get("Message") or "Não foi possível iniciar o MB WAY.")
+    await db.payment_transactions.insert_one({
+        "id": _gen_id(), "enrollment_id": enrollment_id, "provider": "mbway",
+        "session_id": request_id, "ifthenpay_order_id": order_id,
+        "amount": float(amount), "currency": "eur",
+        "metadata": {"lang": body.lang}, "status": "pending", "payment_status": "pending",
+        "created_at": _now_iso(), "updated_at": _now_iso(),
+    })
+    return {"request_id": request_id, "message": data.get("Message", "Pending")}
+
+
+@api.get("/payments/ifthenpay/mbway/status/{request_id}")
+async def ifthenpay_mbway_status(request_id: str):
+    tx = await db.payment_transactions.find_one({"session_id": request_id, "provider": "mbway"})
+    if not tx:
+        raise HTTPException(404, "Transação não encontrada")
+    async with httpx.AsyncClient(timeout=25) as client:
+        r = await client.get(
+            "https://api.ifthenpay.com/spg/payment/mbway/status",
+            params={"mbWayKey": os.environ["IFTHENPAY_MBWAY_KEY"], "requestId": request_id},
+        )
+    data = r.json() if r.content else {}
+    status_code = str(data.get("Status", ""))
+    paid = status_code == "000"
+    await db.payment_transactions.update_one(
+        {"session_id": request_id}, {"$set": {"payment_status": "paid" if paid else "pending", "updated_at": _now_iso()}}
+    )
+    if paid and tx.get("payment_status") != "paid":
+        await _fulfil_enrollment_payment(tx["enrollment_id"], "mbway", (tx.get("metadata") or {}).get("lang", "pt"))
+    return {"paid": paid, "status": status_code, "message": data.get("Message", "")}
+
+
+@api.post("/payments/enrollment/{enrollment_id}/ifthenpay/multibanco")
+async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if enr.get("payment_confirmed"):
+        raise HTTPException(400, "Esta inscrição já foi paga.")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
+    if amount <= 0:
+        raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
+    order_id = _ifthenpay_order_id()
+    async with httpx.AsyncClient(timeout=25) as client:
+        r = await client.post(
+            "https://ifthenpay.com/api/multibanco/reference/init",
+            json={
+                "mbKey": os.environ["IFTHENPAY_MB_KEY"],
+                "orderId": order_id,
+                "amount": f"{amount:.2f}",
+                "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+                "expiryDays": 5,
+            },
+        )
+    data = r.json() if r.content else {}
+    entity, reference = data.get("Entity"), data.get("Reference")
+    if not (entity and reference):
+        logger.error("Ifthenpay Multibanco failed: %s %s", r.status_code, r.text)
+        raise HTTPException(502, data.get("Message") or "Não foi possível gerar a referência Multibanco.")
+    await db.payment_transactions.insert_one({
+        "id": _gen_id(), "enrollment_id": enrollment_id, "provider": "multibanco",
+        "session_id": data.get("RequestId", order_id), "ifthenpay_order_id": order_id,
+        "entity": entity, "reference": reference, "amount": float(amount), "currency": "eur",
+        "metadata": {"lang": lang}, "status": "pending", "payment_status": "pending",
+        "created_at": _now_iso(), "updated_at": _now_iso(),
+    })
+    return {"entity": entity, "reference": reference, "amount": f"{amount:.2f}"}
+
+
+@api.get("/webhook/ifthenpay")
+async def ifthenpay_callback(request: Request):
+    params = dict(request.query_params)
+    anti = os.environ.get("IFTHENPAY_ANTIPHISHING_KEY", "")
+    key = params.get("key") or params.get("chave")
+    if not anti or key != anti:
+        logger.warning("Ifthenpay callback rejected (anti-phishing mismatch). params=%s", list(params.keys()))
+        raise HTTPException(403, "Invalid key")
+    # Ifthenpay sends different param names depending on plugin/method (EN or PT)
+    order_id = params.get("orderId") or params.get("orderid") or params.get("id")
+    reference = params.get("reference") or params.get("referencia")
+    tx = None
+    if order_id:
+        tx = await db.payment_transactions.find_one({"ifthenpay_order_id": order_id})
+    if not tx and reference:
+        tx = await db.payment_transactions.find_one({"reference": reference})
+    if not tx:
+        logger.info("Ifthenpay callback: no matching tx (orderId=%s ref=%s)", order_id, reference)
+        return {"status": "ignored"}
+    if tx.get("payment_status") != "paid":
+        await db.payment_transactions.update_one(
+            {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
+        )
+        await _fulfil_enrollment_payment(tx["enrollment_id"], tx.get("provider", "ifthenpay"),
+                                         (tx.get("metadata") or {}).get("lang", "pt"))
+    return {"status": "ok"}
+
+
+# ----- Ifthenpay payment polling (no callback required) -----
+
+async def _ifthenpay_is_paid(tx: dict) -> bool:
+    """Query Ifthenpay 'List of Payments' (read-only) to check if a tx was paid.
+    Filtered strictly by our reference/orderId so it never depends on other sites."""
+    bo_key = os.environ.get("IFTHENPAY_BACKOFFICE_KEY", "")
+    if not bo_key:
+        return False
+    payload = {"boKey": bo_key}
+    if tx.get("reference"):
+        payload["reference"] = tx["reference"]
+    elif tx.get("ifthenpay_order_id"):
+        payload["orderId"] = tx["ifthenpay_order_id"]
+    else:
+        return False
+    try:
+        async with httpx.AsyncClient(timeout=25) as client:
+            r = await client.post("https://api.ifthenpay.com/v2/payments/read", json=payload)
+        rows = r.json() if r.content else []
+        if not isinstance(rows, list):
+            rows = rows.get("payments") or rows.get("Data") or rows.get("data") or []
+        for row in rows:
+            if row.get("paymentDate") or row.get("PaymentDate"):
+                return True
+    except Exception as e:
+        logger.error("Ifthenpay read error: %s", e)
+    return False
+
+
+async def _sync_ifthenpay_payments() -> int:
+    """Mark pending Multibanco/PIX transactions as paid if Ifthenpay confirms them. Returns count fulfilled."""
+    if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
+        return 0
+    pending = await db.payment_transactions.find(
+        {"provider": {"$in": ["multibanco", "pix"]}, "payment_status": "pending"}
+    ).to_list(500)
+    fulfilled = 0
+    for tx in pending:
+        if await _ifthenpay_is_paid(tx):
+            await db.payment_transactions.update_one(
+                {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
+            )
+            await _fulfil_enrollment_payment(tx["enrollment_id"], tx.get("provider", "ifthenpay"),
+                                             (tx.get("metadata") or {}).get("lang", "pt"))
+            fulfilled += 1
+    return fulfilled
+
+
+async def _ifthenpay_poll_loop():
+    """Background loop: confirm Multibanco/PIX payments every few minutes."""
+    while True:
+        try:
+            await asyncio.sleep(300)  # 5 minutes
+            n = await _sync_ifthenpay_payments()
+            if n:
+                logger.info("Ifthenpay poll: confirmed %d payment(s)", n)
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.error("Ifthenpay poll loop error: %s", e)
+
+
+@api.post("/admin/payments/ifthenpay/sync")
+async def admin_ifthenpay_sync(request: Request):
+    await _ensure_admin(request)
+    n = await _sync_ifthenpay_payments()
+    return {"confirmed": n}
+
+
+@api.get("/admin/payments")
+async def admin_list_payments(request: Request):
+    await _ensure_admin(request)
+    txs = await db.payment_transactions.find({}, {"_id": 0}).sort("created_at", -1).to_list(2000)
+    # enrich with enrollment info
+    enr_ids = list({t.get("enrollment_id") for t in txs if t.get("enrollment_id")})
+    enrs = await db.enrollments.find({"id": {"$in": enr_ids}}, {"_id": 0}).to_list(2000)
+    by_id = {e["id"]: e for e in enrs}
+    out = []
+    for t in txs:
+        e = by_id.get(t.get("enrollment_id"), {})
+        out.append({
+            "id": t.get("id"),
+            "provider": t.get("provider"),
+            "payment_status": t.get("payment_status"),
+            "status": t.get("status"),
+            "amount": t.get("amount"),
+            "currency": t.get("currency"),
+            "created_at": t.get("created_at"),
+            "reference": t.get("reference", ""),
+            "entity": t.get("entity", ""),
+            "teacher_name": e.get("teacher_name", ""),
+            "teacher_email": e.get("teacher_email", ""),
+            "class_name": e.get("class_name", ""),
+            "school": e.get("school", ""),
+            "quiz_name": e.get("quiz_name_pt", ""),
+            "num_students": e.get("num_students", 0),
+            "enrollment_code": e.get("code", ""),
+            "credentials_sent": bool(e.get("credentials_sent")),
+        })
+    return out
+
+
+
+
+
+
+@api.get("/admin/quizzes/{quiz_id}/credentials/export")
+async def admin_export_credentials(quiz_id: str, request: Request):
+    await _ensure_admin(request)
+    import io
+    from openpyxl import Workbook
+    rows = await list_credentials(quiz_id, request)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Participantes"
+    headers = ["Username", "Senha", "Email", "Nome", "Escola", "Quiz", "Tempo", "Certas", "Erradas", "Ranking"]
+    ws.append(headers)
+    for c in rows:
+        played = c.get("result_time") is not None
+        ws.append([
+            c.get("username", ""),
+            c.get("password", ""),
+            c.get("email", ""),
+            c.get("result_name", ""),
+            c.get("result_school", ""),
+            c.get("result_quiz", ""),
+            round(c["result_time"], 1) if played else "",
+            c.get("result_correct", "") if played else "",
+            c.get("result_wrong", "") if played else "",
+            c.get("result_ranking", "") if played else "",
+        ])
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return Response(
+        content=buf.read(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="participantes.xlsx"'},
+    )
+
+
+

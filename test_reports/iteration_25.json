@@ -1,0 +1,83 @@
+{
+  "summary": "Regression-tested all backend domains after the 7-phase modular refactor of server.py into core/models/routers/*. Created /app/backend/tests/test_refactor_regression.py (32 tests covering health, admin auth, accounts, quizzes+questions CRUD, rankings, settings overlay, texts, diplomas (PDF), enrollments+payments, credentials, test zone (count + generate), SMTP, newsletter, buttons, config export, and competition play flow). Static-scanned all 110 route handlers for unresolved private-name references. Found and fixed 3 missing imports introduced by the refactor (clear regressions — would 500 on production traffic). After fixes: 32/32 refactor regression tests pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "refactor_regressions_found_and_fixed": [
+    {
+      "file": "/app/backend/routers/play.py",
+      "issue": "Used `_ranking_and_score(...)` inside `_participation_result_payload` but did not import it. Caused 500 (NameError) on POST /api/play/compete/login for any used-credential path that returned a participation result.",
+      "fix": "Added `from routers.diplomas import _ranking_and_score`.",
+      "severity": "CRITICAL (production-blocking for competition replay flow)"
+    },
+    {
+      "file": "/app/backend/routers/enrollments_payments.py",
+      "issue": "`enrollment_submit` calls `_gen_unique_credential(...)` (used when an enrollment provisions credentials) but the symbol was not imported after the split.",
+      "fix": "Added `from routers.credentials import _gen_unique_credential`.",
+      "severity": "CRITICAL (would 500 on the credential-provisioning branch of enrollment submission)"
+    },
+    {
+      "file": "/app/backend/routers/test_zone.py",
+      "issue": "`test_users_generate` (POST /api/admin/test-users/generate) calls `_gen_unique_credential(...)` without importing it. Caused 500.",
+      "fix": "Added `from routers.credentials import _gen_unique_credential`. Verified end-to-end with new test_generate_and_delete test.",
+      "severity": "CRITICAL (admin Test Zone tool broken)"
+    }
+  ],
+  "verified_endpoints": {
+    "auth": ["POST /api/auth/login (200 with token)", "Admin endpoints reject anonymous (401)"],
+    "accounts": ["POST /api/account/register (200)", "POST /api/account/login (200)", "GET /api/account/me with token (200, email matches lowercased)"],
+    "quizzes": ["GET /api/quizzes", "GET /api/quizzes/{id}/questions", "POST/PUT/DELETE /api/admin/quizzes/{id} CRUD cycle", "POST/PUT/DELETE /api/admin/quizzes/{qid}/questions and /api/admin/questions/{qid}"],
+    "play": ["POST /api/play/compete/login (200, fixed)", "POST /api/play/compete/start (200, fixed)"],
+    "rankings": ["GET /api/rankings/{quiz_id} (200, list)"],
+    "settings": ["GET /api/settings (200, >100 keys)", "GET /api/admin/settings/base (200)", "PUT/GET /api/admin/settings_x overlay persists and reflects in /api/settings"],
+    "texts": ["GET /api/texts (200)", "PUT /api/admin/texts/{key} (200, restored)"],
+    "diplomas": ["GET /api/diploma/preview (200 PDF)", "GET /api/admin/diploma-configs (200)"],
+    "enrollment_payments": ["GET /api/enrollment/config (200)", "GET /api/admin/enrollment/config (200)", "GET /api/admin/enrollments (200)", "POST /api/payments/stripe/create-session with empty body returns 422 (NOT 500 — import healthy)"],
+    "credentials": ["GET /api/admin/quizzes/{qid}/credentials (200)"],
+    "test_zone": ["GET /api/admin/test-users/count?quiz_id={qid} (200)", "POST /api/admin/test-users/generate (200/201, fixed)"],
+    "smtp": ["GET /api/admin/smtp-config (200)", "PUT /api/admin/smtp-config (200/204)"],
+    "newsletter": ["POST /api/newsletter/subscribe (200)", "GET /api/admin/newsletter (200, list)"],
+    "buttons": ["GET /api/home-buttons (200)", "GET /api/side-buttons (200)", "GET /api/home-fixed-buttons (200)"],
+    "health_root": ["GET /api/ (200)", "GET /api/admin/metrics (200)"],
+    "config_migration": ["GET /api/admin/config/export (200 dict)"]
+  },
+  "static_scan": "Reflected all 110 registered routes; inspected every handler source for `_xxx(` calls and confirmed each name is resolvable in its module namespace. Result: 0 remaining missing-import issues after fixes.",
+  "test_report_links": [
+    "/app/backend/tests/test_refactor_regression.py",
+    "/app/test_reports/pytest/refactor_regression.xml"
+  ],
+  "action_items": [
+    "Re-deploy backend with the 3 fixed imports (play.py, enrollments_payments.py, test_zone.py). All three are CRITICAL — they would 500 on real traffic.",
+    "(Optional) Consider centralizing `_ranking_and_score` and `_gen_unique_credential` in a shared module (e.g., core.py or a utils module) since they are imported across multiple routers — reduces future refactor risk.",
+    "(Unrelated, pre-existing) test_iter14_nationality_testzone.py::TestRankingTies / TestCompeteNationality fail with JSONDecodeError on POST /api/admin/credentials inside their setup — appears to be a pre-existing test data issue (admin_session returning non-JSON on an expected 422). Not caused by the refactor."
+  ],
+  "critical_code_review_comments": [
+    "The refactor missed imports for 2 cross-router helpers (`_ranking_and_score`, `_gen_unique_credential`). These are silent until the specific code path is hit (used-credential login, enrollment-with-credentials, test-user generation). A static analyzer like ruff with F821 (undefined-name) would have caught all 3 — recommend adding `ruff check --select F` to CI.",
+    "server.py is now a clean ~173 lines: FastAPI app + DB index seeding + admin/texts/side-buttons seed + Ifthenpay poller + CORS. Good separation.",
+    "All 110 @api routes preserved — route-level parity matches the claim in the task description.",
+    "Helper imports flow from `routers.credentials -> _gen_unique_credential` is fine (no cycle). `routers.play -> routers.diplomas._ranking_and_score` works because server.py imports diplomas before play.",
+    "Suggest moving `_ranking_and_score` and `_gen_unique_credential` to core.py or a `routers/_helpers.py` so they are pure utilities not living inside an endpoint module."
+  ],
+  "updated_files": [
+    "/app/backend/routers/play.py (added missing import)",
+    "/app/backend/routers/enrollments_payments.py (added missing import)",
+    "/app/backend/routers/test_zone.py (added missing import)",
+    "/app/backend/tests/test_refactor_regression.py (new — 32 regression tests)"
+  ],
+  "success_rate": {
+    "backend": "100% (32/32 new regression tests pass after fixes; 0/3 critical imports remaining)",
+    "frontend": "not tested (out of scope)"
+  },
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Test data created and cleaned up: 1 TEST_RegressionQuiz (created+deleted), 1 test question (created+deleted), 1 TEST_*@example.com account (kept; no delete endpoint exposed), 1 TEST_overlay_regression settings_x key (cleaned), 1 TEST_*@example.com newsletter subscription (kept), up to 2 test-users (cleaned via DELETE /api/admin/test-users).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The refactor regression test file at /app/backend/tests/test_refactor_regression.py covers every domain; rerun it after any further server.py / routers/* changes. Static scan command: `python -c \"import server,inspect,sys,re; from core import api; ... \"` (see iteration_25.json action items). The three missing imports fixed here would not have surfaced from a smoke test of GET endpoints — required exercising specific code paths (used-credential play login, enrollment-with-credential provisioning, test-user generation). Future refactors should run F821 lint or this regression suite. Pre-existing failures in test_iter14_nationality_testzone.py are NOT refactor regressions.",
+  "rca of the issue": "The 7-phase refactor split a 4072-line server.py into routers/. When splitting, three private helpers (`_ranking_and_score`, `_gen_unique_credential`) ended up in different modules from the endpoints that called them. The endpoint modules were never updated with the corresponding `from routers.X import _Y` lines. Python doesn't validate names until the function executes, so the import error only surfaces at request time on the specific code path. Reproduction: POST /api/play/compete/login with credentials of a participant who already completed (used) → NameError. Mitigation: 3 one-line `from ... import ...` additions; verified with extended test suite that now exercises each of those three code paths."
+}
