@@ -1,8 +1,11 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
+import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { Plus, Trash2, Upload, ArrowLeft } from "lucide-react";
+import { Plus, Trash2, Upload, ArrowLeft, Eye } from "lucide-react";
+
+const clampN = (v, min, max, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; };
 
 const EMPTY = {
   image_path: "",
@@ -18,6 +21,7 @@ const EMPTY = {
 
 export default function AdminQuestions() {
   const { quizId } = useParams();
+  const { settings } = useApp();
   const [questions, setQuestions] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
@@ -88,6 +92,16 @@ export default function AdminQuestions() {
 
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
+  // Live preview using the global quiz appearance settings
+  const pvWidthPct = clampN(settings?.quiz_image_width_pct, 20, 100, 70);
+  const pvQuestionPx = clampN(settings?.quiz_question_text_px, 12, 48, 22);
+  const pvAnswerPx = clampN(settings?.quiz_answer_text_px, 12, 36, 16);
+  const pvAspect = settings?.quiz_image_aspect || "auto";
+  const pvFit = settings?.quiz_image_fit === "cover" ? "cover" : "contain";
+  const pvFixed = pvAspect !== "auto";
+  const pvImageUrl = form.image_path ? `${backendUrl}/api/files/${form.image_path}` : null;
+  const pvOptions = (form.options_pt || []).map((o, i) => ({ o, i })).filter(({ o }) => o && String(o).trim());
+
   return (
     <div data-testid="admin-questions-page">
       <Link to="/admin/quizzes" className="inline-flex items-center gap-1 text-sm text-[#0B1D3A]/60 mb-4"><ArrowLeft size={14}/> Voltar</Link>
@@ -146,6 +160,48 @@ export default function AdminQuestions() {
           <Plus size={16} /> {editingId ? "Atualizar pergunta" : "Adicionar pergunta"}
         </button>
       </form>
+
+      {/* Live preview — how this question looks in the game (uses Aparência do Quiz settings) */}
+      <div className="rounded-2xl bg-[#FDFBF7] p-4 sm:p-6 border border-[#0B1D3A]/10 mb-6" data-testid="question-game-preview">
+        <div className="flex items-center justify-between mb-3">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide">
+            <Eye size={13} /> Pré-visualização no jogo
+          </span>
+          <Link to="/admin/quiz-appearance" className="text-xs font-semibold text-[#005F73] hover:underline">Ajustar tamanhos</Link>
+        </div>
+
+        {pvImageUrl ? (
+          <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-5"
+            style={{ width: `${pvWidthPct}%`, maxWidth: "100%", aspectRatio: pvFixed ? pvAspect.replace("/", " / ") : undefined }}>
+            <img src={pvImageUrl} alt="" className={`bg-white ${pvFixed ? "w-full h-full" : "w-full h-auto"}`}
+              style={{ objectFit: pvFit, maxHeight: pvFixed ? undefined : "40vh" }} />
+          </div>
+        ) : (
+          <p className="text-center text-sm text-[#0B1D3A]/40 mb-5">Carrega uma imagem para a veres aqui.</p>
+        )}
+
+        <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 text-center leading-snug" style={{ fontSize: `${pvQuestionPx}px` }} data-testid="preview-q-text">
+          {form.question_pt || "A tua pergunta aparecerá aqui…"}
+        </h2>
+
+        {pvOptions.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {pvOptions.map(({ o, i }) => {
+              const correct = form.correct_index === i;
+              return (
+                <div key={i} style={{ fontSize: `${pvAnswerPx}px` }}
+                  className={`rounded-2xl border-2 px-5 py-4 text-left font-fredoka font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] ${correct ? "bg-[#2D9C5A] border-[#2D9C5A] text-white" : "bg-white border-[#0B1D3A]/10 text-[#0B1D3A]"}`}>
+                  <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 ${correct ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
+                    {String.fromCharCode(65 + i)}
+                  </span>
+                  {o}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <p className="text-[11px] text-[#0B1D3A]/40 mt-3 text-center">A opção verde é a resposta correta. Tamanhos definidos em <b>Aparência do Quiz</b>.</p>
+      </div>
 
       <div className="space-y-3">
         {questions.map((q, idx) => (
