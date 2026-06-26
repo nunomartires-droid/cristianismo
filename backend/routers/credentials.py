@@ -1,9 +1,9 @@
 """Competition credentials: generation, bulk, listing, deletion."""
-from typing import Optional, List
 import re
+import os
 import secrets as pysecrets
 from fastapi import Request, HTTPException
-from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email
+from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import class_credentials_email_html
 from models import CredentialCreate, ParticipantEdit
 

@@ -10,11 +10,11 @@ import uuid
 from typing import Optional
 from fastapi import Request, HTTPException, Response
 from pydantic import BaseModel
-from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email
+from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import enrollment_confirmation_email_html, class_credentials_email_html
-from models import EnrollmentField, EnrollmentConfigUpdate, EnrollmentSubmit
+from models import EnrollmentConfigUpdate, EnrollmentSubmit
 from routers.settings import get_settings
-from routers.credentials import _gen_unique_credential
+from routers.credentials import _gen_unique_credential, list_credentials
 
 
 CONFIRMATION_CC = os.environ.get("ENROLLMENT_CC_EMAIL", "natalmatico@eudactica.com")

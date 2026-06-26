@@ -1,5 +1,5 @@
 """Quizzes CRUD (public + admin)."""
-from typing import Optional, List
+from typing import Optional
 from fastapi import Request, HTTPException
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean
 from models import QuizCreate, QuizUpdate

@@ -12,7 +12,6 @@ Backend tests for the new 5-point batch (P1.1, P2, P3, P4, P5).
 
 import os
 import re
-import time
 import uuid
 
 import pytest

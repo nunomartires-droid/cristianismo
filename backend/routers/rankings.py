@@ -1,6 +1,6 @@
 """Public rankings + admin results management."""
 from typing import List
-from fastapi import Request, HTTPException
+from fastapi import Request
 from pydantic import BaseModel
 from core import api, db, _clean, _ensure_admin
 

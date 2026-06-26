@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Request, HTTPException, Response
 from pydantic import BaseModel
 from core import (
-    api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email,
+    api, db, _ensure_admin, logger,
     DIPLOMA_CATEGORIES, CATEGORY_DEFS,
 )
 from storage import get_object
@@ -372,7 +372,7 @@ async def teacher_diplomas_pdf(email: str, lang: str = "pt"):
 @api.get("/diploma/teacher/png")
 async def teacher_diplomas_png(email: str, lang: str = "pt"):
     """All diplomas as PNGs, bundled in a ZIP (one image per student)."""
-    import io, zipfile, re
+    import io, zipfile
     entries, common = await _teacher_entries(email, lang)
     pdf = generate_diplomas_pdf(entries, common)
     import fitz  # PyMuPDF

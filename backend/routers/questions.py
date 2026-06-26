@@ -1,5 +1,4 @@
 """Questions CRUD (public list + admin)."""
-from typing import Optional, List
 import random
 from fastapi import Request, HTTPException
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean

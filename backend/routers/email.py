@@ -2,10 +2,9 @@
 import os
 from typing import Optional
 from fastapi import Request, HTTPException
-from core import api, db, _ensure_admin, _gen_id, _now_iso, _send_email
-from email_service import credential_email_html, class_credentials_email_html
+from core import api, db, _ensure_admin, _send_email
+from email_service import credential_email_html
 from models import SendCredentialReq
-from routers.settings import get_settings
 
 
 @api.post("/admin/send-credential")

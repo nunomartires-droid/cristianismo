@@ -5,7 +5,7 @@ import httpx
 from typing import Optional
 from fastapi import Request, HTTPException
 from pydantic import BaseModel
-from core import api, db, _gen_id, _now_iso, _clean
+from core import api, db, _gen_id, _now_iso, _ensure_admin, logger
 from auth import hash_password, verify_password, create_access_token, get_current_account
 from models import AccountRegister, AccountLogin
 from routers.settings import get_settings

@@ -8,7 +8,6 @@ Test suite for the 9-REQ batch (iteration 11):
 - REQ9: default enrollment price 0.50 EUR / 0.40 GBP when quiz has no own price.
 """
 import os
-import time
 import uuid
 import pytest
 import requests

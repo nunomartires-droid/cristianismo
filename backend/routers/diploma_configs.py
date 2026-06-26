@@ -1,8 +1,8 @@
 """Diploma configs per category (admin)."""
 from typing import Optional
-from fastapi import Request
+from fastapi import Request, HTTPException
 from pydantic import BaseModel
-from core import api, db, _ensure_admin, _now_iso, _clean, DIPLOMA_CATEGORIES, CATEGORY_DEFS
+from core import api, db, _ensure_admin, DIPLOMA_CATEGORIES, CATEGORY_DEFS
 
 
 class DiplomaConfigUpdate(BaseModel):

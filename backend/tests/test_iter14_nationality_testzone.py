@@ -7,7 +7,6 @@ Iteration 14 — Backend tests for:
 - Bug-fix regression: POST /api/diploma/teacher/check returns configured BO message
 """
 import os
-import time
 import uuid
 import requests
 import pytest
@@ -101,7 +100,6 @@ class TestTestZone:
     def test_test_user_diploma_pdf(self, admin_session, quiz_id):
         res = admin_session.get(f"{BASE_URL}/api/admin/quizzes/{quiz_id}/results").json()
         assert res, "no results to test diploma on"
-        part_id = res[0]["id"] if "id" in res[0] else res[0].get("participation_id")
         # admin_results returns participations docs — check keys
         # Try /api/diploma/{participation_id}
         # Need to find participation_id key

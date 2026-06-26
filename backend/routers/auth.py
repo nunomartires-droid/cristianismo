@@ -1,5 +1,5 @@
 """Admin authentication (login/logout)."""
-from fastapi import Response, Request, HTTPException
+from fastapi import Response, HTTPException
 from core import api, db
 from auth import verify_password, create_access_token
 from models import LoginReq

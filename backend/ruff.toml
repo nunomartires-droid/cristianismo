@@ -1,0 +1,11 @@
+# Ruff config — guards against the bug class that bit the modular refactor.
+# F821 (undefined name) catches missing cross-module imports BEFORE they 500 at runtime.
+# F401 (unused import) keeps router headers tidy after code moves.
+#
+# Run:   cd /app/backend && ruff check --select F .
+# Autofix: cd /app/backend && ruff check --select F --fix .
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["F"]

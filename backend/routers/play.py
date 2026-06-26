@@ -1,5 +1,5 @@
 """Competition play: login, start (timed) and submit results."""
-from fastapi import Request, HTTPException
+from fastapi import HTTPException
 from core import api, db, _gen_id, _now_iso, _clean
 from routers.settings import get_settings
 from routers.diplomas import _ranking_and_score

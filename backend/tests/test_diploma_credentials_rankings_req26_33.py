@@ -7,7 +7,6 @@ Run with:
 """
 import os
 import io
-import time
 import pytest
 import requests
 

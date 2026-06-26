@@ -1,7 +1,6 @@
 """NATALMATICO backend API tests."""
 import io
 import os
-import time
 import pytest
 import requests
 

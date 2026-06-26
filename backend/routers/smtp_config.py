@@ -1,9 +1,9 @@
 """Admin-managed SMTP credentials + test email."""
 import os
 from typing import Optional
-from fastapi import Request, HTTPException
+from fastapi import Request
 from pydantic import BaseModel
-from core import api, db, _ensure_admin
+from core import api, db, _ensure_admin, _gen_id, _now_iso
 from email_service import send_email
 
 

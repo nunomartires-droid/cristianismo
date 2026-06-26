@@ -1,6 +1,6 @@
 """Admin settings (base + X overlay), config export/import, and PT->EN i18n sync."""
 from fastapi import Request, HTTPException, UploadFile, File, Response
-from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean
+from core import api, db, _ensure_admin, _gen_id, _now_iso, logger
 from storage import put_object, get_object, APP_NAME
 from models import SettingsUpdate
 from routers.settings import get_settings, _base_settings

@@ -1,7 +1,7 @@
 """Admin test zone: generate/delete dummy competitors for a quiz."""
 import random
 from fastapi import Request, HTTPException
-from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean
+from core import api, db, _ensure_admin, _gen_id, _now_iso
 from countries import COUNTRY_CODES
 from pydantic import BaseModel
 from routers.credentials import _gen_unique_credential
