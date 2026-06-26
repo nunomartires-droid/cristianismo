@@ -5,6 +5,7 @@ import { useApp } from "../contexts/AppContext";
 import ClayCard, { BUTTON_COLORS, paletteFromColor } from "./ClayCard";
 import { getButtonIcon } from "../lib/buttonIcons";
 import PromoCard from "./PromoCard";
+import { CARD2_DEFAULTS } from "./PromoCardEditor";
 import CornerLaptop from "./CornerLaptop";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
@@ -94,6 +95,8 @@ export default function SideButtons() {
   const promo = settings.promo_card;
   const promoInline = promo && promo.enabled !== false && (promo.anchor || "below_alunos") === "below_alunos";
   const InlinePromo = promoInline ? <PromoCard promo={promo} lang={lang} backendUrl={backendUrl} inline /> : null;
+  const promo2 = settings.promo_card_2;
+  const InlinePromo2 = (promo2 && promo2.enabled) ? <PromoCard promo={{ ...CARD2_DEFAULTS, ...promo2 }} lang={lang} backendUrl={backendUrl} inline /> : null;
   const laptop = settings.corner_laptop;
   const laptopOn = laptop && laptop.enabled !== false;
   const InlineLaptop = laptopOn ? <CornerLaptop config={laptop} lang={lang} backendUrl={backendUrl} inline /> : null;
@@ -200,13 +203,14 @@ export default function SideButtons() {
         {InlineLaptop}
       </div>
 
-      {/* Mobile/tablet: stacked below content */}
+      {/* Mobile/tablet: stacked below content. Order: alunos, geral, docentes, laptop, loja, caixa inferior */}
       <div className="lg:hidden mt-12 space-y-10 px-4 sm:px-6 max-w-2xl mx-auto" data-testid="side-buttons-mobile">
         <Block items={alunos} group="alunos" align="left" />
         {geralOn && <Block items={geral} group="geral" align="left" />}
-        {InlinePromo}
         <Block items={docentes} group="docentes" align="left" />
-        {laptopOn && laptop.hide_mobile === false && InlineLaptop}
+        {laptopOn && laptop.hide_mobile !== true && InlineLaptop}
+        {InlinePromo}
+        {InlinePromo2}
       </div>
     </>
   );

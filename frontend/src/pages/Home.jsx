@@ -264,12 +264,14 @@ export default function Home() {
         <DiplomaFetchModal mode={diplomaMode} lang={lang} onClose={() => setDiplomaMode(null)} />
       )}
       {settings.promo_card_2?.enabled && (
-        <PromoCard
-          promo={{ ...CARD2_DEFAULTS, ...settings.promo_card_2 }}
-          lang={lang}
-          backendUrl={backendUrl}
-          anchorStyle={{ position: "absolute", left: "50%", bottom: `${settings.promo_card_2.offset_y ?? 24}px`, transform: "translateX(-50%)", zIndex: 30 }}
-        />
+        <div className="hidden lg:block">
+          <PromoCard
+            promo={{ ...CARD2_DEFAULTS, ...settings.promo_card_2 }}
+            lang={lang}
+            backendUrl={backendUrl}
+            anchorStyle={{ position: "absolute", left: "50%", bottom: `${settings.promo_card_2.offset_y ?? 24}px`, transform: "translateX(-50%)", zIndex: 30 }}
+          />
+        </div>
       )}
     </div>
     <SideButtons />
