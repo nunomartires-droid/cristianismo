@@ -24,6 +24,12 @@ Ver `/app/memory/test_credentials.md`.
   - Secção Admin "Rodapé & Newsletter": contactos, redes sociais, copyright, newsletter (título/subtítulo), botão Subscrever (label PT/EN + cor via ColorSelect), e toggles + URLs editáveis dos links legais (Termos, Privacidade, Livro de Reclamações). (`AdminSettings.jsx`)
   - Novos campos backend + defaults: `footer_terms_enabled/url`, `footer_privacy_enabled/url`, `footer_reclamacoes_enabled`, `footer_subscribe_label_pt/en`, `footer_subscribe_color`. (`server.py`)
   - Reorganização dos separadores do Admin em secções: GERAL, CONCURSO, APARÊNCIA, COMUNICAÇÃO, FERRAMENTAS. (`AdminLayout.jsx`)
+- **Refatoração modular do backend** (2026-06-26) — `server.py` de **4072 → ~173 linhas** (entrypoint fino), zero alterações de comportamento, **110/110 rotas preservadas** (verificado por diff), testing agent 32/32 testes de regressão. Nova arquitetura:
+  - `core.py`: env, logger, cliente Mongo, `db`, router partilhado `api` (prefix `/api`), helpers base (`_now_iso`, `_gen_id`, `_clean`, `_ensure_admin`, `_send_email`) e constantes `DIPLOMA_CATEGORIES`/`CATEGORY_DEFS`.
+  - `models.py`: modelos Pydantic partilhados.
+  - `routers/`: auth, accounts, quizzes, questions, uploads, credentials, test_zone, play, rankings, texts, settings (`get_settings`/`_base_settings`), site_config (settings admin + config export/import + i18n sync), buttons, email, diplomas, enrollments_payments (inscrições + Stripe/PayPal/Ifthenpay + poller), smtp_config, newsletter, email_logs, diploma_configs, health.
+  - `server.py`: cria `FastAPI`, importa todos os routers (regista rotas no `api`), startup (seed admin/textos/botões, índices DB, poller Ifthenpay), CORS, `include_router`.
+  - Cross-imports (sem ciclos): `play → diplomas._ranking_and_score`; `test_zone`/`enrollments_payments → credentials._gen_unique_credential`; vários → `settings.get_settings`; `payments → enrollments` (mesmo módulo).
 
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
