@@ -115,7 +115,6 @@ function AppRoutes() {
         <Route path="side-buttons" element={<AdminSideButtons />} />
         <Route path="test-zone" element={<AdminTestZone />} />
         <Route path="metrics" element={<AdminMetrics />} />
-        <Route path="settings" element={<AdminSettings />} />
         <Route path="settings-x" element={<AdminSettings variant="x" />} />
         <Route path="effects" element={<AdminEffects />} />
         <Route path="migration" element={<AdminMigration />} />
