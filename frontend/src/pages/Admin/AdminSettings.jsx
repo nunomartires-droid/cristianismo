@@ -4,7 +4,6 @@ import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Image as ImageIcon, Eye, Music, Volume2, Languages } from "lucide-react";
 import CornerLaptopEditor from "../../components/CornerLaptopEditor";
-import HeroLogoEditor from "../../components/HeroLogoEditor";
 import ColorField from "../../components/ColorField";
 import { FONT_OPTIONS } from "../../lib/fontOptions";
 import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
@@ -107,9 +106,6 @@ export default function AdminSettings({ variant = "base" }) {
   const cl = form.corner_laptop || {};
   const setCL = (key, val) => { dirty.current.add("corner_laptop"); setForm((f) => ({ ...f, corner_laptop: { ...(f.corner_laptop || {}), [key]: val } })); };
   const uploadCL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setCL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
-  const hl = form.hero_logo || {};
-  const setHL = (key, val) => { dirty.current.add("hero_logo"); setForm((f) => ({ ...f, hero_logo: { ...(f.hero_logo || {}), [key]: val } })); };
-  const uploadHL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setHL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const applyBgMode = (m) => {
     if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
     else if (m === "full_image") { set("bg_height_mode", "auto"); set("bg_fit", "cover"); set("bg_fixed", false); }
@@ -280,10 +276,6 @@ export default function AdminSettings({ variant = "base" }) {
               pc={pc} setPC={setPC} uploadPC={uploadPC} previewLang={previewLang} setPreviewLang={setPreviewLang} backendUrl={backendUrl} />
           </div>
         )}
-
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logótipo principal + Badge (zona central)</h2>
-        <p className="text-xs text-[#0B1D3A]/50 -mt-2">Carrega a imagem do logótipo (PT/EN) e configura o badge (texto editável, cores, efeitos e tempo de entrada).</p>
-        <HeroLogoEditor hl={hl} setHL={setHL} uploadHL={uploadHL} backendUrl={backendUrl} />
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Portátil + Etiqueta (canto inferior direito)</h2>
         <p className="text-xs text-[#0B1D3A]/50 -mt-2">Portátil em CSS com imagem/gradiente no ecrã e balão editável (ex.: "Experimenta o jogo!"). Fica fixo no canto inferior direito.</p>
