@@ -43,18 +43,23 @@ export default function AdminLayout() {
   };
 
   const nav = [
+    { section: "Geral" },
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/admin/metrics", label: "Health & Métricas", icon: Activity },
+    { section: "Concurso" },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
     { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
     { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },
-    { to: "/admin/emails", label: "Emails", icon: Mail },
     { to: "/admin/diplomas", label: "Diplomas", icon: Award },
-    { to: "/admin/side-buttons", label: "Botões X", icon: MousePointerClick },
-    { to: "/admin/test-zone", label: "Zona de Testes", icon: FlaskConical },
-    { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
-    { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },
+    { section: "Aparência" },
     { to: "/admin/settings-x", label: "Definições X", icon: Cog },
+    { to: "/admin/side-buttons", label: "Botões X", icon: MousePointerClick },
+    { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },
+    { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
+    { section: "Comunicação" },
+    { to: "/admin/emails", label: "Emails", icon: Mail },
+    { section: "Ferramentas" },
+    { to: "/admin/test-zone", label: "Zona de Testes", icon: FlaskConical },
     { to: "/admin/migration", label: "Migração", icon: DatabaseBackup },
   ];
 
@@ -92,7 +97,12 @@ export default function AdminLayout() {
           </button>
         </div>
         <nav className="p-3 space-y-1 flex-1">
-          {nav.map((n) => (
+          {nav.map((n, i) =>
+            n.section ? (
+              <p key={`sec-${i}`} className="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-wider text-white/35 first:pt-1">
+                {n.section}
+              </p>
+            ) : (
             <NavLink
               key={n.to}
               to={n.to}
@@ -107,7 +117,8 @@ export default function AdminLayout() {
               <n.icon size={18} />
               {n.label}
             </NavLink>
-          ))}
+            )
+          )}
         </nav>
         <button
           onClick={logout}

@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { Mail, Phone, MessageCircle, Instagram, Facebook, Youtube, Send } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
+import SiteButton from "./SiteButton";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -18,6 +19,15 @@ export default function Footer() {
   const phone = settings.footer_phone;
   const whatsapp = settings.footer_whatsapp;
   const reclamacoes = settings.footer_reclamacoes_url;
+  const termsOn = settings.footer_terms_enabled !== false;
+  const privacyOn = settings.footer_privacy_enabled !== false;
+  const reclamacoesOn = settings.footer_reclamacoes_enabled !== false && !!reclamacoes;
+  const termsUrl = settings.footer_terms_url || "/terms";
+  const privacyUrl = settings.footer_privacy_url || "/privacy";
+  const subscribeLabel = (lang === "en"
+    ? (settings.footer_subscribe_label_en || "SUBSCRIBE")
+    : (settings.footer_subscribe_label_pt || "SUBSCREVER"));
+  const subscribeColor = settings.footer_subscribe_color || "gold";
   const socials = [
     { url: settings.social_instagram, Icon: Instagram, label: "Instagram" },
     { url: settings.social_facebook, Icon: Facebook, label: "Facebook" },
@@ -67,9 +77,10 @@ export default function Footer() {
                 <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#FFD93D]" data-testid="newsletter-consent" />
                 <span>{tr("Aceito receber comunicações por e-mail. Posso cancelar a qualquer momento.", "I agree to receive emails. I can unsubscribe anytime.")}</span>
               </label>
-              <button type="submit" disabled={busy} className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#FFD93D] text-[#0B1D3A] font-fredoka font-bold text-lg py-4 hover:bg-[#ffe35c] transition-colors disabled:opacity-60 shadow-[0_6px_0_#C99700]" data-testid="newsletter-submit">
-                <Send size={18} /> {tr("SUBSCREVER", "SUBSCRIBE")}
-              </button>
+              <SiteButton type="submit" disabled={busy} color={subscribeColor} icon={Send}
+                fullWidth size="lg" testId="newsletter-submit">
+                {subscribeLabel}
+              </SiteButton>
             </form>
           </div>
 
@@ -122,9 +133,9 @@ export default function Footer() {
         {/* Bottom bar */}
         <div className="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-nunito text-white/75">
-            <a href="/terms" className="hover:text-white transition-colors" data-testid="footer-terms-link">{tr("Termos e Condições", "Terms & Conditions")}</a>
-            <a href="/privacy" className="hover:text-white transition-colors" data-testid="footer-privacy-link">{tr("Política de Privacidade", "Privacy Policy")}</a>
-            {reclamacoes && (
+            {termsOn && <a href={termsUrl} className="hover:text-white transition-colors" data-testid="footer-terms-link">{tr("Termos e Condições", "Terms & Conditions")}</a>}
+            {privacyOn && <a href={privacyUrl} className="hover:text-white transition-colors" data-testid="footer-privacy-link">{tr("Política de Privacidade", "Privacy Policy")}</a>}
+            {reclamacoesOn && (
               <a href={reclamacoes} target="_blank" rel="noreferrer" className="hover:text-white transition-colors" data-testid="footer-reclamacoes-link">{tr("Livro de Reclamações", "Complaints Book")}</a>
             )}
           </div>

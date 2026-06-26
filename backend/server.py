@@ -320,6 +320,14 @@ class SettingsUpdate(BaseModel):
     footer_phone: Optional[str] = None
     footer_whatsapp: Optional[str] = None
     footer_reclamacoes_url: Optional[str] = None
+    footer_terms_enabled: Optional[bool] = None
+    footer_terms_url: Optional[str] = None
+    footer_privacy_enabled: Optional[bool] = None
+    footer_privacy_url: Optional[str] = None
+    footer_reclamacoes_enabled: Optional[bool] = None
+    footer_subscribe_label_pt: Optional[str] = None
+    footer_subscribe_label_en: Optional[str] = None
+    footer_subscribe_color: Optional[str] = None
     social_instagram: Optional[str] = None
     social_facebook: Optional[str] = None
     social_youtube: Optional[str] = None
@@ -1600,6 +1608,14 @@ async def _base_settings():
         "footer_phone": "+351 965548578",
         "footer_whatsapp": "351965548578",
         "footer_reclamacoes_url": "https://www.livroreclamacoes.pt/",
+        "footer_terms_enabled": True,
+        "footer_terms_url": "/terms",
+        "footer_privacy_enabled": True,
+        "footer_privacy_url": "/privacy",
+        "footer_reclamacoes_enabled": True,
+        "footer_subscribe_label_pt": "SUBSCREVER",
+        "footer_subscribe_label_en": "SUBSCRIBE",
+        "footer_subscribe_color": "gold",
         "social_instagram": "https://instagram.com/eudactica",
         "social_facebook": "https://facebook.com/eudactica",
         "social_youtube": "https://youtube.com/@eudactica",

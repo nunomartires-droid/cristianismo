@@ -7,6 +7,7 @@ import CornerLaptopEditor from "../../components/CornerLaptopEditor";
 import HeroLogoEditor from "../../components/HeroLogoEditor";
 import PromoCardEditor from "../../components/PromoCardEditor";
 import ColorField from "../../components/ColorField";
+import { ColorSelect } from "../../components/ClayCard";
 import { FONT_OPTIONS } from "../../lib/fontOptions";
 import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
 import AdminPromoCard1Section from "../../components/admin/AdminPromoCard1Section";
@@ -298,6 +299,95 @@ export default function AdminSettings({ variant = "base" }) {
         <CornerLaptopEditor cl={cl} setCL={setCL} uploadCL={uploadCL} backendUrl={backendUrl} />
 
         <AdminCountdownSection form={form} set={set} previewLang={previewLang} setPreviewLang={setPreviewLang} />
+
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Rodapé & Newsletter</h2>
+        <p className="text-xs text-[#0B1D3A]/50 -mt-2">Contactos, redes sociais, newsletter, botão de subscrição e links legais do rodapé.</p>
+
+        {/* Contactos + redes sociais */}
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <p className="text-sm font-semibold text-[#0B1D3A]/80">Contactos e redes sociais</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block text-sm">Email
+              <input value={form.footer_email || ""} onChange={(e) => set("footer_email", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-email-input" />
+            </label>
+            <label className="block text-sm">Telefone
+              <input value={form.footer_phone || ""} onChange={(e) => set("footer_phone", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-phone-input" />
+            </label>
+            <label className="block text-sm">WhatsApp (só dígitos)
+              <input value={form.footer_whatsapp || ""} onChange={(e) => set("footer_whatsapp", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-whatsapp-input" />
+            </label>
+            <label className="block text-sm">Cor de fundo do rodapé
+              <ColorField value={form.footer_bg_color || "#0B1D3A"} onChange={(e) => set("footer_bg_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-bg-color" />
+            </label>
+            <label className="block text-sm">Instagram (URL)
+              <input value={form.social_instagram || ""} onChange={(e) => set("social_instagram", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-instagram-input" />
+            </label>
+            <label className="block text-sm">Facebook (URL)
+              <input value={form.social_facebook || ""} onChange={(e) => set("social_facebook", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-facebook-input" />
+            </label>
+            <label className="block text-sm">YouTube (URL)
+              <input value={form.social_youtube || ""} onChange={(e) => set("social_youtube", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-youtube-input" />
+            </label>
+          </div>
+          <label className="block text-sm">Copyright (PT)
+            <input value={form.footer_text_pt || ""} onChange={(e) => set("footer_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-copyright-pt" />
+          </label>
+          <label className="block text-sm">Copyright (EN)
+            <input value={form.footer_text_en || ""} onChange={(e) => set("footer_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-copyright-en" />
+          </label>
+        </div>
+
+        {/* Newsletter + botão Subscrever */}
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <p className="text-sm font-semibold text-[#0B1D3A]/80">Newsletter e botão "Subscrever"</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block text-sm">Título (PT)
+              <input value={form.newsletter_title_pt || ""} onChange={(e) => set("newsletter_title_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-title-pt" />
+            </label>
+            <label className="block text-sm">Title (EN)
+              <input value={form.newsletter_title_en || ""} onChange={(e) => set("newsletter_title_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-title-en" />
+            </label>
+            <label className="block text-sm">Subtítulo (PT)
+              <input value={form.newsletter_subtitle_pt || ""} onChange={(e) => set("newsletter_subtitle_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-subtitle-pt" />
+            </label>
+            <label className="block text-sm">Subtitle (EN)
+              <input value={form.newsletter_subtitle_en || ""} onChange={(e) => set("newsletter_subtitle_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-subtitle-en" />
+            </label>
+            <label className="block text-sm">Texto do botão (PT)
+              <input value={form.footer_subscribe_label_pt ?? "SUBSCREVER"} onChange={(e) => set("footer_subscribe_label_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-subscribe-label-pt" />
+            </label>
+            <label className="block text-sm">Button text (EN)
+              <input value={form.footer_subscribe_label_en ?? "SUBSCRIBE"} onChange={(e) => set("footer_subscribe_label_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-subscribe-label-en" />
+            </label>
+          </div>
+          <label className="block text-sm">Cor do botão "Subscrever"
+            <ColorSelect value={form.footer_subscribe_color || "gold"} onChange={(v) => set("footer_subscribe_color", v)}
+              testId="footer-subscribe-color" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" />
+          </label>
+          <p className="text-xs text-[#0B1D3A]/50">O botão herda o formato/efeito/tipo de letra global dos botões da Home (Definições X), mantendo esta cor.</p>
+        </div>
+
+        {/* Links legais */}
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
+          <p className="text-sm font-semibold text-[#0B1D3A]/80">Links legais (rodapé inferior)</p>
+          {[
+            ["footer_terms_enabled", "footer_terms_url", "Termos e Condições", "/terms", "footer-terms"],
+            ["footer_privacy_enabled", "footer_privacy_url", "Política de Privacidade", "/privacy", "footer-privacy"],
+            ["footer_reclamacoes_enabled", "footer_reclamacoes_url", "Livro de Reclamações", "https://www.livroreclamacoes.pt/", "footer-reclamacoes"],
+          ].map(([enField, urlField, label, ph, tid]) => (
+            <div key={enField} className="flex items-center gap-3 rounded-xl border border-[#0B1D3A]/10 p-3">
+              <button type="button" onClick={() => set(enField, form[enField] === false)} data-testid={`${tid}-toggle`}
+                className={`w-12 h-7 rounded-full transition shrink-0 ${form[enField] !== false ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}>
+                <span className={`absolute top-1 ${form[enField] !== false ? "left-6" : "left-1"} w-5 h-5 rounded-full bg-white transition-all`} />
+              </button>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-[#0B1D3A]">{label}</p>
+                <input value={form[urlField] ?? ph} onChange={(e) => set(urlField, e.target.value)} placeholder={ph}
+                  className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid={`${tid}-url`} />
+              </div>
+            </div>
+          ))}
+        </div>
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Ranking público</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">

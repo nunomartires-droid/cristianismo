@@ -46,6 +46,11 @@ export default function AdminCountdownSection({ form, set, previewLang, setPrevi
               <option value="header_below_buttons">Abaixo dos botões Início/EN (dentro do cabeçalho)</option>
               <option value="right_of_logo">À direita do logo (dentro do cabeçalho)</option>
               <option value="below_logo_corner">Canto sup. esquerdo (abaixo do logo)</option>
+              <option value="above_alunos">Acima da coluna "Alunos" (esquerda)</option>
+              <option value="above_docentes">Acima da coluna "Docentes" (direita)</option>
+              <option value="above_laptop">Acima do portátil (canto inf. direito)</option>
+              <option value="above_loja">Acima da "Loja online" (cartão promo)</option>
+              <option value="above_bottom_box">Acima da caixa inferior</option>
             </select>
           </label>
           <label className="block text-sm">Tamanho

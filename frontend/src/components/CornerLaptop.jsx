@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 export function parseYouTubeId(input) {
@@ -18,6 +18,7 @@ export const CORNER_LAPTOP_DEFAULTS = {
   width: 320,
   link: "",
   float_anim: true,
+  screen_popup_enabled: true,
   // frame
   lid_color: "#0EA5E9",
   base_color: "#0B1D3A",
@@ -99,6 +100,7 @@ const SHADOWS = {
 
 export default function CornerLaptop({ config, lang = "pt", backendUrl, preview = false, inline = false }) {
   const navigate = useNavigate();
+  const [popupOpen, setPopupOpen] = useState(false);
   const c = { ...CORNER_LAPTOP_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
 
@@ -122,11 +124,17 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
   const tail = Math.max(12, Math.round(tagSize * 0.7));
   const is3d = c.card_view === "real3d";
 
+  const hasVideo = !!(ytId || videoUrl);
+  const popupOn = c.screen_popup_enabled !== false && hasVideo;
+
   const handleClick = () => {
-    if (preview || !c.link) return;
+    if (preview) return;
+    if (popupOn) { setPopupOpen(true); return; }
+    if (!c.link) return;
     if (/^https?:\/\//.test(c.link)) window.open(c.link, "_blank", "noopener");
     else navigate(c.link);
   };
+  const clickable = !preview && (popupOn || !!c.link);
 
   // ---- Tag / speech bubble ----
   const TAG_POS = {
@@ -217,7 +225,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
     const sceneH = Math.round((screenUnitH + baseDepth) * 1.05);
     const keys = "repeating-linear-gradient(90deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 22px), repeating-linear-gradient(0deg, rgba(0,0,0,0.55) 0 2px, transparent 2px 22px)";
     body = (
-      <div onClick={handleClick} style={{ width: sceneW, height: sceneH, perspective: `${c.persp ?? 1500}px`, cursor: !preview && c.link ? "pointer" : "default" }}>
+      <div onClick={handleClick} style={{ width: sceneW, height: sceneH, perspective: `${c.persp ?? 1500}px`, cursor: clickable ? "pointer" : "default" }}>
         <div style={{ position: "relative", width: "100%", height: "100%", transformStyle: "preserve-3d", transform: `rotateX(${c.scene_rx ?? -4}deg) rotateY(${c.scene_ry ?? -18}deg) rotateZ(${c.scene_rz ?? 0}deg)` }}>
           {/* Screen panel (stands up, leans back) */}
           <div style={{
@@ -248,7 +256,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
     const baseH = Math.max(10, Math.round(W * 0.05));
     const hingeH = Math.max(5, Math.round(W * 0.016));
     body = (
-      <div onClick={handleClick} style={{ cursor: !preview && c.link ? "pointer" : "default", transform: VIEWS[c.card_view || "flat"], transformStyle: VIEWS[c.card_view || "flat"] ? "preserve-3d" : undefined }}>
+      <div onClick={handleClick} style={{ cursor: clickable ? "pointer" : "default", transform: VIEWS[c.card_view || "flat"], transformStyle: VIEWS[c.card_view || "flat"] ? "preserve-3d" : undefined }}>
         {screenFace}
         <div style={{ width: W * 0.5, height: hingeH, margin: "0 auto", background: `linear-gradient(180deg, ${c.base_color || "#AFB3BC"}, rgba(0,0,0,0.25))`, borderRadius: "0 0 4px 4px" }} />
         <div style={{
@@ -274,22 +282,46 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
 
   const wrapperFx = c.float_anim ? "promo-card-fx-float" : "";
 
+  const popup = popupOpen ? (
+    <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4"
+      onClick={() => setPopupOpen(false)} data-testid="corner-laptop-popup">
+      <button onClick={() => setPopupOpen(false)} aria-label="Fechar" data-testid="corner-laptop-popup-close"
+        className="absolute top-5 right-5 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors text-2xl leading-none">×</button>
+      <div className="w-full max-w-4xl aspect-video rounded-2xl overflow-hidden shadow-2xl bg-black" onClick={(e) => e.stopPropagation()}>
+        {ytId ? (
+          <iframe title="laptop-video-popup"
+            src={`https://www.youtube.com/embed/${ytId}?autoplay=1&controls=1&modestbranding=1&playsinline=1&rel=0`}
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
+            style={{ width: "100%", height: "100%", border: 0 }} />
+        ) : videoUrl ? (
+          <video src={videoUrl} autoPlay controls playsInline style={{ width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />
+        ) : null}
+      </div>
+    </div>
+  ) : null;
+
   if (inline) {
     return (
+      <>
       <div className="w-full flex justify-center md:justify-end max-[1023px]:!-mb-32" data-testid="corner-laptop-wrap"
         style={{ marginTop: `${c.offset_y ?? 20}px` }}>
         <div className="origin-top scale-[0.8] sm:scale-90 md:scale-100">
           <div className={wrapperFx} style={{ transform: `translateX(${Number(c.offset_x) || 0}px)` }}>{assembly}</div>
         </div>
       </div>
+      {popup}
+      </>
     );
   }
 
   return (
+    <>
     <div className={`fixed ${c.hide_mobile ? "hidden md:block" : "block"}`}
       style={{ right: `${c.offset_x ?? 20}px`, bottom: `${c.offset_y ?? 20}px`, zIndex: c.z_index ?? 30 }}
       data-testid="corner-laptop-wrap">
       <div className={wrapperFx}>{assembly}</div>
     </div>
+    {popup}
+    </>
   );
 }

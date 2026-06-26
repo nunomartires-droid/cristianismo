@@ -7,6 +7,7 @@ import { getButtonIcon } from "../lib/buttonIcons";
 import PromoCard from "./PromoCard";
 import { CARD2_DEFAULTS } from "./PromoCardEditor";
 import CornerLaptop from "./CornerLaptop";
+import Countdown from "./Countdown";
 
 const sortByOrder = (a, b) => (a.order || 0) - (b.order || 0);
 
@@ -100,8 +101,12 @@ export default function SideButtons() {
   const laptop = settings.corner_laptop;
   const laptopOn = laptop && laptop.enabled !== false;
   const InlineLaptop = laptopOn ? <CornerLaptop config={laptop} lang={lang} backendUrl={backendUrl} inline /> : null;
-  const geralOn = settings.side_geral_enabled !== false && geral.length > 0;
-  const widthPct = settings.side_block_width_pct ?? 20;
+  const cdPos = settings.countdown_position;
+  const cdOn = settings.countdown_enabled === true;
+  const Cd = (pos, extra = "") => (cdOn && cdPos === pos)
+    ? <div className={`flex justify-center mb-4 ${extra}`} data-testid={`countdown-${pos}`}><Countdown /></div>
+    : null;
+  const geralOn = settings.side_geral_enabled !== false && geral.length > 0;  const widthPct = settings.side_block_width_pct ?? 20;
   const alunosTop = settings.side_alunos_top_pct ?? 5;
   const alunosLeft = settings.side_alunos_left_pct ?? 3;
   const docTop = settings.side_docentes_top_pct ?? 5;
@@ -194,22 +199,31 @@ export default function SideButtons() {
     <>
       {/* Desktop: floating boxes positioned over the background panels (% of full-width area) */}
       <div className="hidden lg:block absolute z-20" style={{ top: `${alunosTop}%`, left: `${alunosLeft}%`, width: `${widthPct}%` }} data-testid="side-col-alunos">
+        {Cd("above_alunos")}
         <Block items={alunos} group="alunos" align="left" />
         {geralOn && <div className="mt-6"><Block items={geral} group="geral" align="left" /></div>}
+        {Cd("above_loja")}
         {InlinePromo}
       </div>
       <div className="hidden lg:block absolute z-20" style={{ top: `${docTop}%`, right: `${docRight}%`, width: `${widthPct}%` }}>
+        {Cd("above_docentes")}
         <Block items={docentes} group="docentes" align="right" />
+        {Cd("above_laptop")}
         {InlineLaptop}
       </div>
 
       {/* Mobile/tablet: stacked below content. Order: alunos, geral, docentes, laptop, loja, caixa inferior */}
       <div className="lg:hidden mt-2 space-y-8 px-4 sm:px-6 max-w-2xl mx-auto" data-testid="side-buttons-mobile">
+        {Cd("above_alunos")}
         <Block items={alunos} group="alunos" align="left" />
         {geralOn && <Block items={geral} group="geral" align="left" />}
+        {Cd("above_docentes")}
         <Block items={docentes} group="docentes" align="left" />
+        {Cd("above_laptop")}
         {laptopOn && laptop.hide_mobile !== true && InlineLaptop}
+        {Cd("above_loja")}
         {InlinePromo && <div className="flex justify-center [&>div]:!ml-0">{InlinePromo}</div>}
+        {Cd("above_bottom_box")}
         {InlinePromo2 && <div className="flex justify-center [&>div]:!ml-0 pb-20">{InlinePromo2}</div>}
       </div>
     </>

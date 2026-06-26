@@ -1,0 +1,50 @@
+{
+  "summary": "Verified all 6 P0 items from Message 582 end-to-end. Admin login, sidebar reorganization with section dividers (GERAL/CONCURSO/APARÊNCIA/COMUNICAÇÃO/FERRAMENTAS), all nav-* testids resolve correctly. Settings-X 'Rodapé & Newsletter' section editable & persists; legal-link toggles (terms/privacy/reclamacoes) + URLs work; subscribe label PT/EN + ColorSelect work; reloading public Home reflects saved changes. Countdown supports new positions above_laptop (renders above the corner laptop on right column) and above_alunos (renders above the Alunos column). Corner-laptop click opens fullscreen popup modal; both the × button and backdrop click close it. Footer SUBSCREVER button now uses the global SiteButton (clay/pill format, Send icon, gold). Newsletter form submission returns success toast 'Subscrição feita com sucesso! 🎄'.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      { "screen": "/admin/settings-x — Rodapé & Newsletter legal toggles", "issues": [
+        "footer-terms-toggle / footer-privacy-toggle / footer-reclamacoes-toggle render as <button> with no aria-checked / data-state / role='switch' attribute. This makes the ON/OFF state non-introspectable by tests (and by screen readers). Functionally they DO flip state on click and persist on save, but consider adding aria-checked='true|false' and role='switch' (or data-state) on the toggle button for accessibility and testability."
+      ]}
+    ]
+  },
+  "test_results": {
+    "admin_sidebar_sections": ["Geral","Concurso","Aparência","Comunicação","Ferramentas"],
+    "admin_nav_testids": ["nav-dashboard","nav-health-&-métricas","nav-quizzes","nav-inscrições","nav-pagamentos","nav-diplomas","nav-definições-x","nav-botões-x","nav-efeitos","nav-textos-(i18n)","nav-emails","nav-zona-de-testes","nav-migração"],
+    "settings_x_testids_present": "footer-subscribe-label-pt/en, footer-subscribe-color, footer-terms-toggle/url, footer-privacy-toggle/url, footer-reclamacoes-toggle/url, countdown-enabled-checkbox, countdown-target-input, countdown-position-select, settings-save-floating — ALL PRESENT",
+    "countdown_position_options_include": ["above_alunos","above_docentes","above_laptop","above_loja","above_bottom_box"],
+    "save_and_reload_persistence": {
+      "subscribe_label_pt='JUNTA-TE'": "PASS (visible on public home footer)",
+      "reclamacoes_link_hidden_after_toggle_off": "PASS",
+      "terms_and_privacy_links_remain_visible": "PASS",
+      "countdown_above_laptop": "PASS (data-testid=countdown-above_laptop renders on desktop 1920x1080)",
+      "countdown_above_alunos": "PASS (data-testid=countdown-above_alunos renders on desktop 1920x1080; visible '1642 DIAS' above the Alunos column in screenshot)"
+    },
+    "corner_laptop_popup": {
+      "click_opens_popup": "PASS",
+      "close_via_X_button": "PASS",
+      "close_via_backdrop_click_outside_inner_video": "PASS (clicking inside the inner aspect-video div does NOT close because of stopPropagation, which is correct UX)"
+    },
+    "newsletter_submission": "PASS — toast 'Subscrição feita com sucesso! 🎄'",
+    "subscribe_button_uses_SiteButton": "PASS — class='home-btn fmt-flat fx-lift px-6 py-4 text-lg w-full' (global clay/pill format)"
+  },
+  "test_report_links": [],
+  "action_items": [
+    "(Optional/nice-to-have) Expose toggle state on footer-terms-toggle / footer-privacy-toggle / footer-reclamacoes-toggle via aria-checked + role='switch' (or data-state) so automated tests can verify ON/OFF without relying on click-and-check-DOM. Currently these are plain <button> with no introspectable state."
+  ],
+  "critical_code_review_comments": [
+    "Footer.jsx correctly uses (settings.footer_*_enabled !== false) defaults so legal links stay ON unless explicitly disabled — good defensive default.",
+    "CornerLaptop popup backdrop uses onClick={() => setPopupOpen(false)} on the outer fixed div with e.stopPropagation on the inner video container — correct pattern.",
+    "AdminLayout.jsx nav uses data-testid generated from accented labels (e.g., nav-definições-x, nav-migração). Works, but be aware these include non-ASCII characters which can be tricky in some selectors; consider slugifying with diacritic removal if you ever script CI in environments that don't handle UTF-8 selectors."
+  ],
+  "updated_files": [],
+  "success_rate": { "frontend": "100% (6/6 P0 features verified)" },
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Newsletter test subscription created with random test+<n>@example.com email during footer submit verification.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All 6 P0 features from Message 582 are verified working. Settings overlay flow: PUT /api/admin/settings_x writes to X overlay; GET /api/settings overlays non-empty X values over base — so a public-page reload IS required after saving in admin to see changes. Footer subscribe button is a real SiteButton (data-testid=newsletter-submit, tag=BUTTON). Legal toggles in admin are <button> elements without exposed state attributes; to read state programmatically you must inspect visual indicator/className. After testing I restored the original config (terms=ON, privacy=ON, reclamacoes=OFF, label='SUBSCREVER', countdown_position='above_alunos').",
+  "rca of the issue": "N/A — all features verified working as specified."
+}

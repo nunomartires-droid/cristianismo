@@ -266,6 +266,11 @@ export default function Home() {
       )}
       {settings.promo_card_2?.enabled && (
         <div className="hidden lg:block">
+          {position === "above_bottom_box" && settings.countdown_enabled && (
+            <div className="absolute left-1/2 -translate-x-1/2 z-30" style={{ bottom: `${(settings.promo_card_2.offset_y ?? 24) + 150}px` }} data-testid="countdown-above_bottom_box">
+              <Countdown />
+            </div>
+          )}
           <PromoCard
             promo={{ ...CARD2_DEFAULTS, ...settings.promo_card_2 }}
             lang={lang}

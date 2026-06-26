@@ -77,6 +77,12 @@ export default function CornerLaptopEditor({ cl, setCL, uploadCL, backendUrl }) 
           <label className={`${lbl} md:col-span-2`}>Link ao clicar (URL ou /pagina)<input value={c.link || ""} onChange={(e) => setCL("link", e.target.value)} placeholder="https://... ou /train" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="cl-link" /></label>
         </div>
 
+        <label className="text-sm flex items-center gap-2 font-semibold rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 px-3 py-2">
+          <input type="checkbox" checked={c.screen_popup_enabled !== false} onChange={(e) => setCL("screen_popup_enabled", e.target.checked)} data-testid="cl-popup-enabled" />
+          Abrir vídeo em popup ao clicar (formato grande)
+          <span className="text-[11px] font-normal text-[#0B1D3A]/50">— quando há vídeo/YouTube no ecrã. Tem prioridade sobre o link.</span>
+        </label>
+
         {c.card_view === "real3d" && (
           <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 grid grid-cols-2 md:grid-cols-3 gap-3" data-testid="cl-3d-controls">
             <label className={lbl}>Rodar horizontal (Y): <b>{c.scene_ry}°</b><input type="range" min="-45" max="45" value={c.scene_ry} onChange={(e) => setCL("scene_ry", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" /></label>
