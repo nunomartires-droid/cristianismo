@@ -47,6 +47,9 @@ export default function QuizPlay() {
   const imageWidthPct = clampNum(settings.quiz_image_width_pct, 20, 100, 70);
   const questionPx = clampNum(settings.quiz_question_text_px, 12, 48, 22);
   const answerPx = clampNum(settings.quiz_answer_text_px, 12, 36, 16);
+  const imageAspect = settings.quiz_image_aspect || "auto"; // "auto" | "1/1" | "4/3" | "16/9" | "3/4"
+  const imageFit = settings.quiz_image_fit === "cover" ? "cover" : "contain";
+  const fixedAspect = imageAspect !== "auto";
 
   useEffect(() => {
     let active = true;
@@ -241,8 +244,10 @@ export default function QuizPlay() {
 
         {imageUrl && (
           <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6 [@media(max-height:520px)]:mb-2"
-            style={{ width: `${imageWidthPct}%`, maxWidth: "100%" }} data-testid="quiz-question-image-wrap">
-            <img src={imageUrl} alt="" className="w-full h-auto object-contain bg-white [@media(max-height:520px)]:!max-h-[26vh]" style={{ maxHeight: "78vh" }} />
+            style={{ width: `${imageWidthPct}%`, maxWidth: "100%", aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
+            <img src={imageUrl} alt=""
+              className={`bg-white [@media(max-height:520px)]:!max-h-[26vh] ${fixedAspect ? "w-full h-full" : "w-full h-auto"}`}
+              style={{ objectFit: imageFit, maxHeight: fixedAspect ? undefined : "78vh" }} />
           </div>
         )}
 
