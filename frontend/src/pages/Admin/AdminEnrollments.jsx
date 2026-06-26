@@ -84,9 +84,9 @@ export default function AdminEnrollments() {
 
   return (
     <div data-testid="admin-enrollments-page">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Inscrições de Turmas</h1>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button onClick={() => setShowConfig((s) => !s)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A]/5 text-[#0B1D3A] font-semibold" data-testid="enroll-config-toggle"><Cog size={16} /> Configurar formulário</button>
           <button onClick={exportExcel} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2D9C5A] text-white font-semibold" data-testid="enroll-export-btn"><FileSpreadsheet size={16} /> Exportar Excel</button>
           <button onClick={removeAllEnrollments} disabled={items.length === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold disabled:opacity-40" data-testid="enroll-delete-all-btn"><Trash2 size={16} /> Eliminar todas</button>

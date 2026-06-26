@@ -74,12 +74,12 @@ export default function AdminResults() {
   return (
     <div data-testid="admin-results-page">
       <Link to="/admin/quizzes" className="inline-flex items-center gap-1 text-sm text-[#0B1D3A]/60 mb-4"><ArrowLeft size={14}/> Voltar</Link>
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <div>
           <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Resultados</h1>
           {quizName && <p className="text-sm text-[#0B1D3A]/60 mt-1" data-testid="results-quiz-name">Quiz: <span className="font-semibold text-[#005F73]">{quizName}</span></p>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={exportCSV} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold" data-testid="results-export-csv-btn"><Download size={16}/> Exportar CSV</button>
           <button onClick={deleteAll} disabled={items.length === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold disabled:opacity-40" data-testid="results-delete-all-btn"><Trash2 size={16}/> Eliminar todos</button>
         </div>
