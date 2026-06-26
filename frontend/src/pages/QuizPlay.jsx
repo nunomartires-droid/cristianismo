@@ -8,6 +8,11 @@ import { LogOut, Clock } from "lucide-react";
 const QUESTION_FONT = { sm: "text-xl md:text-2xl", md: "text-2xl md:text-3xl", lg: "text-3xl md:text-4xl", xl: "text-4xl md:text-5xl" };
 const IMAGE_MAX = { sm: "max-h-[24vh]", md: "max-h-[36vh]", lg: "max-h-[48vh]", xl: "max-h-[60vh]" };
 
+const clampNum = (v, min, max, fallback) => {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+
 function fmt(secs) {
   return `${Math.max(0, Math.ceil(secs))}s`;
 }
@@ -38,6 +43,10 @@ export default function QuizPlay() {
   const L = (key) => settings[`${key}_${lang}`] || settings[`${key}_pt`] || "";
   const fontSize = QUESTION_FONT[settings.quiz_question_font_size] || QUESTION_FONT.md;
   const imageMax = IMAGE_MAX[settings.quiz_image_size] || IMAGE_MAX.md;
+  // Fine-grained sizing (configured in Admin → Aparência do Quiz)
+  const imageWidthPct = clampNum(settings.quiz_image_width_pct, 20, 100, 70);
+  const questionPx = clampNum(settings.quiz_question_text_px, 12, 48, 22);
+  const answerPx = clampNum(settings.quiz_answer_text_px, 12, 36, 16);
 
   useEffect(() => {
     let active = true;
@@ -231,12 +240,13 @@ export default function QuizPlay() {
         </div>
 
         {imageUrl && (
-          <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6 [@media(max-height:520px)]:mb-2">
-            <img src={imageUrl} alt="" className={`w-full ${imageMax} object-contain bg-white [@media(max-height:520px)]:!max-h-[26vh]`} />
+          <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6 [@media(max-height:520px)]:mb-2"
+            style={{ width: `${imageWidthPct}%`, maxWidth: "100%" }} data-testid="quiz-question-image-wrap">
+            <img src={imageUrl} alt="" className="w-full h-auto object-contain bg-white [@media(max-height:520px)]:!max-h-[26vh]" style={{ maxHeight: "78vh" }} />
           </div>
         )}
 
-        <h2 className={`font-fredoka ${fontSize} font-bold text-[#0B1D3A] mb-8 text-center [@media(max-height:520px)]:mb-3 [@media(max-height:520px)]:!text-xl`} data-testid="quiz-question-text">
+        <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-8 text-center leading-snug [@media(max-height:520px)]:mb-3" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
           {questionText}
         </h2>
 
@@ -257,7 +267,8 @@ export default function QuizPlay() {
                   onClick={() => onAnswer(i)}
                   disabled={isWrong || correctIdx !== null}
                   data-testid={`quiz-answer-option-${i}`}
-                  className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka text-lg font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] [@media(max-height:520px)]:py-2.5 [@media(max-height:520px)]:px-4 [@media(max-height:520px)]:text-base [@media(max-height:520px)]:rounded-xl ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""} ${cls}`}
+                  style={{ fontSize: `${answerPx}px` }}
+                  className={`rounded-2xl border-2 transition-all px-5 py-4 text-left font-fredoka font-semibold shadow-[0_4px_0_rgba(11,29,58,0.08)] [@media(max-height:520px)]:py-2.5 [@media(max-height:520px)]:px-4 [@media(max-height:520px)]:rounded-xl ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""} ${cls}`}
                 >
                   <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:mr-2 [@media(max-height:520px)]:text-sm ${isCorrect || isWrong ? "bg-white/25 text-white" : "bg-[#FFD93D] text-[#0B1D3A]"}`}>
                     {String.fromCharCode(65 + i)}

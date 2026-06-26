@@ -23,26 +23,9 @@ export default function AdminContentSection({ form, set, save, getL, setL, BgUpl
       <div className="space-y-4 max-w-2xl mt-8">
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70">Jogo / Quiz</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3" data-testid="quiz-game-settings">
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Tamanho da fonte da pergunta
-              <select value={form.quiz_question_font_size || "md"} onChange={(e) => set("quiz_question_font_size", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-font-size-select">
-                <option value="sm">Pequeno</option>
-                <option value="md">Médio</option>
-                <option value="lg">Grande</option>
-                <option value="xl">Extra Grande</option>
-              </select>
-            </label>
-            <label className="block text-sm">Tamanho da imagem
-              <select value={form.quiz_image_size || "md"} onChange={(e) => set("quiz_image_size", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-image-size-select">
-                <option value="sm">Pequena</option>
-                <option value="md">Média</option>
-                <option value="lg">Grande</option>
-                <option value="xl">Extra Grande</option>
-              </select>
-            </label>
-          </div>
+          <p className="text-sm text-[#0B1D3A]/70 bg-[#005F73]/5 rounded-lg px-3 py-2">
+            🎨 Os tamanhos da <b>imagem</b>, do <b>texto da pergunta</b> e dos <b>botões de resposta</b> configuram-se agora no separador <b>“Aparência do Quiz”</b> (com pré-visualização ao vivo).
+          </p>
           <p className="text-xs text-[#0B1D3A]/50">O tempo total de cada quiz define-se na página <b>Quizzes</b> (campo "Tempo total").</p>
           <div className="grid grid-cols-2 gap-3">
             <label className="block text-sm">Mensagem fim do tempo (PT)

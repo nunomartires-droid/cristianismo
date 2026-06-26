@@ -18,6 +18,7 @@ import {
   FlaskConical,
   Activity,
   DatabaseBackup,
+  MonitorPlay,
   Menu,
   X,
 } from "lucide-react";
@@ -55,6 +56,7 @@ export default function AdminLayout() {
     { to: "/admin/settings-x", label: "Definições X", icon: Cog },
     { to: "/admin/side-buttons", label: "Botões X", icon: MousePointerClick },
     { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },
+    { to: "/admin/quiz-appearance", label: "Aparência do Quiz", icon: MonitorPlay },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },
     { section: "Comunicação" },
     { to: "/admin/emails", label: "Emails", icon: Mail },

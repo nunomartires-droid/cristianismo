@@ -45,6 +45,7 @@ import AdminDiplomas from "./pages/Admin/AdminDiplomas";
 import AdminTestZone from "./pages/Admin/AdminTestZone";
 import AdminMetrics from "./pages/Admin/AdminMetrics";
 import AdminEffects from "./pages/Admin/AdminEffects";
+import AdminQuizAppearance from "./pages/Admin/AdminQuizAppearance";
 import AdminMigration from "./pages/Admin/AdminMigration";
 
 import "./App.css";
@@ -117,6 +118,7 @@ function AppRoutes() {
         <Route path="metrics" element={<AdminMetrics />} />
         <Route path="settings-x" element={<AdminSettings variant="x" />} />
         <Route path="effects" element={<AdminEffects />} />
+        <Route path="quiz-appearance" element={<AdminQuizAppearance />} />
         <Route path="migration" element={<AdminMigration />} />
       </Route>
     </Routes>
