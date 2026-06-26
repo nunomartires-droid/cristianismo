@@ -17,6 +17,13 @@ Ver `/app/memory/test_credentials.md`.
 - Home 100% responsiva (HeroLogo com ResizeObserver), SideButtons globais, tradução IA PT→EN, logo/tipografia independentes PT/EN.
 - QuizPlay otimizado para landscape mobile (media queries `[@media(max-height:520px)]`) — VALIDADO (2026-06-25).
 - **QR Code nos diplomas PDF** (2026-06-25): QR aponta para `{SITE_URL}/results?quiz={quiz_id}`; configurável no Admin (Definições → Diplomas → bloco "QR Code → ranking público": visível, X, Y, tamanho, legenda PT/EN). Página Resultados pré-seleciona o concurso via `?quiz=`. Implementado em `diploma.py` (`_make_qr_png`, `_resolve_qr`), `server.py` (`_diploma_qr`, settings `diploma_qr_caption_pt/en`), `AdminContentSection.jsx`, `Results.jsx`.
+- **7 pedidos UI/Admin da Mensagem 582** (2026-06-26) — todos verificados (testing agent iteration_24, 100%):
+  - Botão "SUBSCREVER" do rodapé agora usa o `SiteButton` global (formato/efeito/fonte herdados; cor configurável). (`Footer.jsx`)
+  - Novas posições da Contagem Decrescente: `above_alunos`, `above_docentes`, `above_laptop`, `above_loja`, `above_bottom_box`. (`AdminCountdownSection.jsx`, `SideButtons.jsx`, `Home.jsx`)
+  - Popup de vídeo: clicar no portátil abre lightbox grande (YouTube/vídeo). Config `screen_popup_enabled`. (`CornerLaptop.jsx`, `CornerLaptopEditor.jsx`)
+  - Secção Admin "Rodapé & Newsletter": contactos, redes sociais, copyright, newsletter (título/subtítulo), botão Subscrever (label PT/EN + cor via ColorSelect), e toggles + URLs editáveis dos links legais (Termos, Privacidade, Livro de Reclamações). (`AdminSettings.jsx`)
+  - Novos campos backend + defaults: `footer_terms_enabled/url`, `footer_privacy_enabled/url`, `footer_reclamacoes_enabled`, `footer_subscribe_label_pt/en`, `footer_subscribe_color`. (`server.py`)
+  - Reorganização dos separadores do Admin em secções: GERAL, CONCURSO, APARÊNCIA, COMUNICAÇÃO, FERRAMENTAS. (`AdminLayout.jsx`)
 
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
