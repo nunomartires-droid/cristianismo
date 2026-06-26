@@ -28,7 +28,7 @@ export default function ChristmasBackdrop({
   fit = "cover", position = "center", blur = 0, kenBurns = false,
   parallax = false, glass = false, blendMode = "normal", fixed = false,
   overlayColor = "#ffffff", topOffset = 0, overlays = [], preview = false, zoom = 1,
-  effect = "none", effectOpacity = 50, effectBlend = "overlay",
+  effect = "none", effectOpacity = 50, effectBlend = "overlay", mobileHero = false,
 }) {
   const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
@@ -61,12 +61,16 @@ export default function ChristmasBackdrop({
     transform: transforms.length ? transforms.join(" ") : undefined,
     willChange: parallax ? "transform" : undefined,
   };
-  const imgClass = `absolute ${fitHeight ? "top-0 h-full w-auto max-w-none" : "inset-0 w-full h-full"} ${kenBurns ? "bg-ken-burns" : ""}`;
+  const imgClass = `absolute ${fitHeight ? "top-0 h-full w-auto max-w-none" : (mobileHero ? "left-0 right-0 w-full top-0 h-[72vh] lg:!h-full lg:!top-0 lg:inset-0" : "inset-0 w-full h-full")} ${kenBurns ? "bg-ken-burns" : ""}`;
 
   return (
     <div className={wrapperClass} style={wrapperStyle} aria-hidden data-testid="christmas-backdrop">
       {bgUrl ? (
         <>
+          {mobileHero && (
+            <div className="lg:hidden absolute inset-0" aria-hidden
+              style={{ background: "linear-gradient(180deg, #4a6fd6 0%, #243f8f 28%, #14245e 55%, #0B1D3A 100%)" }} />
+          )}
           <img
             src={bgUrl}
             alt=""
