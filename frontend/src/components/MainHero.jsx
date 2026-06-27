@@ -13,11 +13,14 @@ export const MAIN_HERO_DEFAULTS = {
   top_show: true, top_pt: "BEM-VINDO AO", top_en: "WELCOME TO", top_font: "nunito", top_size: 16,
   top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0,
   // main title line 1
-  l1_show: true, l1_pt: "NATALMÁTICO", l1_en: "X-MATHS", l1_font: "luckiest", l1_size: 56,
+  l1_show: true, l1_pt: "NATALMÁTICO", l1_en: "X-MATHS", l1_font: "anton", l1_size: 56,
   l1_color: "#1B5E3A", l1_effect: "none", l1_align: "left", l1_x: 0, l1_y: 0,
+  l1_colors_pt: [], l1_colors_en: [],
   // main title line 2
-  l2_show: true, l2_pt: "CONCURSO 2025", l2_en: "CHALLENGE 2025", l2_font: "luckiest", l2_size: 48,
+  l2_show: true, l2_pt: "CONCURSO 2025", l2_en: "CHALLENGE 2025", l2_font: "anton", l2_size: 48,
   l2_color: "#C1121F", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0,
+  l2_colors_pt: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
+  l2_colors_en: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
   // paragraph
   txt_show: true,
   txt_pt: "O concurso que transforma a Matemática numa aventura divertida e desafiante! Participa com a tua turma e mostra o que vales.",
@@ -78,13 +81,17 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     if (c[`${p}_show`] === false) return null;
     const text = tx(c[`${p}_pt`], c[`${p}_en`]);
     if (!text) return null;
+    const letterColors = (p === "l1" || p === "l2") ? (c[`${p}_colors_${lang}`] || []) : null;
+    const content = (letterColors && letterColors.length)
+      ? [...text].map((ch, i) => <span key={i} style={{ color: letterColors[i] || c[`${p}_color`] }}>{ch}</span>)
+      : text;
     return (
       <Tag
         data-testid={`main-hero-${p}`}
         className={`font-${c[`${p}_font`]} ${fxClass(c[`${p}_effect`])} ${extra}`}
         style={{ color: c[`${p}_color`], fontSize: `${c[`${p}_size`]}px`, textAlign: c[`${p}_align`], transform: translate(c[`${p}_x`], c[`${p}_y`]), width: "100%", lineHeight: 1.12 }}
       >
-        {text}
+        {content}
       </Tag>
     );
   };

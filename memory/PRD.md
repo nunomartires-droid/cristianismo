@@ -48,6 +48,8 @@ Ver `/app/memory/test_credentials.md`.
 
 - **Imagem principal do hero (2 colunas)** (2026-06-27): o bloco "Definições principal" passou a hero de 2 colunas — texto à esquerda e uma **imagem principal** à direita (`main_img` + `main_img_show/_w/_x/_y`), renderizada ACIMA da faixa de botões (pedido do utilizador: logótipo Santa "à esquerda" devia subir para cima dos botões). `MAIN_HERO_DEFAULTS.max_width` passou a 1080. Controlos de upload/largura/posição em `AdminMainSettings.jsx` (`mh-main-img`). Render confirmado por screenshot (texto + imagem Santa lado a lado, botões por baixo).
 
+- **Cor por letra + fonte Anton no título** (2026-06-27): linhas 1 e 2 do título principal (`MainHero`) suportam **cor independente por letra** (arrays `l1_colors_pt/_en`, `l2_colors_pt/_en`, aplicadas por índice no idioma ativo; fallback para a cor base). Predefinições como no anexo: NATALMÁTICO verde, CONCURSO vermelho (#C1121F), 2025 dourado (#C8A24B). Fonte predefinida `anton` (Anton, condensada/bold) adicionada ao `index.css` (`.font-anton` + import Google Fonts) e às fontes do editor. Editor de cor por letra em `AdminMainSettings.jsx` (`mh-l1-lettercolors`/`mh-l2-lettercolors`) com inputs de cor por caractere e botão "Limpar (cor única)". Render confirmado na Home.
+
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
 - [P2] Bloquear acesso direto a PDF/PNG de diplomas quando `diplomas_available=false` (Admin mantém acesso).

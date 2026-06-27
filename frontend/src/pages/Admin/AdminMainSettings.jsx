@@ -8,9 +8,10 @@ import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
 
 const FONTS = [
+  { v: "anton", label: "Anton (condensada)" },
   { v: "nunito", label: "Nunito" }, { v: "fredoka", label: "Fredoka" }, { v: "outfit", label: "Outfit" },
   { v: "manrope", label: "Manrope" }, { v: "baloo", label: "Baloo 2" }, { v: "luckiest", label: "Luckiest Guy" },
-  { v: "bangers", label: "Bangers" }, { v: "pacifico", label: "Pacifico" },
+  { v: "chewy", label: "Chewy" }, { v: "comic", label: "Comic Neue" },
 ];
 const EFFECTS = [["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"]];
 const ALIGNS = [["left", "Esquerda"], ["center", "Centro"], ["right", "Direita"]];
@@ -69,7 +70,7 @@ export default function AdminMainSettings() {
   };
 
   // Reusable controls for a text element (prefix p, e.g. "top", "l1")
-  const TextFields = ({ p, title, multiline }) => (
+  const TextFields = ({ p, title, multiline, letterColors }) => (
     <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3" data-testid={`mh-group-${p}`}>
       <label className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
         <span>{title}</span>
@@ -98,6 +99,34 @@ export default function AdminMainSettings() {
           <label className={lbl}>Posição Y: <b>{mh[`${p}_y`]}px</b><input type="range" min="-150" max="150" value={mh[`${p}_y`]} onChange={(e) => set(`${p}_y`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
         </div>
       </div>
+      {letterColors && (() => {
+        const text = mh[`${p}_${previewLang}`] || "";
+        const arr = mh[`${p}_colors_${previewLang}`] || [];
+        const base = mh[`${p}_color`] || "#000000";
+        const setAt = (i, val) => {
+          const next = [...arr];
+          while (next.length < text.length) next.push("");
+          next[i] = val;
+          set(`${p}_colors_${previewLang}`, next);
+        };
+        return (
+          <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3" data-testid={`mh-${p}-lettercolors`}>
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold text-[#0B1D3A]/70">Cor por letra ({previewLang.toUpperCase()})</span>
+              <button type="button" onClick={() => set(`${p}_colors_${previewLang}`, [])} className="text-[11px] text-[#C1121F] hover:underline">Limpar (cor única)</button>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {[...text].map((ch, i) => (
+                <label key={i} className="flex flex-col items-center gap-0.5">
+                  <span className="text-[11px] font-mono text-[#0B1D3A] leading-none">{ch === " " ? "␣" : ch}</span>
+                  <input type="color" value={arr[i] && /^#/.test(arr[i]) ? arr[i] : base} onChange={(e) => setAt(i, e.target.value)} className="h-6 w-6 rounded cursor-pointer border border-[#0B1D3A]/15 p-0" data-testid={`mh-${p}-letter-${i}`} />
+                </label>
+              ))}
+            </div>
+            <p className="text-[10px] text-[#0B1D3A]/40 mt-1.5">Edita no idioma da pré-visualização. Predefinido como no anexo (verde / vermelho / dourado).</p>
+          </div>
+        );
+      })()}
     </div>
   );
 
@@ -210,8 +239,8 @@ export default function AdminMainSettings() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TextFields p="top" title="Título superior" />
         <TextFields p="txt" title="Texto" multiline />
-        <TextFields p="l1" title="Título principal — linha 1" />
-        <TextFields p="l2" title="Título principal — linha 2" />
+        <TextFields p="l1" title="Título principal — linha 1" letterColors />
+        <TextFields p="l2" title="Título principal — linha 2" letterColors />
         <ButtonFields p="b1" title="Botão 1" />
         <ButtonFields p="b2" title="Botão 2" />
       </div>
