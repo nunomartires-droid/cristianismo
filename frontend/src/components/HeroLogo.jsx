@@ -196,12 +196,13 @@ export default function HeroLogo({ config, lang = "pt", backendUrl, preview = fa
   if (!preview && c.enabled === false) return null;
 
   const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
-  const logoPath = lang === "en" && c.logo_image_en ? c.logo_image_en : c.logo_image;
+  // Dedicated per-language asset/text keys are stored at top level (base), never inside base.en.
+  const logoPath = lang === "en" && base.logo_image_en ? base.logo_image_en : base.logo_image;
   const logoUrl = fileUrl(logoPath);
-  const badgeImgPath = lang === "en" && c.badge_image_en ? c.badge_image_en : c.badge_image;
+  const badgeImgPath = lang === "en" && base.badge_image_en ? base.badge_image_en : base.badge_image;
   const badgeImgUrl = fileUrl(badgeImgPath);
-  const badgeText = lang === "en" ? (c.badge_en || c.badge_pt) : c.badge_pt;
-  const starUrl = fileUrl(lang === "en" && c.star_image_en ? c.star_image_en : c.star_image);
+  const badgeText = lang === "en" ? (base.badge_en || base.badge_pt) : base.badge_pt;
+  const starUrl = fileUrl(lang === "en" && base.star_image_en ? base.star_image_en : base.star_image);
 
   const animStyle = (name, dur, delay) => {
     const a = ANIMS[name];

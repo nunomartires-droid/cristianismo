@@ -35,6 +35,8 @@ Ver `/app/memory/test_credentials.md`.
 
 - **Layout QuizPlay proporção 2:11:5** (2026-06-26): grid `lg:grid-cols-[2fr_11fr_5fr]` (18 unidades — 2: Tempo/contagem, 11: Imagem, 5: Pergunta/respostas). Container `min-h-screen lg:h-screen` em flex-col; grid `flex-1` com `lg:items-stretch`. Imagem ocupa altura máxima da coluna central (`lg:h-full`, `object-contain`, fallback `max-h-[78vh]`). Coluna de respostas compacta com `lg:overflow-y-auto`. Removido `quiz_image_width_pct` do QuizPlay (a imagem agora maximiza dentro das 11 unidades). Ficheiro: `pages/QuizPlay.jsx`.
 
+- **Fix: logótipo EN não aparecia no admin** (2026-06-27): causa raiz — as chaves dedicadas por idioma (`logo_image_en`, `badge_image_en`, `star_image_en`, `badge_en`/`badge_pt`) são gravadas no nível de topo de `hero_logo` (via `uploadHL`/`setHL`), mas eram LIDAS através de `c` (que faz merge de `hero_logo.en`). O botão "Remover" em modo EN gravava `''` dentro de `hero_logo.en.logo_image_en`, que passava a sobrepor (shadow) o valor real do topo → thumbnail/preview vazios e logótipo EN ausente na home. Correção: ler estas chaves dedicadas sempre de `base` (topo) em `HeroLogo.jsx` (logoPath/badgeImg/badgeText/star) e em `HeroLogoEditor.jsx` (thumbnails + botões "Remover" passam a usar `setHL` no topo). Limpeza de dados obsoletos `hero_logo.en.logo_image_en` na coleção `settings`. NOTA: o doc `settings` repolui ocasionalmente `en.logo_image_en=''`, mas o fix torna-o irrelevante (leitura ignora `en` para chaves dedicadas).
+
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
 - [P2] Bloquear acesso direto a PDF/PNG de diplomas quando `diplomas_available=false` (Admin mantém acesso).

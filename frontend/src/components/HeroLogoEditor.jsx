@@ -67,8 +67,8 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
             <div className="text-xs font-semibold md:col-span-2">Imagem do logótipo ({EN ? "EN" : "PT"})
               <div className="flex items-center gap-2 mt-1">
                 <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadHL(e.target.files[0], logoImgKey)} className="text-xs" data-testid={EN ? "hl-logo-en" : "hl-logo-pt"} />
-                {c[logoImgKey] && <img src={`${backendUrl}/api/files/${c[logoImgKey]}`} alt="" className="h-9 rounded border bg-[#0B1D3A]" />}
-                {c[logoImgKey] && <button type="button" onClick={() => put(logoImgKey, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+                {base[logoImgKey] && <img src={`${backendUrl}/api/files/${base[logoImgKey]}`} alt="" className="h-9 rounded border bg-[#0B1D3A]" />}
+                {base[logoImgKey] && <button type="button" onClick={() => setHL(logoImgKey, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
               </div>
             </div>
             <label className={lbl}>Largura (px): <b>{val("logo_width")}</b><input type="range" min="160" max="900" value={val("logo_width")} onChange={(e) => put("logo_width", parseInt(e.target.value, 10))} className="w-full accent-[#7B2CBF]" data-testid="hl-logo-width" /></label>
@@ -125,8 +125,8 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
           <div className="text-xs font-semibold">Imagem da estrela ({EN ? "EN" : "PT"})
             <div className="flex items-center gap-2 mt-1">
               <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadHL(e.target.files[0], starImgKey)} className="text-xs" data-testid="hl-star-img" />
-              {c[starImgKey] && <img src={`${backendUrl}/api/files/${c[starImgKey]}`} alt="" className="h-9 rounded border bg-[#0B1D3A]" />}
-              {c[starImgKey] && <button type="button" onClick={() => put(starImgKey, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+              {base[starImgKey] && <img src={`${backendUrl}/api/files/${base[starImgKey]}`} alt="" className="h-9 rounded border bg-[#0B1D3A]" />}
+              {base[starImgKey] && <button type="button" onClick={() => setHL(starImgKey, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -146,7 +146,7 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
         <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-3">
           <label className="text-xs font-bold text-[#0B1D3A]/70 flex items-center gap-2"><input type="checkbox" checked={val("badge_enabled") !== false} onChange={(e) => put("badge_enabled", e.target.checked)} data-testid="hl-badge-enabled" /> Mostrar badge / etiqueta ({EN ? "EN" : "PT"})</label>
           <div className="grid grid-cols-2 gap-3">
-            <label className={`${lbl} col-span-2`}>Texto ({EN ? "EN" : "PT"})<input value={c[badgeTxtKey] || ""} onChange={(e) => setHL(badgeTxtKey, e.target.value)} className={inp} data-testid={EN ? "hl-badge-en" : "hl-badge-pt"} /></label>
+            <label className={`${lbl} col-span-2`}>Texto ({EN ? "EN" : "PT"})<input value={base[badgeTxtKey] || ""} onChange={(e) => setHL(badgeTxtKey, e.target.value)} className={inp} data-testid={EN ? "hl-badge-en" : "hl-badge-pt"} /></label>
             <label className={lbl}>Cor de fundo<ColorField value={val("badge_bg")} onChange={(e) => put("badge_bg", e.target.value)} className={cf} /></label>
             <label className={lbl}>Cor do texto<ColorField value={val("badge_color")} onChange={(e) => put("badge_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Fonte<select value={val("badge_font")} onChange={(e) => put("badge_font", e.target.value)} className={inp}>{FONTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -166,12 +166,12 @@ export default function HeroLogoEditor({ hl, setHL, uploadHL, backendUrl }) {
             <div className="text-xs font-semibold">Em alternativa, imagem de badge ({EN ? "EN" : "PT"})
               <div className="flex items-center gap-2 mt-1">
                 <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadHL(e.target.files[0], badgeImgKey)} className="text-xs" />
-                {c[badgeImgKey] && <img src={`${backendUrl}/api/files/${c[badgeImgKey]}`} alt="" className="h-8 rounded border" />}
-                {c[badgeImgKey] && <button type="button" onClick={() => setHL(badgeImgKey, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+                {base[badgeImgKey] && <img src={`${backendUrl}/api/files/${base[badgeImgKey]}`} alt="" className="h-8 rounded border" />}
+                {base[badgeImgKey] && <button type="button" onClick={() => setHL(badgeImgKey, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
               </div>
             </div>
           </div>
-          {c[badgeImgKey] && <p className="text-[10px] text-[#0B1D3A]/45">Se houver imagem de badge, esta substitui o texto.</p>}
+          {base[badgeImgKey] && <p className="text-[10px] text-[#0B1D3A]/45">Se houver imagem de badge, esta substitui o texto.</p>}
         </div>
       </div>
     </div>
