@@ -37,12 +37,13 @@ export const MAIN_HERO_DEFAULTS = {
   // buttons band (below hero): two side images + grid of buttons (configurable columns, unlimited buttons)
   band_show: false,
   btn_columns: 3,
+  band_gap: 32,
   buttons: [],
   left_img: "", left_img_show: true, left_img_w: 150, left_img_x: 0, left_img_y: 0,
   right_img: "", right_img_show: true, right_img_w: 150, right_img_x: 0, right_img_y: 0,
   // about section (split block below the band): left text + right cards
   about_show: false,
-  about_bg: "#EEF5EE", about_max_width: 1180,
+  about_bg: "#EEF5EE", about_max_width: 1180, about_gap: 40,
   about_label_pt: "SOBRE O CONCURSO", about_label_en: "ABOUT THE CONTEST", about_label_star: true,
   about_label_color: "#C8A24B", about_label_font: "outfit",
   about_title_pt: "Aprender, praticar\ne divertir!", about_title_en: "Learn, practice\nand have fun!",
@@ -64,7 +65,7 @@ export const MAIN_HERO_DEFAULTS = {
   ],
   // info strip (green horizontal band below the about section)
   strip_show: false,
-  strip_bg: "#1B5E3A", strip_max_width: 1180,
+  strip_bg: "#1B5E3A", strip_max_width: 1180, strip_gap: 32,
   strip_icon_color: "#C8A24B", strip_title_color: "#C8A24B", strip_title_font: "outfit", strip_text_color: "#FFFFFF",
   strip_cols: 3,
   strip_cta_show: true, strip_cta_action: "route", strip_cta_route: "/enroll", strip_cta_link: "", strip_cta_popup_pt: "", strip_cta_popup_en: "", strip_cta_video: "",
@@ -199,7 +200,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
 
   const cols = Math.min(4, Math.max(1, Number(c.btn_columns) || 3));
   const Band = () => (
-    <div className="w-full mt-8 flex items-stretch justify-center gap-4 md:gap-6" data-testid="main-hero-band">
+    <div className="w-full flex items-stretch justify-center gap-4 md:gap-6" style={{ marginTop: `${c.band_gap ?? 32}px` }} data-testid="main-hero-band">
       <SideImg side="left" />
       <div className="flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {(c.buttons || []).map((b, i) => BtnCard(b, i))}
@@ -235,7 +236,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   const aboutText = tx(c.about_text_pt, c.about_text_en);
   const aboutBtn = tx(c.about_btn_pt, c.about_btn_en);
   const About = () => (
-    <div className="w-full mt-10" data-testid="main-hero-about">
+    <div className="w-full" style={{ marginTop: `${c.about_gap ?? 40}px` }} data-testid="main-hero-about">
       <div className="rounded-[28px] px-6 py-8 sm:px-10 sm:py-12" style={{ background: c.about_bg, maxWidth: `${c.about_max_width}px`, margin: "0 auto" }}>
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] gap-8 lg:gap-12 items-center">
           {/* Left text column */}
@@ -286,7 +287,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     );
   };
   const InfoStrip = () => (
-    <div className="w-full mt-8" data-testid="main-hero-strip">
+    <div className="w-full" style={{ marginTop: `${c.strip_gap ?? 32}px` }} data-testid="main-hero-strip">
       <div className="rounded-[24px] px-6 py-7 sm:px-10 sm:py-8 flex items-center gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto" }}>
         <div className="flex-1 grid gap-6 md:gap-2 items-center" style={{ gridTemplateColumns: `repeat(${stripCols}, minmax(0, 1fr))` }}>
           {(c.strip_items || []).map((it, i) => StripItem(it, i))}

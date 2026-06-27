@@ -370,6 +370,7 @@ export default function AdminMainSettings() {
           </label>
         </div>
         <label className={lbl}>Nº de colunas dos botões: <b>{mh.btn_columns}</b><input type="range" min="1" max="4" value={mh.btn_columns} onChange={(e) => set("btn_columns", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-columns" /></label>
+        <label className={lbl}>Espaço acima da faixa: <b>{mh.band_gap ?? 32}px</b><input type="range" min="0" max="160" value={mh.band_gap ?? 32} onChange={(e) => set("band_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-gap" /></label>
 
         {/* side images */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -474,6 +475,7 @@ export default function AdminMainSettings() {
           <label className={lbl}>Cor de fundo do painel<ColorField value={mh.about_bg} onChange={(e) => set("about_bg", e.target.value)} className={cf} /></label>
           <label className={lbl}>Largura máxima: <b>{mh.about_max_width}px</b><input type="range" min="800" max="1400" value={mh.about_max_width} onChange={(e) => set("about_max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
           <label className={lbl}>Nº de colunas dos cartões: <b>{mh.about_cols}</b><input type="range" min="1" max="4" value={mh.about_cols} onChange={(e) => set("about_cols", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-about-cols" /></label>
+          <label className={lbl}>Espaço acima da secção: <b>{mh.about_gap ?? 40}px</b><input type="range" min="0" max="200" value={mh.about_gap ?? 40} onChange={(e) => set("about_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-about-gap" /></label>
         </div>
 
         {/* left text column controls */}
@@ -579,6 +581,7 @@ export default function AdminMainSettings() {
           <label className={lbl}>Fonte dos títulos<select value={mh.strip_title_font} onChange={(e) => set("strip_title_font", e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
           <label className={lbl}>Largura máxima: <b>{mh.strip_max_width}px</b><input type="range" min="800" max="1400" value={mh.strip_max_width} onChange={(e) => set("strip_max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
           <label className={lbl}>Nº de colunas: <b>{mh.strip_cols}</b><input type="range" min="1" max="4" value={mh.strip_cols} onChange={(e) => set("strip_cols", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-strip-cols" /></label>
+          <label className={lbl}>Espaço acima da faixa: <b>{mh.strip_gap ?? 32}px</b><input type="range" min="0" max="200" value={mh.strip_gap ?? 32} onChange={(e) => set("strip_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-strip-gap" /></label>
         </div>
 
         {/* CTA arrow */}
