@@ -1,11 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { SlidersHorizontal, Save, Plus, Trash2, Upload } from "lucide-react";
+import { SlidersHorizontal, Save, Plus, Trash2, Upload, Image as ImageIcon } from "lucide-react";
 import MainHero, { MAIN_HERO_DEFAULTS } from "../../components/MainHero";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
+import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
+
+const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
 
 const FONTS = [
   { v: "anton", label: "Anton (condensada)" },
@@ -30,12 +33,77 @@ export default function AdminMainSettings() {
   const [saving, setSaving] = useState(false);
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
+  // Background section state (saved to settings_x like the X variant)
+  const [form, setForm] = useState(settings);
+  const dirty = useRef(new Set());
+  const ptRef = useRef(null);
+  const enRef = useRef(null);
+
   useEffect(() => {
     if (!settings) return;
     setMh({ ...MAIN_HERO_DEFAULTS, ...(settings.main_hero || {}) });
+    setForm((prev) => {
+      if (!prev) return settings;
+      const merged = { ...settings };
+      dirty.current.forEach((k) => { merged[k] = prev[k]; });
+      return merged;
+    });
   }, [settings]);
 
   const set = (k, v) => setMh((m) => ({ ...m, [k]: v }));
+
+  // --- background section helpers ---
+  const setF = (k, v) => { dirty.current.add(k); setForm((f) => ({ ...f, [k]: v })); };
+  const uploadField = async (file, field) => {
+    try {
+      const fd = new FormData(); fd.append("file", file);
+      const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      dirty.current.add(field);
+      setForm((f) => ({ ...f, [field]: data.path }));
+      toast.success("Imagem carregada");
+    } catch (e) { toast.error("Upload falhou"); }
+  };
+  const overlays = (form && form.bg_overlays) || [];
+  const setOverlay = (idx, key, val) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a[idx] = { ...a[idx], [key]: val }; return { ...f, bg_overlays: a }; }); };
+  const addOverlay = () => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: [...(f.bg_overlays || []), { ...NEW_OVERLAY }] })); };
+  const removeOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: (f.bg_overlays || []).filter((_, i) => i !== idx) })); };
+  const dupOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a.splice(idx + 1, 0, { ...a[idx] }); return { ...f, bg_overlays: a }; }); };
+  const moveOverlay = (idx, dir) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; const j = idx + dir; if (j < 0 || j >= a.length) return f; [a[idx], a[j]] = [a[j], a[idx]]; return { ...f, bg_overlays: a }; }); };
+  const uploadOverlay = async (file, idx, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setOverlay(idx, key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
+  const applyBgMode = (m) => {
+    if (m === "fill_screen") { setF("bg_height_mode", "screen"); setF("bg_fit", "cover"); }
+    else if (m === "full_image") { setF("bg_height_mode", "auto"); setF("bg_fit", "cover"); setF("bg_fixed", false); }
+    else if (m === "full_height") { setF("bg_height_mode", "screen"); setF("bg_fit", "height"); }
+    else if (m === "contain") { setF("bg_height_mode", "screen"); setF("bg_fit", "contain"); }
+    else { setF("bg_height_mode", "manual"); setF("bg_fit", "cover"); }
+  };
+  const Toggle = ({ label, field, icon: Icon, color, testId }) => (
+    <div className="flex items-center justify-between rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+      <div className="flex items-center gap-3">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: color + "15", color }}><Icon size={20} /></span>
+        <p className="font-outfit font-semibold text-[#0B1D3A]">{label}</p>
+      </div>
+      <button onClick={() => setF(field, !(form && form[field]))} data-testid={testId}
+        className={`w-14 h-8 rounded-full transition ${form && form[field] ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}>
+        <span className={`absolute top-1 ${form && form[field] ? "left-7" : "left-1"} w-6 h-6 rounded-full bg-white transition-all`} />
+      </button>
+    </div>
+  );
+  const BgUploader = ({ label, field, ref_ }) => (
+    <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
+      <p className="font-outfit font-semibold text-[#0B1D3A] mb-3 flex items-center gap-2"><ImageIcon size={18} /> {label}</p>
+      <div className="flex items-center gap-3">
+        <input type="file" accept="image/*" ref={ref_} data-testid={`bg-uploader-${field}`}
+          onChange={(e) => e.target.files?.[0] && uploadField(e.target.files[0], field)} className="text-sm" />
+        {form && form[field] && (
+          <>
+            <img src={`${backendUrl}/api/files/${form[field]}`} alt="" className="h-16 w-24 object-cover rounded-lg border" />
+            <button onClick={() => setF(field, "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
 
   const uploadImg = async (file, key) => {
     const fd = new FormData();
@@ -59,9 +127,12 @@ export default function AdminMainSettings() {
   const save = async () => {
     setSaving(true);
     try {
-      await api.put("/admin/settings_x", { main_hero: mh });
+      const payload = { main_hero: mh };
+      dirty.current.forEach((k) => { payload[k] = form[k]; });
+      await api.put("/admin/settings_x", payload);
+      dirty.current = new Set();
       await refreshSettings();
-      toast.success("Bloco principal guardado");
+      toast.success("Definições principal guardadas");
     } catch (e) {
       toast.error("Erro ao guardar");
     } finally {
@@ -317,6 +388,17 @@ export default function AdminMainSettings() {
           ))}
         </div>
       </div>
+
+      {/* Home background — image & effects (moved from Definições X) */}
+      {form && (
+        <div className="space-y-4" data-testid="mh-background-section">
+          <AdminBackgroundSection
+            form={form} set={setF} applyBgMode={applyBgMode} backendUrl={backendUrl} ptRef={ptRef} enRef={enRef}
+            overlays={overlays} setOverlay={setOverlay} addOverlay={addOverlay} removeOverlay={removeOverlay}
+            dupOverlay={dupOverlay} moveOverlay={moveOverlay} uploadOverlay={uploadOverlay}
+            Toggle={Toggle} BgUploader={BgUploader} />
+        </div>
+      )}
 
       <button type="button" onClick={() => setMh(MAIN_HERO_DEFAULTS)} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="main-hero-reset">
         Repor valores predefinidos

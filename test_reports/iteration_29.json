@@ -1,0 +1,42 @@
+{
+  "summary": "Full frontend verification of admin reorganization: (1) 'Definições principal' moved out of GERAL into APARÊNCIA, listed BEFORE 'Definições X'. (2) Background section ('Fundo da Home — Imagem & Efeitos') moved from /admin/settings-x to /admin/main-settings. All 5 requested flows pass.",
+  "verified_flows": [
+    "Sidebar (logged in as admin@natalmatico.pt): Geral=[Dashboard, Health & Métricas]; Concurso=[Quizzes, Inscrições, Pagamentos, Diplomas]; APARÊNCIA=[Definições principal, Definições X, Botões X, Efeitos, Aparência do Quiz, Textos (i18n)]; Comunicação=[Emails]; Ferramentas=[Zona de Testes, Migração]. 'Definições principal' is NO LONGER under Geral and is listed FIRST under APARÊNCIA, immediately before 'Definições X'. PASS.",
+    "/admin/main-settings renders without crash and contains data-testid='mh-background-section'. All required testids present and queryable: x-bg-live-preview, bg-uploader-background_image_path, bg-uploader-background_image_path_en, bg-present-mode, x-bg-effect, add-overlay-btn, toggle-header-enabled, main-hero-save. PASS.",
+    "/admin/settings-x renders without crash. No background-section testids present (x-bg-live-preview=False, bg-present-mode=False, add-overlay-btn=False). Other sections (Música de Fundo, Logo e Texto, etc.) still render. The separate gradient-custom-input REMAINS in Definições X as expected. PASS.",
+    "Persistence: on /admin/main-settings changed bg-present-mode from 'fill_screen' -> 'full_image' (applyBgMode sets bg_height_mode='auto', bg_fit='cover', bg_fixed=false), clicked main-hero-save. Captured PUT /admin/settings_x payload keys = ['main_hero','bg_height_mode','bg_fit','bg_fixed'] — confirms save() merges main_hero with dirty bg keys. After reload, bg-present-mode value persisted as 'full_image'. main-hero-enabled control + MainHero preview (hero text + 3 band buttons + 2 side elf images) intact. PASS.",
+    "Regression: single PUT call sent both main_hero block and background fields together (no separate request); no 500/error; toast handler reached (no exception in save()). PASS."
+  ],
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_data_testids": [
+    "admin-main-settings", "mh-background-section",
+    "x-bg-live-preview", "bg-uploader-background_image_path", "bg-uploader-background_image_path_en",
+    "bg-present-mode", "x-bg-effect", "bg-overlay-opacity", "add-overlay-btn", "toggle-header-enabled",
+    "main-hero-enabled", "main-hero-save",
+    "gradient-custom-input (still on /admin/settings-x as expected)"
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AdminLayout.jsx nav array: 'Definições principal' correctly relocated under { section: 'Aparência' } and rendered before 'Definições X'. Sidebar grouping verified live.",
+    "AdminMainSettings.jsx save() correctly builds payload = { main_hero: mh, ...dirty bg keys } and PUTs to /admin/settings_x in a single request — verified by network capture.",
+    "AdminMainSettings.jsx owns its own form state + dirty ref + setF/uploadField/overlay handlers/applyBgMode/Toggle/BgUploader and passes them as props to AdminBackgroundSection — clean separation; no duplication with AdminSettings.jsx.",
+    "AdminSettings.jsx no longer imports AdminBackgroundSection (grep confirmed: 0 references to AdminBackgroundSection / x-bg-live-preview / bg-present-mode). The background helpers were also removed.",
+    "AdminBackgroundSection.jsx unchanged — purely render-component receiving props; correct pattern.",
+    "PRE-EXISTING (not introduced by this MR): Console warning 'In HTML, <span> cannot be a child of <option>' originates from the Emergent editor instrumentation overlay (x-component=option markers inject a <span data-ve-dynamic> inside every <option>). This was flagged in iteration_28 and is NOT a product bug. Selects still work end-to-end (bg-present-mode change + persistence confirmed).",
+    "MINOR: AdminMainSettings.jsx is now 408 lines — still under the 700-line threshold but approaching it. Consider extracting BtnCard/TextFields/ButtonFields into separate files if more is added."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (frontend-only request)", "frontend": "100% on all 5 requested flows" },
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Test mutated bg_height_mode / bg_fit / bg_fixed (bg-present-mode toggle: fill_screen -> full_image) and DID NOT restore (per request 'Don't worry about restoring values; just verify persistence works.'). main_hero block fields were not modified. If E1 wants the original fill_screen behavior back, set bg-present-mode='fill_screen' in /admin/main-settings and Save.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Reorganization fully verified: APARÊNCIA section contains [Definições principal, Definições X, Botões X, Efeitos, Aparência do Quiz, Textos (i18n)] in that order. Background section lives ONLY in /admin/main-settings now. PUT /admin/settings_x accepts main_hero + bg_* + background_image_path* + bg_overlays + header_* keys (existing backend behavior, no changes). Current bg state left as bg-present-mode='full_image' (was 'fill_screen' before test). The pre-existing Emergent instrumentation console warning about <span> in <option> is NOT a product bug.",
+  "rca of the issue": "No bugs found. Implementation matches spec exactly."
+}

@@ -47,7 +47,6 @@ export default function AdminLayout() {
   const nav = [
     { section: "Geral" },
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
-    { to: "/admin/main-settings", label: "Definições principal", icon: SlidersHorizontal },
     { to: "/admin/metrics", label: "Health & Métricas", icon: Activity },
     { section: "Concurso" },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
@@ -55,6 +54,7 @@ export default function AdminLayout() {
     { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },
     { to: "/admin/diplomas", label: "Diplomas", icon: Award },
     { section: "Aparência" },
+    { to: "/admin/main-settings", label: "Definições principal", icon: SlidersHorizontal },
     { to: "/admin/settings-x", label: "Definições X", icon: Cog },
     { to: "/admin/side-buttons", label: "Botões X", icon: MousePointerClick },
     { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },

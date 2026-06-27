@@ -9,12 +9,9 @@ import PromoCardEditor from "../../components/PromoCardEditor";
 import ColorField from "../../components/ColorField";
 import { ColorSelect } from "../../components/ClayCard";
 import { FONT_OPTIONS } from "../../lib/fontOptions";
-import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
 import AdminPromoCard1Section from "../../components/admin/AdminPromoCard1Section";
 import AdminCountdownSection from "../../components/admin/AdminCountdownSection";
 import AdminContentSection from "../../components/admin/AdminContentSection";
-
-const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
 
 const DEFAULT_LAYOUT = {
   logo:     { x: 0.5, y: 0.90,  size: 80, font: "regular", color: "", align: "center", visible: false },
@@ -37,8 +34,6 @@ export default function AdminSettings({ variant = "base" }) {
   const [form, setForm] = useState(settings);
   const [previewLang, setPreviewLang] = useState("pt");
   const [syncing, setSyncing] = useState(false);
-  const ptRef = useRef(null);
-  const enRef = useRef(null);
   const dirty = useRef(new Set());
   const isX = variant === "x";
 
@@ -96,13 +91,6 @@ export default function AdminSettings({ variant = "base" }) {
     } catch (e) { toast.error("Falha na sincronização EN"); }
     finally { setSyncing(false); }
   };
-  const overlays = form.bg_overlays || [];
-  const setOverlay = (idx, key, val) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a[idx] = { ...a[idx], [key]: val }; return { ...f, bg_overlays: a }; }); };
-  const addOverlay = () => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: [...(f.bg_overlays || []), { ...NEW_OVERLAY }] })); };
-  const removeOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => ({ ...f, bg_overlays: (f.bg_overlays || []).filter((_, i) => i !== idx) })); };
-  const dupOverlay = (idx) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; a.splice(idx + 1, 0, { ...a[idx] }); return { ...f, bg_overlays: a }; }); };
-  const moveOverlay = (idx, dir) => { dirty.current.add("bg_overlays"); setForm((f) => { const a = [...(f.bg_overlays || [])]; const j = idx + dir; if (j < 0 || j >= a.length) return f; [a[idx], a[j]] = [a[j], a[idx]]; return { ...f, bg_overlays: a }; }); };
-  const uploadOverlay = async (file, idx, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setOverlay(idx, key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const pc = form.promo_card || {};
   const setPC = (key, val) => { dirty.current.add("promo_card"); setForm((f) => ({ ...f, promo_card: { ...(f.promo_card || {}), [key]: val } })); };
   const uploadPC = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
@@ -115,13 +103,6 @@ export default function AdminSettings({ variant = "base" }) {
   const hl = form.hero_logo || {};
   const setHL = (key, val) => { dirty.current.add("hero_logo"); setForm((f) => ({ ...f, hero_logo: { ...(f.hero_logo || {}), [key]: val } })); };
   const uploadHL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setHL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
-  const applyBgMode = (m) => {
-    if (m === "fill_screen") { set("bg_height_mode", "screen"); set("bg_fit", "cover"); }
-    else if (m === "full_image") { set("bg_height_mode", "auto"); set("bg_fit", "cover"); set("bg_fixed", false); }
-    else if (m === "full_height") { set("bg_height_mode", "screen"); set("bg_fit", "height"); }
-    else if (m === "contain") { set("bg_height_mode", "screen"); set("bg_fit", "contain"); }
-    else { set("bg_height_mode", "manual"); set("bg_fit", "cover"); }
-  };
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
@@ -271,16 +252,11 @@ export default function AdminSettings({ variant = "base" }) {
               placeholder="ex: linear-gradient(180deg, #FFE0B5 0%, #FF9AA2 100%)"
               className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="gradient-custom-input"/>
           </label>
-          <p className="text-xs text-[#0B1D3A]/50">Usado como fundo quando não há imagem de fundo definida. Se carregares uma imagem de fundo (em Definições X), sobrepõe-se a este gradiente.</p>
+          <p className="text-xs text-[#0B1D3A]/50">Usado como fundo quando não há imagem de fundo definida. Se carregares uma imagem de fundo (em Definições principal), sobrepõe-se a este gradiente.</p>
         </div>
 
         {isX && (
-          <div className="space-y-4" data-testid="x-home-background-section">
-            <AdminBackgroundSection
-              form={form} set={set} applyBgMode={applyBgMode} backendUrl={backendUrl} ptRef={ptRef} enRef={enRef}
-              overlays={overlays} setOverlay={setOverlay} addOverlay={addOverlay} removeOverlay={removeOverlay}
-              dupOverlay={dupOverlay} moveOverlay={moveOverlay} uploadOverlay={uploadOverlay}
-              Toggle={Toggle} BgUploader={BgUploader} />
+          <div className="space-y-4">
             <AdminPromoCard1Section
               pc={pc} setPC={setPC} uploadPC={uploadPC} previewLang={previewLang} setPreviewLang={setPreviewLang} backendUrl={backendUrl} />
 
