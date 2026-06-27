@@ -89,6 +89,7 @@ export default function SideButtons() {
   const alunos = buttons.filter((b) => b.group === "alunos").sort(sortByOrder);
   const docentes = buttons.filter((b) => b.group === "docentes").sort(sortByOrder);
   const geral = buttons.filter((b) => b.group === "geral").sort(sortByOrder);
+  const centro = buttons.filter((b) => b.group === "centro").sort(sortByOrder);
   if (buttons.length === 0) return null;
 
   const boxEnabled = settings.side_box_enabled !== false;
@@ -111,11 +112,17 @@ export default function SideButtons() {
   const alunosLeft = settings.side_alunos_left_pct ?? 3;
   const docTop = settings.side_docentes_top_pct ?? 5;
   const docRight = settings.side_docentes_right_pct ?? 3;
+  const centroTop = settings.side_centro_top_pct ?? 42;
+  const centroWidth = settings.side_centro_width_pct ?? 24;
   const boxStyle = {
     backgroundColor: hexWithOpacity(settings.side_box_color || "#FFFFFF", settings.side_box_opacity ?? 85),
   };
 
-  const mkBtn = (extraStyle) => (b) => (
+  const mkBtn = (extraStyle) => (b) => {
+    const perBtn = {};
+    if (Number(b.btn_width) > 0) perBtn.width = `${Number(b.btn_width)}px`;
+    if (Number(b.btn_height) > 0) perBtn.minHeight = `${Number(b.btn_height)}px`;
+    return (
     <ClayCard
       key={b.id}
       color={b.color}
@@ -130,22 +137,24 @@ export default function SideButtons() {
       title={lang === "pt" ? b.label_pt : b.label_en}
       subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en}
       onClick={() => go(b)}
-      className="w-full"
-      style={extraStyle}
+      className={Number(b.btn_width) > 0 ? "" : "w-full"}
+      style={{ ...(extraStyle || {}), ...perBtn }}
       testId={`side-btn-${b.id}`}
     />
-  );
+    );
+  };
   const renderBtn = mkBtn(undefined);
 
   const Block = ({ items, group, align }) => {
     if (items.length === 0) return null;
     const defTitle = group === "alunos" ? (lang === "pt" ? "Alunos" : "Students")
       : group === "docentes" ? (lang === "pt" ? "Docentes" : "Teachers")
+      : group === "centro" ? (lang === "pt" ? "Destaque" : "Featured")
       : (lang === "pt" ? "Geral" : "General");
     const title = (lang === "pt" ? settings[`side_${group}_title_pt`] : settings[`side_${group}_title_en`]) || defTitle;
-    const defColor = group === "alunos" ? "mix_green" : group === "docentes" ? "mix_purple" : "mix_blue";
+    const defColor = group === "alunos" ? "mix_green" : group === "docentes" ? "mix_purple" : group === "centro" ? "mix_gold" : "mix_blue";
     const badgeColor = settings[`side_${group}_badge_color`] || defColor;
-    const badgeIcon = settings[`side_${group}_badge_icon`] || (group === "geral" ? "sparkles" : "graduation");
+    const badgeIcon = settings[`side_${group}_badge_icon`] || (group === "geral" || group === "centro" ? "sparkles" : "graduation");
     const badgeFormat = settings[`side_${group}_badge_format`] || "pill";
     const badgeEffect = settings[`side_${group}_badge_effect`] || "none";
     const badgeOpacity = settings[`side_${group}_badge_opacity`] ?? 100;
@@ -211,6 +220,11 @@ export default function SideButtons() {
         {Cd("above_laptop")}
         {InlineLaptop}
       </div>
+      {centro.length > 0 && (
+        <div className="hidden lg:block absolute z-20" style={{ top: `${centroTop}%`, left: "50%", transform: "translateX(-50%)", width: `${centroWidth}%` }} data-testid="side-col-centro">
+          <Block items={centro} group="centro" align="left" />
+        </div>
+      )}
 
       {/* Mobile/tablet: stacked below content. Order: alunos, geral, docentes, laptop, loja, caixa inferior */}
       <div className="lg:hidden mt-2 space-y-8 px-4 sm:px-6 max-w-2xl mx-auto" data-testid="side-buttons-mobile">
@@ -219,6 +233,7 @@ export default function SideButtons() {
         {geralOn && <Block items={geral} group="geral" align="left" />}
         {Cd("above_docentes")}
         <Block items={docentes} group="docentes" align="left" />
+        {centro.length > 0 && <Block items={centro} group="centro" align="left" />}
         {Cd("above_laptop")}
         {laptopOn && laptop.hide_mobile !== true && InlineLaptop}
         {Cd("above_loja")}

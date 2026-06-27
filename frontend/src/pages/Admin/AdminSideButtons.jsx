@@ -33,6 +33,7 @@ const EMPTY = {
   icon: "", color: "coral", format: "clay", effect: "lift", size: "sm",
   title_size: 0, title_size_en: 0, subtitle_size: 0, title_font: "", subtitle_font: "",
   link_type: "internal", link_url: "/train", active: true, order: 0,
+  btn_width: 0, btn_height: 0,
 };
 
 const FONTS = [
@@ -241,7 +242,8 @@ export default function AdminSideButtons() {
       "side_geral_enabled", "side_geral_cols", "side_geral_btn_width", "side_geral_btn_height", "side_geral_title_pt", "side_geral_title_en",
       "side_geral_badge_color", "side_geral_badge_icon", "side_geral_badge_format", "side_geral_badge_effect", "side_geral_badge_opacity", "side_geral_badge_shadow",
       "side_geral_badge_ring_enabled", "side_geral_badge_ring_color", "side_geral_badge_ring_thickness", "side_geral_badge_ring_size", "side_geral_badge_ring_opacity", "side_geral_badge_ring_anim", "side_geral_badge_ring_margin", "side_geral_badge_tilt",
-      "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct"];
+      "side_block_width_pct", "side_alunos_top_pct", "side_alunos_left_pct", "side_docentes_top_pct", "side_docentes_right_pct",
+      "side_centro_top_pct", "side_centro_width_pct"];
     const payload = {};
     keys.forEach((k) => { if (sx[k] !== undefined) payload[k] = sx[k]; });
     try { await api.put("/admin/settings", payload); toast.success("Caixas e badges guardados"); }
@@ -370,6 +372,15 @@ export default function AdminSideButtons() {
               </label>
               <label className="block text-xs">Distância da direita: <b>{sx.side_docentes_right_pct ?? 3}%</b>
                 <input type="range" min="0" max="40" step="0.5" value={sx.side_docentes_right_pct ?? 3} onChange={(e) => setSxField("side_docentes_right_pct", parseFloat(e.target.value))} className="w-full accent-[#7C3AED]" data-testid="sx-docentes-right" />
+              </label>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#0B1D3A]/70">CENTRO (coluna central)</p>
+              <label className="block text-xs">Distância do topo: <b>{sx.side_centro_top_pct ?? 42}%</b>
+                <input type="range" min="0" max="80" step="0.5" value={sx.side_centro_top_pct ?? 42} onChange={(e) => setSxField("side_centro_top_pct", parseFloat(e.target.value))} className="w-full accent-[#D4A017]" data-testid="sx-centro-top" />
+              </label>
+              <label className="block text-xs">Largura da coluna: <b>{sx.side_centro_width_pct ?? 24}%</b>
+                <input type="range" min="10" max="50" step="0.5" value={sx.side_centro_width_pct ?? 24} onChange={(e) => setSxField("side_centro_width_pct", parseFloat(e.target.value))} className="w-full accent-[#D4A017]" data-testid="sx-centro-width" />
               </label>
             </div>
           </div>
@@ -579,6 +590,7 @@ export default function AdminSideButtons() {
             <select value={form.group} onChange={(e) => set("group", e.target.value)} className={`${inputCls} mt-1`} data-testid="side-group">
               <option value="alunos">Alunos — canto superior esquerdo</option>
               <option value="docentes">Docentes — canto superior direito</option>
+              <option value="centro">Centro — coluna central</option>
               <option value="geral">Geral — abaixo do bloco Alunos (lado a lado)</option>
             </select>
           </label>
@@ -589,6 +601,17 @@ export default function AdminSideButtons() {
           </label>
           <label className="text-sm font-semibold">Ordem
             <input type="number" value={form.order} onChange={(e) => set("order", parseInt(e.target.value) || 0)} className={`${inputCls} mt-1`} data-testid="side-order" />
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <label className="text-sm font-semibold">Largura manual (px)
+            <input type="number" min="0" value={form.btn_width || 0} onChange={(e) => set("btn_width", parseInt(e.target.value) || 0)} className={`${inputCls} mt-1`} data-testid="side-btn-width" />
+            <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático (segue o "Tamanho")</span>
+          </label>
+          <label className="text-sm font-semibold">Altura manual (px)
+            <input type="number" min="0" value={form.btn_height || 0} onChange={(e) => set("btn_height", parseInt(e.target.value) || 0)} className={`${inputCls} mt-1`} data-testid="side-btn-height" />
+            <span className="block text-[10px] text-[#0B1D3A]/50 font-normal">0 = automático</span>
           </label>
         </div>
 
@@ -694,6 +717,7 @@ export default function AdminSideButtons() {
 
       <GroupTable group="alunos" label="Alunos (canto superior esquerdo)" Icon={GraduationCap} />
       <GroupTable group="docentes" label="Docentes (canto superior direito)" Icon={Users} />
+      <GroupTable group="centro" label="Centro (coluna central)" Icon={Sparkles} />
       <GroupTable group="geral" label="Geral (abaixo dos Alunos · lado a lado)" Icon={Sparkles} />
     </div>
   );

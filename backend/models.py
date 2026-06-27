@@ -482,6 +482,8 @@ class SideButtonCreate(BaseModel):
     link_url: str = ""
     active: bool = True
     order: int = 0
+    btn_width: Optional[int] = None
+    btn_height: Optional[int] = None
 
 
 class SideButtonUpdate(BaseModel):
@@ -504,4 +506,6 @@ class SideButtonUpdate(BaseModel):
     link_url: Optional[str] = None
     active: Optional[bool] = None
     order: Optional[int] = None
+    btn_width: Optional[int] = None
+    btn_height: Optional[int] = None
 
