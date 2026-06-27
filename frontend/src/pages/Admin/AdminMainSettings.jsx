@@ -16,6 +16,8 @@ const FONTS = [
   { v: "bagel", label: "Bagel Fat One (arredondada)" },
   { v: "sniglet", label: "Sniglet (arredondada)" },
   { v: "baloo", label: "Baloo 2 (arredondada)" },
+  { v: "arialround", label: "Arial Rounded" },
+  { v: "arialround-bold", label: "Arial Rounded Bold" },
   { v: "montserrat", label: "Montserrat" },
   { v: "montserrat-black", label: "Montserrat Black" },
   { v: "league", label: "League Spartan Bold" },
@@ -221,6 +223,8 @@ export default function AdminMainSettings() {
       <div className="grid grid-cols-2 gap-3">
         <label className={lbl}>Texto (PT)<input value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-pt`} /></label>
         <label className={lbl}>Texto (EN)<input value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} /></label>
+        <label className={lbl}>Subtítulo (PT)<input value={mh[`${p}_sub_pt`] || ""} onChange={(e) => set(`${p}_sub_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-sub-pt`} /></label>
+        <label className={lbl}>Subtítulo (EN)<input value={mh[`${p}_sub_en`] || ""} onChange={(e) => set(`${p}_sub_en`, e.target.value)} className={inp} /></label>
         <label className={lbl}>Cor do texto<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Cor de fundo<ColorField value={mh[`${p}_bg`]} onChange={(e) => set(`${p}_bg`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Fonte<select value={mh[`${p}_font`]} onChange={(e) => set(`${p}_font`, e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>

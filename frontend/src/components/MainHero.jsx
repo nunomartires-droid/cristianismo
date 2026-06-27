@@ -27,11 +27,11 @@ export const MAIN_HERO_DEFAULTS = {
   txt_en: "The contest that turns Maths into a fun and challenging adventure! Join with your class and show what you've got.",
   txt_font: "nunito", txt_size: 18, txt_color: "#0B1D3A", txt_effect: "none", txt_align: "left", txt_x: 0, txt_y: 0, txt_lh: 1.5,
   // button 1
-  b1_show: true, b1_pt: "VOU PARTICIPAR", b1_en: "I'LL JOIN", b1_font: "outfit", b1_size: 16,
+  b1_show: true, b1_pt: "VOU PARTICIPAR", b1_en: "I'LL JOIN", b1_sub_pt: "", b1_sub_en: "", b1_font: "outfit", b1_size: 16,
   b1_color: "#FFFFFF", b1_bg: "#1B5E3A", b1_shape: "rounded", b1_icon: "users", b1_effect: "none",
   b1_x: 0, b1_y: 0, b1_action: "route", b1_route: "/compete", b1_link: "", b1_popup_pt: "", b1_popup_en: "", b1_video: "",
   // button 2
-  b2_show: true, b2_pt: "SAIBA COMO FUNCIONA", b2_en: "HOW IT WORKS", b2_font: "outfit", b2_size: 16,
+  b2_show: true, b2_pt: "SAIBA COMO FUNCIONA", b2_en: "HOW IT WORKS", b2_sub_pt: "", b2_sub_en: "", b2_font: "outfit", b2_size: 16,
   b2_color: "#0B1D3A", b2_bg: "#FFFFFF", b2_shape: "rounded", b2_icon: "play", b2_effect: "none",
   b2_x: 0, b2_y: 0, b2_action: "route", b2_route: "/rules", b2_link: "", b2_popup_pt: "", b2_popup_en: "", b2_video: "",
   // buttons band (below hero): two side images + grid of buttons (configurable columns, unlimited buttons)
@@ -113,6 +113,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     const label = tx(c[`${p}_pt`], c[`${p}_en`]);
     if (!label) return null;
     const Icon = c[`${p}_icon`] ? getButtonIcon(c[`${p}_icon`], null) : null;
+    const sub = tx(c[`${p}_sub_pt`], c[`${p}_sub_en`]);
     return (
       <button
         type="button" onClick={() => onBtn(p)} data-testid={`main-hero-${p}-btn`}
@@ -120,7 +121,10 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
         style={{ background: c[`${p}_bg`], color: c[`${p}_color`], borderRadius: SHAPES[c[`${p}_shape`]] || SHAPES.rounded, fontSize: `${c[`${p}_size`]}px`, padding: "13px 24px", boxShadow: "0 8px 18px rgba(0,0,0,0.18)", border: "1px solid rgba(11,29,58,0.08)", transform: translate(c[`${p}_x`], c[`${p}_y`]) }}
       >
         {Icon && <Icon size={Number(c[`${p}_size`]) + 4} strokeWidth={2.4} />}
-        {label}
+        <span className="inline-flex flex-col items-start leading-tight text-left">
+          <span>{label}</span>
+          {sub && <span className="font-medium opacity-80" style={{ fontSize: `${Math.max(10, Math.round(Number(c[`${p}_size`]) * 0.72))}px` }}>{sub}</span>}
+        </span>
       </button>
     );
   };
