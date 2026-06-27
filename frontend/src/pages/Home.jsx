@@ -54,7 +54,7 @@ export default function Home() {
     }
   };
 
-  const bgPath = lang === "en" ? (settings.background_image_path_en || settings.background_image_path) : settings.background_image_path;
+  const bgPath = lang === "en" ? (settings.background_image_path_en || settings.background_image_path) : (settings.background_image_path || settings.background_image_path_en);
   const bgUrl = bgPath ? `${backendUrl}/api/files/${bgPath}` : null;
 
   const heightMode = settings.bg_height_mode || "screen";
@@ -154,7 +154,7 @@ export default function Home() {
         mobileHero={true}
         topOffset={belowHeader ? 0 : headerH}
         overlays={(settings.bg_overlays || []).map((o) => {
-          const path = lang === "en" && o.image_path_en ? o.image_path_en : o.image_path;
+          const path = lang === "en" ? (o.image_path_en || o.image_path) : (o.image_path || o.image_path_en);
           return {
             enabled: o.enabled,
             url: path ? `${backendUrl}/api/files/${path}` : "",
