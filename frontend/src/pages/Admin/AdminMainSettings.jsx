@@ -12,12 +12,16 @@ const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "co
 
 const FONTS = [
   { v: "anton", label: "Anton (condensada)" },
+  { v: "chango", label: "Chango (logo X-MATHS)" },
+  { v: "bagel", label: "Bagel Fat One (arredondada)" },
+  { v: "sniglet", label: "Sniglet (arredondada)" },
+  { v: "baloo", label: "Baloo 2 (arredondada)" },
   { v: "montserrat", label: "Montserrat" },
   { v: "montserrat-black", label: "Montserrat Black" },
   { v: "league", label: "League Spartan Bold" },
   { v: "gotham", label: "Gotham Black" },
   { v: "nunito", label: "Nunito" }, { v: "fredoka", label: "Fredoka" }, { v: "outfit", label: "Outfit" },
-  { v: "manrope", label: "Manrope" }, { v: "baloo", label: "Baloo 2" }, { v: "luckiest", label: "Luckiest Guy" },
+  { v: "manrope", label: "Manrope" }, { v: "luckiest", label: "Luckiest Guy" },
   { v: "chewy", label: "Chewy" }, { v: "comic", label: "Comic Neue" },
 ];
 const EFFECTS = [["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"]];
