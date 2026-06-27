@@ -53,7 +53,7 @@ export default function Header() {
   return (
     <div className={`sticky top-0 z-40 transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"}`} data-testid="site-header-wrap">
       {tickerOn && (
-        <div className="relative z-30 overflow-hidden bg-[#0B1D3A] text-[#FFD93D]" data-testid="header-ticker">
+        <div className="relative z-30 overflow-hidden bg-[#0B1D3A] text-[#C8A24B]" data-testid="header-ticker">
           <div className="ticker-track py-2 font-nunito font-semibold text-sm md:text-base whitespace-nowrap">
             <span className="px-12">★ {ticker} ★ {ticker} ★ {ticker} ★ {ticker}</span>
           </div>
@@ -69,7 +69,7 @@ export default function Header() {
             {headerLogoUrl ? (
               <HeaderLogoRing src={headerLogoUrl} variant={settings.header_logo_ring_variant || "rainbow"} />
             ) : (
-              <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
+              <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1B5E3A] shadow-[0_8px_18px_rgba(0,0,0,0.18)]">
                 <Sparkles className="text-white" strokeWidth={2.5} />
               </span>
             )}
@@ -120,7 +120,7 @@ export default function Header() {
           {settings.contact_email_enabled && (lang === "en" ? settings.contact_email_en : settings.contact_email) && (
             <a
               href={`mailto:${lang === "en" ? settings.contact_email_en : settings.contact_email}`}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#FF6B6B] hover:text-[#FF6B6B] transition"
+              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#C1121F] hover:text-[#C1121F] transition"
               title={lang === "pt" ? "Enviar email" : "Send email"} data-testid="header-email-btn" aria-label="email">
               <Mail size={18} />
             </a>
@@ -137,11 +137,11 @@ export default function Header() {
 
           {/* Nav tabs (icon + label) */}
           <button onClick={() => navigate("/")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-home-btn" title={lang === "pt" ? "Início" : "Home"}>
-            <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${isHome ? "bg-[#16A34A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#16A34A] group-hover:text-white"}`}><HomeIcon size={18} /></span>
+            <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${isHome ? "bg-[#1B5E3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#1B5E3A] group-hover:text-white"}`}><HomeIcon size={18} /></span>
             <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Início" : "Home"}</span>
           </button>
           <button onClick={() => navigate("/results")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-ranking-btn" title="Ranking">
-            <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${location.pathname === "/results" ? "bg-[#16A34A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#FFD93D] group-hover:text-[#0B1D3A]"}`}><Trophy size={18} /></span>
+            <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${location.pathname === "/results" ? "bg-[#1B5E3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C8A24B] group-hover:text-[#0B1D3A]"}`}><Trophy size={18} /></span>
             <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">Ranking</span>
           </button>
 
@@ -150,7 +150,7 @@ export default function Header() {
             (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) ||
             (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
             <button onClick={() => navigate(account ? "/account/dashboard" : "/account")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-account-btn" title={lang === "pt" ? "Conta" : "Account"}>
-              <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#005F73] group-hover:text-white transition-colors"><UserCircle size={18} /></span>
+              <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C1121F] group-hover:text-white transition-colors"><UserCircle size={18} /></span>
               <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Conta" : "Account"}</span>
             </button>
           )}
@@ -161,7 +161,7 @@ export default function Header() {
           <div className="flex items-center gap-1" data-testid="language-switcher">
             {["pt", "en"].map((l) => (
               <button key={l} onClick={() => setLangTo(l)} data-testid={`lang-${l}`}
-                className={`h-9 min-w-9 px-3 rounded-full text-xs font-extrabold uppercase transition-colors ${lang === l ? "bg-[#16A34A] text-white shadow-[0_3px_0_#0d7a35]" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#16A34A] hover:text-[#16A34A]"}`}>
+                className={`h-9 min-w-9 px-3 rounded-full text-xs font-extrabold uppercase transition-colors ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
                 {l}
               </button>
             ))}

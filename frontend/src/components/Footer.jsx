@@ -61,10 +61,10 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12">
           {/* Col 1: Newsletter */}
           <div data-testid="footer-newsletter-col">
-            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#FFD93D]" style={{ textShadow: "0 0 16px rgba(255,217,61,0.45)" }}>{(nlTitle || "Newsletter").toUpperCase()}</p>
+            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#C8A24B]" style={{ textShadow: "0 0 16px rgba(200,162,75,0.45)" }}>{(nlTitle || "Newsletter").toUpperCase()}</p>
             <p className="font-nunito text-white/70 mt-1">{nlSubtitle || tr("Um passo à frente!", "One step ahead!")}</p>
             <form onSubmit={subscribe} className="mt-5 space-y-4" data-testid="newsletter-form">
-              <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/5 px-4 py-4 focus-within:border-[#FFD93D] transition-colors">
+              <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/5 px-4 py-4 focus-within:border-[#C8A24B] transition-colors">
                 <Mail size={18} className="text-white/50 shrink-0" />
                 <input
                   type="email" required value={nlEmail} onChange={(e) => setNlEmail(e.target.value)}
@@ -74,7 +74,7 @@ export default function Footer() {
                 />
               </div>
               <label className="flex items-start gap-2 text-sm text-white/65 font-nunito cursor-pointer">
-                <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#FFD93D]" data-testid="newsletter-consent" />
+                <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#C8A24B]" data-testid="newsletter-consent" />
                 <span>{tr("Aceito receber comunicações por e-mail. Posso cancelar a qualquer momento.", "I agree to receive emails. I can unsubscribe anytime.")}</span>
               </label>
               <SiteButton type="submit" disabled={busy} color={subscribeColor} icon={Send}
@@ -86,8 +86,8 @@ export default function Footer() {
 
           {/* Col 2: Contacto */}
           <div data-testid="footer-contact-col">
-            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#FF4D8D] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(255,77,141,0.4)" }}>
-              <span className="h-2 w-2 rounded-full bg-[#FF4D8D]" /> {tr("CONTACTO", "CONTACT")}
+            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#C8A24B] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(200,162,75,0.4)" }}>
+              <span className="h-2 w-2 rounded-full bg-[#C8A24B]" /> {tr("CONTACTO", "CONTACT")}
             </p>
             <div className="mt-5 space-y-4">
               {email && (
@@ -114,13 +114,13 @@ export default function Footer() {
           {/* Col 3: Redes Sociais */}
           {socials.length > 0 && (
             <div data-testid="footer-social-col">
-              <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#FF4D8D] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(255,77,141,0.4)" }}>
-                <span className="h-2 w-2 rounded-full bg-[#FF4D8D]" /> {tr("REDES SOCIAIS", "SOCIAL MEDIA")}
+              <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#C8A24B] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(200,162,75,0.4)" }}>
+                <span className="h-2 w-2 rounded-full bg-[#C8A24B]" /> {tr("REDES SOCIAIS", "SOCIAL MEDIA")}
               </p>
               <div className="mt-6 flex items-center gap-4">
                 {socials.map(({ url, Icon, label }) => (
                   <a key={label} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white/5 border border-white/15 text-white/85 hover:bg-[#FFD93D] hover:text-[#0B1D3A] hover:scale-105 transition-all"
+                    className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white/5 border border-white/15 text-white/85 hover:bg-[#C8A24B] hover:text-[#0B1D3A] hover:scale-105 transition-all"
                     data-testid={`footer-social-${label.toLowerCase()}`}>
                     <Icon size={22} />
                   </a>

@@ -58,6 +58,8 @@ Ver `/app/memory/test_credentials.md`.
 
 - **Alinhamento da coluna de texto "Sobre o concurso"** (2026-06-27): adicionados 2 controlos em `AdminMainSettings.jsx` — "Alinhar coluna" (`about_align`: esquerda/centro/direita, afeta rótulo+título+parágrafo+botão via `alignItems`/`textAlign`) e "Alinhar parágrafo" (`about_text_align`, sobrepõe-se ao alinhamento da coluna só no parágrafo). Aplicado em `MainHero.jsx` (`flexAlign`).
 
+- **Harmonização cromática do cabeçalho e rodapé** (2026-06-27): `Header.jsx` e `Footer.jsx` alinhados à paleta do bloco "Definições principal"/MainHero (verde #1B5E3A, vermelho #C1121F, dourado #C8A24B, navy #0B1D3A). Header: pills de idioma planas (`bg-[#1B5E3A]`, removida sombra 3D `shadow-[0_3px_0_...]`), ícones nav Início/Ranking ativos verdes, hovers verde/dourado/vermelho, logótipo fallback verde (antes coral #FF6B6B), ticker dourado (antes #FFD93D). Footer: títulos secções em dourado #C8A24B (antes #FFD93D amarelo e #FF4D8D rosa), bullets/hover/foco a dourado.
+
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
 - [P2] Bloquear acesso direto a PDF/PNG de diplomas quando `diplomas_available=false` (Admin mantém acesso).
