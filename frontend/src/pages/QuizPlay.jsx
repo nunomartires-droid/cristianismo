@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
-import { LogOut, Clock } from "lucide-react";
+import { LogOut, Clock, FileText } from "lucide-react";
 import { paletteFromColor } from "../components/ClayCard";
 
 const QUESTION_FONT = { sm: "text-xl md:text-2xl", md: "text-2xl md:text-3xl", lg: "text-3xl md:text-4xl", xl: "text-4xl md:text-5xl" };
@@ -13,10 +13,6 @@ const clampNum = (v, min, max, fallback) => {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
-
-function fmt(secs) {
-  return `${Math.max(0, Math.ceil(secs))}s`;
-}
 
 export default function QuizPlay() {
   const { mode, quizId } = useParams();
@@ -222,72 +218,89 @@ export default function QuizPlay() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7] flex flex-col" data-testid="quiz-play-page">
-      {/* Top bar: time + exit */}
-      <div className="sticky top-0 z-20 bg-[#FDFBF7]/95 backdrop-blur border-b border-[#0B1D3A]/5 px-4 md:px-8 py-3">
-        <div className="max-w-4xl mx-auto flex items-center gap-4">
-          <span className="font-fredoka font-bold text-[#0B1D3A] text-sm tabular-nums flex items-center gap-1.5 shrink-0" data-testid="quiz-time-remaining">
-            <Clock size={16} style={{ color: barColor }} /> {fmt(remaining)}
-          </span>
-          <div className="flex-1 h-3.5 rounded-full bg-[#0B1D3A]/10 overflow-hidden" data-testid="quiz-timer-bar">
+    <div className="min-h-screen bg-[#FDFBF7]" data-testid="quiz-play-page">
+      <div className="max-w-7xl mx-auto px-4 md:px-8 py-5 lg:py-8 grid grid-cols-1 lg:grid-cols-[190px_1fr_1fr] gap-5 lg:gap-10 items-start">
+
+        {/* LEFT: timer + question counter + exit */}
+        <aside className="flex flex-row lg:flex-col items-center lg:items-start justify-between lg:justify-start gap-4 lg:gap-7 lg:pt-6" data-testid="quiz-sidebar">
+          <div className="flex flex-row lg:flex-col items-center lg:items-start gap-3 lg:gap-2">
+            <Clock size={34} strokeWidth={2} style={{ color: barColor }} className="shrink-0" />
+            <div className="text-center lg:text-left">
+              <div className="font-fredoka font-bold text-[#0B1D3A] leading-none text-3xl lg:text-4xl tabular-nums" data-testid="quiz-time-remaining">
+                {Math.max(0, Math.ceil(remaining))}<span className="text-lg lg:text-xl font-semibold"> s</span>
+              </div>
+              <div className="font-nunito text-[10px] lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-1">
+                {lang === "pt" ? "Tempo restante" : "Time left"}
+              </div>
+            </div>
+          </div>
+
+          <div className="hidden lg:block w-full h-2 rounded-full bg-[#0B1D3A]/10 overflow-hidden" data-testid="quiz-timer-bar">
             <div className="h-full rounded-full transition-all duration-200" style={{ width: `${remainingPct}%`, background: barColor }} data-testid="quiz-timer-bar-fill" />
           </div>
+
+          <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 lg:pt-2 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full">
+            <FileText size={22} className="text-[#2D9C5A] shrink-0 lg:mb-1" />
+            <span className="font-nunito text-xs font-bold text-[#0B1D3A]/50">{t("quiz_question", "Pergunta")}</span>
+            <span className="font-fredoka font-bold text-[#0B1D3A] text-lg" data-testid="quiz-counter">
+              {idx + 1} {t("quiz_of", "de")} {questions.length}
+            </span>
+          </div>
+
           <button
             onClick={() => setShowExit(true)}
             data-testid="quiz-exit-btn"
-            className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
+            className="lg:mt-2 shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
           >
             <LogOut size={15} /> {L("quiz_exit_label") || (lang === "pt" ? "Sair" : "Exit")}
           </button>
-        </div>
-      </div>
+        </aside>
 
-      {/* Question area */}
-      <div className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-8 pt-6 pb-16 [@media(max-height:520px)]:pt-2 [@media(max-height:520px)]:pb-4">
-        <div className="font-nunito text-sm font-bold text-[#0B1D3A]/50 mb-3 text-center [@media(max-height:520px)]:mb-1 [@media(max-height:520px)]:text-xs">
-          {t("quiz_question", "Pergunta")} {idx + 1} {t("quiz_of", "de")} {questions.length}
+        {/* CENTER: question image */}
+        <div className="w-full flex justify-center lg:justify-end" data-testid="quiz-image-col">
+          {imageUrl ? (
+            <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5"
+              style={{ width: `${imageWidthPct}%`, maxWidth: "100%", aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
+              <img src={imageUrl} alt=""
+                className={`bg-white ${fixedAspect ? "w-full h-full" : "w-full h-auto"}`}
+                style={{ objectFit: imageFit, maxHeight: fixedAspect ? undefined : "80vh" }} />
+            </div>
+          ) : null}
         </div>
 
-        {imageUrl && (
-          <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6 [@media(max-height:520px)]:mb-2"
-            style={{ width: `${imageWidthPct}%`, maxWidth: "100%", aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
-            <img src={imageUrl} alt=""
-              className={`bg-white [@media(max-height:520px)]:!max-h-[26vh] ${fixedAspect ? "w-full h-full" : "w-full h-auto"}`}
-              style={{ objectFit: imageFit, maxHeight: fixedAspect ? undefined : "78vh" }} />
+        {/* RIGHT: question text + answer options (vertical) */}
+        <div className="w-full lg:max-w-xl" data-testid="quiz-answer-col">
+          <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-6 lg:mb-10 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
+            {questionText}
+          </h2>
+
+          <div className="flex flex-col gap-3 md:gap-4">
+            {opts
+              .map((opt, i) => ({ opt, i }))
+              .filter(({ opt }) => opt && String(opt).trim())
+              .map(({ opt, i }) => {
+                const isWrong = wrongIdx.includes(i);
+                const isCorrect = correctIdx === i;
+                let vars = { "--btn-bg": answerPalette.bg, "--btn-dark": answerPalette.dark, "--btn-text": answerPalette.text };
+                if (isCorrect) vars = { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" };
+                else if (isWrong) vars = { "--btn-bg": "#E63946", "--btn-dark": "#a82531", "--btn-text": "#FFFFFF" };
+                return (
+                  <button
+                    key={i}
+                    onClick={() => onAnswer(i)}
+                    disabled={isWrong || correctIdx !== null}
+                    data-testid={`quiz-answer-option-${i}`}
+                    style={{ fontSize: `${answerPx}px`, ...vars }}
+                    className={`home-btn fmt-${answerFormat} fx-${isCorrect || isWrong ? "none" : answerEffect} px-5 py-4 font-${answerFont} font-semibold ${isWrong ? "cursor-not-allowed opacity-90" : ""}`}
+                  >
+                    <span className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-white/25" style={{ color: "var(--btn-text)" }}>
+                      {String.fromCharCode(65 + i)}
+                    </span>
+                    <span className="relative z-[1]">{opt}</span>
+                  </button>
+                );
+              })}
           </div>
-        )}
-
-        <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-8 text-center leading-snug [@media(max-height:520px)]:mb-3" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
-          {questionText}
-        </h2>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4 [@media(max-height:520px)]:gap-2">
-          {opts
-            .map((opt, i) => ({ opt, i }))
-            .filter(({ opt }) => opt && String(opt).trim())
-            .map(({ opt, i }, pos, arr) => {
-              const isWrong = wrongIdx.includes(i);
-              const isCorrect = correctIdx === i;
-              const isLastOdd = arr.length % 2 === 1 && pos === arr.length - 1;
-              let vars = { "--btn-bg": answerPalette.bg, "--btn-dark": answerPalette.dark, "--btn-text": answerPalette.text };
-              if (isCorrect) vars = { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" };
-              else if (isWrong) vars = { "--btn-bg": "#E63946", "--btn-dark": "#a82531", "--btn-text": "#FFFFFF" };
-              return (
-                <button
-                  key={i}
-                  onClick={() => onAnswer(i)}
-                  disabled={isWrong || correctIdx !== null}
-                  data-testid={`quiz-answer-option-${i}`}
-                  style={{ fontSize: `${answerPx}px`, ...vars }}
-                  className={`home-btn fmt-${answerFormat} fx-${isCorrect || isWrong ? "none" : answerEffect} px-5 py-4 font-${answerFont} font-semibold [@media(max-height:520px)]:py-2.5 [@media(max-height:520px)]:px-4 ${isWrong ? "cursor-not-allowed opacity-90" : ""} ${isLastOdd ? "sm:col-span-2 sm:w-[calc(50%-0.5rem)] sm:mx-auto" : ""}`}
-                >
-                  <span className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-white/25 [@media(max-height:520px)]:h-6 [@media(max-height:520px)]:w-6 [@media(max-height:520px)]:mr-2 [@media(max-height:520px)]:text-sm" style={{ color: "var(--btn-text)" }}>
-                    {String.fromCharCode(65 + i)}
-                  </span>
-                  <span className="relative z-[1]">{opt}</span>
-                </button>
-              );
-            })}
         </div>
       </div>
 
