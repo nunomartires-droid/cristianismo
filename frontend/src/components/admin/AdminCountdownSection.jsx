@@ -93,13 +93,21 @@ export default function AdminCountdownSection({ form, set, previewLang, setPrevi
             ))}
           </div>
         </div>
+        <label className="flex items-center gap-2 text-sm cursor-pointer rounded-lg border border-[#0B1D3A]/10 px-3 py-2" data-testid="countdown-label-enabled-wrap">
+          <input type="checkbox" checked={form.countdown_label_enabled !== false}
+            onChange={(e) => set("countdown_label_enabled", e.target.checked)}
+            className="h-4 w-4 accent-[#005F73]" data-testid="countdown-label-enabled" />
+          Mostrar etiqueta (★ título ★) por cima do contador
+        </label>
         <label className="block text-sm">Etiqueta (PT)
           <input value={form.countdown_label_pt || ""} onChange={(e) => set("countdown_label_pt", e.target.value)}
-            className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+            disabled={form.countdown_label_enabled === false}
+            className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 disabled:opacity-50"/>
         </label>
         <label className="block text-sm">Label (EN)
           <input value={form.countdown_label_en || ""} onChange={(e) => set("countdown_label_en", e.target.value)}
-            className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
+            disabled={form.countdown_label_enabled === false}
+            className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 disabled:opacity-50"/>
         </label>
         <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
           <p className="text-sm font-semibold mb-2">Número grande (ex: "12") — tipo de letra e tamanho</p>

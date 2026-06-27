@@ -46,6 +46,7 @@ export default function Countdown({ previewSettings, previewLang, forceShow } = 
   const numBg = settings.countdown_number_bg || "#0B1D3A";
   const labelColor = settings.countdown_label_color || "#FF6B6B";
   const daysLabelColor = settings.countdown_days_label_color || labelColor;
+  const showLabel = settings.countdown_label_enabled !== false;
   const label = lang === "en" ? (settings.countdown_label_en || "Countdown") : (settings.countdown_label_pt || "Contagem decrescente");
   const daysLabel = lang === "en"
     ? (settings.countdown_days_label_en || "Days")
@@ -130,7 +131,7 @@ export default function Countdown({ previewSettings, previewLang, forceShow } = 
     // The WHITE BOX itself becomes a perfect circle; the title sits OUTSIDE (above) it.
     return (
       <div className="inline-flex flex-col items-center" data-testid="countdown-widget">
-        <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>
+        {showLabel && <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>}
         <div className={`${circleSize} shrink-0 rounded-full bg-white/90 backdrop-blur-md border-2 shadow-md flex flex-col items-center justify-center`}
              style={{ borderColor: labelColor, aspectRatio: "1 / 1" }} data-testid="countdown-days">
           <div className={`${numFont} font-bold ${numSizeCls} leading-none tabular-nums`} style={{ color: numBg, ...numSizeStyle }}>
@@ -149,7 +150,7 @@ export default function Countdown({ previewSettings, previewLang, forceShow } = 
     <div className="inline-flex flex-col items-center" data-testid="countdown-widget">
       <div className={`inline-flex flex-col items-center ${sz.outer} rounded-2xl bg-white/90 backdrop-blur-md border-2 shadow-md`}
            style={{ borderColor: labelColor }}>
-        <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>
+        {showLabel && <p className={`${font} ${sz.title} font-bold mb-2 text-center leading-tight whitespace-nowrap`} style={{ color: labelColor }}>★ {label} ★</p>}
         <div className={`flex items-start ${sz.gap}`}>
           {units.map((u, i) => (
             <React.Fragment key={u.key}>
