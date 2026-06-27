@@ -11,21 +11,21 @@ export const MAIN_HERO_DEFAULTS = {
   main_img: "", main_img_show: true, main_img_w: 380, main_img_x: 0, main_img_y: 0,
   // top label
   top_show: true, top_pt: "BEM-VINDO AO", top_en: "WELCOME TO", top_font: "nunito", top_size: 16,
-  top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0,
+  top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0, top_lh: 1.2,
   // main title line 1
   l1_show: true, l1_pt: "NATALMÁTICO", l1_en: "X-MATHS", l1_font: "anton", l1_size: 56,
-  l1_color: "#1B5E3A", l1_effect: "none", l1_align: "left", l1_x: 0, l1_y: 0,
+  l1_color: "#1B5E3A", l1_effect: "none", l1_align: "left", l1_x: 0, l1_y: 0, l1_lh: 1.05,
   l1_colors_pt: [], l1_colors_en: [],
   // main title line 2
   l2_show: true, l2_pt: "CONCURSO 2025", l2_en: "CHALLENGE 2025", l2_font: "anton", l2_size: 48,
-  l2_color: "#C1121F", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0,
+  l2_color: "#C1121F", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0, l2_lh: 1.05,
   l2_colors_pt: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
   l2_colors_en: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
   // paragraph
   txt_show: true,
   txt_pt: "O concurso que transforma a Matemática numa aventura divertida e desafiante! Participa com a tua turma e mostra o que vales.",
   txt_en: "The contest that turns Maths into a fun and challenging adventure! Join with your class and show what you've got.",
-  txt_font: "nunito", txt_size: 18, txt_color: "#0B1D3A", txt_effect: "none", txt_align: "left", txt_x: 0, txt_y: 0,
+  txt_font: "nunito", txt_size: 18, txt_color: "#0B1D3A", txt_effect: "none", txt_align: "left", txt_x: 0, txt_y: 0, txt_lh: 1.5,
   // button 1
   b1_show: true, b1_pt: "VOU PARTICIPAR", b1_en: "I'LL JOIN", b1_font: "outfit", b1_size: 16,
   b1_color: "#FFFFFF", b1_bg: "#1B5E3A", b1_shape: "rounded", b1_icon: "users", b1_effect: "none",
@@ -97,7 +97,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       <Tag
         data-testid={`main-hero-${p}`}
         className={`font-${c[`${p}_font`]} ${fxClass(c[`${p}_effect`])} ${extra}`}
-        style={{ color: c[`${p}_color`], fontSize: `${c[`${p}_size`]}px`, textAlign: c[`${p}_align`], transform: translate(c[`${p}_x`], c[`${p}_y`]), width: "100%", lineHeight: 1.12 }}
+        style={{ color: c[`${p}_color`], fontSize: `${c[`${p}_size`]}px`, textAlign: c[`${p}_align`], transform: translate(c[`${p}_x`], c[`${p}_y`]), width: "100%", lineHeight: c[`${p}_lh`] ?? 1.15 }}
       >
         {content}
       </Tag>
