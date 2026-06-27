@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { SlidersHorizontal, Save } from "lucide-react";
+import { SlidersHorizontal, Save, Plus, Trash2, Upload } from "lucide-react";
 import MainHero, { MAIN_HERO_DEFAULTS } from "../../components/MainHero";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
@@ -27,6 +27,7 @@ export default function AdminMainSettings() {
   const [mh, setMh] = useState(MAIN_HERO_DEFAULTS);
   const [previewLang, setPreviewLang] = useState("pt");
   const [saving, setSaving] = useState(false);
+  const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   useEffect(() => {
     if (!settings) return;
@@ -34,6 +35,25 @@ export default function AdminMainSettings() {
   }, [settings]);
 
   const set = (k, v) => setMh((m) => ({ ...m, [k]: v }));
+
+  const uploadImg = async (file, key) => {
+    const fd = new FormData();
+    fd.append("file", file);
+    try {
+      const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      set(key, data.path);
+      toast.success("Imagem carregada");
+    } catch (e) {
+      toast.error("Upload falhou");
+    }
+  };
+
+  const addBtn = () => setMh((m) => ({
+    ...m,
+    buttons: [...(m.buttons || []), { id: Date.now().toString(), show: true, label_pt: "Novo botão", label_en: "New button", sub_pt: "", sub_en: "", bg: "#6366F1", color: "#FFFFFF", icon: "book", action: "route", route: "/enroll", link: "", popup_pt: "", popup_en: "", video: "" }],
+  }));
+  const setBtn = (i, k, v) => setMh((m) => ({ ...m, buttons: (m.buttons || []).map((b, idx) => (idx === i ? { ...b, [k]: v } : b)) }));
+  const delBtn = (i) => setMh((m) => ({ ...m, buttons: (m.buttons || []).filter((_, idx) => idx !== i) }));
 
   const save = async () => {
     setSaving(true);
@@ -151,7 +171,7 @@ export default function AdminMainSettings() {
           </div>
         </div>
         <div className="p-6 sm:p-10 bg-[#FBF7EF]">
-          <MainHero config={{ ...mh, enabled: true }} lang={previewLang} preview />
+          <MainHero config={{ ...mh, enabled: true }} lang={previewLang} backendUrl={backendUrl} preview />
         </div>
       </div>
 
@@ -173,6 +193,79 @@ export default function AdminMainSettings() {
         <TextFields p="l2" title="Título principal — linha 2" />
         <ButtonFields p="b1" title="Botão 1" />
         <ButtonFields p="b2" title="Botão 2" />
+      </div>
+
+      {/* Buttons band + side images */}
+      <div className="rounded-2xl bg-[#0B1D3A]/[0.03] border border-[#0B1D3A]/10 p-4 space-y-4" data-testid="mh-band-section">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Faixa de botões + imagens laterais</h2>
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+            <input type="checkbox" checked={!!mh.band_show} onChange={(e) => set("band_show", e.target.checked)} data-testid="mh-band-show" className="h-4 w-4 accent-[#2D9C5A]" />
+            Mostrar faixa na página inicial
+          </label>
+        </div>
+        <label className={lbl}>Nº de colunas dos botões: <b>{mh.btn_columns}</b><input type="range" min="1" max="4" value={mh.btn_columns} onChange={(e) => set("btn_columns", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-columns" /></label>
+
+        {/* side images */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {["left", "right"].map((side) => (
+            <div key={side} className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3 space-y-2" data-testid={`mh-img-${side}`}>
+              <div className="flex items-center justify-between">
+                <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Imagem {side === "left" ? "esquerda" : "direita"}</span>
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh[`${side}_img_show`] !== false} onChange={(e) => set(`${side}_img_show`, e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar</label>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/10">
+                  <Upload size={13} /> Carregar
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImg(e.target.files[0], `${side}_img`)} data-testid={`mh-img-${side}-upload`} />
+                </label>
+                {mh[`${side}_img`] && <img src={`${backendUrl}/api/files/${mh[`${side}_img`]}`} alt="" className="h-10 w-10 object-contain rounded border" />}
+                {mh[`${side}_img`] && <button type="button" onClick={() => set(`${side}_img`, "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+              </div>
+              <label className={lbl}>Largura: <b>{mh[`${side}_img_w`]}px</b><input type="range" min="60" max="320" value={mh[`${side}_img_w`]} onChange={(e) => set(`${side}_img_w`, parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className={lbl}>X: <b>{mh[`${side}_img_x`]}px</b><input type="range" min="-150" max="150" value={mh[`${side}_img_x`]} onChange={(e) => set(`${side}_img_x`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+                <label className={lbl}>Y: <b>{mh[`${side}_img_y`]}px</b><input type="range" min="-150" max="150" value={mh[`${side}_img_y`]} onChange={(e) => set(`${side}_img_y`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* buttons list (unlimited) */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Botões ({(mh.buttons || []).length})</span>
+            <button type="button" onClick={addBtn} data-testid="mh-add-btn" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#005F73] text-white text-xs font-bold hover:bg-[#024a59]"><Plus size={13} /> Adicionar botão</button>
+          </div>
+          {(mh.buttons || []).length === 0 && <p className="text-xs text-[#0B1D3A]/45">Sem botões. Clica em "Adicionar botão" para criar (sem limite).</p>}
+          {(mh.buttons || []).map((b, i) => (
+            <div key={b.id || i} className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3 space-y-2" data-testid={`mh-btn-item-${i}`}>
+              <div className="flex items-center justify-between">
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={b.show !== false} onChange={(e) => setBtn(i, "show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar botão {i + 1}</label>
+                <button type="button" onClick={() => delBtn(i)} data-testid={`mh-btn-del-${i}`} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 inline-flex items-center gap-1"><Trash2 size={12} /> Remover</button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <label className={lbl}>Título (PT)<input value={b.label_pt || ""} onChange={(e) => setBtn(i, "label_pt", e.target.value)} className={inp} data-testid={`mh-btn-${i}-label-pt`} /></label>
+                <label className={lbl}>Título (EN)<input value={b.label_en || ""} onChange={(e) => setBtn(i, "label_en", e.target.value)} className={inp} /></label>
+                <label className={lbl}>Subtítulo (PT)<input value={b.sub_pt || ""} onChange={(e) => setBtn(i, "sub_pt", e.target.value)} className={inp} /></label>
+                <label className={lbl}>Subtítulo (EN)<input value={b.sub_en || ""} onChange={(e) => setBtn(i, "sub_en", e.target.value)} className={inp} /></label>
+                <label className={lbl}>Cor de fundo<ColorField value={b.bg} onChange={(e) => setBtn(i, "bg", e.target.value)} className={cf} /></label>
+                <label className={lbl}>Cor do texto<ColorField value={b.color} onChange={(e) => setBtn(i, "color", e.target.value)} className={cf} /></label>
+                <label className={lbl}>Ícone<select value={b.icon || ""} onChange={(e) => setBtn(i, "icon", e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
+                <label className={lbl}>Ação<select value={b.action} onChange={(e) => setBtn(i, "action", e.target.value)} className={inp} data-testid={`mh-btn-${i}-action`}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+              </div>
+              {b.action === "route" && <label className={lbl}>Página de destino<select value={b.route} onChange={(e) => setBtn(i, "route", e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>}
+              {b.action === "link" && <label className={lbl}>Link / URL<input value={b.link || ""} onChange={(e) => setBtn(i, "link", e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>}
+              {b.action === "popup" && (
+                <div className="grid grid-cols-1 gap-2">
+                  <label className={lbl}>URL de vídeo (opcional)<input value={b.video || ""} onChange={(e) => setBtn(i, "video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
+                  <label className={lbl}>Texto popup (PT)<textarea value={b.popup_pt || ""} onChange={(e) => setBtn(i, "popup_pt", e.target.value)} className={inp} rows="2" /></label>
+                  <label className={lbl}>Texto popup (EN)<textarea value={b.popup_en || ""} onChange={(e) => setBtn(i, "popup_en", e.target.value)} className={inp} rows="2" /></label>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
 
       <button type="button" onClick={() => setMh(MAIN_HERO_DEFAULTS)} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="main-hero-reset">

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { X } from "lucide-react";
+import { X, ChevronRight } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
 
 export const MAIN_HERO_DEFAULTS = {
@@ -29,6 +29,12 @@ export const MAIN_HERO_DEFAULTS = {
   b2_show: true, b2_pt: "SAIBA COMO FUNCIONA", b2_en: "HOW IT WORKS", b2_font: "outfit", b2_size: 16,
   b2_color: "#0B1D3A", b2_bg: "#FFFFFF", b2_shape: "rounded", b2_icon: "play", b2_effect: "none",
   b2_x: 0, b2_y: 0, b2_action: "route", b2_route: "/rules", b2_link: "", b2_popup_pt: "", b2_popup_en: "", b2_video: "",
+  // buttons band (below hero): two side images + grid of buttons (configurable columns, unlimited buttons)
+  band_show: false,
+  btn_columns: 3,
+  buttons: [],
+  left_img: "", left_img_show: true, left_img_w: 150, left_img_x: 0, left_img_y: 0,
+  right_img: "", right_img_show: true, right_img_w: 150, right_img_x: 0, right_img_y: 0,
 };
 
 const SHAPES = { pill: "999px", rounded: "16px", rect: "6px" };
@@ -50,13 +56,21 @@ function VideoOrText({ video, content }) {
   return <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{content}</p>;
 }
 
-export default function MainHero({ config, lang = "pt", preview = false }) {
+export default function MainHero({ config, lang = "pt", preview = false, backendUrl = "" }) {
   const navigate = useNavigate();
   const [popup, setPopup] = useState(null);
   const c = { ...MAIN_HERO_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
 
   const tx = (pt, en) => (lang === "en" ? (en || pt) : pt);
+  const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
+
+  const runAction = (action, route, link, popupTitle, popupContent, video) => {
+    if (preview) return;
+    if (action === "route" && route) navigate(route);
+    else if (action === "link" && link) window.open(link, /^https?:\/\//.test(link) ? "_blank" : "_self", "noopener");
+    else if (action === "popup") setPopup({ title: popupTitle, content: popupContent, video });
+  };
 
   const TextEl = ({ p, tag: Tag = "div", extra = "" }) => {
     if (c[`${p}_show`] === false) return null;
@@ -74,15 +88,7 @@ export default function MainHero({ config, lang = "pt", preview = false }) {
   };
 
   const onBtn = (p) => {
-    if (preview) return;
-    const action = c[`${p}_action`];
-    if (action === "route" && c[`${p}_route`]) navigate(c[`${p}_route`]);
-    else if (action === "link" && c[`${p}_link`]) {
-      const url = c[`${p}_link`];
-      window.open(url, /^https?:\/\//.test(url) ? "_blank" : "_self", "noopener");
-    } else if (action === "popup") {
-      setPopup({ title: tx(c[`${p}_pt`], c[`${p}_en`]), content: tx(c[`${p}_popup_pt`], c[`${p}_popup_en`]), video: c[`${p}_video`] });
-    }
+    runAction(c[`${p}_action`], c[`${p}_route`], c[`${p}_link`], tx(c[`${p}_pt`], c[`${p}_en`]), tx(c[`${p}_popup_pt`], c[`${p}_popup_en`]), c[`${p}_video`]);
   };
 
   const Btn = ({ p }) => {
@@ -104,22 +110,70 @@ export default function MainHero({ config, lang = "pt", preview = false }) {
 
   const blockMargin = c.align === "center" ? "0 auto" : c.align === "right" ? "0 0 0 auto" : "0 auto 0 0";
 
-  return (
-    <div className="w-full" data-testid="main-hero" style={{ maxWidth: `${c.max_width}px`, margin: blockMargin }}>
-      <div className="flex flex-col gap-3">
-        <TextEl p="top" extra="font-bold uppercase tracking-wider" />
-        <div className="flex flex-col gap-0.5">
-          <TextEl p="l1" tag="h1" extra="font-extrabold tracking-tight" />
-          <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
-        </div>
-        <TextEl p="txt" tag="p" extra="max-w-2xl" />
-        {(c.b1_show !== false || c.b2_show !== false) && (
-          <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
-            <Btn p="b1" />
-            <Btn p="b2" />
-          </div>
+  const SideImg = ({ side }) => {
+    if (c[`${side}_img_show`] === false || !c[`${side}_img`]) return null;
+    return (
+      <img src={fileUrl(c[`${side}_img`])} alt="" data-testid={`main-hero-${side}-img`}
+        className="shrink-0 object-contain self-center pointer-events-none select-none"
+        style={{ width: `${c[`${side}_img_w`]}px`, transform: translate(c[`${side}_img_x`], c[`${side}_img_y`]) }} />
+    );
+  };
+
+  const BtnCard = (b, i) => {
+    if (b.show === false) return null;
+    const label = tx(b.label_pt, b.label_en);
+    const sub = tx(b.sub_pt, b.sub_en);
+    const Icon = b.icon ? getButtonIcon(b.icon, null) : null;
+    return (
+      <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
+        onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), b.video)}
+        className="group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
+        style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF" }}>
+        {Icon && (
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl shrink-0" style={{ background: "rgba(255,255,255,0.18)" }}>
+            <Icon size={20} strokeWidth={2.2} />
+          </span>
         )}
+        <span className="flex-1 min-w-0">
+          <span className="block font-outfit font-bold leading-tight uppercase tracking-wide text-[15px]">{label}</span>
+          {sub && <span className="block text-xs opacity-80 truncate">{sub}</span>}
+        </span>
+        <ChevronRight size={18} className="opacity-70 group-hover:translate-x-0.5 transition-transform" />
+      </button>
+    );
+  };
+
+  const cols = Math.min(4, Math.max(1, Number(c.btn_columns) || 3));
+  const Band = () => (
+    <div className="w-full mt-8 flex items-stretch justify-center gap-4 md:gap-6" data-testid="main-hero-band">
+      <SideImg side="left" />
+      <div className="flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {(c.buttons || []).map((b, i) => BtnCard(b, i))}
       </div>
+      <SideImg side="right" />
+    </div>
+  );
+
+  return (
+    <>
+      <div className="w-full" data-testid="main-hero" style={{ maxWidth: `${c.max_width}px`, margin: blockMargin }}>
+        <div className="flex flex-col gap-3">
+          <TextEl p="top" extra="font-bold uppercase tracking-wider" />
+          <div className="flex flex-col gap-0.5">
+            <TextEl p="l1" tag="h1" extra="font-extrabold tracking-tight" />
+            <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
+          </div>
+          <TextEl p="txt" tag="p" extra="max-w-2xl" />
+          {(c.b1_show !== false || c.b2_show !== false) && (
+            <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
+              <Btn p="b1" />
+              <Btn p="b2" />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {(preview || c.band_show) && <Band />}
 
       {popup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="main-hero-popup" onClick={() => setPopup(null)}>
@@ -130,6 +184,6 @@ export default function MainHero({ config, lang = "pt", preview = false }) {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }
