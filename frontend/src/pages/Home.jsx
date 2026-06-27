@@ -12,6 +12,7 @@ import { getButtonIcon } from "../lib/buttonIcons";
 import DiplomaFetchModal from "../components/DiplomaFetchModal";
 import SideButtons from "../components/SideButtons";
 import PromoCard from "../components/PromoCard";
+import MainHero from "../components/MainHero";
 import { CARD2_DEFAULTS } from "../components/PromoCardEditor";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
@@ -166,6 +167,11 @@ export default function Home() {
     <div className="relative px-4 sm:px-6 md:px-10 pt-8 md:pt-10 pb-10 max-w-7xl mx-auto overflow-x-clip max-lg:!min-h-[73vh]" data-testid="home-page" style={bgMinHeight ? { minHeight: bgMinHeight } : undefined}>
 
       <div className="text-center mb-10 md:mb-14 relative">
+        {settings.main_hero?.enabled && (
+          <div className="mb-8" data-testid="main-hero-wrap">
+            <MainHero config={settings.main_hero} lang={lang} />
+          </div>
+        )}
         {position === "below_badge" ? (
           <div className="flex flex-col items-center gap-4">
             {editionBadge && (

@@ -1,27 +1,183 @@
-import React from "react";
-import { SlidersHorizontal } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import api from "../../lib/api";
+import { useApp } from "../../contexts/AppContext";
+import { toast } from "sonner";
+import { SlidersHorizontal, Save } from "lucide-react";
+import MainHero, { MAIN_HERO_DEFAULTS } from "../../components/MainHero";
+import ColorField from "../../components/ColorField";
+import { BUTTON_ICONS } from "../../lib/buttonIcons";
+
+const FONTS = [
+  { v: "nunito", label: "Nunito" }, { v: "fredoka", label: "Fredoka" }, { v: "outfit", label: "Outfit" },
+  { v: "manrope", label: "Manrope" }, { v: "baloo", label: "Baloo 2" }, { v: "luckiest", label: "Luckiest Guy" },
+  { v: "bangers", label: "Bangers" }, { v: "pacifico", label: "Pacifico" },
+];
+const EFFECTS = [["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"]];
+const ALIGNS = [["left", "Esquerda"], ["center", "Centro"], ["right", "Direita"]];
+const SHAPES = [["pill", "Pílula"], ["rounded", "Arredondado"], ["rect", "Retângulo"]];
+const ACTIONS = [["route", "Página interna"], ["link", "Link / URL"], ["popup", "Popup (vídeo/texto)"]];
+const ROUTES = [["/", "Início"], ["/train", "Treinar"], ["/compete", "Concurso"], ["/enroll", "Inscrição"], ["/rules", "Regras"], ["/results", "Resultados"], ["/account", "Conta"]];
+
+const inp = "w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-sm";
+const lbl = "text-xs font-semibold text-[#0B1D3A]/70";
+const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
 
 export default function AdminMainSettings() {
-  return (
-    <div className="max-w-3xl" data-testid="admin-main-settings">
-      <div className="flex items-center gap-3 mb-6">
-        <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B1D3A] text-white">
-          <SlidersHorizontal size={22} />
+  const { settings, refreshSettings } = useApp();
+  const [mh, setMh] = useState(MAIN_HERO_DEFAULTS);
+  const [previewLang, setPreviewLang] = useState("pt");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!settings) return;
+    setMh({ ...MAIN_HERO_DEFAULTS, ...(settings.main_hero || {}) });
+  }, [settings]);
+
+  const set = (k, v) => setMh((m) => ({ ...m, [k]: v }));
+
+  const save = async () => {
+    setSaving(true);
+    try {
+      await api.put("/admin/settings_x", { main_hero: mh });
+      await refreshSettings();
+      toast.success("Bloco principal guardado");
+    } catch (e) {
+      toast.error("Erro ao guardar");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Reusable controls for a text element (prefix p, e.g. "top", "l1")
+  const TextFields = ({ p, title, multiline }) => (
+    <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3" data-testid={`mh-group-${p}`}>
+      <label className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
+        <span>{title}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+          <input type="checkbox" checked={mh[`${p}_show`] !== false} onChange={(e) => set(`${p}_show`, e.target.checked)} data-testid={`mh-${p}-show`} className="h-4 w-4 accent-[#005F73]" /> Mostrar
         </span>
-        <div>
-          <h1 className="font-outfit font-bold text-2xl text-[#0B1D3A]" data-testid="admin-main-settings-title">
-            Definições principal
-          </h1>
-          <p className="text-sm text-[#0B1D3A]/55">Definições gerais do site.</p>
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className={lbl}>Texto (PT)
+          {multiline
+            ? <textarea value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} rows="3" data-testid={`mh-${p}-pt`} />
+            : <input value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-pt`} />}
+        </label>
+        <label className={lbl}>Texto (EN)
+          {multiline
+            ? <textarea value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} rows="3" />
+            : <input value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} />}
+        </label>
+        <label className={lbl}>Fonte<select value={mh[`${p}_font`]} onChange={(e) => set(`${p}_font`, e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
+        <label className={lbl}>Cor<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
+        <label className={lbl}>Tamanho: <b>{mh[`${p}_size`]}px</b><input type="range" min="10" max="96" value={mh[`${p}_size`]} onChange={(e) => set(`${p}_size`, parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid={`mh-${p}-size`} /></label>
+        <label className={lbl}>Efeito<select value={mh[`${p}_effect`]} onChange={(e) => set(`${p}_effect`, e.target.value)} className={inp}>{EFFECTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className={lbl}>Alinhamento<select value={mh[`${p}_align`]} onChange={(e) => set(`${p}_align`, e.target.value)} className={inp}>{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className={lbl}>Posição X: <b>{mh[`${p}_x`]}px</b><input type="range" min="-200" max="200" value={mh[`${p}_x`]} onChange={(e) => set(`${p}_x`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+          <label className={lbl}>Posição Y: <b>{mh[`${p}_y`]}px</b><input type="range" min="-150" max="150" value={mh[`${p}_y`]} onChange={(e) => set(`${p}_y`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+        </div>
+      </div>
+    </div>
+  );
+
+  const ButtonFields = ({ p, title }) => (
+    <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3" data-testid={`mh-group-${p}`}>
+      <label className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
+        <span>{title}</span>
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
+          <input type="checkbox" checked={mh[`${p}_show`] !== false} onChange={(e) => set(`${p}_show`, e.target.checked)} data-testid={`mh-${p}-show`} className="h-4 w-4 accent-[#005F73]" /> Mostrar
+        </span>
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className={lbl}>Texto (PT)<input value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-pt`} /></label>
+        <label className={lbl}>Texto (EN)<input value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} /></label>
+        <label className={lbl}>Cor do texto<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
+        <label className={lbl}>Cor de fundo<ColorField value={mh[`${p}_bg`]} onChange={(e) => set(`${p}_bg`, e.target.value)} className={cf} /></label>
+        <label className={lbl}>Fonte<select value={mh[`${p}_font`]} onChange={(e) => set(`${p}_font`, e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
+        <label className={lbl}>Forma<select value={mh[`${p}_shape`]} onChange={(e) => set(`${p}_shape`, e.target.value)} className={inp}>{SHAPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className={lbl}>Ícone<select value={mh[`${p}_icon`] || ""} onChange={(e) => set(`${p}_icon`, e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
+        <label className={lbl}>Efeito<select value={mh[`${p}_effect`]} onChange={(e) => set(`${p}_effect`, e.target.value)} className={inp}>{EFFECTS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        <label className={lbl}>Tamanho: <b>{mh[`${p}_size`]}px</b><input type="range" min="11" max="28" value={mh[`${p}_size`]} onChange={(e) => set(`${p}_size`, parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+        <div className="grid grid-cols-2 gap-2">
+          <label className={lbl}>Posição X: <b>{mh[`${p}_x`]}px</b><input type="range" min="-200" max="200" value={mh[`${p}_x`]} onChange={(e) => set(`${p}_x`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+          <label className={lbl}>Posição Y: <b>{mh[`${p}_y`]}px</b><input type="range" min="-150" max="150" value={mh[`${p}_y`]} onChange={(e) => set(`${p}_y`, parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+        </div>
+      </div>
+      <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
+        <label className={lbl}>Ação ao clicar<select value={mh[`${p}_action`]} onChange={(e) => set(`${p}_action`, e.target.value)} className={inp} data-testid={`mh-${p}-action`}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+        {mh[`${p}_action`] === "route" && (
+          <label className={lbl}>Página de destino<select value={mh[`${p}_route`]} onChange={(e) => set(`${p}_route`, e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>
+        )}
+        {mh[`${p}_action`] === "link" && (
+          <label className={lbl}>Link / URL<input value={mh[`${p}_link`] || ""} onChange={(e) => set(`${p}_link`, e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
+        )}
+        {mh[`${p}_action`] === "popup" && (
+          <div className="grid grid-cols-1 gap-2">
+            <label className={lbl}>URL de vídeo (YouTube/MP4) — opcional<input value={mh[`${p}_video`] || ""} onChange={(e) => set(`${p}_video`, e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
+            <label className={lbl}>Texto do popup (PT)<textarea value={mh[`${p}_popup_pt`] || ""} onChange={(e) => set(`${p}_popup_pt`, e.target.value)} className={inp} rows="2" /></label>
+            <label className={lbl}>Texto do popup (EN)<textarea value={mh[`${p}_popup_en`] || ""} onChange={(e) => set(`${p}_popup_en`, e.target.value)} className={inp} rows="2" /></label>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6" data-testid="admin-main-settings">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[#0B1D3A] text-white"><SlidersHorizontal size={22} /></span>
+          <div>
+            <h1 className="font-outfit font-bold text-2xl text-[#0B1D3A]" data-testid="admin-main-settings-title">Definições principal</h1>
+            <p className="text-sm text-[#0B1D3A]/55">Bloco principal (hero) da página inicial — controlo independente de cada elemento.</p>
+          </div>
+        </div>
+        <button onClick={save} disabled={saving} data-testid="main-hero-save"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#005F73] hover:bg-[#0a4f5e] text-white font-bold text-sm transition-colors disabled:opacity-60 shrink-0">
+          <Save size={16} /> {saving ? "A guardar..." : "Guardar"}
+        </button>
+      </div>
+
+      {/* Live preview */}
+      <div className="rounded-2xl border border-[#0B1D3A]/10 overflow-hidden" data-testid="main-hero-preview">
+        <div className="flex items-center justify-between px-4 py-2 bg-[#0B1D3A]/5">
+          <span className="text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide">Pré-visualização</span>
+          <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold">
+            {["pt", "en"].map((lg) => (
+              <button key={lg} type="button" onClick={() => setPreviewLang(lg)} data-testid={`mh-preview-lang-${lg}`}
+                className={`px-3 py-1 ${previewLang === lg ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{lg.toUpperCase()}</button>
+            ))}
+          </div>
+        </div>
+        <div className="p-6 sm:p-10 bg-[#FBF7EF]">
+          <MainHero config={{ ...mh, enabled: true }} lang={previewLang} preview />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-dashed border-[#0B1D3A]/20 bg-white p-10 text-center" data-testid="admin-main-settings-empty">
-        <p className="font-outfit font-semibold text-[#0B1D3A]/70">Separador vazio</p>
-        <p className="text-sm text-[#0B1D3A]/50 mt-1">
-          As opções serão adicionadas aqui. Indica que definições queres incluir.
-        </p>
+      {/* General controls */}
+      <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A]">
+          <input type="checkbox" checked={!!mh.enabled} onChange={(e) => set("enabled", e.target.checked)} data-testid="main-hero-enabled" className="h-4 w-4 accent-[#2D9C5A]" />
+          Mostrar bloco na página inicial
+        </label>
+        <label className={lbl}>Largura máxima: <b>{mh.max_width}px</b><input type="range" min="360" max="1100" value={mh.max_width} onChange={(e) => set("max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+        <label className={lbl}>Alinhamento do bloco<select value={mh.align} onChange={(e) => set("align", e.target.value)} className={inp} data-testid="main-hero-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </div>
+
+      {/* Element controls */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <TextFields p="top" title="Título superior" />
+        <TextFields p="txt" title="Texto" multiline />
+        <TextFields p="l1" title="Título principal — linha 1" />
+        <TextFields p="l2" title="Título principal — linha 2" />
+        <ButtonFields p="b1" title="Botão 1" />
+        <ButtonFields p="b2" title="Botão 2" />
+      </div>
+
+      <button type="button" onClick={() => setMh(MAIN_HERO_DEFAULTS)} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="main-hero-reset">
+        Repor valores predefinidos
+      </button>
     </div>
   );
 }

@@ -1,0 +1,40 @@
+{
+  "summary": "Full e2e verification of the new Definições principal admin editor + MainHero rendering on Home. All 6 requested flows pass cleanly. (1) /admin/main-settings renders WITHOUT crash; all critical data-testids present (main-hero-preview, mh-preview-lang-pt/en, main-hero-enabled, main-hero-align, mh-group-top/l1/l2/txt/b1/b2, main-hero-save). (2) Editing mh-l1-pt updates live preview (main-hero-l1 text reflects new value 'TESTING-L1-XYZ'). (3) Toggling mh-top-show off removes main-hero-top from preview (count 0). (4) mh-b1-action selector correctly switches conditional fields: 'route'→'Página de destino' page select; 'link'→URL input (https placeholder); 'popup'→video URL input + 2 textareas (popup PT/EN). (5) Save flow: enabled toggle on + Save returns success toast 'Bloco principal guardado'; reload confirms persistence (enabled=true + l1_pt persisted). (6) Home (/) renders main-hero with all 6 elements (main-hero-top, l1, l2, txt, b1-btn, b2-btn, buttons wrapper); clicking main-hero-b1-btn with action=route navigates to /compete. RESTORATION DONE: enabled=false + l1_pt='NATALMÁTICO' re-saved; home main-hero count after disable = 0 (baseline restored).",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "verified_data_testids": [
+    "admin-main-settings", "admin-main-settings-title",
+    "main-hero-preview", "mh-preview-lang-pt", "mh-preview-lang-en",
+    "main-hero-enabled", "main-hero-align", "main-hero-save", "main-hero-reset",
+    "mh-group-top", "mh-group-l1", "mh-group-l2", "mh-group-txt", "mh-group-b1", "mh-group-b2",
+    "mh-top-show", "mh-top-pt", "mh-top-size",
+    "mh-l1-show", "mh-l1-pt", "mh-l1-size",
+    "mh-l2-show", "mh-l2-pt", "mh-l2-size",
+    "mh-txt-show", "mh-txt-pt", "mh-txt-size",
+    "mh-b1-show", "mh-b1-pt", "mh-b1-action",
+    "mh-b2-show", "mh-b2-pt", "mh-b2-action",
+    "main-hero", "main-hero-top", "main-hero-l1", "main-hero-l2", "main-hero-txt",
+    "main-hero-buttons", "main-hero-b1-btn", "main-hero-b2-btn"
+  ],
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "MainHero.jsx + AdminMainSettings.jsx are clean and well-structured (single source of truth via MAIN_HERO_DEFAULTS spread).",
+    "preview prop correctly disables navigation (onBtn early-return) so the live preview inside the admin editor can't accidentally route away.",
+    "Persistence via PUT /admin/settings_x {main_hero} merges correctly and the reload confirms enabled+text round-trip.",
+    "Conditional button-action fields are simple, idiomatic React (action===route/link/popup) — no dead code paths.",
+    "Popup action paths (video + popup PT/EN) wired and present in DOM when action=popup; not exercised end-to-end on Home (low-priority/optional in the request) but the input plumbing is correct."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "n/a (frontend-only request; backend persistence verified indirectly via reload)", "frontend": "100% on all requested flows (6/6 pass)" },
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "During test, temporarily set main_hero.enabled=true and main_hero.l1_pt='TESTING-L1-XYZ' to verify persistence + Home render. RESTORED at end: enabled=false, l1_pt='NATALMÁTICO'. Home main-hero count = 0 after restoration (baseline clean).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Definições principal admin editor + MainHero on Home are fully working and persisted via /admin/settings_x. Baseline restored (main_hero.enabled=false). Popup action wasn't clicked from Home (block was disabled at end) but the conditional admin fields and the popup modal (data-testid=main-hero-popup / main-hero-popup-close) are wired in MainHero.jsx; can be exercised by enabling block + setting b1_action=popup + opening Home.",
+  "rca of the issue": "No bugs found. Initial wait_for_url('**/admin/**') in my first script matched the still-loading /admin/login URL (pattern too broad); switched to a fixed timeout + direct goto, which is what the subsequent runs use. Not a product bug."
+}

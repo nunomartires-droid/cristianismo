@@ -1,0 +1,135 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { X } from "lucide-react";
+import { getButtonIcon } from "../lib/buttonIcons";
+
+export const MAIN_HERO_DEFAULTS = {
+  enabled: false,
+  max_width: 720,
+  align: "left", // block alignment: left | center | right
+  // top label
+  top_show: true, top_pt: "BEM-VINDO AO", top_en: "WELCOME TO", top_font: "nunito", top_size: 16,
+  top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0,
+  // main title line 1
+  l1_show: true, l1_pt: "NATALMÁTICO", l1_en: "X-MATHS", l1_font: "luckiest", l1_size: 56,
+  l1_color: "#1B5E3A", l1_effect: "none", l1_align: "left", l1_x: 0, l1_y: 0,
+  // main title line 2
+  l2_show: true, l2_pt: "CONCURSO 2025", l2_en: "CHALLENGE 2025", l2_font: "luckiest", l2_size: 48,
+  l2_color: "#C1121F", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0,
+  // paragraph
+  txt_show: true,
+  txt_pt: "O concurso que transforma a Matemática numa aventura divertida e desafiante! Participa com a tua turma e mostra o que vales.",
+  txt_en: "The contest that turns Maths into a fun and challenging adventure! Join with your class and show what you've got.",
+  txt_font: "nunito", txt_size: 18, txt_color: "#0B1D3A", txt_effect: "none", txt_align: "left", txt_x: 0, txt_y: 0,
+  // button 1
+  b1_show: true, b1_pt: "VOU PARTICIPAR", b1_en: "I'LL JOIN", b1_font: "outfit", b1_size: 16,
+  b1_color: "#FFFFFF", b1_bg: "#1B5E3A", b1_shape: "rounded", b1_icon: "users", b1_effect: "none",
+  b1_x: 0, b1_y: 0, b1_action: "route", b1_route: "/compete", b1_link: "", b1_popup_pt: "", b1_popup_en: "", b1_video: "",
+  // button 2
+  b2_show: true, b2_pt: "SAIBA COMO FUNCIONA", b2_en: "HOW IT WORKS", b2_font: "outfit", b2_size: 16,
+  b2_color: "#0B1D3A", b2_bg: "#FFFFFF", b2_shape: "rounded", b2_icon: "play", b2_effect: "none",
+  b2_x: 0, b2_y: 0, b2_action: "route", b2_route: "/rules", b2_link: "", b2_popup_pt: "", b2_popup_en: "", b2_video: "",
+};
+
+const SHAPES = { pill: "999px", rounded: "16px", rect: "6px" };
+const fxClass = (e) => (e && e !== "none" ? `promo-card-fx-${e}` : "");
+const translate = (x, y) => `translate(${Number(x) || 0}px, ${Number(y) || 0}px)`;
+const flexAlign = (a) => (a === "center" ? "center" : a === "right" ? "flex-end" : "flex-start");
+
+function VideoOrText({ video, content }) {
+  if (video) {
+    let src = video;
+    const yt = video.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]+)/);
+    if (yt) src = `https://www.youtube.com/embed/${yt[1]}`;
+    return (
+      <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
+        <iframe title="video" src={src} className="absolute inset-0 w-full h-full rounded-xl" allow="autoplay; encrypted-media" allowFullScreen />
+      </div>
+    );
+  }
+  return <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{content}</p>;
+}
+
+export default function MainHero({ config, lang = "pt", preview = false }) {
+  const navigate = useNavigate();
+  const [popup, setPopup] = useState(null);
+  const c = { ...MAIN_HERO_DEFAULTS, ...(config || {}) };
+  if (!preview && c.enabled === false) return null;
+
+  const tx = (pt, en) => (lang === "en" ? (en || pt) : pt);
+
+  const TextEl = ({ p, tag: Tag = "div", extra = "" }) => {
+    if (c[`${p}_show`] === false) return null;
+    const text = tx(c[`${p}_pt`], c[`${p}_en`]);
+    if (!text) return null;
+    return (
+      <Tag
+        data-testid={`main-hero-${p}`}
+        className={`font-${c[`${p}_font`]} ${fxClass(c[`${p}_effect`])} ${extra}`}
+        style={{ color: c[`${p}_color`], fontSize: `${c[`${p}_size`]}px`, textAlign: c[`${p}_align`], transform: translate(c[`${p}_x`], c[`${p}_y`]), width: "100%", lineHeight: 1.12 }}
+      >
+        {text}
+      </Tag>
+    );
+  };
+
+  const onBtn = (p) => {
+    if (preview) return;
+    const action = c[`${p}_action`];
+    if (action === "route" && c[`${p}_route`]) navigate(c[`${p}_route`]);
+    else if (action === "link" && c[`${p}_link`]) {
+      const url = c[`${p}_link`];
+      window.open(url, /^https?:\/\//.test(url) ? "_blank" : "_self", "noopener");
+    } else if (action === "popup") {
+      setPopup({ title: tx(c[`${p}_pt`], c[`${p}_en`]), content: tx(c[`${p}_popup_pt`], c[`${p}_popup_en`]), video: c[`${p}_video`] });
+    }
+  };
+
+  const Btn = ({ p }) => {
+    if (c[`${p}_show`] === false) return null;
+    const label = tx(c[`${p}_pt`], c[`${p}_en`]);
+    if (!label) return null;
+    const Icon = c[`${p}_icon`] ? getButtonIcon(c[`${p}_icon`], null) : null;
+    return (
+      <button
+        type="button" onClick={() => onBtn(p)} data-testid={`main-hero-${p}-btn`}
+        className={`inline-flex items-center justify-center gap-2.5 font-${c[`${p}_font`]} font-bold transition-transform hover:-translate-y-0.5 ${fxClass(c[`${p}_effect`])}`}
+        style={{ background: c[`${p}_bg`], color: c[`${p}_color`], borderRadius: SHAPES[c[`${p}_shape`]] || SHAPES.rounded, fontSize: `${c[`${p}_size`]}px`, padding: "13px 24px", boxShadow: "0 8px 18px rgba(0,0,0,0.18)", border: "1px solid rgba(11,29,58,0.08)", transform: translate(c[`${p}_x`], c[`${p}_y`]) }}
+      >
+        {Icon && <Icon size={Number(c[`${p}_size`]) + 4} strokeWidth={2.4} />}
+        {label}
+      </button>
+    );
+  };
+
+  const blockMargin = c.align === "center" ? "0 auto" : c.align === "right" ? "0 0 0 auto" : "0 auto 0 0";
+
+  return (
+    <div className="w-full" data-testid="main-hero" style={{ maxWidth: `${c.max_width}px`, margin: blockMargin }}>
+      <div className="flex flex-col gap-3">
+        <TextEl p="top" extra="font-bold uppercase tracking-wider" />
+        <div className="flex flex-col gap-0.5">
+          <TextEl p="l1" tag="h1" extra="font-extrabold tracking-tight" />
+          <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
+        </div>
+        <TextEl p="txt" tag="p" extra="max-w-2xl" />
+        {(c.b1_show !== false || c.b2_show !== false) && (
+          <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
+            <Btn p="b1" />
+            <Btn p="b2" />
+          </div>
+        )}
+      </div>
+
+      {popup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="main-hero-popup" onClick={() => setPopup(null)}>
+          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setPopup(null)} data-testid="main-hero-popup-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A]"><X size={18} /></button>
+            {popup.title && <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-4 pr-10">{popup.title}</h2>}
+            <VideoOrText video={popup.video} content={popup.content} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
