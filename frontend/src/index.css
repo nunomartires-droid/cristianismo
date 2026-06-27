@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-@import url("https://fonts.googleapis.com/css2?family=Anton&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600&family=Baloo+2:wght@500;600;700&family=Chewy&family=Luckiest+Guy&family=Comic+Neue:wght@700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=League+Spartan:wght@700&family=Montserrat:wght@400;600;700;900&family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600;700&family=Manrope:wght@400;500;600&family=Baloo+2:wght@500;600;700&family=Chewy&family=Luckiest+Guy&family=Comic+Neue:wght@700&display=swap");
 
 
 html, body, #root {
@@ -36,6 +36,10 @@ body {
 .font-luckiest { font-family: "Luckiest Guy", system-ui, cursive; }
 .font-comic { font-family: "Comic Neue", system-ui, cursive; }
 .font-anton { font-family: "Anton", system-ui, sans-serif; letter-spacing: 0.01em; }
+.font-montserrat { font-family: "Montserrat", system-ui, sans-serif; font-weight: 700; }
+.font-montserrat-black { font-family: "Montserrat", system-ui, sans-serif; font-weight: 900; }
+.font-league { font-family: "League Spartan", system-ui, sans-serif; font-weight: 700; }
+.font-gotham { font-family: "Archivo Black", "Montserrat", system-ui, sans-serif; font-weight: 900; }
 
 ::selection { background: #FFD93D; color: #0B1D3A; }
 
