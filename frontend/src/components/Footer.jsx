@@ -78,7 +78,7 @@ export default function Footer() {
                 <span>{tr("Aceito receber comunicações por e-mail. Posso cancelar a qualquer momento.", "I agree to receive emails. I can unsubscribe anytime.")}</span>
               </label>
               <SiteButton type="submit" disabled={busy} color={subscribeColor} icon={Send}
-                fullWidth size="lg" testId="newsletter-submit">
+                fullWidth size="lg" testId="newsletter-submit" format="flat">
                 {subscribeLabel}
               </SiteButton>
             </form>
