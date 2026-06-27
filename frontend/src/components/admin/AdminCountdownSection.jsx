@@ -51,6 +51,14 @@ export default function AdminCountdownSection({ form, set, previewLang, setPrevi
               <option value="above_laptop">Acima do portátil (canto inf. direito)</option>
               <option value="above_loja">Acima da "Loja online" (cartão promo)</option>
               <option value="above_bottom_box">Acima da caixa inferior</option>
+              <optgroup label="Bloco principal (Definições principal)">
+                <option value="mh_below_title">Hero — abaixo do título</option>
+                <option value="mh_below_buttons">Hero — abaixo dos botões</option>
+                <option value="mh_below_band">Abaixo da faixa de botões</option>
+                <option value="mh_above_about">Acima da secção "Sobre o concurso"</option>
+                <option value="mh_below_about">Abaixo da secção "Sobre o concurso"</option>
+                <option value="mh_below_strip">Abaixo da faixa de informação (verde)</option>
+              </optgroup>
             </select>
           </label>
           <label className="block text-sm">Tamanho

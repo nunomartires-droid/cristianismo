@@ -355,10 +355,14 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       </div>
 
       {(preview || c.band_show) && <Band />}
+      {cdAt("mh_below_band")}
 
+      {cdAt("mh_above_about")}
       {(preview || c.about_show) && <About />}
+      {cdAt("mh_below_about")}
 
       {(preview || c.strip_show) && <InfoStrip />}
+      {cdAt("mh_below_strip")}
 
       {popup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="main-hero-popup" onClick={() => setPopup(null)}>

@@ -170,7 +170,7 @@ export default function Home() {
       <div className="text-center mb-10 md:mb-14 relative">
         {settings.main_hero?.enabled && (
           <div className="mb-8" data-testid="main-hero-wrap">
-            <MainHero config={settings.main_hero} lang={lang} backendUrl={backendUrl} />
+            <MainHero config={settings.main_hero} lang={lang} backendUrl={backendUrl} countdown={settings.countdown_enabled ? cd : null} countdownPos={position} />
           </div>
         )}
         {position === "below_badge" ? (
