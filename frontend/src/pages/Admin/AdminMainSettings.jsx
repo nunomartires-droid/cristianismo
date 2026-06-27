@@ -403,6 +403,12 @@ export default function AdminMainSettings() {
       <button type="button" onClick={() => setMh(MAIN_HERO_DEFAULTS)} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="main-hero-reset">
         Repor valores predefinidos
       </button>
+
+      {/* Floating save button — always accessible to confirm any change */}
+      <button onClick={save} disabled={saving} data-testid="main-hero-save-floating"
+        className="fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[#005F73] hover:bg-[#0a4f5e] text-white font-bold text-sm shadow-[0_10px_30px_-6px_rgba(0,95,115,0.6)] transition-colors disabled:opacity-60">
+        <Save size={18} /> {saving ? "A guardar..." : "Gravar alterações"}
+      </button>
     </div>
   );
 }
