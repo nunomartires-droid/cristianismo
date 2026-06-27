@@ -276,13 +276,12 @@ export default function AdminMainSettings() {
       </div>
 
       {/* General controls */}
-      <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A]">
           <input type="checkbox" checked={!!mh.enabled} onChange={(e) => set("enabled", e.target.checked)} data-testid="main-hero-enabled" className="h-4 w-4 accent-[#2D9C5A]" />
           Mostrar bloco na página inicial
         </label>
         <label className={lbl}>Largura máxima: <b>{mh.max_width}px</b><input type="range" min="360" max="1100" value={mh.max_width} onChange={(e) => set("max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
-        <label className={lbl}>Alinhamento do bloco<select value={mh.align} onChange={(e) => set("align", e.target.value)} className={inp} data-testid="main-hero-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </div>
 
       {/* Main hero image (right side, above the band) */}
