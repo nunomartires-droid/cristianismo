@@ -185,6 +185,27 @@ export default function AdminMainSettings() {
         <label className={lbl}>Alinhamento do bloco<select value={mh.align} onChange={(e) => set("align", e.target.value)} className={inp} data-testid="main-hero-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
       </div>
 
+      {/* Main hero image (right side, above the band) */}
+      <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-2" data-testid="mh-main-img">
+        <div className="flex items-center justify-between">
+          <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Imagem principal (ao lado do texto, acima dos botões)</span>
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.main_img_show !== false} onChange={(e) => set("main_img_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar</label>
+        </div>
+        <div className="flex items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/10">
+            <Upload size={13} /> Carregar imagem
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImg(e.target.files[0], "main_img")} data-testid="mh-main-img-upload" />
+          </label>
+          {mh.main_img && <img src={`${backendUrl}/api/files/${mh.main_img}`} alt="" className="h-12 w-12 object-contain rounded border" />}
+          {mh.main_img && <button type="button" onClick={() => set("main_img", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label className={lbl}>Largura: <b>{mh.main_img_w}px</b><input type="range" min="120" max="640" value={mh.main_img_w} onChange={(e) => set("main_img_w", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+          <label className={lbl}>Posição X: <b>{mh.main_img_x}px</b><input type="range" min="-200" max="200" value={mh.main_img_x} onChange={(e) => set("main_img_x", parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+          <label className={lbl}>Posição Y: <b>{mh.main_img_y}px</b><input type="range" min="-200" max="200" value={mh.main_img_y} onChange={(e) => set("main_img_y", parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
+        </div>
+      </div>
+
       {/* Element controls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <TextFields p="top" title="Título superior" />

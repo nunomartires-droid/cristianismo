@@ -5,8 +5,10 @@ import { getButtonIcon } from "../lib/buttonIcons";
 
 export const MAIN_HERO_DEFAULTS = {
   enabled: false,
-  max_width: 720,
+  max_width: 1080,
   align: "left", // block alignment: left | center | right
+  // main hero image (shown to the right of the text, above the buttons band)
+  main_img: "", main_img_show: true, main_img_w: 380, main_img_x: 0, main_img_y: 0,
   // top label
   top_show: true, top_pt: "BEM-VINDO AO", top_en: "WELCOME TO", top_font: "nunito", top_size: 16,
   top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0,
@@ -157,17 +159,32 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   return (
     <>
       <div className="w-full" data-testid="main-hero" style={{ maxWidth: `${c.max_width}px`, margin: blockMargin }}>
-        <div className="flex flex-col gap-3">
-          <TextEl p="top" extra="font-bold uppercase tracking-wider" />
-          <div className="flex flex-col gap-0.5">
-            <TextEl p="l1" tag="h1" extra="font-extrabold tracking-tight" />
-            <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
+        <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+          <div className="flex flex-col gap-3 flex-1 min-w-0">
+            <TextEl p="top" extra="font-bold uppercase tracking-wider" />
+            <div className="flex flex-col gap-0.5">
+              <TextEl p="l1" tag="h1" extra="font-extrabold tracking-tight" />
+              <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
+            </div>
+            <TextEl p="txt" tag="p" extra="max-w-2xl" />
+            {(c.b1_show !== false || c.b2_show !== false) && (
+              <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
+                <Btn p="b1" />
+                <Btn p="b2" />
+              </div>
+            )}
           </div>
-          <TextEl p="txt" tag="p" extra="max-w-2xl" />
-          {(c.b1_show !== false || c.b2_show !== false) && (
-            <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
-              <Btn p="b1" />
-              <Btn p="b2" />
+          {(c.main_img_show !== false && (c.main_img || preview)) && (
+            <div className="shrink-0 w-full lg:w-auto flex justify-center" data-testid="main-hero-image-wrap">
+              {c.main_img ? (
+                <img src={fileUrl(c.main_img)} alt="" data-testid="main-hero-image" className="object-contain max-w-full"
+                  style={{ width: `${c.main_img_w}px`, transform: translate(c.main_img_x, c.main_img_y) }} />
+              ) : (
+                <div className="rounded-2xl border-2 border-dashed border-[#0B1D3A]/20 text-[#0B1D3A]/40 flex items-center justify-center text-xs font-semibold text-center p-4"
+                  style={{ width: `${c.main_img_w}px`, height: `${Math.round(c.main_img_w * 0.7)}px` }}>
+                  Imagem principal<br />(carregar no editor)
+                </div>
+              )}
             </div>
           )}
         </div>

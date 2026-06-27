@@ -46,6 +46,8 @@ Ver `/app/memory/test_credentials.md`.
 
 - **Faixa de botões + imagens laterais** (2026-06-27) — extensão do bloco "Definições principal" (testing agent iteration_28, 6/6 fluxos OK). Abaixo do hero: imagem decorativa esquerda + grelha de botões (nº de colunas 1–4 configurável, botões ILIMITADOS) + imagem decorativa direita. `MAIN_HERO_DEFAULTS` ganhou `band_show`, `btn_columns`, `buttons[]` (cada botão: título/subtítulo PT/EN, cor de fundo, cor de texto, ícone, ação route/link/popup) e `left_img/right_img` (+ `_show/_w/_x/_y`). Render em `MainHero.jsx` (componente recebe `backendUrl`); editor em `AdminMainSettings.jsx` com upload de imagens (`POST /admin/upload`), CRUD de botões e slider de colunas. Render na Home confirmado igual ao anexo (3 colunas: VOU PARTICIPAR / REGULAMENTO / INSCRIÇÕES). Vem desativado por defeito.
 
+- **Imagem principal do hero (2 colunas)** (2026-06-27): o bloco "Definições principal" passou a hero de 2 colunas — texto à esquerda e uma **imagem principal** à direita (`main_img` + `main_img_show/_w/_x/_y`), renderizada ACIMA da faixa de botões (pedido do utilizador: logótipo Santa "à esquerda" devia subir para cima dos botões). `MAIN_HERO_DEFAULTS.max_width` passou a 1080. Controlos de upload/largura/posição em `AdminMainSettings.jsx` (`mh-main-img`). Render confirmado por screenshot (texto + imagem Santa lado a lado, botões por baixo).
+
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
 - [P2] Bloquear acesso direto a PDF/PNG de diplomas quando `diplomas_available=false` (Admin mantém acesso).
