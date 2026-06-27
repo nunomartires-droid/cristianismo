@@ -320,12 +320,12 @@ export default function AdminMainSettings() {
 
       {/* Element controls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <TextFields p="top" title="Título superior" />
-        <TextFields p="txt" title="Texto" multiline />
-        <TextFields p="l1" title="Título principal — linha 1" letterColors />
-        <TextFields p="l2" title="Título principal — linha 2" letterColors />
-        <ButtonFields p="b1" title="Botão 1" />
-        <ButtonFields p="b2" title="Botão 2" />
+        {TextFields({ p: "top", title: "Título superior" })}
+        {TextFields({ p: "txt", title: "Texto", multiline: true })}
+        {TextFields({ p: "l1", title: "Título principal — linha 1", letterColors: true })}
+        {TextFields({ p: "l2", title: "Título principal — linha 2", letterColors: true })}
+        {ButtonFields({ p: "b1", title: "Botão 1" })}
+        {ButtonFields({ p: "b2", title: "Botão 2" })}
       </div>
 
       {/* Buttons band + side images */}
