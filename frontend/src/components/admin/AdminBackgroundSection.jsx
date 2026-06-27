@@ -61,6 +61,7 @@ export default function AdminBackgroundSection({ form, set, applyBgMode, backend
             glass={form.bg_glass}
             blendMode={form.bg_blend_mode}
             fixed={false}
+            offsetY={form.bg_offset_y}
             preview={true}
             effect={form.background_effect}
             effectOpacity={form.background_effect_opacity}
@@ -207,6 +208,12 @@ export default function AdminBackgroundSection({ form, set, applyBgMode, backend
             onChange={(e) => set("bg_zoom", parseFloat(e.target.value))}
             className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg-zoom-slider" />
           <span className="block text-[10px] text-[#0B1D3A]/50">Abaixo de 1.00x reduz a imagem (mostra mais à volta); acima amplia.</span>
+        </label>
+        <label className="block text-sm">Deslocar verticalmente: <span className="font-bold">{Number(form.bg_offset_y ?? 0)}px</span>
+          <input type="range" min="-800" max="800" step="5" value={form.bg_offset_y ?? 0}
+            onChange={(e) => set("bg_offset_y", parseInt(e.target.value, 10))}
+            className="w-full mt-2 accent-[#7B2CBF]" data-testid="bg-offset-y-slider" />
+          <span className="block text-[10px] text-[#0B1D3A]/50">Valores negativos puxam a imagem toda para cima (a parte de baixo/neve sobe); positivos empurram para baixo.</span>
         </label>
       </div>
 

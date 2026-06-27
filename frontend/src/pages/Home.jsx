@@ -148,6 +148,7 @@ export default function Home() {
         glass={settings.bg_glass}
         blendMode={settings.bg_blend_mode}
         fixed={settings.bg_fixed}
+        offsetY={settings.bg_offset_y}
         effect={settings.background_effect}
         effectOpacity={settings.background_effect_opacity}
         effectBlend={settings.background_effect_blend}
