@@ -40,6 +40,27 @@ export const MAIN_HERO_DEFAULTS = {
   buttons: [],
   left_img: "", left_img_show: true, left_img_w: 150, left_img_x: 0, left_img_y: 0,
   right_img: "", right_img_show: true, right_img_w: 150, right_img_x: 0, right_img_y: 0,
+  // about section (split block below the band): left text + right cards
+  about_show: false,
+  about_bg: "#EEF5EE", about_max_width: 1180,
+  about_label_pt: "SOBRE O CONCURSO", about_label_en: "ABOUT THE CONTEST", about_label_star: true,
+  about_label_color: "#C8A24B", about_label_font: "outfit",
+  about_title_pt: "Aprender, praticar\ne divertir!", about_title_en: "Learn, practice\nand have fun!",
+  about_title_color: "#1B5E3A", about_title_font: "anton", about_title_size: 44, about_title_lh: 1.05,
+  about_text_pt: "O Natalmático é uma iniciativa que incentiva o gosto pela Matemática através de desafios criativos e estimulantes, promovendo o trabalho em equipa e o raciocínio lógico.",
+  about_text_en: "Natalmático is an initiative that encourages a love for Maths through creative and stimulating challenges, promoting teamwork and logical reasoning.",
+  about_text_color: "#0B1D3A", about_text_font: "nunito", about_text_size: 17,
+  about_btn_show: true, about_btn_pt: "SAIBA MAIS", about_btn_en: "LEARN MORE",
+  about_btn_bg: "#1B5E3A", about_btn_color: "#FFFFFF", about_btn_font: "outfit",
+  about_btn_action: "route", about_btn_route: "/rules", about_btn_link: "", about_btn_popup_pt: "", about_btn_popup_en: "", about_btn_video: "",
+  about_cols: 4,
+  about_card_title_color: "#0B1D3A", about_card_text_color: "#0B1D3A", about_card_accent: "#1B5E3A", about_card_bg: "#FFFFFF",
+  about_cards: [
+    { id: "ac1", show: true, img: "", title_pt: "DESAFIOS DIVERTIDOS", title_en: "FUN CHALLENGES", desc_pt: "Problemas e atividades para todas as idades.", desc_en: "Problems and activities for all ages." },
+    { id: "ac2", show: true, img: "", title_pt: "APRENDIZAGEM ATIVA", title_en: "ACTIVE LEARNING", desc_pt: "Matemática aplicada ao dia a dia.", desc_en: "Maths applied to everyday life." },
+    { id: "ac3", show: true, img: "", title_pt: "TRABALHO EM EQUIPA", title_en: "TEAMWORK", desc_pt: "Turmas unidas para alcançar mais.", desc_en: "Classes united to achieve more." },
+    { id: "ac4", show: true, img: "", title_pt: "PRÉMIOS E RECONHECIMENTO", title_en: "PRIZES & RECOGNITION", desc_pt: "Celebra o esforço e o talento de todos.", desc_en: "Celebrating everyone's effort and talent." },
+  ],
 };
 
 const SHAPES = { pill: "999px", rounded: "16px", rect: "6px" };
@@ -175,6 +196,62 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     </div>
   );
 
+  const aboutCols = Math.min(4, Math.max(1, Number(c.about_cols) || 4));
+  const AboutCard = (card, i) => {
+    if (card.show === false) return null;
+    const title = tx(card.title_pt, card.title_en);
+    const desc = tx(card.desc_pt, card.desc_en);
+    return (
+      <div key={card.id || i} data-testid={`main-hero-about-card-${i}`}
+        className="flex flex-col items-center text-center rounded-2xl px-4 py-6 shadow-[0_10px_30px_-12px_rgba(11,29,58,0.25)]"
+        style={{ background: c.about_card_bg || "#FFFFFF" }}>
+        <div className="h-36 flex items-center justify-center mb-4">
+          {card.img
+            ? <img src={fileUrl(card.img)} alt="" className="max-h-36 max-w-full object-contain" data-testid={`main-hero-about-card-img-${i}`} />
+            : <div className="h-28 w-28 rounded-2xl border-2 border-dashed border-[#0B1D3A]/15 text-[#0B1D3A]/35 flex items-center justify-center text-[10px] font-semibold text-center p-2">Imagem</div>}
+        </div>
+        <h3 className="font-outfit font-extrabold uppercase tracking-wide text-[15px] leading-tight mb-3" style={{ color: c.about_card_title_color }}>{title}</h3>
+        <p className="font-nunito text-sm leading-relaxed flex-1" style={{ color: c.about_card_text_color, opacity: 0.85 }}>{desc}</p>
+        <span className="mt-4 h-1.5 w-10 rounded-full" style={{ background: c.about_card_accent }} />
+      </div>
+    );
+  };
+
+  const onAboutBtn = () => runAction(c.about_btn_action, c.about_btn_route, c.about_btn_link, tx(c.about_btn_pt, c.about_btn_en), tx(c.about_btn_popup_pt, c.about_btn_popup_en), c.about_btn_video);
+  const aboutLabel = tx(c.about_label_pt, c.about_label_en);
+  const aboutTitle = tx(c.about_title_pt, c.about_title_en);
+  const aboutText = tx(c.about_text_pt, c.about_text_en);
+  const aboutBtn = tx(c.about_btn_pt, c.about_btn_en);
+  const About = () => (
+    <div className="w-full mt-10" data-testid="main-hero-about">
+      <div className="rounded-[28px] px-6 py-8 sm:px-10 sm:py-12" style={{ background: c.about_bg, maxWidth: `${c.about_max_width}px`, margin: "0 auto" }}>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] gap-8 lg:gap-12 items-center">
+          {/* Left text column */}
+          <div className="flex flex-col">
+            {aboutLabel && (
+              <span className="inline-flex items-center gap-2 font-bold uppercase tracking-wider text-sm mb-4" style={{ color: c.about_label_color }} data-testid="main-hero-about-label">
+                {c.about_label_star && <Star size={16} fill="currentColor" stroke="none" />}{aboutLabel}
+              </span>
+            )}
+            <h2 className={`font-${c.about_title_font} font-extrabold whitespace-pre-line mb-5`} style={{ color: c.about_title_color, fontSize: `${c.about_title_size}px`, lineHeight: c.about_title_lh ?? 1.05 }} data-testid="main-hero-about-title">{aboutTitle}</h2>
+            {aboutText && <p className={`font-${c.about_text_font} leading-relaxed mb-6`} style={{ color: c.about_text_color, fontSize: `${c.about_text_size}px`, opacity: 0.9 }} data-testid="main-hero-about-text">{aboutText}</p>}
+            {c.about_btn_show !== false && aboutBtn && (
+              <button type="button" onClick={onAboutBtn} data-testid="main-hero-about-btn"
+                className={`inline-flex items-center gap-2 self-start font-${c.about_btn_font} font-bold uppercase tracking-wide rounded-2xl px-7 py-3.5 text-sm shadow-[0_10px_24px_-8px_rgba(11,29,58,0.4)] transition-transform hover:-translate-y-0.5`}
+                style={{ background: c.about_btn_bg, color: c.about_btn_color }}>
+                {aboutBtn} <ChevronRight size={18} />
+              </button>
+            )}
+          </div>
+          {/* Right cards grid */}
+          <div className="grid gap-4 md:gap-5" style={{ gridTemplateColumns: `repeat(${aboutCols}, minmax(0, 1fr))` }} data-testid="main-hero-about-cards">
+            {(c.about_cards || []).map((card, i) => AboutCard(card, i))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className="w-full" data-testid="main-hero" style={{ maxWidth: `${c.max_width}px`, margin: blockMargin }}>
@@ -210,6 +287,8 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       </div>
 
       {(preview || c.band_show) && <Band />}
+
+      {(preview || c.about_show) && <About />}
 
       {popup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="main-hero-popup" onClick={() => setPopup(null)}>

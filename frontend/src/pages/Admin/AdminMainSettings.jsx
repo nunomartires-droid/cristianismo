@@ -134,6 +134,19 @@ export default function AdminMainSettings() {
   const setBtn = (i, k, v) => setMh((m) => ({ ...m, buttons: (m.buttons || []).map((b, idx) => (idx === i ? { ...b, [k]: v } : b)) }));
   const delBtn = (i) => setMh((m) => ({ ...m, buttons: (m.buttons || []).filter((_, idx) => idx !== i) }));
 
+  // about cards helpers
+  const addCard = () => setMh((m) => ({
+    ...m,
+    about_cards: [...(m.about_cards || []), { id: Date.now().toString(), show: true, img: "", title_pt: "Novo cartão", title_en: "New card", desc_pt: "", desc_en: "" }],
+  }));
+  const setCard = (i, k, v) => setMh((m) => ({ ...m, about_cards: (m.about_cards || []).map((card, idx) => (idx === i ? { ...card, [k]: v } : card)) }));
+  const delCard = (i) => setMh((m) => ({ ...m, about_cards: (m.about_cards || []).filter((_, idx) => idx !== i) }));
+  const uploadCardImg = async (file, i) => {
+    const fd = new FormData(); fd.append("file", file);
+    try { const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setCard(i, "img", data.path); toast.success("Imagem carregada"); }
+    catch (e) { toast.error("Upload falhou"); }
+  };
+
   const save = async () => {
     setSaving(true);
     try {
@@ -398,6 +411,105 @@ export default function AdminMainSettings() {
               )}
             </div>
           ))}
+        </div>
+      </div>
+
+      {/* About section — split block (text left + cards right) */}
+      <div className="rounded-2xl bg-[#1B5E3A]/[0.04] border border-[#1B5E3A]/15 p-4 space-y-4" data-testid="mh-about-section">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Secção "Sobre o concurso" (texto + cartões)</h2>
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+            <input type="checkbox" checked={!!mh.about_show} onChange={(e) => set("about_show", e.target.checked)} data-testid="mh-about-show" className="h-4 w-4 accent-[#2D9C5A]" />
+            Mostrar secção na página inicial
+          </label>
+        </div>
+
+        {/* layout settings */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <label className={lbl}>Cor de fundo do painel<ColorField value={mh.about_bg} onChange={(e) => set("about_bg", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Largura máxima: <b>{mh.about_max_width}px</b><input type="range" min="800" max="1400" value={mh.about_max_width} onChange={(e) => set("about_max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+          <label className={lbl}>Nº de colunas dos cartões: <b>{mh.about_cols}</b><input type="range" min="1" max="4" value={mh.about_cols} onChange={(e) => set("about_cols", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-about-cols" /></label>
+        </div>
+
+        {/* left text column controls */}
+        <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3">
+          <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Coluna de texto (esquerda)</span>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={`${lbl} flex items-center gap-2`}><input type="checkbox" checked={mh.about_label_star !== false} onChange={(e) => set("about_label_star", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Estrela no rótulo</label>
+            <label className={lbl}>Cor do rótulo<ColorField value={mh.about_label_color} onChange={(e) => set("about_label_color", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Rótulo (PT)<input value={mh.about_label_pt || ""} onChange={(e) => set("about_label_pt", e.target.value)} className={inp} data-testid="mh-about-label-pt" /></label>
+            <label className={lbl}>Rótulo (EN)<input value={mh.about_label_en || ""} onChange={(e) => set("about_label_en", e.target.value)} className={inp} /></label>
+            <label className={lbl}>Título (PT) — usa Enter p/ nova linha<textarea value={mh.about_title_pt || ""} onChange={(e) => set("about_title_pt", e.target.value)} className={inp} rows="2" data-testid="mh-about-title-pt" /></label>
+            <label className={lbl}>Título (EN)<textarea value={mh.about_title_en || ""} onChange={(e) => set("about_title_en", e.target.value)} className={inp} rows="2" /></label>
+            <label className={lbl}>Cor do título<ColorField value={mh.about_title_color} onChange={(e) => set("about_title_color", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Fonte do título<select value={mh.about_title_font} onChange={(e) => set("about_title_font", e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
+            <label className={lbl}>Tamanho do título: <b>{mh.about_title_size}px</b><input type="range" min="20" max="72" value={mh.about_title_size} onChange={(e) => set("about_title_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+            <label className={lbl}>Espaço entre linhas: <b>{(mh.about_title_lh ?? 1.05).toFixed(2)}</b><input type="range" min="0.9" max="2" step="0.05" value={mh.about_title_lh ?? 1.05} onChange={(e) => set("about_title_lh", parseFloat(e.target.value))} className="w-full accent-[#005F73]" /></label>
+            <label className={lbl}>Parágrafo (PT)<textarea value={mh.about_text_pt || ""} onChange={(e) => set("about_text_pt", e.target.value)} className={inp} rows="3" data-testid="mh-about-text-pt" /></label>
+            <label className={lbl}>Parágrafo (EN)<textarea value={mh.about_text_en || ""} onChange={(e) => set("about_text_en", e.target.value)} className={inp} rows="3" /></label>
+            <label className={lbl}>Cor do parágrafo<ColorField value={mh.about_text_color} onChange={(e) => set("about_text_color", e.target.value)} className={cf} /></label>
+            <label className={lbl}>Tamanho do parágrafo: <b>{mh.about_text_size}px</b><input type="range" min="12" max="26" value={mh.about_text_size} onChange={(e) => set("about_text_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+          </div>
+          {/* button */}
+          <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.about_btn_show !== false} onChange={(e) => set("about_btn_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" data-testid="mh-about-btn-show" /> Mostrar botão</label>
+            <div className="grid grid-cols-2 gap-2">
+              <label className={lbl}>Botão (PT)<input value={mh.about_btn_pt || ""} onChange={(e) => set("about_btn_pt", e.target.value)} className={inp} data-testid="mh-about-btn-pt" /></label>
+              <label className={lbl}>Botão (EN)<input value={mh.about_btn_en || ""} onChange={(e) => set("about_btn_en", e.target.value)} className={inp} /></label>
+              <label className={lbl}>Cor de fundo<ColorField value={mh.about_btn_bg} onChange={(e) => set("about_btn_bg", e.target.value)} className={cf} /></label>
+              <label className={lbl}>Cor do texto<ColorField value={mh.about_btn_color} onChange={(e) => set("about_btn_color", e.target.value)} className={cf} /></label>
+              <label className={`${lbl} col-span-2`}>Ação<select value={mh.about_btn_action} onChange={(e) => set("about_btn_action", e.target.value)} className={inp}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            </div>
+            {mh.about_btn_action === "route" && <label className={lbl}>Página de destino<select value={mh.about_btn_route} onChange={(e) => set("about_btn_route", e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>}
+            {mh.about_btn_action === "link" && <label className={lbl}>Link / URL<input value={mh.about_btn_link || ""} onChange={(e) => set("about_btn_link", e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>}
+            {mh.about_btn_action === "popup" && (
+              <div className="grid grid-cols-1 gap-2">
+                <label className={lbl}>URL de vídeo (opcional)<input value={mh.about_btn_video || ""} onChange={(e) => set("about_btn_video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
+                <label className={lbl}>Texto popup (PT)<textarea value={mh.about_btn_popup_pt || ""} onChange={(e) => set("about_btn_popup_pt", e.target.value)} className={inp} rows="2" /></label>
+                <label className={lbl}>Texto popup (EN)<textarea value={mh.about_btn_popup_en || ""} onChange={(e) => set("about_btn_popup_en", e.target.value)} className={inp} rows="2" /></label>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* card style */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label className={lbl}>Fundo do cartão<ColorField value={mh.about_card_bg} onChange={(e) => set("about_card_bg", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor do título<ColorField value={mh.about_card_title_color} onChange={(e) => set("about_card_title_color", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor do texto<ColorField value={mh.about_card_text_color} onChange={(e) => set("about_card_text_color", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor da barra<ColorField value={mh.about_card_accent} onChange={(e) => set("about_card_accent", e.target.value)} className={cf} /></label>
+        </div>
+
+        {/* cards list */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Cartões ({(mh.about_cards || []).length})</span>
+            <button type="button" onClick={addCard} data-testid="mh-add-card" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B5E3A] text-white text-xs font-bold hover:bg-[#16492e]"><Plus size={13} /> Adicionar cartão</button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(mh.about_cards || []).map((card, i) => (
+              <div key={card.id || i} className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3 space-y-2" data-testid={`mh-about-card-${i}`}>
+                <div className="flex items-center justify-between">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={card.show !== false} onChange={(e) => setCard(i, "show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar cartão {i + 1}</label>
+                  <button type="button" onClick={() => delCard(i)} data-testid={`mh-card-del-${i}`} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 inline-flex items-center gap-1"><Trash2 size={12} /> Remover</button>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/10">
+                    <Upload size={13} /> Imagem
+                    <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadCardImg(e.target.files[0], i)} data-testid={`mh-card-${i}-img-upload`} />
+                  </label>
+                  {card.img && <img src={`${backendUrl}/api/files/${card.img}`} alt="" className="h-10 w-10 object-contain rounded border" />}
+                  {card.img && <button type="button" onClick={() => setCard(i, "img", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover img</button>}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className={lbl}>Título (PT)<input value={card.title_pt || ""} onChange={(e) => setCard(i, "title_pt", e.target.value)} className={inp} data-testid={`mh-card-${i}-title-pt`} /></label>
+                  <label className={lbl}>Título (EN)<input value={card.title_en || ""} onChange={(e) => setCard(i, "title_en", e.target.value)} className={inp} /></label>
+                  <label className={lbl}>Descrição (PT)<textarea value={card.desc_pt || ""} onChange={(e) => setCard(i, "desc_pt", e.target.value)} className={inp} rows="2" /></label>
+                  <label className={lbl}>Descrição (EN)<textarea value={card.desc_en || ""} onChange={(e) => setCard(i, "desc_en", e.target.value)} className={inp} rows="2" /></label>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
