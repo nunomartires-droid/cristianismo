@@ -480,6 +480,8 @@ export default function AdminMainSettings() {
         <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3">
           <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Coluna de texto (esquerda)</span>
           <div className="grid grid-cols-2 gap-3">
+            <label className={lbl}>Alinhar coluna<select value={mh.about_align} onChange={(e) => set("about_align", e.target.value)} className={inp} data-testid="mh-about-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+            <label className={lbl}>Alinhar parágrafo<select value={mh.about_text_align || mh.about_align} onChange={(e) => set("about_text_align", e.target.value)} className={inp} data-testid="mh-about-text-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className={`${lbl} flex items-center gap-2`}><input type="checkbox" checked={mh.about_label_star !== false} onChange={(e) => set("about_label_star", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Estrela no rótulo</label>
             <label className={lbl}>Cor do rótulo<ColorField value={mh.about_label_color} onChange={(e) => set("about_label_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Rótulo (PT)<input value={mh.about_label_pt || ""} onChange={(e) => set("about_label_pt", e.target.value)} className={inp} data-testid="mh-about-label-pt" /></label>

@@ -49,7 +49,8 @@ export const MAIN_HERO_DEFAULTS = {
   about_title_color: "#1B5E3A", about_title_font: "anton", about_title_size: 44, about_title_lh: 1.05,
   about_text_pt: "O Natalmático é uma iniciativa que incentiva o gosto pela Matemática através de desafios criativos e estimulantes, promovendo o trabalho em equipa e o raciocínio lógico.",
   about_text_en: "Natalmático is an initiative that encourages a love for Maths through creative and stimulating challenges, promoting teamwork and logical reasoning.",
-  about_text_color: "#0B1D3A", about_text_font: "nunito", about_text_size: 17,
+  about_text_color: "#0B1D3A", about_text_font: "nunito", about_text_size: 17, about_text_align: "left",
+  about_align: "left",
   about_btn_show: true, about_btn_pt: "SAIBA MAIS", about_btn_en: "LEARN MORE",
   about_btn_bg: "#1B5E3A", about_btn_color: "#FFFFFF", about_btn_font: "outfit",
   about_btn_action: "route", about_btn_route: "/rules", about_btn_link: "", about_btn_popup_pt: "", about_btn_popup_en: "", about_btn_video: "",
@@ -238,17 +239,17 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       <div className="rounded-[28px] px-6 py-8 sm:px-10 sm:py-12" style={{ background: c.about_bg, maxWidth: `${c.about_max_width}px`, margin: "0 auto" }}>
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.6fr)] gap-8 lg:gap-12 items-center">
           {/* Left text column */}
-          <div className="flex flex-col">
+          <div className="flex flex-col" style={{ alignItems: flexAlign(c.about_align), textAlign: c.about_align }}>
             {aboutLabel && (
               <span className="inline-flex items-center gap-2 font-bold uppercase tracking-wider text-sm mb-4" style={{ color: c.about_label_color }} data-testid="main-hero-about-label">
                 {c.about_label_star && <Star size={16} fill="currentColor" stroke="none" />}{aboutLabel}
               </span>
             )}
             <h2 className={`font-${c.about_title_font} font-extrabold whitespace-pre-line mb-5`} style={{ color: c.about_title_color, fontSize: `${c.about_title_size}px`, lineHeight: c.about_title_lh ?? 1.05 }} data-testid="main-hero-about-title">{aboutTitle}</h2>
-            {aboutText && <p className={`font-${c.about_text_font} leading-relaxed mb-6`} style={{ color: c.about_text_color, fontSize: `${c.about_text_size}px`, opacity: 0.9 }} data-testid="main-hero-about-text">{aboutText}</p>}
+            {aboutText && <p className={`font-${c.about_text_font} leading-relaxed mb-6`} style={{ color: c.about_text_color, fontSize: `${c.about_text_size}px`, opacity: 0.9, textAlign: c.about_text_align || c.about_align }} data-testid="main-hero-about-text">{aboutText}</p>}
             {c.about_btn_show !== false && aboutBtn && (
               <button type="button" onClick={onAboutBtn} data-testid="main-hero-about-btn"
-                className={`inline-flex items-center gap-2 self-start font-${c.about_btn_font} font-bold uppercase tracking-wide rounded-2xl px-7 py-3.5 text-sm shadow-[0_10px_24px_-8px_rgba(11,29,58,0.4)] transition-transform hover:-translate-y-0.5`}
+                className={`inline-flex items-center gap-2 font-${c.about_btn_font} font-bold uppercase tracking-wide rounded-2xl px-7 py-3.5 text-sm shadow-[0_10px_24px_-8px_rgba(11,29,58,0.4)] transition-transform hover:-translate-y-0.5`}
                 style={{ background: c.about_btn_bg, color: c.about_btn_color }}>
                 {aboutBtn} <ChevronRight size={18} />
               </button>

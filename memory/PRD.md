@@ -56,6 +56,8 @@ Ver `/app/memory/test_credentials.md`.
 
 - **Cores predefinidas nos botões da faixa** (2026-06-27): paleta de 8 cores natalícias (`BAND_PRESETS`) em `AdminMainSettings.jsx` — swatches por botão (aplica `bg`+`color`), botão "Aplicar paleta a todos" (cicla a paleta) e legenda das cores. Os 6 botões existentes na faixa foram recoloridos em conformidade (script DB direto: verde/vermelho/dourado/azul-petróleo/azul-céu/roxo).
 
+- **Alinhamento da coluna de texto "Sobre o concurso"** (2026-06-27): adicionados 2 controlos em `AdminMainSettings.jsx` — "Alinhar coluna" (`about_align`: esquerda/centro/direita, afeta rótulo+título+parágrafo+botão via `alignItems`/`textAlign`) e "Alinhar parágrafo" (`about_text_align`, sobrepõe-se ao alinhamento da coluna só no parágrafo). Aplicado em `MainHero.jsx` (`flexAlign`).
+
 ## Backlog (prioridade)
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).
 - [P2] Bloquear acesso direto a PDF/PNG de diplomas quando `diplomas_available=false` (Admin mantém acesso).
