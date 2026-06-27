@@ -8,7 +8,7 @@ export const MAIN_HERO_DEFAULTS = {
   max_width: 1080,
   align: "left", // block alignment: left | center | right
   // main hero image (shown to the right of the text, above the buttons band)
-  main_img: "", main_img_show: true, main_img_w: 380, main_img_x: 0, main_img_y: 0,
+  main_img: "", main_img_en: "", main_img_show: true, main_img_w: 380, main_img_x: 0, main_img_y: 0,
   // top label
   top_show: true, top_pt: "BEM-VINDO AO", top_en: "WELCOME TO", top_font: "nunito", top_size: 16,
   top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0, top_lh: 1.2,
@@ -99,14 +99,19 @@ function VideoOrText({ video, content }) {
   return <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{content}</p>;
 }
 
-export default function MainHero({ config, lang = "pt", preview = false, backendUrl = "" }) {
+export default function MainHero({ config, lang = "pt", preview = false, backendUrl = "", countdown = null, countdownPos = "" }) {
   const navigate = useNavigate();
   const [popup, setPopup] = useState(null);
   const c = { ...MAIN_HERO_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
 
+  const cdAt = (slot) => (countdown && countdownPos === slot
+    ? <div className="flex justify-center my-5" data-testid={`mh-cd-${slot}`}>{countdown}</div>
+    : null);
+
   const tx = (pt, en) => (lang === "en" ? (en || pt) : pt);
   const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
+  const mainImg = (lang === "en" && c.main_img_en) ? c.main_img_en : c.main_img;
 
   const runAction = (action, route, link, popupTitle, popupContent, video) => {
     if (preview) return;
@@ -323,6 +328,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
               <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
               <TextEl p="l3" tag="h2" extra="font-extrabold tracking-tight" />
             </div>
+            {cdAt("mh_below_title")}
             <TextEl p="txt" tag="p" extra="max-w-2xl" />
             {(c.b1_show !== false || c.b2_show !== false) && (
               <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
@@ -330,11 +336,12 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
                 <Btn p="b2" />
               </div>
             )}
+            {cdAt("mh_below_buttons")}
           </div>
-          {(c.main_img_show !== false && (c.main_img || preview)) && (
+          {(c.main_img_show !== false && (mainImg || preview)) && (
             <div className="shrink-0 w-full lg:w-auto flex justify-center" data-testid="main-hero-image-wrap">
-              {c.main_img ? (
-                <img src={fileUrl(c.main_img)} alt="" data-testid="main-hero-image" className="object-contain max-w-full"
+              {mainImg ? (
+                <img src={fileUrl(mainImg)} alt="" data-testid="main-hero-image" className="object-contain max-w-full"
                   style={{ width: `${c.main_img_w}px`, transform: translate(c.main_img_x, c.main_img_y) }} />
               ) : (
                 <div className="rounded-2xl border-2 border-dashed border-[#0B1D3A]/20 text-[#0B1D3A]/40 flex items-center justify-center text-xs font-semibold text-center p-4"

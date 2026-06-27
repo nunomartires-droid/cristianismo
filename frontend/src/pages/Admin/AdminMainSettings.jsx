@@ -339,14 +339,25 @@ export default function AdminMainSettings() {
           <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Imagem principal (ao lado do texto, acima dos botões)</span>
           <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.main_img_show !== false} onChange={(e) => set("main_img_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar</label>
         </div>
-        <div className="flex items-center gap-2">
-          <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/10">
-            <Upload size={13} /> Carregar imagem
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImg(e.target.files[0], "main_img")} data-testid="mh-main-img-upload" />
-          </label>
-          {mh.main_img && <img src={`${backendUrl}/api/files/${mh.main_img}`} alt="" className="h-12 w-12 object-contain rounded border" />}
-          {mh.main_img && <button type="button" onClick={() => set("main_img", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/10">
+              <Upload size={13} /> Imagem (PT)
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImg(e.target.files[0], "main_img")} data-testid="mh-main-img-upload" />
+            </label>
+            {mh.main_img && <img src={`${backendUrl}/api/files/${mh.main_img}`} alt="" className="h-12 w-12 object-contain rounded border" />}
+            {mh.main_img && <button type="button" onClick={() => set("main_img", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg bg-[#0B1D3A]/5 cursor-pointer hover:bg-[#0B1D3A]/10">
+              <Upload size={13} /> Imagem (EN)
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && uploadImg(e.target.files[0], "main_img_en")} data-testid="mh-main-img-en-upload" />
+            </label>
+            {mh.main_img_en && <img src={`${backendUrl}/api/files/${mh.main_img_en}`} alt="" className="h-12 w-12 object-contain rounded border" />}
+            {mh.main_img_en && <button type="button" onClick={() => set("main_img_en", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover</button>}
+          </div>
         </div>
+        <p className="text-[11px] text-[#0B1D3A]/50">PT e EN são independentes. Se a imagem EN ficar vazia, é usada a imagem PT como reserva.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <label className={lbl}>Largura: <b>{mh.main_img_w}px</b><input type="range" min="120" max="640" value={mh.main_img_w} onChange={(e) => set("main_img_w", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
           <label className={lbl}>Posição X: <b>{mh.main_img_x}px</b><input type="range" min="-200" max="200" value={mh.main_img_x} onChange={(e) => set("main_img_x", parseInt(e.target.value, 10))} className="w-full accent-[#C1121F]" /></label>
