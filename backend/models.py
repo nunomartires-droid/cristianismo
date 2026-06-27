@@ -57,6 +57,7 @@ class QuestionCreate(BaseModel):
     max_time_seconds: int = 60
     penalty_seconds: int = 10
     order: int = 0
+    active: bool = True
 
 
 class QuestionUpdate(BaseModel):
@@ -69,6 +70,11 @@ class QuestionUpdate(BaseModel):
     max_time_seconds: Optional[int] = None
     penalty_seconds: Optional[int] = None
     order: Optional[int] = None
+    active: Optional[bool] = None
+
+
+class QuestionImport(BaseModel):
+    source_question_id: str
 
 
 class CredentialCreate(BaseModel):

@@ -4,7 +4,7 @@ import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { paletteFromColor } from "../../components/ClayCard";
 import { toast } from "sonner";
-import { Plus, Trash2, Upload, ArrowLeft, Eye } from "lucide-react";
+import { Plus, Trash2, Upload, ArrowLeft, Eye, Copy, Power, X } from "lucide-react";
 
 const clampN = (v, min, max, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fb; };
 
@@ -18,6 +18,7 @@ const EMPTY = {
   max_time_seconds: 60,
   penalty_seconds: 10,
   order: 0,
+  active: true,
 };
 
 export default function AdminQuestions() {
@@ -28,6 +29,10 @@ export default function AdminQuestions() {
   const [editingId, setEditingId] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [pvLang, setPvLang] = useState("pt");
+  const [importOpen, setImportOpen] = useState(false);
+  const [otherQuizzes, setOtherQuizzes] = useState([]);
+  const [srcQuizId, setSrcQuizId] = useState("");
+  const [srcQuestions, setSrcQuestions] = useState([]);
   const fileRef = useRef(null);
 
   const load = async () => {
@@ -35,6 +40,49 @@ export default function AdminQuestions() {
     setQuestions(data || []);
   };
   useEffect(() => { load(); }, [quizId]);
+
+  const toggleActive = async (q) => {
+    try {
+      await api.put(`/admin/questions/${q.id}`, { active: q.active === false });
+      load();
+    } catch (e) {
+      toast.error("Não foi possível alterar o estado");
+    }
+  };
+
+  const openImport = async () => {
+    try {
+      const { data } = await api.get(`/admin/quizzes`);
+      setOtherQuizzes((data || []).filter((qz) => qz.id !== quizId));
+      setSrcQuizId("");
+      setSrcQuestions([]);
+      setImportOpen(true);
+    } catch (e) {
+      toast.error("Não foi possível carregar os quizzes");
+    }
+  };
+
+  const pickSrcQuiz = async (qid) => {
+    setSrcQuizId(qid);
+    setSrcQuestions([]);
+    if (!qid) return;
+    try {
+      const { data } = await api.get(`/quizzes/${qid}/questions`);
+      setSrcQuestions(data || []);
+    } catch (e) {
+      toast.error("Não foi possível carregar as perguntas");
+    }
+  };
+
+  const importQuestion = async (sourceId) => {
+    try {
+      await api.post(`/admin/quizzes/${quizId}/questions/import`, { source_question_id: sourceId });
+      toast.success("Pergunta importada para este quiz");
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Falha ao importar");
+    }
+  };
 
   const upload = async (file) => {
     setUploading(true);
@@ -114,7 +162,13 @@ export default function AdminQuestions() {
   return (
     <div data-testid="admin-questions-page">
       <Link to="/admin/quizzes" className="inline-flex items-center gap-1 text-sm text-[#0B1D3A]/60 mb-4"><ArrowLeft size={14}/> Voltar</Link>
-      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Perguntas</h1>
+      <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+        <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Perguntas</h1>
+        <button type="button" onClick={openImport} data-testid="import-question-btn"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white text-sm font-bold hover:bg-[#024a59] transition-colors">
+          <Copy size={15} /> Usar pergunta de outro quiz
+        </button>
+      </div>
 
       <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-4">
         <div>
@@ -164,6 +218,11 @@ export default function AdminQuestions() {
           <label className="text-sm">Penalização por erro (s)<input type="number" value={form.penalty_seconds} onChange={(e) => setForm({ ...form, penalty_seconds: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" /></label>
           <label className="text-sm">Ordem<input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" /></label>
         </div>
+
+        <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A] cursor-pointer select-none" data-testid="question-active-toggle">
+          <input type="checkbox" checked={form.active !== false} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="h-4 w-4 accent-[#2D9C5A]" />
+          Pergunta ativa <span className="text-xs font-normal text-[#0B1D3A]/50">(só as perguntas ativas entram no jogo)</span>
+        </label>
 
         <button type="submit" className="bg-[#0B1D3A] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="question-submit-btn">
           <Plus size={16} /> {editingId ? "Atualizar pergunta" : "Adicionar pergunta"}
@@ -226,19 +285,66 @@ export default function AdminQuestions() {
       </div>
 
       <div className="space-y-3">
-        {questions.map((q, idx) => (
-          <div key={q.id} className="rounded-xl bg-white p-4 border border-[#0B1D3A]/5 flex items-center gap-4">
+        {questions.map((q, idx) => {
+          const isActive = q.active !== false;
+          return (
+          <div key={q.id} className={`rounded-xl bg-white p-4 border flex items-center gap-4 ${isActive ? "border-[#0B1D3A]/5" : "border-[#0B1D3A]/10 opacity-60"}`} data-testid={`question-row-${q.id}`}>
             {q.image_path && <img src={`${backendUrl}/api/files/${q.image_path}`} alt="" className="h-14 w-14 object-cover rounded-lg" />}
             <div className="flex-1 min-w-0">
               <p className="font-semibold text-[#0B1D3A] truncate">{idx + 1}. {q.question_pt}</p>
               <p className="text-xs text-[#0B1D3A]/60">Correta: {String.fromCharCode(65 + q.correct_index)} • Penalização {q.penalty_seconds}s</p>
             </div>
+            <button onClick={() => toggleActive(q)} data-testid={`question-toggle-active-${q.id}`}
+              className={`text-xs px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 font-bold transition-colors ${isActive ? "bg-[#2D9C5A]/10 text-[#2D9C5A] hover:bg-[#2D9C5A]/20" : "bg-[#0B1D3A]/5 text-[#0B1D3A]/50 hover:bg-[#0B1D3A]/10"}`}>
+              <Power size={13} /> {isActive ? "Ativa" : "Inativa"}
+            </button>
             <button onClick={() => edit(q)} className="text-xs px-3 py-1.5 rounded-md bg-[#0B1D3A]/5">Editar</button>
             <button onClick={() => remove(q.id)} className="text-xs px-3 py-1.5 rounded-md bg-red-50 text-red-600"><Trash2 size={14} /></button>
           </div>
-        ))}
+          );
+        })}
         {questions.length === 0 && <p className="text-sm text-[#0B1D3A]/50">Sem perguntas ainda.</p>}
       </div>
+
+      {importOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm p-4" data-testid="import-question-modal" onClick={() => setImportOpen(false)}>
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[85vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#0B1D3A]/10 sticky top-0 bg-white">
+              <h3 className="font-outfit font-bold text-lg text-[#0B1D3A]">Usar pergunta de outro quiz</h3>
+              <button onClick={() => setImportOpen(false)} data-testid="import-close-btn" className="p-1.5 rounded-lg hover:bg-[#0B1D3A]/5"><X size={18} /></button>
+            </div>
+            <div className="p-5 space-y-4">
+              <label className="block text-sm font-semibold text-[#0B1D3A]">Escolhe o quiz de origem
+                <select value={srcQuizId} onChange={(e) => pickSrcQuiz(e.target.value)} data-testid="import-quiz-select"
+                  className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm">
+                  <option value="">— Seleciona um quiz —</option>
+                  {otherQuizzes.map((qz) => (
+                    <option key={qz.id} value={qz.id}>{qz.name_pt || qz.name_en || qz.id}</option>
+                  ))}
+                </select>
+              </label>
+
+              {srcQuizId && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">Perguntas disponíveis</p>
+                  {srcQuestions.length === 0 && <p className="text-sm text-[#0B1D3A]/50">Este quiz não tem perguntas.</p>}
+                  {srcQuestions.map((sq, i) => (
+                    <div key={sq.id} className="flex items-center gap-3 rounded-lg border border-[#0B1D3A]/10 p-2.5" data-testid={`import-source-question-${sq.id}`}>
+                      {sq.image_path && <img src={`${backendUrl}/api/files/${sq.image_path}`} alt="" className="h-10 w-10 object-cover rounded-md" />}
+                      <p className="flex-1 min-w-0 text-sm text-[#0B1D3A] truncate">{i + 1}. {sq.question_pt}</p>
+                      <button onClick={() => importQuestion(sq.id)} data-testid={`import-do-${sq.id}`}
+                        className="shrink-0 text-xs px-3 py-1.5 rounded-md bg-[#005F73] text-white font-bold inline-flex items-center gap-1.5 hover:bg-[#024a59]">
+                        <Plus size={13} /> Importar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-[11px] text-[#0B1D3A]/45">A pergunta é <b>copiada</b> para este quiz (cópia independente). Alterações posteriores não afetam o quiz de origem.</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

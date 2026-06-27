@@ -47,6 +47,10 @@ export default function AdminQuizAppearance() {
   const [ansFormat, setAnsFormat] = useState("soft");
   const [ansEffect, setAnsEffect] = useState("lift");
   const [ansFont, setAnsFont] = useState("fredoka");
+  const [colL, setColL] = useState(2);
+  const [colC, setColC] = useState(11);
+  const [colR, setColR] = useState(5);
+  const [sideVCenter, setSideVCenter] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -60,6 +64,10 @@ export default function AdminQuizAppearance() {
     setAnsFormat(settings.quiz_answer_format || "soft");
     setAnsEffect(settings.quiz_answer_effect || "lift");
     setAnsFont(settings.quiz_answer_font || "fredoka");
+    setColL(clamp(settings.quiz_col_left ?? 2, 1, 16));
+    setColC(clamp(settings.quiz_col_center ?? 11, 1, 16));
+    setColR(clamp(settings.quiz_col_right ?? 5, 1, 16));
+    setSideVCenter(settings.quiz_side_vcenter === true || settings.quiz_side_vcenter === "true");
   }, [settings]);
 
   const save = async () => {
@@ -75,6 +83,10 @@ export default function AdminQuizAppearance() {
         quiz_answer_format: ansFormat,
         quiz_answer_effect: ansEffect,
         quiz_answer_font: ansFont,
+        quiz_col_left: colL,
+        quiz_col_center: colC,
+        quiz_col_right: colR,
+        quiz_side_vcenter: sideVCenter,
       });
       await refreshSettings();
       toast.success("Aparência do quiz guardada");
@@ -174,8 +186,27 @@ export default function AdminQuizAppearance() {
             </label>
           </div>
 
+          <div className="pt-4 border-t border-[#0B1D3A]/10 space-y-3" data-testid="quiz-layout-controls">
+            <p className="text-sm font-bold text-[#0B1D3A]">Disposição das 3 áreas (ecrã de jogo)</p>
+            <p className="text-xs text-[#0B1D3A]/50 -mt-1">Largura relativa de cada área. Por defeito 2 : 11 : 5.</p>
+            <Slider label="Área 1 · Tempo e contagem" value={colL} min={1} max={16}
+              onChange={(v) => setColL(clamp(v, 1, 16))} testId="slider-col-left" />
+            <Slider label="Área 2 · Imagem" value={colC} min={1} max={16}
+              onChange={(v) => setColC(clamp(v, 1, 16))} testId="slider-col-center" />
+            <Slider label="Área 3 · Pergunta e respostas" value={colR} min={1} max={16}
+              onChange={(v) => setColR(clamp(v, 1, 16))} testId="slider-col-right" />
+            <p className="text-[11px] text-[#0B1D3A]/45 tabular-nums">Proporção atual: <b>{colL} : {colC} : {colR}</b></p>
+            <button type="button" onClick={() => { setColL(2); setColC(11); setColR(5); }}
+              className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="reset-cols-btn">
+              Repor proporção 2 : 11 : 5
+            </button>
+            <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A] cursor-pointer select-none pt-1" data-testid="side-vcenter-toggle">
+              <input type="checkbox" checked={sideVCenter} onChange={(e) => setSideVCenter(e.target.checked)} className="h-4 w-4 accent-[#005F73]" />
+              Centrar verticalmente as áreas 1 e 3
+            </label>
+          </div>
+
           <button
-            onClick={() => { setImageWidth(70); setQuestionPx(22); setAnswerPx(16); setAspect("auto"); setFit("contain"); setAnsColor("snow"); setAnsFormat("soft"); setAnsEffect("lift"); setAnsFont("fredoka"); }}
             className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="quiz-appearance-reset"
           >
             Repor valores recomendados
@@ -188,6 +219,25 @@ export default function AdminQuizAppearance() {
             Pré-visualização
           </div>
           <div className="font-nunito text-sm font-bold text-[#0B1D3A]/50 mb-3 text-center">Pergunta 1 de 5</div>
+
+          {/* Schematic of the 3-area layout (reflects proportions + vertical centering) */}
+          <div className="mb-6" data-testid="layout-schematic">
+            <p className="text-[11px] font-bold text-[#0B1D3A]/45 uppercase tracking-wide mb-1.5">Disposição das áreas</p>
+            <div className="flex gap-2 h-28 rounded-xl bg-white border border-[#0B1D3A]/10 p-2">
+              <div className={`flex flex-col ${sideVCenter ? "justify-center" : "justify-start"} items-center rounded-lg bg-[#005F73]/10 text-[#005F73] text-[10px] font-bold text-center p-1`} style={{ flexGrow: colL, flexBasis: 0 }} data-testid="schematic-area-1">
+                <span>Tempo</span><span className="opacity-60">({colL})</span>
+              </div>
+              <div className="flex flex-col justify-center items-center rounded-lg bg-[#0B1D3A]/10 text-[#0B1D3A] text-[10px] font-bold text-center p-1" style={{ flexGrow: colC, flexBasis: 0 }} data-testid="schematic-area-2">
+                <ImageIcon size={20} /><span className="opacity-60">Imagem ({colC})</span>
+              </div>
+              <div className={`flex flex-col ${sideVCenter ? "justify-center" : "justify-start"} items-center rounded-lg bg-[#2D9C5A]/12 text-[#1f6e40] text-[10px] font-bold text-center p-1`} style={{ flexGrow: colR, flexBasis: 0 }} data-testid="schematic-area-3">
+                <span>Pergunta + respostas</span><span className="opacity-60">({colR})</span>
+              </div>
+            </div>
+            <p className="text-[10px] text-[#0B1D3A]/40 mt-1">
+              {sideVCenter ? "Áreas 1 e 3 centradas na vertical." : "Áreas 1 e 3 alinhadas ao topo."} Em ecrãs pequenos, as áreas empilham-se.
+            </p>
+          </div>
 
           <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-6 flex items-center justify-center"
             style={{ width: `${imageWidth}%`, maxWidth: "100%", aspectRatio: previewAspect }} data-testid="preview-image-box">

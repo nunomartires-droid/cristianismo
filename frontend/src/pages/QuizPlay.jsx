@@ -51,12 +51,17 @@ export default function QuizPlay() {
   const answerEffect = settings.quiz_answer_effect || "lift";
   const answerFont = settings.quiz_answer_font || "fredoka";
   const answerPalette = paletteFromColor(settings.quiz_answer_color || "snow");
+  // 3-area layout proportions (configured in Admin → Aparência do Quiz). Total is arbitrary; fr-based.
+  const colL = clampNum(settings.quiz_col_left, 1, 16, 2);
+  const colC = clampNum(settings.quiz_col_center, 1, 16, 11);
+  const colR = clampNum(settings.quiz_col_right, 1, 16, 5);
+  const sideVCenter = settings.quiz_side_vcenter === true || settings.quiz_side_vcenter === "true";
 
   useEffect(() => {
     let active = true;
     Promise.all([
       api.get(`/quizzes/${quizId}`),
-      api.get(`/quizzes/${quizId}/questions`),
+      api.get(`/quizzes/${quizId}/questions?active_only=true`),
     ])
       .then(([quizRes, qRes]) => {
         if (!active) return;
@@ -218,10 +223,11 @@ export default function QuizPlay() {
 
   return (
     <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#FDFBF7] flex flex-col" data-testid="quiz-play-page">
-      <div className="flex-1 min-h-0 w-full max-w-[1700px] mx-auto px-4 md:px-6 py-4 lg:py-6 grid grid-cols-1 lg:grid-cols-[2fr_11fr_5fr] gap-4 lg:gap-6 items-start lg:items-stretch">
+      <div className="flex-1 min-h-0 w-full max-w-[1700px] mx-auto px-4 md:px-6 py-4 lg:py-6 grid grid-cols-1 quiz-play-grid gap-4 lg:gap-6 items-start lg:items-stretch"
+        style={{ "--quiz-cols": `${colL}fr ${colC}fr ${colR}fr` }}>
 
-        {/* LEFT (2 units): timer + question counter + exit */}
-        <aside className="flex flex-row lg:flex-col items-center lg:items-start justify-between lg:justify-start gap-4 lg:gap-7 lg:pt-6 min-w-0" data-testid="quiz-sidebar">
+        {/* LEFT (area 1): timer + question counter + exit */}
+        <aside className={`flex flex-row lg:flex-col items-center lg:items-start justify-between gap-4 lg:gap-7 min-w-0 ${sideVCenter ? "lg:justify-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
           <div className="flex flex-row lg:flex-col items-center lg:items-start gap-3 lg:gap-2">
             <Clock size={34} strokeWidth={2} style={{ color: barColor }} className="shrink-0" />
             <div className="text-center lg:text-left">
@@ -267,8 +273,8 @@ export default function QuizPlay() {
           ) : null}
         </div>
 
-        {/* RIGHT (5 units): question text + answer options (vertical) */}
-        <div className="w-full min-w-0 lg:h-full lg:overflow-y-auto" data-testid="quiz-answer-col">
+        {/* RIGHT (area 3): question text + answer options (vertical) */}
+        <div className={`w-full min-w-0 lg:h-full lg:overflow-y-auto lg:flex lg:flex-col ${sideVCenter ? "lg:justify-center" : ""}`} data-testid="quiz-answer-col">
           <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 lg:mb-6 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
             {questionText}
           </h2>

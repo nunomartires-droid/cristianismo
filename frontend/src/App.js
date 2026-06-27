@@ -47,6 +47,7 @@ import AdminMetrics from "./pages/Admin/AdminMetrics";
 import AdminEffects from "./pages/Admin/AdminEffects";
 import AdminQuizAppearance from "./pages/Admin/AdminQuizAppearance";
 import AdminMigration from "./pages/Admin/AdminMigration";
+import AdminMainSettings from "./pages/Admin/AdminMainSettings";
 
 import "./App.css";
 
@@ -104,6 +105,7 @@ function AppRoutes() {
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin" element={<AdminLayout />}>
         <Route index element={<AdminDashboard />} />
+        <Route path="main-settings" element={<AdminMainSettings />} />
         <Route path="quizzes" element={<AdminQuizzes />} />
         <Route path="quizzes/:quizId/questions" element={<AdminQuestions />} />
         <Route path="quizzes/:quizId/credentials" element={<AdminCredentials />} />

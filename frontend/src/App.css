@@ -343,3 +343,9 @@
 .compact-table td select { font-size: 0.72rem; padding: 0.2rem 0.35rem; }
 .compact-table .truncate,
 .compact-table td { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+
+/* QuizPlay 3-area layout: single column on mobile, configurable fr proportions on lg+ */
+.quiz-play-grid { grid-template-columns: 1fr; }
+@media (min-width: 1024px) {
+  .quiz-play-grid { grid-template-columns: var(--quiz-cols, 2fr 11fr 5fr); }
+}

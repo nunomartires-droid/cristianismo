@@ -19,6 +19,7 @@ import {
   Activity,
   DatabaseBackup,
   MonitorPlay,
+  SlidersHorizontal,
   Menu,
   X,
 } from "lucide-react";
@@ -46,6 +47,7 @@ export default function AdminLayout() {
   const nav = [
     { section: "Geral" },
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
+    { to: "/admin/main-settings", label: "Definições principal", icon: SlidersHorizontal },
     { to: "/admin/metrics", label: "Health & Métricas", icon: Activity },
     { section: "Concurso" },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },

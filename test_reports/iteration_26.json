@@ -1,0 +1,60 @@
+{
+  "summary": "Tested all requested admin UI flows + backend filters for the new features: (1) Sidebar renders WITHOUT the previously-reported SlidersHorizontal crash; new 'Definições principal' nav item appears under GERAL and navigates to /admin/main-settings (data-testid=admin-main-settings placeholder is visible). (2) AdminQuestions: form active checkbox (data-testid=question-active-toggle) is present; question rows expose data-testid=question-toggle-active-{id}; backend PUT /api/admin/questions/{id} {active:false} flips state and GET /api/quizzes/{id}/questions?active_only=true correctly filters (1 → 0 → 1 verified end-to-end). (3) Import-question: data-testid=import-question-btn opens modal (data-testid=import-question-modal), the quiz dropdown (data-testid=import-quiz-select) lists other quizzes; selecting a source quiz lists questions with data-testid=import-do-{id}; clicking import copies the question into the current quiz (target quiz count went 0 → 1). (4) Aparência do Quiz: sliders (slider-col-left/center/right), reset-cols-btn, side-vcenter-toggle, layout-schematic (with schematic-area-1/2/3), and quiz-appearance-save are all present and wired; changing values, saving and reloading persists L=3/C=10/R=6 + vcenter=true; reset button + uncheck + save restores defaults to L=2/C=11/R=5/vcenter=false. (5) QuizPlay /play/competition/dfb29cb9-54ed-4019-bf90-c555ad477f7a renders 3-area layout (quiz-sidebar, quiz-image-col, quiz-answer-col); screenshot confirms left timer/count, center image area, right Q&A. Quiz appearance defaults restored at end. Test imported question was cleaned up.",
+  "backend_issues": { "critical": [], "minor": [] },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [
+      {
+        "flow": "Import question modal",
+        "issue": "After a successful import (POST returns 200 and the question appears in the target quiz), the import modal stays open with no toast/feedback. User must close it manually. Suggest auto-closing the modal (or showing a 'Importada ✓' toast and clearing the source-quiz selection) so it's clear the import succeeded. Low priority UX polish.",
+        "affected_selectors": ["[data-testid=import-question-modal]", "[data-testid^=import-do-]"]
+      }
+    ],
+    "design_issues": []
+  },
+  "verified_data_testids": [
+    "admin-main-settings",
+    "question-active-toggle",
+    "question-toggle-active-{id}",
+    "import-question-btn",
+    "import-question-modal",
+    "import-quiz-select",
+    "import-do-{id}",
+    "slider-col-left",
+    "slider-col-center",
+    "slider-col-right",
+    "reset-cols-btn",
+    "side-vcenter-toggle",
+    "layout-schematic",
+    "schematic-area-1",
+    "schematic-area-2",
+    "schematic-area-3",
+    "quiz-appearance-save",
+    "quiz-sidebar",
+    "quiz-image-col",
+    "quiz-answer-col"
+  ],
+  "backend_curl_verification": {
+    "GET /api/quizzes/{id}/questions?active_only=true": "1 item before disable, 0 after PUT active=false, 1 again after PUT active=true",
+    "PUT /api/admin/questions/{id}": "Accepts {active: bool} and persists; verified on question 2e938b83-43cc-4c94-9db5-7080aed6da17 of quiz dfb29cb9-54ed-4019-bf90-c555ad477f7a"
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_refactor_regression.py (existing regression suite, unchanged)"
+  ],
+  "action_items": [
+    "(Low/UX) Auto-close the import-question modal (and/or show a confirmation toast) after a successful import — currently the modal stays open with no visual confirmation, which can confuse the user into double-importing."
+  ],
+  "critical_code_review_comments": [
+    "All requested data-testids are wired and stable; admin sidebar no longer crashes (SlidersHorizontal import fix verified at runtime).",
+    "Defaults for quiz column layout (2/11/5) and side_vcenter=false persist correctly through PUT /api/admin/settings_x and surface on the schematic.",
+    "Backend active_only filter behaves as a soft default (treats missing 'active' field as active via {'$ne': False}), which is the right behaviour for backward compatibility with pre-existing questions."
+  ],
+  "updated_files": [],
+  "success_rate": { "backend": "100% (active_only + toggle PUT verified)", "frontend": "100% on all requested flows (1 minor UX nit on import modal)" },
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Imported 1 question into quiz 20f3e9bc-fee0-4e7c-905d-26d26f1ff618 during testing; cleaned up (verified count back to 0). Toggled question 2e938b83-43cc-4c94-9db5-7080aed6da17 via PUT for active_only verification; restored to active=true. Quiz appearance temporarily changed to 3/10/6 + vcenter=true, then restored to defaults 2/11/5 + vcenter=false.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "All new feature flows (Definições principal placeholder, question active toggle, import question modal, quiz appearance 3-area sliders + vcenter, QuizPlay 3-area layout) verified. The only minor finding is that the import-question modal does not auto-close after a successful import — purely UX, not a blocker. Defaults (2/11/5, vcenter off) were restored. The competition quiz dfb29cb9-54ed-4019-bf90-c555ad477f7a still has its single question '1+1?' active.",
+  "rca of the issue": "No bugs to RCA. The previously-reported 'SlidersHorizontal is not defined' admin-sidebar crash is confirmed fixed (no PAGEERROR captured during sidebar render; main-settings link visible and clickable)."
+}
