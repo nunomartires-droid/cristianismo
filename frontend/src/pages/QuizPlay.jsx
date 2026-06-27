@@ -41,7 +41,6 @@ export default function QuizPlay() {
   const fontSize = QUESTION_FONT[settings.quiz_question_font_size] || QUESTION_FONT.md;
   const imageMax = IMAGE_MAX[settings.quiz_image_size] || IMAGE_MAX.md;
   // Fine-grained sizing (configured in Admin → Aparência do Quiz)
-  const imageWidthPct = clampNum(settings.quiz_image_width_pct, 20, 100, 70);
   const questionPx = clampNum(settings.quiz_question_text_px, 12, 48, 22);
   const answerPx = clampNum(settings.quiz_answer_text_px, 12, 36, 16);
   const imageAspect = settings.quiz_image_aspect || "auto"; // "auto" | "1/1" | "4/3" | "16/9" | "3/4"
@@ -218,11 +217,11 @@ export default function QuizPlay() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FDFBF7]" data-testid="quiz-play-page">
-      <div className="max-w-7xl mx-auto px-4 md:px-8 py-5 lg:py-8 grid grid-cols-1 lg:grid-cols-[190px_1fr_1fr] gap-5 lg:gap-10 items-start">
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#FDFBF7] flex flex-col" data-testid="quiz-play-page">
+      <div className="flex-1 min-h-0 w-full max-w-[1700px] mx-auto px-4 md:px-6 py-4 lg:py-6 grid grid-cols-1 lg:grid-cols-[2fr_11fr_5fr] gap-4 lg:gap-6 items-start lg:items-stretch">
 
-        {/* LEFT: timer + question counter + exit */}
-        <aside className="flex flex-row lg:flex-col items-center lg:items-start justify-between lg:justify-start gap-4 lg:gap-7 lg:pt-6" data-testid="quiz-sidebar">
+        {/* LEFT (2 units): timer + question counter + exit */}
+        <aside className="flex flex-row lg:flex-col items-center lg:items-start justify-between lg:justify-start gap-4 lg:gap-7 lg:pt-6 min-w-0" data-testid="quiz-sidebar">
           <div className="flex flex-row lg:flex-col items-center lg:items-start gap-3 lg:gap-2">
             <Clock size={34} strokeWidth={2} style={{ color: barColor }} className="shrink-0" />
             <div className="text-center lg:text-left">
@@ -256,21 +255,21 @@ export default function QuizPlay() {
           </button>
         </aside>
 
-        {/* CENTER: question image */}
-        <div className="w-full flex justify-center lg:justify-end" data-testid="quiz-image-col">
+        {/* CENTER (11 units): question image — as large as possible */}
+        <div className="w-full min-h-0 flex items-center justify-center lg:h-full" data-testid="quiz-image-col">
           {imageUrl ? (
-            <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5"
-              style={{ width: `${imageWidthPct}%`, maxWidth: "100%", aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
+            <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 flex items-center justify-center max-w-full lg:h-full"
+              style={{ aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
               <img src={imageUrl} alt=""
-                className={`bg-white ${fixedAspect ? "w-full h-full" : "w-full h-auto"}`}
-                style={{ objectFit: imageFit, maxHeight: fixedAspect ? undefined : "80vh" }} />
+                className={`bg-white ${fixedAspect ? "w-full h-full" : "max-w-full max-h-[78vh] w-auto h-auto"}`}
+                style={{ objectFit: imageFit }} />
             </div>
           ) : null}
         </div>
 
-        {/* RIGHT: question text + answer options (vertical) */}
-        <div className="w-full lg:max-w-xl" data-testid="quiz-answer-col">
-          <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-6 lg:mb-10 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
+        {/* RIGHT (5 units): question text + answer options (vertical) */}
+        <div className="w-full min-w-0 lg:h-full lg:overflow-y-auto" data-testid="quiz-answer-col">
+          <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 lg:mb-6 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
             {questionText}
           </h2>
 
