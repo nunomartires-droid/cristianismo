@@ -32,6 +32,18 @@ const SHAPES = [["pill", "Pílula"], ["rounded", "Arredondado"], ["rect", "Retâ
 const ACTIONS = [["route", "Página interna"], ["link", "Link / URL"], ["popup", "Popup (vídeo/texto)"]];
 const ROUTES = [["/", "Início"], ["/train", "Treinar"], ["/compete", "Concurso"], ["/enroll", "Inscrição"], ["/rules", "Regras"], ["/results", "Resultados"], ["/account", "Conta"]];
 
+// Predefined Christmas-theme color presets for band buttons (bg + matching text color)
+const BAND_PRESETS = [
+  { name: "Verde", bg: "#1B5E3A", color: "#FFFFFF" },
+  { name: "Vermelho", bg: "#C1121F", color: "#FFFFFF" },
+  { name: "Dourado", bg: "#C8A24B", color: "#0B1D3A" },
+  { name: "Azul-petróleo", bg: "#005F73", color: "#FFFFFF" },
+  { name: "Azul-céu", bg: "#3B82F6", color: "#FFFFFF" },
+  { name: "Roxo", bg: "#6366F1", color: "#FFFFFF" },
+  { name: "Amarelo", bg: "#F2B705", color: "#0B1D3A" },
+  { name: "Marfim", bg: "#FFFFFF", color: "#0B1D3A" },
+];
+
 const inp = "w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-sm";
 const lbl = "text-xs font-semibold text-[#0B1D3A]/70";
 const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
@@ -133,6 +145,8 @@ export default function AdminMainSettings() {
   }));
   const setBtn = (i, k, v) => setMh((m) => ({ ...m, buttons: (m.buttons || []).map((b, idx) => (idx === i ? { ...b, [k]: v } : b)) }));
   const delBtn = (i) => setMh((m) => ({ ...m, buttons: (m.buttons || []).filter((_, idx) => idx !== i) }));
+  const applyPreset = (i, preset) => setMh((m) => ({ ...m, buttons: (m.buttons || []).map((b, idx) => (idx === i ? { ...b, bg: preset.bg, color: preset.color } : b)) }));
+  const applyPaletteToAll = () => setMh((m) => ({ ...m, buttons: (m.buttons || []).map((b, idx) => { const p = BAND_PRESETS[idx % BAND_PRESETS.length]; return { ...b, bg: p.bg, color: p.color }; }) }));
 
   // about cards helpers
   const addCard = () => setMh((m) => ({
@@ -379,9 +393,25 @@ export default function AdminMainSettings() {
 
         {/* buttons list (unlimited) */}
         <div className="space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Botões ({(mh.buttons || []).length})</span>
-            <button type="button" onClick={addBtn} data-testid="mh-add-btn" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#005F73] text-white text-xs font-bold hover:bg-[#024a59]"><Plus size={13} /> Adicionar botão</button>
+            <div className="flex items-center gap-2">
+              {(mh.buttons || []).length > 0 && (
+                <button type="button" onClick={applyPaletteToAll} data-testid="mh-apply-palette-all" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B5E3A] text-white text-xs font-bold hover:bg-[#16492e]">Aplicar paleta a todos</button>
+              )}
+              <button type="button" onClick={addBtn} data-testid="mh-add-btn" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#005F73] text-white text-xs font-bold hover:bg-[#024a59]"><Plus size={13} /> Adicionar botão</button>
+            </div>
+          </div>
+          {/* color presets palette */}
+          <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3" data-testid="mh-band-palette">
+            <p className={`${lbl} mb-2`}>Cores predefinidas — clica numa cor dentro de cada botão para a aplicar</p>
+            <div className="flex flex-wrap gap-2">
+              {BAND_PRESETS.map((p) => (
+                <span key={p.name} className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2 py-1 rounded-full border border-[#0B1D3A]/10">
+                  <span className="h-4 w-4 rounded-full border border-[#0B1D3A]/15" style={{ background: p.bg }} />{p.name}
+                </span>
+              ))}
+            </div>
           </div>
           {(mh.buttons || []).length === 0 && <p className="text-xs text-[#0B1D3A]/45">Sem botões. Clica em "Adicionar botão" para criar (sem limite).</p>}
           {(mh.buttons || []).map((b, i) => (
@@ -397,6 +427,16 @@ export default function AdminMainSettings() {
                 <label className={lbl}>Subtítulo (EN)<input value={b.sub_en || ""} onChange={(e) => setBtn(i, "sub_en", e.target.value)} className={inp} /></label>
                 <label className={lbl}>Cor de fundo<ColorField value={b.bg} onChange={(e) => setBtn(i, "bg", e.target.value)} className={cf} /></label>
                 <label className={lbl}>Cor do texto<ColorField value={b.color} onChange={(e) => setBtn(i, "color", e.target.value)} className={cf} /></label>
+                <div className="col-span-2">
+                  <span className={lbl}>Cores predefinidas</span>
+                  <div className="flex flex-wrap gap-1.5 mt-1">
+                    {BAND_PRESETS.map((p) => (
+                      <button key={p.name} type="button" title={p.name} onClick={() => applyPreset(i, p)} data-testid={`mh-btn-${i}-preset-${p.name}`}
+                        className={`h-7 w-7 rounded-full border-2 transition-transform hover:scale-110 ${b.bg === p.bg ? "border-[#0B1D3A] ring-2 ring-[#0B1D3A]/20" : "border-[#0B1D3A]/15"}`}
+                        style={{ background: p.bg }} />
+                    ))}
+                  </div>
+                </div>
                 <label className={lbl}>Ícone<select value={b.icon || ""} onChange={(e) => setBtn(i, "icon", e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
                 <label className={lbl}>Ação<select value={b.action} onChange={(e) => setBtn(i, "action", e.target.value)} className={inp} data-testid={`mh-btn-${i}-action`}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
               </div>
