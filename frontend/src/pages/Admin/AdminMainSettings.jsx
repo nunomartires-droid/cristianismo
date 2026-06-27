@@ -582,6 +582,7 @@ export default function AdminMainSettings() {
           <label className={lbl}>Largura máxima: <b>{mh.strip_max_width}px</b><input type="range" min="800" max="1400" value={mh.strip_max_width} onChange={(e) => set("strip_max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
           <label className={lbl}>Nº de colunas: <b>{mh.strip_cols}</b><input type="range" min="1" max="4" value={mh.strip_cols} onChange={(e) => set("strip_cols", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-strip-cols" /></label>
           <label className={lbl}>Espaço acima da faixa: <b>{mh.strip_gap ?? 32}px</b><input type="range" min="0" max="200" value={mh.strip_gap ?? 32} onChange={(e) => set("strip_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-strip-gap" /></label>
+          <label className={lbl}>Raio dos cantos: <b>{mh.strip_radius ?? 24}px</b><input type="range" min="0" max="80" value={mh.strip_radius ?? 24} onChange={(e) => set("strip_radius", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-strip-radius" /></label>
         </div>
 
         {/* CTA arrow */}
