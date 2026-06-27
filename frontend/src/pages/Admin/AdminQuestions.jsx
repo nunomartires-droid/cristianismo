@@ -78,6 +78,7 @@ export default function AdminQuestions() {
     try {
       await api.post(`/admin/quizzes/${quizId}/questions/import`, { source_question_id: sourceId });
       toast.success("Pergunta importada para este quiz");
+      setImportOpen(false);
       load();
     } catch (e) {
       toast.error(e.response?.data?.detail || "Falha ao importar");
