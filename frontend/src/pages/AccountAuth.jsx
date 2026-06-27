@@ -100,7 +100,7 @@ export default function AccountAuth() {
             <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="account-terms" />
           )}
 
-          <SiteButton type="submit" disabled={busy} testId="account-submit" color="#FF6B6B"
+          <SiteButton type="submit" disabled={busy} testId="account-submit" color="#1B5E3A"
             icon={mode === "register" ? UserPlus : LogIn}>
             {busy ? tr("Aguarde...", "Please wait...") : mode === "register" ? tr("Criar conta", "Create account") : tr("Entrar", "Sign in")}
           </SiteButton>

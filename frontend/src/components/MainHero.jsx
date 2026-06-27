@@ -21,6 +21,10 @@ export const MAIN_HERO_DEFAULTS = {
   l2_color: "#C1121F", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0, l2_lh: 1.05,
   l2_colors_pt: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
   l2_colors_en: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
+  // main title line 3
+  l3_show: true, l3_pt: "", l3_en: "", l3_font: "anton", l3_size: 48,
+  l3_color: "#C8A24B", l3_effect: "none", l3_align: "left", l3_x: 0, l3_y: 0, l3_lh: 1.05,
+  l3_colors_pt: [], l3_colors_en: [],
   // paragraph
   txt_show: true,
   txt_pt: "O concurso que transforma a Matemática numa aventura divertida e desafiante! Participa com a tua turma e mostra o que vales.",
@@ -117,7 +121,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     if (!text) return null;
     const starMatch = text.match(/^\s*[⭐★☆🌟✦✧]\s*/);
     const body = starMatch ? text.slice(starMatch[0].length) : text;
-    const letterColors = (p === "l1" || p === "l2") ? (c[`${p}_colors_${lang}`] || []) : null;
+    const letterColors = (p === "l1" || p === "l2" || p === "l3") ? (c[`${p}_colors_${lang}`] || []) : null;
     const inner = (letterColors && letterColors.length)
       ? [...body].map((ch, i) => <span key={i} style={{ color: letterColors[i] || c[`${p}_color`] }}>{ch}</span>)
       : body;
@@ -312,6 +316,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
             <div className="flex flex-col gap-0.5">
               <TextEl p="l1" tag="h1" extra="font-extrabold tracking-tight" />
               <TextEl p="l2" tag="h2" extra="font-extrabold tracking-tight" />
+              <TextEl p="l3" tag="h2" extra="font-extrabold tracking-tight" />
             </div>
             <TextEl p="txt" tag="p" extra="max-w-2xl" />
             {(c.b1_show !== false || c.b2_show !== false) && (

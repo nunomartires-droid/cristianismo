@@ -157,7 +157,7 @@ export default function Compete() {
             <div className="pt-1">
               <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="compete-terms" />
             </div>
-            <SiteButton type="submit" disabled={busy} color="#FF6B6B" testId="compete-start-btn">
+            <SiteButton type="submit" disabled={busy} color="#1B5E3A" testId="compete-start-btn">
               {t("compete_start")}
             </SiteButton>
           </form>

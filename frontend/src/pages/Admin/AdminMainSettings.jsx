@@ -356,6 +356,7 @@ export default function AdminMainSettings() {
         {TextFields({ p: "txt", title: "Texto", multiline: true })}
         {TextFields({ p: "l1", title: "Título principal — linha 1", letterColors: true })}
         {TextFields({ p: "l2", title: "Título principal — linha 2", letterColors: true })}
+        {TextFields({ p: "l3", title: "Título principal — linha 3", letterColors: true })}
         {ButtonFields({ p: "b1", title: "Botão 1" })}
         {ButtonFields({ p: "b2", title: "Botão 2" })}
       </div>

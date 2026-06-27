@@ -67,7 +67,7 @@ export default function AccountDashboard() {
           <div className="rounded-2xl border-2 border-dashed border-[#0B1D3A]/15 p-6 text-center" data-testid="account-no-classes">
             <GraduationCap className="mx-auto text-[#0B1D3A]/30" />
             <p className="mt-2 text-sm text-[#0B1D3A]/60 font-nunito">{tr("Ainda não inscreveu nenhuma turma.", "You haven't enrolled any class yet.")}</p>
-            <SiteButton onClick={() => navigate("/enroll")} color="#FF6B6B" icon={Plus} size="sm" fullWidth={false} className="mt-3">
+            <SiteButton onClick={() => navigate("/enroll")} color="#1B5E3A" icon={Plus} size="sm" fullWidth={false} className="mt-3">
               {tr("Inscrever a primeira turma", "Enroll your first class")}
             </SiteButton>
           </div>
@@ -102,7 +102,7 @@ export default function AccountDashboard() {
               <SiteButton href={pdfUrl} download testId="account-diplomas-pdf" color="#005F73" icon={FileDown} size="sm" fullWidth={false}>
                 {tr("Descarregar PDF", "Download PDF")}
               </SiteButton>
-              <SiteButton href={zipUrl} download testId="account-diplomas-zip" color="#005F73" icon={Images} size="sm" fullWidth={false} format="outline">
+              <SiteButton href={zipUrl} download testId="account-diplomas-zip" color="#1B5E3A" icon={Images} size="sm" fullWidth={false}>
                 {tr("Imagens (ZIP)", "Images (ZIP)")}
               </SiteButton>
             </div>

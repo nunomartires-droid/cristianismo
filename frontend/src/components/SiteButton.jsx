@@ -22,7 +22,7 @@ export default function SiteButton({
   format: formatOverride,
 }) {
   const { buttonStyle } = useApp();
-  const format = formatOverride || buttonStyle?.format || "clay";
+  const format = formatOverride || "flat";
   const effect = disabled ? "none" : (buttonStyle?.effect || "lift");
   const font = buttonStyle?.titleFont || "fredoka";
   const c = paletteFromColor(color);

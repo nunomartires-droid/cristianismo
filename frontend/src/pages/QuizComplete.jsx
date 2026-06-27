@@ -72,7 +72,7 @@ export default function QuizComplete() {
         </div>
       </div>
 
-      <SiteButton onClick={() => navigate("/")} color="#FF6B6B" icon={Home} testId="complete-home-btn" fullWidth={false} className="mt-8">
+      <SiteButton onClick={() => navigate("/")} color="#1B5E3A" icon={Home} testId="complete-home-btn" fullWidth={false} className="mt-8">
         {t("quiz_complete_home")}
       </SiteButton>
     </div>

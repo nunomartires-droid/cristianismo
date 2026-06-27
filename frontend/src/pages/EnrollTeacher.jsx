@@ -151,7 +151,7 @@ export default function EnrollTeacher() {
           <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="enroll-terms" />
         </div>
 
-        <SiteButton type="submit" disabled={submitting} color="#FF6B6B" icon={Send} testId="enroll-submit-btn">
+        <SiteButton type="submit" disabled={submitting} color="#1B5E3A" icon={Send} testId="enroll-submit-btn">
           {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
         </SiteButton>
         <p className="text-center text-xs text-[#0B1D3A]/50 font-nunito">
