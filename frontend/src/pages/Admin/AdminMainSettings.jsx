@@ -161,6 +161,11 @@ export default function AdminMainSettings() {
     catch (e) { toast.error("Upload falhou"); }
   };
 
+  // info strip helpers
+  const addStrip = () => setMh((m) => ({ ...m, strip_items: [...(m.strip_items || []), { id: Date.now().toString(), show: true, icon: "info", title_pt: "Novo título", title_en: "New title", sub_pt: "", sub_en: "" }] }));
+  const setStrip = (i, k, v) => setMh((m) => ({ ...m, strip_items: (m.strip_items || []).map((it, idx) => (idx === i ? { ...it, [k]: v } : it)) }));
+  const delStrip = (i) => setMh((m) => ({ ...m, strip_items: (m.strip_items || []).filter((_, idx) => idx !== i) }));
+
   const save = async () => {
     setSaving(true);
     try {
@@ -546,6 +551,69 @@ export default function AdminMainSettings() {
                   <label className={lbl}>Título (EN)<input value={card.title_en || ""} onChange={(e) => setCard(i, "title_en", e.target.value)} className={inp} /></label>
                   <label className={lbl}>Descrição (PT)<textarea value={card.desc_pt || ""} onChange={(e) => setCard(i, "desc_pt", e.target.value)} className={inp} rows="2" /></label>
                   <label className={lbl}>Descrição (EN)<textarea value={card.desc_en || ""} onChange={(e) => setCard(i, "desc_en", e.target.value)} className={inp} rows="2" /></label>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Info strip — green band with icon items + CTA arrow */}
+      <div className="rounded-2xl bg-[#1B5E3A]/[0.04] border border-[#1B5E3A]/15 p-4 space-y-4" data-testid="mh-strip-section">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Faixa de informação (banda verde)</h2>
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+            <input type="checkbox" checked={!!mh.strip_show} onChange={(e) => set("strip_show", e.target.checked)} data-testid="mh-strip-show" className="h-4 w-4 accent-[#2D9C5A]" />
+            Mostrar faixa na página inicial
+          </label>
+        </div>
+
+        {/* strip style */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <label className={lbl}>Cor de fundo<ColorField value={mh.strip_bg} onChange={(e) => set("strip_bg", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor dos ícones/setas<ColorField value={mh.strip_icon_color} onChange={(e) => set("strip_icon_color", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor dos títulos<ColorField value={mh.strip_title_color} onChange={(e) => set("strip_title_color", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Cor das descrições<ColorField value={mh.strip_text_color} onChange={(e) => set("strip_text_color", e.target.value)} className={cf} /></label>
+          <label className={lbl}>Fonte dos títulos<select value={mh.strip_title_font} onChange={(e) => set("strip_title_font", e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
+          <label className={lbl}>Largura máxima: <b>{mh.strip_max_width}px</b><input type="range" min="800" max="1400" value={mh.strip_max_width} onChange={(e) => set("strip_max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+          <label className={lbl}>Nº de colunas: <b>{mh.strip_cols}</b><input type="range" min="1" max="4" value={mh.strip_cols} onChange={(e) => set("strip_cols", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-strip-cols" /></label>
+        </div>
+
+        {/* CTA arrow */}
+        <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3 space-y-2">
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.strip_cta_show !== false} onChange={(e) => set("strip_cta_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" data-testid="mh-strip-cta-show" /> Mostrar seta (CTA) à direita</label>
+          <label className={lbl}>Ação da seta<select value={mh.strip_cta_action} onChange={(e) => set("strip_cta_action", e.target.value)} className={inp}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+          {mh.strip_cta_action === "route" && <label className={lbl}>Página de destino<select value={mh.strip_cta_route} onChange={(e) => set("strip_cta_route", e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>}
+          {mh.strip_cta_action === "link" && <label className={lbl}>Link / URL<input value={mh.strip_cta_link || ""} onChange={(e) => set("strip_cta_link", e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>}
+          {mh.strip_cta_action === "popup" && (
+            <div className="grid grid-cols-1 gap-2">
+              <label className={lbl}>URL de vídeo (opcional)<input value={mh.strip_cta_video || ""} onChange={(e) => set("strip_cta_video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
+              <label className={lbl}>Texto popup (PT)<textarea value={mh.strip_cta_popup_pt || ""} onChange={(e) => set("strip_cta_popup_pt", e.target.value)} className={inp} rows="2" /></label>
+              <label className={lbl}>Texto popup (EN)<textarea value={mh.strip_cta_popup_en || ""} onChange={(e) => set("strip_cta_popup_en", e.target.value)} className={inp} rows="2" /></label>
+            </div>
+          )}
+        </div>
+
+        {/* items list */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Itens ({(mh.strip_items || []).length})</span>
+            <button type="button" onClick={addStrip} data-testid="mh-add-strip" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B5E3A] text-white text-xs font-bold hover:bg-[#16492e]"><Plus size={13} /> Adicionar item</button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(mh.strip_items || []).map((it, i) => (
+              <div key={it.id || i} className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3 space-y-2" data-testid={`mh-strip-item-${i}`}>
+                <div className="flex items-center justify-between">
+                  <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={it.show !== false} onChange={(e) => setStrip(i, "show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar item {i + 1}</label>
+                  <button type="button" onClick={() => delStrip(i)} data-testid={`mh-strip-del-${i}`} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 inline-flex items-center gap-1"><Trash2 size={12} /> Remover</button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className={lbl}>Ícone<select value={it.icon || ""} onChange={(e) => setStrip(i, "icon", e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
+                  <span />
+                  <label className={lbl}>Título (PT)<input value={it.title_pt || ""} onChange={(e) => setStrip(i, "title_pt", e.target.value)} className={inp} data-testid={`mh-strip-${i}-title-pt`} /></label>
+                  <label className={lbl}>Título (EN)<input value={it.title_en || ""} onChange={(e) => setStrip(i, "title_en", e.target.value)} className={inp} /></label>
+                  <label className={lbl}>Descrição (PT)<input value={it.sub_pt || ""} onChange={(e) => setStrip(i, "sub_pt", e.target.value)} className={inp} /></label>
+                  <label className={lbl}>Descrição (EN)<input value={it.sub_en || ""} onChange={(e) => setStrip(i, "sub_en", e.target.value)} className={inp} /></label>
                 </div>
               </div>
             ))}

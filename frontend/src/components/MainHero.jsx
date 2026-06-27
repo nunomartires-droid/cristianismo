@@ -61,6 +61,17 @@ export const MAIN_HERO_DEFAULTS = {
     { id: "ac3", show: true, img: "", title_pt: "TRABALHO EM EQUIPA", title_en: "TEAMWORK", desc_pt: "Turmas unidas para alcançar mais.", desc_en: "Classes united to achieve more." },
     { id: "ac4", show: true, img: "", title_pt: "PRÉMIOS E RECONHECIMENTO", title_en: "PRIZES & RECOGNITION", desc_pt: "Celebra o esforço e o talento de todos.", desc_en: "Celebrating everyone's effort and talent." },
   ],
+  // info strip (green horizontal band below the about section)
+  strip_show: false,
+  strip_bg: "#1B5E3A", strip_max_width: 1180,
+  strip_icon_color: "#C8A24B", strip_title_color: "#C8A24B", strip_title_font: "outfit", strip_text_color: "#FFFFFF",
+  strip_cols: 3,
+  strip_cta_show: true, strip_cta_action: "route", strip_cta_route: "/enroll", strip_cta_link: "", strip_cta_popup_pt: "", strip_cta_popup_en: "", strip_cta_video: "",
+  strip_items: [
+    { id: "si1", show: true, icon: "calendar", title_pt: "INSCRIÇÕES ABERTAS", title_en: "REGISTRATIONS OPEN", sub_pt: "De 1 a 15 de dezembro", sub_en: "From December 1-15" },
+    { id: "si2", show: true, icon: "trophy", title_pt: "PARTICIPA E GANHA", title_en: "JOIN AND WIN", sub_pt: "Prémios para turmas vencedoras", sub_en: "Prizes for winning classes" },
+    { id: "si3", show: true, icon: "info", title_pt: "DÚVIDAS?", title_en: "QUESTIONS?", sub_pt: "Consulta a nossa secção de perguntas frequentes", sub_en: "Check our FAQ section" },
+  ],
 };
 
 const SHAPES = { pill: "999px", rounded: "16px", rect: "6px" };
@@ -252,6 +263,44 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     </div>
   );
 
+  const stripCols = Math.min(4, Math.max(1, Number(c.strip_cols) || 3));
+  const onStripCta = () => runAction(c.strip_cta_action, c.strip_cta_route, c.strip_cta_link, "", tx(c.strip_cta_popup_pt, c.strip_cta_popup_en), c.strip_cta_video);
+  const StripItem = (it, i) => {
+    if (it.show === false) return null;
+    const title = tx(it.title_pt, it.title_en);
+    const sub = tx(it.sub_pt, it.sub_en);
+    const Icon = it.icon ? getButtonIcon(it.icon, null) : null;
+    return (
+      <div key={it.id || i} className="flex items-center gap-4 px-2" data-testid={`main-hero-strip-item-${i}`}>
+        {Icon && (
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: c.strip_icon_color, color: c.strip_icon_color }}>
+            <Icon size={24} strokeWidth={2} />
+          </span>
+        )}
+        <span className="flex flex-col min-w-0">
+          <span className={`font-${c.strip_title_font} font-extrabold uppercase tracking-wide text-[15px] leading-tight`} style={{ color: c.strip_title_color }}>{title}</span>
+          {sub && <span className="text-sm leading-snug mt-0.5" style={{ color: c.strip_text_color, opacity: 0.92 }}>{sub}</span>}
+        </span>
+      </div>
+    );
+  };
+  const InfoStrip = () => (
+    <div className="w-full mt-8" data-testid="main-hero-strip">
+      <div className="rounded-[24px] px-6 py-7 sm:px-10 sm:py-8 flex items-center gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto" }}>
+        <div className="flex-1 grid gap-6 md:gap-2 items-center" style={{ gridTemplateColumns: `repeat(${stripCols}, minmax(0, 1fr))` }}>
+          {(c.strip_items || []).map((it, i) => StripItem(it, i))}
+        </div>
+        {c.strip_cta_show !== false && (
+          <button type="button" onClick={onStripCta} data-testid="main-hero-strip-cta"
+            className="shrink-0 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 transition-transform hover:translate-x-0.5"
+            style={{ borderColor: c.strip_icon_color, color: c.strip_icon_color }}>
+            <ChevronRight size={26} strokeWidth={2.5} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className="w-full" data-testid="main-hero" style={{ maxWidth: `${c.max_width}px`, margin: blockMargin }}>
@@ -289,6 +338,8 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       {(preview || c.band_show) && <Band />}
 
       {(preview || c.about_show) && <About />}
+
+      {(preview || c.strip_show) && <InfoStrip />}
 
       {popup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="main-hero-popup" onClick={() => setPopup(null)}>
