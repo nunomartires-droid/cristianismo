@@ -131,11 +131,16 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
           {inner}
         </>)
       : inner;
+    const sz = Number(c[`${p}_size`]) || 16;
+    const isTitle = (p === "l1" || p === "l2" || p === "l3");
+    const fontSize = isTitle
+      ? `clamp(${Math.round(sz * 0.42)}px, ${(sz / 13).toFixed(2)}vw, ${sz}px)`
+      : `${sz}px`;
     return (
       <Tag
         data-testid={`main-hero-${p}`}
         className={`font-${c[`${p}_font`]} ${fxClass(c[`${p}_effect`])} ${extra}`}
-        style={{ color: c[`${p}_color`], fontSize: `${c[`${p}_size`]}px`, textAlign: c[`${p}_align`], transform: translate(c[`${p}_x`], c[`${p}_y`]), width: "100%", lineHeight: c[`${p}_lh`] ?? 1.15 }}
+        style={{ color: c[`${p}_color`], fontSize, textAlign: c[`${p}_align`], transform: translate(c[`${p}_x`], c[`${p}_y`]), width: "100%", lineHeight: c[`${p}_lh`] ?? 1.15 }}
       >
         {content}
       </Tag>
@@ -204,9 +209,9 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
 
   const cols = Math.min(4, Math.max(1, Number(c.btn_columns) || 3));
   const Band = () => (
-    <div className="w-full flex items-stretch justify-center gap-4 md:gap-6" style={{ marginTop: `${c.band_gap ?? 32}px` }} data-testid="main-hero-band">
+    <div className="w-full flex flex-col md:flex-row items-center md:items-stretch justify-center gap-4 md:gap-6" style={{ marginTop: `${c.band_gap ?? 32}px` }} data-testid="main-hero-band">
       <SideImg side="left" />
-      <div className="flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <div className="mh-band-grid w-full flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {(c.buttons || []).map((b, i) => BtnCard(b, i))}
       </div>
       <SideImg side="right" />
@@ -261,7 +266,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
             )}
           </div>
           {/* Right cards grid */}
-          <div className="grid gap-4 md:gap-5" style={{ gridTemplateColumns: `repeat(${aboutCols}, minmax(0, 1fr))` }} data-testid="main-hero-about-cards">
+          <div className="mh-about-grid grid gap-4 md:gap-5" style={{ gridTemplateColumns: `repeat(${aboutCols}, minmax(0, 1fr))` }} data-testid="main-hero-about-cards">
             {(c.about_cards || []).map((card, i) => AboutCard(card, i))}
           </div>
         </div>
@@ -292,13 +297,13 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   };
   const InfoStrip = () => (
     <div className="w-full" style={{ marginTop: `${c.strip_gap ?? 32}px` }} data-testid="main-hero-strip">
-      <div className="px-6 py-7 sm:px-10 sm:py-8 flex items-center gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto", borderRadius: `${c.strip_radius ?? 24}px` }}>
-        <div className="flex-1 grid gap-6 md:gap-2 items-center" style={{ gridTemplateColumns: `repeat(${stripCols}, minmax(0, 1fr))` }}>
+      <div className="px-6 py-7 sm:px-10 sm:py-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto", borderRadius: `${c.strip_radius ?? 24}px` }}>
+        <div className="mh-strip-grid flex-1 grid gap-5 md:gap-2 items-center" style={{ gridTemplateColumns: `repeat(${stripCols}, minmax(0, 1fr))` }}>
           {(c.strip_items || []).map((it, i) => StripItem(it, i))}
         </div>
         {c.strip_cta_show !== false && (
           <button type="button" onClick={onStripCta} data-testid="main-hero-strip-cta"
-            className="shrink-0 inline-flex h-14 w-14 items-center justify-center rounded-full border-2 transition-transform hover:translate-x-0.5"
+            className="shrink-0 self-center inline-flex h-14 w-14 items-center justify-center rounded-full border-2 transition-transform hover:translate-x-0.5"
             style={{ borderColor: c.strip_icon_color, color: c.strip_icon_color }}>
             <ChevronRight size={26} strokeWidth={2.5} />
           </button>

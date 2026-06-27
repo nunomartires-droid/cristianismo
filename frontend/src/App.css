@@ -36,6 +36,17 @@
 .fmt-clay { background: var(--btn-bg); border-radius: 1.5rem; box-shadow: 0 10px 0 var(--btn-dark); }
 .fmt-clay:active { transform: translateY(8px); box-shadow: none; }
 
+/* MainHero responsive grids (mobile iOS/Android) */
+@media (max-width: 768px) {
+  .mh-about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .mh-strip-grid { grid-template-columns: 1fr !important; }
+  .mh-band-grid { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 420px) {
+  .mh-about-grid { grid-template-columns: 1fr !important; }
+}
+
+
 .fmt-flat { background: var(--btn-bg); border-radius: 1rem; box-shadow: 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
 
 .fmt-pill { background: var(--btn-bg); border-radius: 999px; box-shadow: 0 10px 26px -10px rgba(11, 29, 58, 0.4); }
