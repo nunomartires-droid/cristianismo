@@ -58,12 +58,16 @@ export default function AdminMainSettings() {
   // Background section state (saved to settings_x like the X variant)
   const [form, setForm] = useState(settings);
   const dirty = useRef(new Set());
+  const mhLoaded = useRef(false);
   const ptRef = useRef(null);
   const enRef = useRef(null);
 
   useEffect(() => {
     if (!settings) return;
-    setMh({ ...MAIN_HERO_DEFAULTS, ...(settings.main_hero || {}) });
+    if (!mhLoaded.current) {
+      setMh({ ...MAIN_HERO_DEFAULTS, ...(settings.main_hero || {}) });
+      mhLoaded.current = true;
+    }
     setForm((prev) => {
       if (!prev) return settings;
       const merged = { ...settings };
