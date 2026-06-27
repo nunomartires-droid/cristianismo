@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { X, ChevronRight } from "lucide-react";
+import { X, ChevronRight, Star } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
 
 export const MAIN_HERO_DEFAULTS = {
@@ -81,10 +81,18 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     if (c[`${p}_show`] === false) return null;
     const text = tx(c[`${p}_pt`], c[`${p}_en`]);
     if (!text) return null;
+    const starMatch = text.match(/^\s*[⭐★☆🌟✦✧]\s*/);
+    const body = starMatch ? text.slice(starMatch[0].length) : text;
     const letterColors = (p === "l1" || p === "l2") ? (c[`${p}_colors_${lang}`] || []) : null;
-    const content = (letterColors && letterColors.length)
-      ? [...text].map((ch, i) => <span key={i} style={{ color: letterColors[i] || c[`${p}_color`] }}>{ch}</span>)
-      : text;
+    const inner = (letterColors && letterColors.length)
+      ? [...body].map((ch, i) => <span key={i} style={{ color: letterColors[i] || c[`${p}_color`] }}>{ch}</span>)
+      : body;
+    const content = starMatch
+      ? (<>
+          <Star size={Math.round(Number(c[`${p}_size`]) * 0.82)} fill="currentColor" stroke="none" className="inline-block align-[-0.12em] mr-2" />
+          {inner}
+        </>)
+      : inner;
     return (
       <Tag
         data-testid={`main-hero-${p}`}
