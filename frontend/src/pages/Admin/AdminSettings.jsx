@@ -5,22 +5,6 @@ import { toast } from "sonner";
 import { Save, Image as ImageIcon, Music, Volume2, Languages } from "lucide-react";
 import AdminContentSection from "../../components/admin/AdminContentSection";
 
-const DEFAULT_LAYOUT = {
-  logo:     { x: 0.5, y: 0.90,  size: 80, font: "regular", color: "", align: "center", visible: false },
-  title:    { x: 0.5, y: 0.80,  size: 38, font: "bold",    color: "#FF6B6B", align: "center", visible: true },
-  subtitle: { x: 0.5, y: 0.745, size: 17, font: "regular", color: "", align: "center", visible: true },
-  awarded:  { x: 0.5, y: 0.655, size: 13, font: "italic",  color: "", align: "center", visible: true },
-  name:     { x: 0.5, y: 0.583, size: 38, font: "bold",    color: "", align: "center", visible: true },
-  school:   { x: 0.5, y: 0.516, size: 14, font: "regular", color: "", align: "center", visible: true },
-  message:  { x: 0.5, y: 0.46,  size: 12, font: "italic",  color: "", align: "center", visible: true },
-  quiz:     { x: 0.5, y: 0.40,  size: 14, font: "bold",    color: "", align: "center", visible: true },
-  time:     { x: 0.5, y: 0.34,  size: 18, font: "bold",    color: "", align: "center", visible: true },
-  avgtime:  { x: 0.5, y: 0.295, size: 12, font: "regular", color: "", align: "center", visible: true },
-  ranking:  { x: 0.5, y: 0.24,  size: 12, font: "bold",    color: "", align: "center", visible: true },
-  footer:   { x: 0.5, y: 0.108, size: 13, font: "italic",  color: "", align: "center", visible: true },
-  qr:       { x: 0.86, y: 0.20, size: 92, visible: true },
-};
-
 export default function AdminSettings({ variant = "base" }) {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
@@ -83,19 +67,6 @@ export default function AdminSettings({ variant = "base" }) {
     } catch (e) { toast.error("Falha na sincronização EN"); }
     finally { setSyncing(false); }
   };
-  const getL = (key, prop) => {
-    const lay = form.diploma_layout || {};
-    const v = (lay[key] || {})[prop];
-    return v === undefined || v === null ? DEFAULT_LAYOUT[key][prop] : v;
-  };
-  const setL = (key, prop, val) => {
-    dirty.current.add("diploma_layout");
-    setForm((f) => {
-      const lay = { ...(f.diploma_layout || {}) };
-      lay[key] = { ...DEFAULT_LAYOUT[key], ...(lay[key] || {}), [prop]: val };
-      return { ...f, diploma_layout: lay };
-    });
-  };
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   const Toggle = ({ label, field, icon: Icon, color, testId }) => (
@@ -110,22 +81,6 @@ export default function AdminSettings({ variant = "base" }) {
         className={`w-14 h-8 rounded-full transition ${form[field] ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}>
         <span className={`absolute top-1 ${form[field] ? "left-7" : "left-1"} w-6 h-6 rounded-full bg-white transition-all`} />
       </button>
-    </div>
-  );
-
-  const BgUploader = ({ label, field, ref_ }) => (
-    <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
-      <p className="font-outfit font-semibold text-[#0B1D3A] mb-3 flex items-center gap-2"><ImageIcon size={18}/> {label}</p>
-      <div className="flex items-center gap-3">
-        <input type="file" accept="image/*" ref={ref_} data-testid={`bg-uploader-${field}`}
-          onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], field)} className="text-sm" />
-        {form[field] && (
-          <>
-            <img src={`${backendUrl}/api/files/${form[field]}`} alt="" className="h-16 w-24 object-cover rounded-lg border" />
-            <button onClick={() => set(field, "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
-          </>
-        )}
-      </div>
     </div>
   );
 
@@ -206,33 +161,13 @@ export default function AdminSettings({ variant = "base" }) {
           <p className="text-xs text-[#0B1D3A]/50">A música toca em loop e muda automaticamente conforme o idioma. Por restrição dos browsers, começa após a 1ª interação na página. Os visitantes podem ligar/desligar no botão flutuante (canto inferior esquerdo). Formatos: mp3, m4a, ogg, wav.</p>
         </div>
 
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Ranking público</h2>
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
-          <label className="flex items-center gap-2 text-sm mb-3">
-            <input type="checkbox" checked={(form.ranking_top_n || 0) === 0}
-              onChange={(e) => set("ranking_top_n", e.target.checked ? 0 : 10)} data-testid="ranking-show-all-checkbox"/>
-            Mostrar todos os participantes
-          </label>
-          <label className={`block text-sm ${(form.ranking_top_n || 0) === 0 ? "opacity-40 pointer-events-none" : ""}`}>Nº de alunos a mostrar (Top N)
-            <input type="number" min="1" max="100" value={form.ranking_top_n || 10}
-              onChange={(e) => set("ranking_top_n", parseInt(e.target.value) || 10)}
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ranking-top-input"/>
-          </label>
-          <label className="mt-3 flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!form.show_school_in_ranking}
-              onChange={(e) => set("show_school_in_ranking", e.target.checked)} data-testid="show-school-checkbox"/>
-            Mostrar escola no ranking público
-          </label>
-        </div>
-
         <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold" data-testid="settings-save-btn">
           <Save size={16}/> Guardar
         </button>
       </div>
 
       <AdminContentSection
-        form={form} set={set} save={save} getL={getL} setL={setL}
-        BgUploader={BgUploader} PdfUploader={PdfUploader} backendUrl={backendUrl} />
+        form={form} set={set} save={save} PdfUploader={PdfUploader} />
     </div>
   );
 }

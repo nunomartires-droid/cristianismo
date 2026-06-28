@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Save, Upload, Eye, Award, ToggleLeft, ToggleRight, CheckCircle2, AlertTriangle } from "lucide-react";
 import ColorField from "../../components/ColorField";
+import AdminDiplomaTextSection from "../../components/admin/AdminDiplomaTextSection";
 
 const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
@@ -79,6 +80,7 @@ export default function AdminDiplomas() {
   const [configs, setConfigs] = useState([]);
   const [settings, setSettings] = useState({});
   const [loading, setLoading] = useState(true);
+  const dirty = useRef(new Set());
 
   const load = async () => {
     setLoading(true);
@@ -88,9 +90,31 @@ export default function AdminDiplomas() {
     ]);
     setConfigs(c.data || []);
     setSettings(s.data || {});
+    dirty.current = new Set();
     setLoading(false);
   };
   useEffect(() => { load(); }, []);
+
+  const upload = async (file, field) => {
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      dirty.current.add(field);
+      setSettings((f) => ({ ...f, [field]: data.path }));
+      toast.success("Imagem carregada");
+    } catch (e) { toast.error("Upload falhou"); }
+  };
+
+  const saveDiplomaText = async () => {
+    try {
+      const payload = {};
+      dirty.current.forEach((k) => { payload[k] = settings[k]; });
+      await api.put("/admin/settings", payload);
+      dirty.current = new Set();
+      toast.success("Textos e ranking guardados");
+    } catch (e) { toast.error("Erro ao guardar"); }
+  };
 
   const changeCfg = (idx, key, val) => {
     setConfigs((prev) => prev.map((c, i) => (i === idx ? { ...c, [key]: val } : c)));
@@ -120,7 +144,7 @@ export default function AdminDiplomas() {
     <div data-testid="admin-diplomas-page" className="space-y-6">
       <div>
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Gestão de Diplomas</h1>
-        <p className="text-sm text-[#0B1D3A]/60 mt-1">Configura cada categoria de diploma, atribuída automaticamente pela classificação. As posições dos textos definem-se em Definições → Diplomas.</p>
+        <p className="text-sm text-[#0B1D3A]/60 mt-1">Configura cada categoria de diploma, atribuída automaticamente pela classificação. As posições dos textos, o QR Code e o ranking público definem-se nesta página, mais abaixo.</p>
       </div>
 
       {/* Status banner */}
@@ -164,6 +188,12 @@ export default function AdminDiplomas() {
           <CategoryCard key={cfg.category} cfg={cfg} onChange={(k, v) => changeCfg(idx, k, v)} onSave={() => saveCfg(configs[idx])} />
         ))}
       </div>
+
+      {/* Diploma texts/positions/QR + Ranking público (moved from "Outras definições") */}
+      <AdminDiplomaTextSection form={settings} setForm={setSettings} dirty={dirty} upload={upload} backendUrl={backendUrl} />
+      <button onClick={saveDiplomaText} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold" data-testid="diploma-text-save-btn">
+        <Save size={16} /> Guardar textos e ranking
+      </button>
     </div>
   );
 }
