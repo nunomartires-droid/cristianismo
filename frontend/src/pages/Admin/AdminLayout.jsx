@@ -55,7 +55,7 @@ export default function AdminLayout() {
     { to: "/admin/diplomas", label: "Diplomas", icon: Award },
     { section: "Aparência" },
     { to: "/admin/main-settings", label: "Definições principal", icon: SlidersHorizontal },
-    { to: "/admin/settings-x", label: "Definições X", icon: Cog },
+    { to: "/admin/settings-x", label: "Outras definições", icon: Cog },
     { to: "/admin/effects", label: "Efeitos", icon: SparkleIcon },
     { to: "/admin/quiz-appearance", label: "Aparência do Quiz", icon: MonitorPlay },
     { to: "/admin/texts", label: "Textos (i18n)", icon: Type },

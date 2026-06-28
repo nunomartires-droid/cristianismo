@@ -60,7 +60,7 @@ export default function AdminSettings({ variant = "base" }) {
         dirty.current.forEach((k) => { payload[k] = form[k]; });
         await api.put("/admin/settings_x", payload);
         dirty.current = new Set();
-        toast.success("Definições X guardadas (sobrepõem as Definições)");
+        toast.success("Outras definições guardadas (sobrepõem as Definições)");
       } else {
         await api.put("/admin/settings", form);
         dirty.current = new Set();
@@ -149,9 +149,9 @@ export default function AdminSettings({ variant = "base" }) {
     <div data-testid="admin-settings-page">
       <button onClick={save} data-testid="settings-save-floating"
         className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-50 inline-flex items-center gap-2 px-6 py-3 rounded-full text-white font-bold shadow-2xl transition-colors ${isX ? "bg-[#7B2CBF] hover:bg-[#6a25a6]" : "bg-[#0B1D3A] hover:bg-[#1a2f5a]"}`}>
-        <Save size={18}/> {isX ? "Guardar Definições X" : "Guardar"}
+        <Save size={18}/> {isX ? "Guardar Outras definições" : "Guardar"}
       </button>
-      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-2">{isX ? "Definições X" : "Definições"}</h1>
+      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-2">{isX ? "Outras definições" : "Definições"}</h1>
 
       <div className="rounded-2xl bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/25 px-4 py-3 mb-6 max-w-2xl" data-testid="i18n-sync-box">
         <button onClick={syncEn} disabled={syncing} data-testid="i18n-sync-btn"

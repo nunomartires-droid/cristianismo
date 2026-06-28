@@ -351,7 +351,7 @@ export default function AdminSideButtons() {
 
         <div className="rounded-xl bg-[#FFF7E6] border border-[#FFD93D]/40 p-4 space-y-3">
           <p className="text-sm font-bold text-[#0B1D3A]">📐 Posição dos blocos (alinhar com a imagem de fundo)</p>
-          <p className="text-xs text-[#0B1D3A]/60">Os valores são em % da largura/altura total. Para alinhar <b>exatamente</b> com os painéis desenhados na imagem de fundo, use o modo <b>"Altura do fundo: Automática"</b> (Definições X) para a imagem aparecer inteira sem cortes.</p>
+          <p className="text-xs text-[#0B1D3A]/60">Os valores são em % da largura/altura total. Para alinhar <b>exatamente</b> com os painéis desenhados na imagem de fundo, use o modo <b>"Altura do fundo: Automática"</b> para a imagem aparecer inteira sem cortes.</p>
           <label className="block text-sm font-semibold">Largura dos blocos: <span className="font-bold">{sx.side_block_width_pct ?? 20}%</span>
             <input type="range" min="10" max="35" step="0.5" value={sx.side_block_width_pct ?? 20} onChange={(e) => setSxField("side_block_width_pct", parseFloat(e.target.value))} className="w-full mt-1 accent-[#7B2CBF]" data-testid="sx-block-width" />
           </label>
