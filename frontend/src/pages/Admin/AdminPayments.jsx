@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useCallback } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { RefreshCw, CreditCard, Loader2 } from "lucide-react";
+import { RefreshCw, CreditCard, Loader2, Save } from "lucide-react";
+import { useApp } from "../../contexts/AppContext";
 
 const PROVIDER_LABEL = {
   stripe: "Cartão (Stripe)", paypal: "PayPal", mbway: "MB WAY",
@@ -19,6 +20,31 @@ export default function AdminPayments() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [filter, setFilter] = useState("all");
+
+  // Settings: "Pagamento & Resultados" (moved from Definições X)
+  const { settings, refreshSettings } = useApp();
+  const [cfg, setCfg] = useState(null);
+  const [savingCfg, setSavingCfg] = useState(false);
+  useEffect(() => {
+    if (!settings || cfg) return;
+    setCfg({
+      enrollment_price_eur: settings.enrollment_price_eur ?? 0.50,
+      enrollment_price_gbp: settings.enrollment_price_gbp ?? 0.40,
+      payment_instructions_pt: settings.payment_instructions_pt || "",
+      payment_instructions_en: settings.payment_instructions_en || "",
+      results_show_count: settings.results_show_count ?? 10,
+    });
+  }, [settings, cfg]);
+  const setC = (k, v) => setCfg((c) => ({ ...c, [k]: v }));
+  const saveCfg = async () => {
+    setSavingCfg(true);
+    try {
+      await api.put("/admin/settings_x", cfg);
+      await refreshSettings();
+      toast.success("Configuração de pagamentos guardada");
+    } catch (_) { toast.error("Erro ao guardar"); }
+    finally { setSavingCfg(false); }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -60,6 +86,37 @@ export default function AdminPayments() {
           {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar Multibanco/PIX
         </button>
       </div>
+
+      {/* Pagamento & Resultados (configuração) */}
+      {cfg && (
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3 mb-6" data-testid="payments-config-section">
+          <h2 className="font-outfit font-bold text-[#0B1D3A]">Pagamento & Resultados</h2>
+          <p className="text-xs text-[#0B1D3A]/60">Valor de inscrição <b>por aluno</b> usado quando o concurso não tem preço próprio definido. O total = valor por aluno × nº de alunos.</p>
+          <div className="grid grid-cols-2 gap-3 max-w-md">
+            <label className="block text-sm">Valor por aluno (EUR €)
+              <input type="number" step="0.01" min="0" value={cfg.enrollment_price_eur} onChange={(e) => setC("enrollment_price_eur", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-eur"/>
+            </label>
+            <label className="block text-sm">Valor por aluno (GBP £)
+              <input type="number" step="0.01" min="0" value={cfg.enrollment_price_gbp} onChange={(e) => setC("enrollment_price_gbp", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-gbp"/>
+            </label>
+          </div>
+          <p className="text-xs text-[#0B1D3A]/60 pt-2">Instruções/dados de pagamento incluídos no email de confirmação de inscrição (ex.: titular, IBAN, banco, referência).</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <label className="block text-sm">Dados de pagamento (PT)
+              <textarea rows="5" value={cfg.payment_instructions_pt} onChange={(e) => setC("payment_instructions_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-pt"/>
+            </label>
+            <label className="block text-sm">Payment details (EN)
+              <textarea rows="5" value={cfg.payment_instructions_en} onChange={(e) => setC("payment_instructions_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-en"/>
+            </label>
+          </div>
+          <label className="block text-sm max-w-xs">Nº de alunos mostrados nos resultados (0 = todos)
+            <input type="number" min="0" value={cfg.results_show_count} onChange={(e) => setC("results_show_count", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="results-show-count"/>
+          </label>
+          <button onClick={saveCfg} disabled={savingCfg} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold disabled:opacity-60" data-testid="payments-config-save">
+            {savingCfg ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Guardar
+          </button>
+        </div>
+      )}
 
       <div className="flex items-center gap-2 mb-4">
         {["all", "paid", "pending", "failed"].map((f) => (
