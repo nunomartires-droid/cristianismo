@@ -228,16 +228,6 @@ export default function AdminSettings({ variant = "base" }) {
           <p className="text-xs text-[#0B1D3A]/50 mt-2">Sugestão: <b>Sólido</b> ou <b>Sem anel</b> nas fases de inscrição; <b>Arco-íris</b> ou <b>Pulsante</b> à medida que o concurso se aproxima; <b>Neve</b> no dia do concurso.</p>
         </div>
 
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Fundo da Página</h2>
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-          <label className="block text-sm">Gradiente CSS personalizado (avançado)
-            <input value={form.background_gradient_custom || ""} onChange={(e) => set("background_gradient_custom", e.target.value)}
-              placeholder="ex: linear-gradient(180deg, #FFE0B5 0%, #FF9AA2 100%)"
-              className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="gradient-custom-input"/>
-          </label>
-          <p className="text-xs text-[#0B1D3A]/50">Usado como fundo quando não há imagem de fundo definida. Se carregares uma imagem de fundo (em Definições principal), sobrepõe-se a este gradiente.</p>
-        </div>
-
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Rodapé & Newsletter</h2>
         <p className="text-xs text-[#0B1D3A]/50 -mt-2">Contactos, redes sociais, newsletter, botão de subscrição e links legais do rodapé.</p>
 
