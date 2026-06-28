@@ -36,6 +36,23 @@
 .fmt-clay { background: var(--btn-bg); border-radius: 1.5rem; box-shadow: 0 10px 0 var(--btn-dark); }
 .fmt-clay:active { transform: translateY(8px); box-shadow: none; }
 
+/* Quiz: penalty flash + 3-2-1 countdown */
+@keyframes quizPenaltyFlash {
+  0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+  18% { opacity: 1; transform: translateY(0) scale(1.15); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px) scale(1); }
+}
+.quiz-penalty-flash { animation: quizPenaltyFlash 1.8s ease-out forwards; }
+@keyframes quizCountdownNum {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 1; transform: scale(1.12); }
+  70% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
+}
+.quiz-countdown-num { display: inline-block; animation: quizCountdownNum 1s ease-in-out; }
+
+
 /* MainHero responsive grids (mobile iOS/Android) */
 @media (max-width: 768px) {
   .mh-about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }

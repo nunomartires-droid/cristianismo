@@ -51,6 +51,13 @@ export default function AdminQuizAppearance() {
   const [colC, setColC] = useState(11);
   const [colR, setColR] = useState(5);
   const [sideVCenter, setSideVCenter] = useState(false);
+  const [introEnabled, setIntroEnabled] = useState(true);
+  const [introTitlePt, setIntroTitlePt] = useState("");
+  const [introTitleEn, setIntroTitleEn] = useState("");
+  const [introMsgPt, setIntroMsgPt] = useState("");
+  const [introMsgEn, setIntroMsgEn] = useState("");
+  const [introBtnPt, setIntroBtnPt] = useState("");
+  const [introBtnEn, setIntroBtnEn] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -68,6 +75,13 @@ export default function AdminQuizAppearance() {
     setColC(clamp(settings.quiz_col_center ?? 11, 1, 16));
     setColR(clamp(settings.quiz_col_right ?? 5, 1, 16));
     setSideVCenter(settings.quiz_side_vcenter === true || settings.quiz_side_vcenter === "true");
+    setIntroEnabled(settings.quiz_intro_enabled !== false);
+    setIntroTitlePt(settings.quiz_intro_title_pt || "");
+    setIntroTitleEn(settings.quiz_intro_title_en || "");
+    setIntroMsgPt(settings.quiz_intro_message_pt || "");
+    setIntroMsgEn(settings.quiz_intro_message_en || "");
+    setIntroBtnPt(settings.quiz_intro_button_pt || "");
+    setIntroBtnEn(settings.quiz_intro_button_en || "");
   }, [settings]);
 
   const save = async () => {
@@ -87,6 +101,13 @@ export default function AdminQuizAppearance() {
         quiz_col_center: colC,
         quiz_col_right: colR,
         quiz_side_vcenter: sideVCenter,
+        quiz_intro_enabled: introEnabled,
+        quiz_intro_title_pt: introTitlePt,
+        quiz_intro_title_en: introTitleEn,
+        quiz_intro_message_pt: introMsgPt,
+        quiz_intro_message_en: introMsgEn,
+        quiz_intro_button_pt: introBtnPt,
+        quiz_intro_button_en: introBtnEn,
       });
       await refreshSettings();
       toast.success("Aparência do quiz guardada");
@@ -117,6 +138,40 @@ export default function AdminQuizAppearance() {
         >
           <Save size={16} /> {saving ? "A guardar..." : "Guardar"}
         </button>
+      </div>
+
+      {/* Intro window (pedagogical message + Start / 3-2-1 countdown) */}
+      <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4" data-testid="quiz-intro-settings">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Janela de introdução (antes de começar)</h2>
+            <p className="text-xs text-[#0B1D3A]/55 mt-0.5">Mostra uma mensagem pedagógica + botão "Começar". Ao clicar, faz contagem 3‑2‑1 e inicia o tempo.</p>
+          </div>
+          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+            <input type="checkbox" checked={introEnabled} onChange={(e) => setIntroEnabled(e.target.checked)} className="h-4 w-4 accent-[#1B5E3A]" data-testid="quiz-intro-enabled" />
+            Ativar janela de introdução
+          </label>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <label className="block text-sm">Título (PT)
+            <input value={introTitlePt} onChange={(e) => setIntroTitlePt(e.target.value)} placeholder="Antes de começares" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-intro-title-pt" />
+          </label>
+          <label className="block text-sm">Title (EN)
+            <input value={introTitleEn} onChange={(e) => setIntroTitleEn(e.target.value)} placeholder="Before you start" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" />
+          </label>
+          <label className="block text-sm">Mensagem (PT)
+            <textarea value={introMsgPt} onChange={(e) => setIntroMsgPt(e.target.value)} rows="4" placeholder="(usa-se a mensagem predefinida se ficar vazio)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-intro-message-pt" />
+          </label>
+          <label className="block text-sm">Message (EN)
+            <textarea value={introMsgEn} onChange={(e) => setIntroMsgEn(e.target.value)} rows="4" placeholder="(default message used if left empty)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" />
+          </label>
+          <label className="block text-sm">Botão (PT)
+            <input value={introBtnPt} onChange={(e) => setIntroBtnPt(e.target.value)} placeholder="Começar" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" />
+          </label>
+          <label className="block text-sm">Button (EN)
+            <input value={introBtnEn} onChange={(e) => setIntroBtnEn(e.target.value)} placeholder="Start" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" />
+          </label>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6">

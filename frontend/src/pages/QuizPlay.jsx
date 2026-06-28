@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
-import { LogOut, Clock, FileText } from "lucide-react";
+import { LogOut, Clock, FileText, Play, AlertTriangle } from "lucide-react";
 import { paletteFromColor } from "../components/ClayCard";
 
 const QUESTION_FONT = { sm: "text-xl md:text-2xl", md: "text-2xl md:text-3xl", lg: "text-3xl md:text-4xl", xl: "text-4xl md:text-5xl" };
@@ -31,6 +31,9 @@ export default function QuizPlay() {
   const [showExit, setShowExit] = useState(false);
   const [wrongIdx, setWrongIdx] = useState([]); // option indices chosen wrong this question
   const [correctIdx, setCorrectIdx] = useState(null); // chosen correct option (green flash)
+  const [phase, setPhase] = useState("intro"); // "intro" | "countdown" | "playing"
+  const [countdownNum, setCountdownNum] = useState(3);
+  const [penaltyFlash, setPenaltyFlash] = useState(null); // { n, key }
   const finishedRef = useRef(false);
   const graceRef = useRef(false);
   const penaltyRef = useRef(0);
@@ -69,7 +72,10 @@ export default function QuizPlay() {
         setTotalTime(gt);
         setRemaining(gt);
         setQuestions(qRes.data || []);
-        setStartTime(Date.now());
+        if (settings.quiz_intro_enabled === false) {
+          setPhase("playing");
+          setStartTime(Date.now());
+        }
         setLoading(false);
       })
       .catch(() => {
@@ -148,8 +154,24 @@ export default function QuizPlay() {
     return () => clearInterval(interval);
   }, [loading, startTime, totalTime, timeUp, finishQuiz]);
 
+  // Pre-start: show 3-2-1 countdown then begin timing
+  const startQuiz = () => {
+    setPhase("countdown");
+    setCountdownNum(3);
+  };
+  useEffect(() => {
+    if (phase !== "countdown") return;
+    if (countdownNum <= 0) {
+      setPhase("playing");
+      setStartTime(Date.now());
+      return;
+    }
+    const tmo = setTimeout(() => setCountdownNum((n) => n - 1), 1000);
+    return () => clearTimeout(tmo);
+  }, [phase, countdownNum]);
+
   const onAnswer = (optIdx) => {
-    if (timeUp || correctIdx !== null) return;
+    if (phase !== "playing" || timeUp || correctIdx !== null) return;
     if (wrongIdx.includes(optIdx)) return;
     const q = questions[idx];
     if (optIdx === q.correct_index) {
@@ -171,6 +193,8 @@ export default function QuizPlay() {
       setPenaltyTotal((p) => p + pen);
       setWrongAttempts((w) => w + 1);
       setWrongIdx((arr) => [...arr, optIdx]);
+      setPenaltyFlash({ n: pen, key: Date.now() });
+      setTimeout(() => setPenaltyFlash((f) => (f && Date.now() - f.key >= 1800 ? null : f)), 1900);
     }
   };
 
@@ -198,6 +222,9 @@ export default function QuizPlay() {
   const q = questions[idx];
   const opts = lang === "pt" ? q.options_pt : q.options_en;
   const questionText = lang === "pt" ? q.question_pt : q.question_en;
+  const introDefault = lang === "pt"
+    ? "Sê rápido, mas não te precipites! O teu objetivo é terminar todos os desafios o mais depressa possível. Antes de escolheres uma resposta, tira alguns segundos para ver se está certa. Uma resposta errada acrescenta tempo, por isso a melhor forma de ganhar é ser rápido e cuidadoso!"
+    : "Be quick, but don't rush! Your goal is to finish all the challenges as fast as you can. Before you choose an answer, take a few seconds to check that it's right. A wrong answer adds extra time, so the best way to win is to be both fast and careful!";
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const imageUrl = q.image_path ? `${backendUrl}/api/files/${q.image_path}` : null;
 
@@ -242,6 +269,22 @@ export default function QuizPlay() {
 
           <div className="hidden lg:block w-full h-2 rounded-full bg-[#0B1D3A]/10 overflow-hidden" data-testid="quiz-timer-bar">
             <div className="h-full rounded-full transition-all duration-200" style={{ width: `${remainingPct}%`, background: barColor }} data-testid="quiz-timer-bar-fill" />
+          </div>
+
+          {/* Penalties counter */}
+          <div className="relative flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full" data-testid="quiz-penalty-area">
+            <div className="flex items-center gap-1.5">
+              <AlertTriangle size={20} className="shrink-0" style={{ color: "#E63946" }} />
+              <span className="font-nunito text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang === "pt" ? "Penalizações" : "Penalties"}</span>
+            </div>
+            <div className="font-fredoka font-bold leading-none text-2xl lg:text-3xl tabular-nums" style={{ color: penaltyTotal > 0 ? "#E63946" : "#0B1D3A" }} data-testid="quiz-penalty-total">
+              +{penaltyTotal}<span className="text-sm lg:text-base font-semibold"> s</span>
+            </div>
+            {penaltyFlash && (
+              <span key={penaltyFlash.key} className="quiz-penalty-flash absolute -top-1 left-1/2 lg:left-auto lg:right-2 -translate-x-1/2 lg:translate-x-0 font-fredoka font-extrabold text-xl" style={{ color: "#E63946" }} data-testid="quiz-penalty-flash">
+                +{penaltyFlash.n}s
+              </span>
+            )}
           </div>
 
           <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 lg:pt-2 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full">
@@ -298,10 +341,11 @@ export default function QuizPlay() {
                     style={{ fontSize: `${answerPx}px`, ...vars }}
                     className={`home-btn fmt-${answerFormat} fx-${isCorrect || isWrong ? "none" : answerEffect} px-5 py-4 font-${answerFont} font-semibold ${isWrong ? "cursor-not-allowed opacity-90" : ""}`}
                   >
-                    <span className="relative z-[1] inline-flex h-8 w-8 items-center justify-center rounded-full font-bold mr-3 bg-white/25" style={{ color: "var(--btn-text)" }}>
+                    <span className="relative z-[1] inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-extrabold text-xl mr-3 shadow-sm ring-2 ring-black/5" style={{ background: "var(--btn-text)", color: "var(--btn-bg)" }}>
                       {String.fromCharCode(65 + i)}
                     </span>
-                    <span className="relative z-[1]">{opt}</span>
+                    <span className="relative z-[1] self-stretch w-px mr-3 opacity-20" style={{ background: "var(--btn-text)" }} />
+                    <span className="relative z-[1] text-left flex-1">{opt}</span>
                   </button>
                 );
               })}
@@ -342,6 +386,36 @@ export default function QuizPlay() {
           <div className="absolute top-16 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-[#0B1D3A]/90 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg" data-testid="quiz-grace-banner">
             <Clock size={15} /> {lang === "pt" ? "Tempo extra — termina depressa!" : "Extra time — finish quickly!"}
           </div>
+        </div>
+      )}
+
+      {/* Intro window with pedagogical message + Start button */}
+      {phase === "intro" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/70 backdrop-blur-md px-5" data-testid="quiz-intro-modal">
+          <div className="bg-white rounded-[28px] p-7 sm:p-9 max-w-xl w-full text-center shadow-2xl">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1B5E3A] text-white mb-5 shadow-md">
+              <Clock size={32} strokeWidth={2.2} />
+            </span>
+            <h1 className="font-fredoka text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] mb-4" data-testid="quiz-intro-title">
+              {L("quiz_intro_title") || (lang === "pt" ? "Antes de começares" : "Before you start")}
+            </h1>
+            <p className="font-nunito text-[#0B1D3A]/80 leading-relaxed text-base sm:text-lg mb-7 whitespace-pre-wrap" data-testid="quiz-intro-message">
+              {L("quiz_intro_message") || introDefault}
+            </p>
+            <button onClick={startQuiz} data-testid="quiz-intro-start-btn"
+              className="inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#1B5E3A] hover:bg-[#16492e] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(27,94,58,0.6)] transition-transform hover:-translate-y-0.5">
+              <Play size={20} fill="currentColor" /> {L("quiz_intro_button") || (lang === "pt" ? "Começar" : "Start")}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* 3-2-1 countdown */}
+      {phase === "countdown" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/85 backdrop-blur-md" data-testid="quiz-countdown-overlay">
+          <span key={countdownNum} className="quiz-countdown-num font-fredoka font-extrabold text-white" style={{ fontSize: "clamp(120px, 30vw, 280px)" }} data-testid="quiz-countdown-num">
+            {countdownNum > 0 ? countdownNum : (lang === "pt" ? "Vai!" : "Go!")}
+          </span>
         </div>
       )}
     </div>
