@@ -7,6 +7,7 @@ import MainHero, { MAIN_HERO_DEFAULTS } from "../../components/MainHero";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
 import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
+import AdminMainExtraSection from "../../components/admin/AdminMainExtraSection";
 
 const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
 
@@ -652,6 +653,11 @@ export default function AdminMainSettings() {
             dupOverlay={dupOverlay} moveOverlay={moveOverlay} uploadOverlay={uploadOverlay}
             Toggle={Toggle} BgUploader={BgUploader} />
         </div>
+      )}
+
+      {/* Sections moved from Definições X */}
+      {form && (
+        <AdminMainExtraSection form={form} set={setF} uploadField={uploadField} backendUrl={backendUrl} />
       )}
 
       <button type="button" onClick={() => setMh(MAIN_HERO_DEFAULTS)} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="main-hero-reset">
