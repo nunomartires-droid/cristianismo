@@ -21,61 +21,6 @@ export default function AdminContentSection({ form, set, save, getL, setL, BgUpl
   return (
     <>
       <div className="space-y-4 max-w-2xl mt-8">
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70">Jogo / Quiz</h2>
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3" data-testid="quiz-game-settings">
-          <p className="text-sm text-[#0B1D3A]/70 bg-[#005F73]/5 rounded-lg px-3 py-2">
-            🎨 Os tamanhos da <b>imagem</b>, do <b>texto da pergunta</b> e dos <b>botões de resposta</b> configuram-se agora no separador <b>“Aparência do Quiz”</b> (com pré-visualização ao vivo).
-          </p>
-          <p className="text-xs text-[#0B1D3A]/50">O tempo total de cada quiz define-se na página <b>Quizzes</b> (campo "Tempo total").</p>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block text-sm">Mensagem fim do tempo (PT)
-              <input value={form.quiz_time_up_message_pt || ""} onChange={(e) => set("quiz_time_up_message_pt", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-timeup-pt-input"/>
-            </label>
-            <label className="block text-sm">Time-up message (EN)
-              <input value={form.quiz_time_up_message_en || ""} onChange={(e) => set("quiz_time_up_message_en", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-timeup-en-input"/>
-            </label>
-            <label className="block text-sm">Texto botão "Sair" (PT)
-              <input value={form.quiz_exit_label_pt || ""} onChange={(e) => set("quiz_exit_label_pt", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-label-pt-input"/>
-            </label>
-            <label className="block text-sm">"Exit" button text (EN)
-              <input value={form.quiz_exit_label_en || ""} onChange={(e) => set("quiz_exit_label_en", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-label-en-input"/>
-            </label>
-            <label className="block text-sm">Confirmação de saída (PT)
-              <input value={form.quiz_exit_confirm_pt || ""} onChange={(e) => set("quiz_exit_confirm_pt", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-confirm-pt-input"/>
-            </label>
-            <label className="block text-sm">Exit confirmation (EN)
-              <input value={form.quiz_exit_confirm_en || ""} onChange={(e) => set("quiz_exit_confirm_en", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-confirm-en-input"/>
-            </label>
-            <label className="block text-sm">Botão "Continuar" (PT)
-              <input value={form.quiz_exit_continue_pt || ""} onChange={(e) => set("quiz_exit_continue_pt", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-continue-pt-input"/>
-            </label>
-            <label className="block text-sm">"Continue" button (EN)
-              <input value={form.quiz_exit_continue_en || ""} onChange={(e) => set("quiz_exit_continue_en", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-continue-en-input"/>
-            </label>
-            <label className="block text-sm">Botão "Desistir" (PT)
-              <input value={form.quiz_exit_quit_pt || ""} onChange={(e) => set("quiz_exit_quit_pt", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-quit-pt-input"/>
-            </label>
-            <label className="block text-sm">"Give up" button (EN)
-              <input value={form.quiz_exit_quit_en || ""} onChange={(e) => set("quiz_exit_quit_en", e.target.value)}
-                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-exit-quit-en-input"/>
-            </label>
-          </div>
-        </div>
-        <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold" data-testid="settings-save-btn-game">
-          <Save size={16}/> Guardar
-        </button>
-      </div>
-
-      <div className="space-y-4 max-w-2xl mt-8">
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-4">Área de Professores e Encarregados (login)</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3" data-testid="account-login-settings">
           <p className="text-xs text-[#0B1D3A]/50">Controle quais métodos de início de sessão aparecem na área de conta (/account) e no formulário de inscrição.</p>

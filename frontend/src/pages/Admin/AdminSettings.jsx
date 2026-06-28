@@ -3,14 +3,9 @@ import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Image as ImageIcon, Eye, Music, Volume2, Languages } from "lucide-react";
-import CornerLaptopEditor from "../../components/CornerLaptopEditor";
-import HeroLogoEditor from "../../components/HeroLogoEditor";
-import PromoCardEditor from "../../components/PromoCardEditor";
 import ColorField from "../../components/ColorField";
 import { ColorSelect } from "../../components/ClayCard";
 import { FONT_OPTIONS } from "../../lib/fontOptions";
-import AdminPromoCard1Section from "../../components/admin/AdminPromoCard1Section";
-import AdminCountdownSection from "../../components/admin/AdminCountdownSection";
 import AdminContentSection from "../../components/admin/AdminContentSection";
 
 const DEFAULT_LAYOUT = {
@@ -91,18 +86,6 @@ export default function AdminSettings({ variant = "base" }) {
     } catch (e) { toast.error("Falha na sincronização EN"); }
     finally { setSyncing(false); }
   };
-  const pc = form.promo_card || {};
-  const setPC = (key, val) => { dirty.current.add("promo_card"); setForm((f) => ({ ...f, promo_card: { ...(f.promo_card || {}), [key]: val } })); };
-  const uploadPC = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
-  const cl = form.corner_laptop || {};
-  const setCL = (key, val) => { dirty.current.add("corner_laptop"); setForm((f) => ({ ...f, corner_laptop: { ...(f.corner_laptop || {}), [key]: val } })); };
-  const uploadCL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setCL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
-  const pc2 = form.promo_card_2 || {};
-  const setPC2 = (key, val) => { dirty.current.add("promo_card_2"); setForm((f) => ({ ...f, promo_card_2: { ...(f.promo_card_2 || {}), [key]: val } })); };
-  const uploadPC2 = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setPC2(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
-  const hl = form.hero_logo || {};
-  const setHL = (key, val) => { dirty.current.add("hero_logo"); setForm((f) => ({ ...f, hero_logo: { ...(f.hero_logo || {}), [key]: val } })); };
-  const uploadHL = async (file, key) => { try { const fd = new FormData(); fd.append("file", file); const { data } = await api.post("/admin/upload", fd, { headers: { "Content-Type": "multipart/form-data" } }); setHL(key, data.path); toast.success("Imagem carregada"); } catch (e) { toast.error("Upload falhou"); } };
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
@@ -254,27 +237,6 @@ export default function AdminSettings({ variant = "base" }) {
           </label>
           <p className="text-xs text-[#0B1D3A]/50">Usado como fundo quando não há imagem de fundo definida. Se carregares uma imagem de fundo (em Definições principal), sobrepõe-se a este gradiente.</p>
         </div>
-
-        {isX && (
-          <div className="space-y-4">
-            <AdminPromoCard1Section
-              pc={pc} setPC={setPC} uploadPC={uploadPC} previewLang={previewLang} setPreviewLang={setPreviewLang} backendUrl={backendUrl} />
-
-            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Caixa inferior (sobre a imagem de fundo)</h2>
-            <p className="text-xs text-[#0B1D3A]/50 -mt-2">2ª caixa, centrada ao fundo da imagem de fundo. Mesmas opções do Cartão promocional. Por defeito é branca com texto escuro.</p>
-            <PromoCardEditor pc={pc2} setPC={setPC2} uploadPC={uploadPC2} backendUrl={backendUrl} />
-
-            <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logótipo principal + Badge (zona central)</h2>
-            <p className="text-xs text-[#0B1D3A]/50 -mt-2">Carrega a imagem do logótipo (PT/EN) e configura o badge (texto editável, cores, efeitos e tempo de entrada).</p>
-            <HeroLogoEditor hl={hl} setHL={setHL} uploadHL={uploadHL} backendUrl={backendUrl} />
-          </div>
-        )}
-
-        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Portátil + Etiqueta (canto inferior direito)</h2>
-        <p className="text-xs text-[#0B1D3A]/50 -mt-2">Portátil em CSS com imagem/gradiente no ecrã e balão editável (ex.: "Experimenta o jogo!"). Fica fixo no canto inferior direito.</p>
-        <CornerLaptopEditor cl={cl} setCL={setCL} uploadCL={uploadCL} backendUrl={backendUrl} />
-
-        <AdminCountdownSection form={form} set={set} previewLang={previewLang} setPreviewLang={setPreviewLang} />
 
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Rodapé & Newsletter</h2>
         <p className="text-xs text-[#0B1D3A]/50 -mt-2">Contactos, redes sociais, newsletter, botão de subscrição e links legais do rodapé.</p>
