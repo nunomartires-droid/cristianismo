@@ -8,7 +8,7 @@ DEFAULT_TEXTS = {
     "home_cta_enroll": {"pt": "Sou professor e quero inscrever a minha turma", "en": "I'm a teacher and want to enroll my class"},
     "home_cta_rules": {"pt": "Sou professor e quero saber as regras", "en": "I'm a teacher and want to know the rules"},
     "home_cta_results": {"pt": "Quero saber os resultados", "en": "I want to know the results"},
-    "train_title": {"pt": "Escolhe um quiz de treino", "en": "Pick a training quiz"},
+    "train_title": {"pt": "Escolhe uma prova de treino!", "en": "Choose a practice round!"},
     "train_empty": {"pt": "Ainda não há quizzes de treino. Volta em breve!", "en": "No training quizzes yet. Come back soon!"},
     "compete_title": {"pt": "Entra no concurso NATALMÁTICO", "en": "Enter the X-MATHS competition"},
     "compete_username": {"pt": "Nome de utilizador", "en": "Username"},
