@@ -4,7 +4,7 @@ import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
 import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X } from "lucide-react";
 import Countdown from "./Countdown";
-import HeaderLogoRing from "./HeaderLogoRing";
+import HeaderLogoRing, { ringConfigFromSettings } from "./HeaderLogoRing";
 
 export default function Header() {
   const { lang, switchLang, t, settings } = useApp();
@@ -65,15 +65,21 @@ export default function Header() {
       )}
       <header className="px-3 sm:px-6 md:px-10 pt-6 pb-3 flex items-center justify-between gap-4 backdrop-blur-md bg-white/70" data-testid="site-header">
         <div className="flex items-center gap-3">
-          <Link to="/" className="flex items-center group shrink-0" data-testid="header-logo">
-            {headerLogoUrl ? (
-              <HeaderLogoRing src={headerLogoUrl} variant={settings.header_logo_ring_variant || "rainbow"} />
+          {(() => {
+            const link = (settings.header_logo_link || "").trim();
+            const isExternal = /^https?:\/\//i.test(link);
+            const logoInner = headerLogoUrl ? (
+              <HeaderLogoRing src={headerLogoUrl} {...ringConfigFromSettings(settings)} />
             ) : (
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1B5E3A] shadow-[0_8px_18px_rgba(0,0,0,0.18)]">
                 <Sparkles className="text-white" strokeWidth={2.5} />
               </span>
-            )}
-          </Link>
+            );
+            if (isExternal) {
+              return <a href={link} target="_blank" rel="noreferrer" className="flex items-center group shrink-0" data-testid="header-logo">{logoInner}</a>;
+            }
+            return <Link to={link || "/"} className="flex items-center group shrink-0" data-testid="header-logo">{logoInner}</Link>;
+          })()}
           {(brandTitle || brandSubtitle) && (() => {
             const inner = (
               <>

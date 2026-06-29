@@ -2,6 +2,7 @@ import React from "react";
 import { Image as ImageIcon, Eye } from "lucide-react";
 import ColorField from "../ColorField";
 import { ColorSelect } from "../ClayCard";
+import HeaderLogoRing, { ringConfigFromSettings } from "../HeaderLogoRing";
 
 // Secções movidas de "Definições X" para "Definições principal":
 // Logo e Texto, Rodapé & Newsletter, Termos e Política, Contactos no cabeçalho, Rodapé (faixa).
@@ -40,20 +41,101 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
       {/* ===== Logo e Texto ===== */}
       <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Logo e Texto</h2>
       <SimpleToggle label="Mostrar imagem do logotipo" field="show_logo_image" />
+
+      <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <label className="block text-sm">Texto do logo (PT)
+          <input value={form.header_brand_title_pt || ""} onChange={(e) => set("header_brand_title_pt", e.target.value)} placeholder="ex.: NATALMÁTICO" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-text-pt" />
+        </label>
+        <label className="block text-sm">Logo text (EN)
+          <input value={form.header_brand_title_en || ""} onChange={(e) => set("header_brand_title_en", e.target.value)} placeholder="e.g.: X-MATHS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-text-en" />
+        </label>
+        <label className="block text-sm md:col-span-2">Link do logo (URL ou âncora)
+          <input value={form.header_logo_link || ""} onChange={(e) => set("header_logo_link", e.target.value)} placeholder="/ (predefinido = topo da página)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-link-input" />
+          <span className="block text-xs text-[#0B1D3A]/50 mt-1">Para onde o logo aponta quando clicado. Vazio = início (/). Ex.: /, https://eudactica.com, #hero.</span>
+        </label>
+      </div>
+
       <LogoUploader label="Logo do cabeçalho (PT) — circular topo esquerdo" field="header_logo_path_pt" />
       <LogoUploader label="Header logo (EN) — circular top-left" field="header_logo_path_en" />
-      <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
-        <label className="block text-sm">Estilo do anel à volta do logo do cabeçalho
-          <select value={form.header_logo_ring_variant || "rainbow"} onChange={(e) => set("header_logo_ring_variant", e.target.value)}
-            className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-variant-select">
-            <option value="rainbow">Arco-íris a rodar (default, festivo)</option>
-            <option value="solid">Sólido coral (calmo)</option>
-            <option value="dotted">Pontilhado a rodar (subtil)</option>
-            <option value="pulse">Pulsante (chama a atenção)</option>
-            <option value="snow">Neve a orbitar (mágico)</option>
-            <option value="none">Sem anel (minimalista)</option>
-          </select>
+
+      {/* ===== Anel em redor do logo ===== */}
+      <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4" data-testid="logo-ring-panel">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <p className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2">💍 Anel em redor do logo</p>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.header_logo_ring_enabled !== false} onChange={(e) => set("header_logo_ring_enabled", e.target.checked)} data-testid="ring-enabled-check" /> Ativar
+          </label>
+        </div>
+
+        <div className={`grid grid-cols-1 md:grid-cols-4 gap-4 ${form.header_logo_ring_enabled === false ? "opacity-40 pointer-events-none" : ""}`}>
+          <label className="block text-sm">Estilo
+            <select value={form.header_logo_ring_variant || "rainbow"} onChange={(e) => set("header_logo_ring_variant", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-variant-select">
+              <option value="solid">Sólido</option>
+              <option value="gradient">Gradiente</option>
+              <option value="rainbow">Arco-íris</option>
+              <option value="dotted">Pontilhado</option>
+              <option value="pulse">Pulsante</option>
+              <option value="snow">Neve a orbitar</option>
+              <option value="none">Sem anel</option>
+            </select>
+          </label>
+          <label className="block text-sm">Espessura ({form.header_logo_ring_thickness ?? 3}px)
+            <input type="range" min="1" max="12" value={form.header_logo_ring_thickness ?? 3} onChange={(e) => set("header_logo_ring_thickness", parseInt(e.target.value))} className="w-full mt-2 accent-[#005F73]" data-testid="ring-thickness-slider" />
+          </label>
+          <label className="block text-sm">Distância ({form.header_logo_ring_gap ?? 2}px)
+            <input type="range" min="0" max="12" value={form.header_logo_ring_gap ?? 2} onChange={(e) => set("header_logo_ring_gap", parseInt(e.target.value))} className="w-full mt-2 accent-[#005F73]" data-testid="ring-gap-slider" />
+          </label>
+          <label className="block text-sm">Animação
+            <select value={form.header_logo_ring_animation || "glow"} onChange={(e) => set("header_logo_ring_animation", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-animation-select">
+              <option value="none">Nenhuma</option>
+              <option value="glow">Brilho (glow)</option>
+              <option value="pulse">Pulsar</option>
+              <option value="spin">Rodar</option>
+            </select>
+          </label>
+        </div>
+
+        <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${form.header_logo_ring_enabled === false ? "opacity-40 pointer-events-none" : ""}`}>
+          <label className="block text-sm">Velocidade ({form.header_logo_ring_speed ?? 6}s)
+            <input type="range" min="1" max="20" value={form.header_logo_ring_speed ?? 6} onChange={(e) => set("header_logo_ring_speed", parseInt(e.target.value))} className="w-full mt-2 accent-[#005F73]" data-testid="ring-speed-slider" />
+          </label>
+          <label className="block text-sm">Direção
+            <select value={form.header_logo_ring_direction || "normal"} onChange={(e) => set("header_logo_ring_direction", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-direction-select">
+              <option value="normal">Normal (↻)</option>
+              <option value="reverse">Inversa (↺)</option>
+            </select>
+          </label>
+          <label className="block text-sm">Intensidade ({form.header_logo_ring_intensity ?? 25}%)
+            <input type="range" min="0" max="100" value={form.header_logo_ring_intensity ?? 25} onChange={(e) => set("header_logo_ring_intensity", parseInt(e.target.value))} className="w-full mt-2 accent-[#005F73]" data-testid="ring-intensity-slider" />
+          </label>
+        </div>
+
+        <div className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${form.header_logo_ring_enabled === false ? "opacity-40 pointer-events-none" : ""}`}>
+          <label className="block text-sm">Cor principal
+            <ColorField value={form.header_logo_ring_color || "#000000"} onChange={(e) => set("header_logo_ring_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-color-main" />
+          </label>
+          <label className="block text-sm">Cor secundária (gradiente)
+            <ColorField value={form.header_logo_ring_color2 || "#FFD93D"} onChange={(e) => set("header_logo_ring_color2", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-color-2" />
+          </label>
+          <label className="block text-sm">Cor do brilho (glow)
+            <ColorField value={form.header_logo_ring_glow_color || "#ff00c8"} onChange={(e) => set("header_logo_ring_glow_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="ring-color-glow" />
+          </label>
+        </div>
+
+        <label className="block text-sm">Tamanho do logo ({form.header_logo_size ?? 56}px)
+          <input type="range" min="40" max="96" value={form.header_logo_size ?? 56} onChange={(e) => set("header_logo_size", parseInt(e.target.value))} className="w-full mt-2 accent-[#005F73]" data-testid="logo-size-slider" />
         </label>
+
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wide text-[#0B1D3A]/50 mb-2">Pré-visualização</p>
+          <div className="rounded-xl border border-[#0B1D3A]/10 bg-[#FDFBF7] p-6 flex items-center justify-center" data-testid="ring-preview">
+            {form.header_logo_path_pt ? (
+              <HeaderLogoRing src={`${backendUrl}/api/files/${form.header_logo_path_pt}`} {...ringConfigFromSettings(form)} />
+            ) : (
+              <span className="text-xs text-[#0B1D3A]/40">Carregue um logo (PT) para ver a pré-visualização</span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* ===== Rodapé & Newsletter ===== */}
