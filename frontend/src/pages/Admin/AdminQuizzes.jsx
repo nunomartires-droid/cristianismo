@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp } from "lucide-react";
+import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText } from "lucide-react";
 
 const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", price_eur: 0, price_gbp: 0 };
 
@@ -118,6 +118,7 @@ export default function AdminQuizzes() {
               <th className="text-left px-4 py-3 font-semibold">Tempo</th>
               <th className="text-left px-4 py-3 font-semibold">Ativo</th>
               <th className="text-left px-4 py-3 font-semibold">Ordem</th>
+              <th className="text-left px-4 py-3 font-semibold">PDF</th>
               <th className="text-right px-4 py-3 font-semibold">Ações</th>
             </tr>
           </thead>
@@ -129,6 +130,16 @@ export default function AdminQuizzes() {
                 <td className="px-4 py-3">{q.global_time_seconds ?? 300}s</td>
                 <td className="px-4 py-3">{q.active ? "✓" : "✗"}</td>
                 <td className="px-4 py-3">{q.order || 0}</td>
+                <td className="px-4 py-3">
+                  <div className="inline-flex gap-1.5">
+                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=pt`} target="_blank" rel="noreferrer" className="px-2 py-1.5 rounded-md bg-[#FF6B6B]/10 text-[#FF6B6B] hover:bg-[#FF6B6B]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-pt-${q.id}`}>
+                      <FileText size={14} /> PT
+                    </a>
+                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=en`} target="_blank" rel="noreferrer" className="px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-en-${q.id}`}>
+                      <FileText size={14} /> EN
+                    </a>
+                  </div>
+                </td>
                 <td className="px-4 py-3 text-right">
                   <div className="inline-flex gap-2">
                     <Link to={`/admin/quizzes/${q.id}/questions`} className="px-2 py-1.5 rounded-md bg-[#FF6B6B]/10 text-[#FF6B6B] hover:bg-[#FF6B6B]/20 inline-flex items-center gap-1 text-xs font-semibold">
@@ -151,7 +162,7 @@ export default function AdminQuizzes() {
               </tr>
             ))}
             {quizzes.length === 0 && (
-              <tr><td colSpan="6" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
+              <tr><td colSpan="7" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
             )}
           </tbody>
         </table>
