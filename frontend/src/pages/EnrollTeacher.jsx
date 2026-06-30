@@ -19,9 +19,10 @@ export default function EnrollTeacher() {
     quiz_id: "",
     teacher_name: searchParams.get("teacher") || "",
     teacher_email: searchParams.get("email") || "",
+    teacher_email_confirm: searchParams.get("email") || "",
     school: searchParams.get("school") || "",
     class_name: searchParams.get("class") || "",
-    num_students: 25,
+    num_students: 14,
   });
   const [extra, setExtra] = useState({});
   const [accepted, setAccepted] = useState(false);
@@ -42,21 +43,38 @@ export default function EnrollTeacher() {
         ...f,
         teacher_name: f.teacher_name || account.name || "",
         teacher_email: f.teacher_email || account.email || "",
+        teacher_email_confirm: f.teacher_email_confirm || account.email || "",
       }));
     }
   }, [account]);
 
   const tr = (pt, en) => (lang === "pt" ? pt : en);
 
+  // Force validation messages to follow the selected language (not the browser locale).
+  const valMsg = (el) => {
+    const v = el.validity;
+    if (v.valueMissing) return tr("Por favor, preencha este campo.", "Please fill in this field.");
+    if (v.typeMismatch && el.type === "email") return tr("Por favor, introduza um email válido.", "Please enter a valid email address.");
+    if (v.rangeUnderflow || v.rangeOverflow || v.badInput) return tr("Por favor, introduza um valor válido.", "Please enter a valid value.");
+    return tr("Preenchimento inválido.", "Invalid input.");
+  };
+  const handleInvalid = (e) => { e.target.setCustomValidity(valMsg(e.target)); };
+  const handleInput = (e) => { e.target.setCustomValidity(""); };
+
   const submit = async (e) => {
     e.preventDefault();
+    if (form.teacher_email.trim().toLowerCase() !== form.teacher_email_confirm.trim().toLowerCase()) {
+      toast.error(tr("Os emails não coincidem. Verifique e tente novamente.", "The emails do not match. Please check and try again."));
+      return;
+    }
     if (!accepted) {
       toast.error(tr("Tem de aceitar os Termos e a Política de Privacidade.", "You must accept the Terms and Privacy Policy."));
       return;
     }
     setSubmitting(true);
     try {
-      const { data } = await api.post("/enrollment/submit", { ...form, num_students: parseInt(form.num_students) || 1, extra, lang });
+      const { teacher_email_confirm, ...payload } = form;
+      const { data } = await api.post("/enrollment/submit", { ...payload, num_students: parseInt(form.num_students) || 1, extra, lang });
       toast.success(tr("Inscrição submetida!", "Enrollment submitted!"));
       navigate(`/enroll/payment/${data.id}`);
     } catch (err) {
@@ -90,17 +108,16 @@ export default function EnrollTeacher() {
   const quizName = selectedQuiz ? (lang === "pt" ? selectedQuiz.name_pt : selectedQuiz.name_en) : "";
   const priceParts = [];
   if (selectedQuiz?.price_eur) priceParts.push(`${(selectedQuiz.price_eur * (parseInt(form.num_students) || 0)).toFixed(2)} €`);
-  if (selectedQuiz?.price_gbp) priceParts.push(`£${(selectedQuiz.price_gbp * (parseInt(form.num_students) || 0)).toFixed(2)}`);
 
   return (
     <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="enroll-page">
       <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Inscrever a Minha Turma", "Enroll My Class")}</h1>
-      <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Escolhe o concurso e preenche os dados da tua turma.", "Choose the contest and fill in your class details.")}</p>
+      <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.")}</p>
 
       <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Concurso", "Contest")} *</label>
-          <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} className={inputCls} data-testid="enroll-quiz-select">
+          <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-quiz-select">
             {quizzes.map((qz) => (
               <option key={qz.id} value={qz.id}>{lang === "pt" ? qz.name_pt : qz.name_en}</option>
             ))}
@@ -108,24 +125,31 @@ export default function EnrollTeacher() {
         </div>
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Nome do professor", "Teacher's name")} *</label>
-          <input required value={form.teacher_name} onChange={(e) => setForm({ ...form, teacher_name: e.target.value })} className={inputCls} data-testid="enroll-teacher-name" />
+          <input required value={form.teacher_name} onChange={(e) => setForm({ ...form, teacher_name: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-teacher-name" />
         </div>
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Email do professor", "Teacher's email")} *</label>
-          <input required type="email" value={form.teacher_email} onChange={(e) => setForm({ ...form, teacher_email: e.target.value })} className={inputCls} data-testid="enroll-teacher-email" />
+          <input required type="email" value={form.teacher_email} onChange={(e) => setForm({ ...form, teacher_email: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-teacher-email" />
+        </div>
+        <div>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Confirmar email do professor", "Confirm teacher's email")} *</label>
+          <input required type="email" value={form.teacher_email_confirm} onChange={(e) => setForm({ ...form, teacher_email_confirm: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} onPaste={(e) => e.preventDefault()} className={inputCls} data-testid="enroll-teacher-email-confirm" />
+          {form.teacher_email_confirm && form.teacher_email.trim().toLowerCase() !== form.teacher_email_confirm.trim().toLowerCase() && (
+            <p className="text-xs text-[#FF6B6B] font-nunito mt-1" data-testid="enroll-email-mismatch">{tr("Os emails não coincidem.", "The emails do not match.")}</p>
+          )}
         </div>
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Escola", "School")} *</label>
-          <input required value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} className={inputCls} data-testid="enroll-school" />
+          <input required value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-school" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Nome da turma", "Class name")} *</label>
-            <input required value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} className={inputCls} data-testid="enroll-class-name" />
+            <input required value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-class-name" />
           </div>
           <div>
             <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5 flex items-center gap-1"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")} *</label>
-            <input required type="number" min="1" max="300" value={form.num_students} onChange={(e) => setForm({ ...form, num_students: e.target.value })} className={inputCls} data-testid="enroll-num-students" />
+            <input required type="number" min="1" max="300" value={form.num_students} onChange={(e) => setForm({ ...form, num_students: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-num-students" />
           </div>
         </div>
 
