@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, ChevronRight, Star } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
@@ -102,6 +102,10 @@ function VideoOrText({ video, content }) {
 export default function MainHero({ config, lang = "pt", preview = false, backendUrl = "", countdown = null, countdownPos = "" }) {
   const navigate = useNavigate();
   const [popup, setPopup] = useState(null);
+  const popupScrollRef = useRef(null);
+  useEffect(() => {
+    if (popup && popupScrollRef.current) popupScrollRef.current.scrollTop = 0;
+  }, [popup]);
   const c = { ...MAIN_HERO_DEFAULTS, ...(config || {}) };
   if (!preview && c.enabled === false) return null;
 
@@ -366,7 +370,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
 
       {popup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4" data-testid="main-hero-popup" onClick={() => setPopup(null)}>
-          <div className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
+          <div ref={popupScrollRef} className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl relative" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setPopup(null)} data-testid="main-hero-popup-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A]"><X size={18} /></button>
             {popup.title && <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-4 pr-10">{popup.title}</h2>}
             <VideoOrText video={popup.video} content={popup.content} />
