@@ -16,7 +16,7 @@ def _load_object_bytes(path: str):
     if not path:
         return None
     try:
-        data, _ = get_object(path, timeout=15)
+        data, _ = get_object(path, timeout=8)
     except Exception:
         return None
     try:
@@ -97,18 +97,27 @@ async def admin_questions_pdf(quiz_id: str, request: Request, lang: str = "pt"):
     ).sort("created_at", 1).to_list(500)
     if not items:
         raise HTTPException(404, "No active questions")
-    # Fetch + downscale all images concurrently (bounded) so generation stays well
-    # under the gateway timeout even for quizzes with many image-heavy questions.
+    # Fetch + downscale images concurrently with a HARD overall cap. We collect
+    # whatever finished in time and skip the rest (the PDF still renders without
+    # those images) so the request never hangs past the gateway timeout.
     paths = [q.get("image_path", "") for q in items]
-    loop = asyncio.get_event_loop()
-    try:
-        with ThreadPoolExecutor(max_workers=8) as ex:
-            results = await asyncio.wait_for(
-                asyncio.gather(*[loop.run_in_executor(ex, _load_object_bytes, p) for p in paths]),
-                timeout=40,
-            )
-    except asyncio.TimeoutError:
-        results = [None] * len(items)
+    results = [None] * len(items)
+    if any(paths):
+        loop = asyncio.get_event_loop()
+        ex = ThreadPoolExecutor(max_workers=8)
+        try:
+            tasks = [loop.run_in_executor(ex, _load_object_bytes, p) for p in paths]
+            done, pending = await asyncio.wait(tasks, timeout=20)
+            for i, t in enumerate(tasks):
+                if t in done:
+                    try:
+                        results[i] = t.result()
+                    except Exception:
+                        results[i] = None
+            for t in pending:
+                t.cancel()
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
     for q, b in zip(items, results):
         q["image_bytes"] = b
     settings_doc = await get_settings()
@@ -120,7 +129,7 @@ async def admin_questions_pdf(quiz_id: str, request: Request, lang: str = "pt"):
         col_right=settings_doc.get("quiz_col_right", 5),
     )
     return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="prova-{quiz_id}-{lang}.pdf"'})
+                    headers={"Content-Disposition": f'attachment; filename="prova-{quiz_id}-{lang}.pdf"'})
 
 
 @api.post("/admin/quizzes/{quiz_id}/questions/import")

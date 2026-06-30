@@ -160,10 +160,10 @@ export default function AdminQuizzes() {
                 <td className="px-4 py-3">{q.order || 0}</td>
                 <td className="px-4 py-3">
                   <div className="inline-flex gap-1.5">
-                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=pt`} target="_blank" rel="noreferrer" className="px-2 py-1.5 rounded-md bg-[#FF6B6B]/10 text-[#FF6B6B] hover:bg-[#FF6B6B]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-pt-${q.id}`}>
+                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=pt`} download className="px-2 py-1.5 rounded-md bg-[#FF6B6B]/10 text-[#FF6B6B] hover:bg-[#FF6B6B]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-pt-${q.id}`}>
                       <FileText size={14} /> PT
                     </a>
-                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=en`} target="_blank" rel="noreferrer" className="px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-en-${q.id}`}>
+                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=en`} download className="px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-en-${q.id}`}>
                       <FileText size={14} /> EN
                     </a>
                   </div>
