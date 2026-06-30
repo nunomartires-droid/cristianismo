@@ -88,6 +88,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "teacher_email": teacher_email,
         "school": body.school.strip(),
         "class_name": body.class_name.strip(),
+        "country": (body.country or "Portugal").strip(),
         "num_students": n,
         "quiz_id": quiz["id"],
         "quiz_name_pt": quiz.get("name_pt", ""),
@@ -305,6 +306,7 @@ async def enrollment_payment_info(enrollment_id: str):
         "code": enr.get("code", ""),
         "teacher_name": enr.get("teacher_name", ""),
         "class_name": enr.get("class_name", ""),
+        "country": enr.get("country", ""),
         "quiz_name_pt": enr.get("quiz_name_pt", ""),
         "quiz_name_en": enr.get("quiz_name_en", ""),
         "num_students": n,
@@ -553,6 +555,8 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
     enr = await db.enrollments.find_one({"id": enrollment_id})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
+    if (enr.get("country") or "").strip().lower() != "portugal":
+        raise HTTPException(400, "MB WAY apenas disponível para inscrições de Portugal.")
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
@@ -613,6 +617,8 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
     enr = await db.enrollments.find_one({"id": enrollment_id})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
+    if (enr.get("country") or "").strip().lower() != "portugal":
+        raise HTTPException(400, "Multibanco apenas disponível para inscrições de Portugal.")
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}

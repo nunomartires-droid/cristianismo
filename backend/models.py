@@ -430,6 +430,7 @@ class EnrollmentSubmit(BaseModel):
     school: str
     class_name: str
     num_students: int
+    country: str = "Portugal"
     extra: dict = {}
     lang: str = "pt"
 

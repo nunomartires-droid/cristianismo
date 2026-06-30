@@ -92,12 +92,9 @@ export default function AdminPayments() {
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3 mb-6" data-testid="payments-config-section">
           <h2 className="font-outfit font-bold text-[#0B1D3A]">Pagamento & Resultados</h2>
           <p className="text-xs text-[#0B1D3A]/60">Valor de inscrição <b>por aluno</b> usado quando o concurso não tem preço próprio definido. O total = valor por aluno × nº de alunos.</p>
-          <div className="grid grid-cols-2 gap-3 max-w-md">
+          <div className="grid grid-cols-1 gap-3 max-w-md">
             <label className="block text-sm">Valor por aluno (EUR €)
               <input type="number" step="0.01" min="0" value={cfg.enrollment_price_eur} onChange={(e) => setC("enrollment_price_eur", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-eur"/>
-            </label>
-            <label className="block text-sm">Valor por aluno (GBP £)
-              <input type="number" step="0.01" min="0" value={cfg.enrollment_price_gbp} onChange={(e) => setC("enrollment_price_gbp", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-gbp"/>
             </label>
           </div>
           <p className="text-xs text-[#0B1D3A]/60 pt-2">Instruções/dados de pagamento incluídos no email de confirmação de inscrição (ex.: titular, IBAN, banco, referência).</p>

@@ -93,9 +93,6 @@ export default function AdminQuizzes() {
           <label className="text-xs font-semibold text-[#0B1D3A]/70">Preço (EUR)
             <input type="number" step="0.01" min="0" value={form.price_eur} onChange={(e) => setForm({ ...form, price_eur: parseFloat(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-price-eur-input" />
           </label>
-          <label className="text-xs font-semibold text-[#0B1D3A]/70">Preço (GBP)
-            <input type="number" step="0.01" min="0" value={form.price_gbp} onChange={(e) => setForm({ ...form, price_gbp: parseFloat(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-price-gbp-input" />
-          </label>
           <label className="text-xs font-semibold text-[#0B1D3A]/70">PDF da prova
             <div className="flex items-center gap-2 mt-1">
               <input type="file" accept="application/pdf" onChange={(e) => e.target.files?.[0] && uploadPdf(e.target.files[0])} className="text-xs font-normal" data-testid="quiz-pdf-input" />

@@ -15,7 +15,7 @@ export default function EnrollPayment() {
   const paypalToken = searchParams.get("token");           // PayPal return (order id)
 
   const [info, setInfo] = useState(null);
-  const [currency, setCurrency] = useState("eur");
+  const currency = "eur";
   const [busy, setBusy] = useState("");                    // which provider is loading
   const [phase, setPhase] = useState(
     sessionId ? "verifying" : (paypalToken ? "capturing" : "options")
@@ -30,7 +30,6 @@ export default function EnrollPayment() {
   const loadInfo = useCallback(async () => {
     const { data } = await api.get(`/enrollment/${id}/payment-info`);
     setInfo(data);
-    setCurrency(data.amount_eur > 0 ? "eur" : "gbp");
     return data;
   }, [id]);
 
@@ -87,8 +86,9 @@ export default function EnrollPayment() {
     return () => { active = false; };
   }, [mbwayReq, loadInfo]);
 
-  const amount = info ? (currency === "gbp" ? info.amount_gbp : info.amount_eur) : 0;
-  const amountLabel = currency === "gbp" ? `£${(amount || 0).toFixed(2)}` : `${(amount || 0).toFixed(2)} €`;
+  const amount = info ? info.amount_eur : 0;
+  const amountLabel = `${(amount || 0).toFixed(2)} €`;
+  const isPT = (info?.country || "").trim().toLowerCase() === "portugal";
 
   const payStripe = async () => {
     setBusy("stripe");
@@ -159,17 +159,6 @@ export default function EnrollPayment() {
       )}
 
       <div className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-5">
-        {info.amount_eur > 0 && info.amount_gbp > 0 && (
-          <div className="flex items-center justify-center gap-2" data-testid="enroll-currency-toggle">
-            {["eur", "gbp"].map((c) => (
-              <button key={c} onClick={() => setCurrency(c)} data-testid={`enroll-currency-${c}`}
-                className={`px-4 py-1.5 rounded-full font-fredoka font-bold text-sm transition-colors ${currency === c ? "bg-[#0B1D3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A]"}`}>
-                {c === "eur" ? "EUR €" : "GBP £"}
-              </button>
-            ))}
-          </div>
-        )}
-
         <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] px-4 py-4 text-center" data-testid="enroll-payment-amount">
           <span className="block text-sm text-[#0B1D3A]/60 font-nunito">{tr("Total a pagar", "Total to pay")}</span>
           <span className="font-fredoka font-bold text-3xl text-[#0B1D3A]">{amountLabel}</span>
@@ -188,7 +177,8 @@ export default function EnrollPayment() {
           {busy === "paypal" ? <Loader2 size={18} className="animate-spin" /> : <span className="font-extrabold italic">PayPal</span>}
         </button>
 
-        {/* MB WAY */}
+        {/* MB WAY — Portugal only */}
+        {isPT && (
         <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4">
           <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Smartphone size={18} /> MB WAY</div>
           {mbwayReq ? (
@@ -206,8 +196,10 @@ export default function EnrollPayment() {
             </div>
           )}
         </div>
+        )}
 
-        {/* Multibanco */}
+        {/* Multibanco — Portugal only */}
+        {isPT && (
         <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4">
           <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Landmark size={18} /> Multibanco</div>
           {mb ? (
@@ -224,6 +216,7 @@ export default function EnrollPayment() {
             </button>
           )}
         </div>
+        )}
 
         {/* PIX - soon */}
         <button disabled data-testid="pay-soon-pix"

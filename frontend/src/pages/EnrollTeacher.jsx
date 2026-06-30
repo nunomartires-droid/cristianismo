@@ -9,6 +9,19 @@ import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 import SiteButton from "../components/SiteButton";
 
+const COUNTRIES = [
+  { v: "Portugal", pt: "Portugal", en: "Portugal" },
+  { v: "Brazil", pt: "Brasil", en: "Brazil" },
+  { v: "Spain", pt: "Espanha", en: "Spain" },
+  { v: "France", pt: "França", en: "France" },
+  { v: "United Kingdom", pt: "Reino Unido", en: "United Kingdom" },
+  { v: "Angola", pt: "Angola", en: "Angola" },
+  { v: "Mozambique", pt: "Moçambique", en: "Mozambique" },
+  { v: "Cape Verde", pt: "Cabo Verde", en: "Cape Verde" },
+  { v: "United States", pt: "Estados Unidos", en: "United States" },
+  { v: "Other", pt: "Outro país", en: "Other country" },
+];
+
 export default function EnrollTeacher() {
   const { lang, settings } = useApp();
   const { account, logout } = useAccount();
@@ -22,6 +35,7 @@ export default function EnrollTeacher() {
     teacher_email_confirm: searchParams.get("email") || "",
     school: searchParams.get("school") || "",
     class_name: searchParams.get("class") || "",
+    country: "Portugal",
     num_students: 14,
   });
   const [extra, setExtra] = useState({});
@@ -142,10 +156,18 @@ export default function EnrollTeacher() {
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Escola", "School")} *</label>
           <input required value={form.school} onChange={(e) => setForm({ ...form, school: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-school" />
         </div>
+        <div>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("País", "Country")} *</label>
+          <select required value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-country-select">
+            {COUNTRIES.map((c) => (
+              <option key={c.v} value={c.v}>{lang === "pt" ? c.pt : c.en}</option>
+            ))}
+          </select>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Nome da turma", "Class name")} *</label>
-            <input required value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-class-name" />
+            <input required value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} placeholder={tr("ex.: 5.º A, Turma 3", "e.g.: 5A, Group 3")} className={inputCls} data-testid="enroll-class-name" />
           </div>
           <div>
             <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5 flex items-center gap-1"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")} *</label>
