@@ -24,10 +24,17 @@ export default function BackgroundMusic() {
   enabledRef.current = enabled;
 
   // Try to play whenever the source/enabled/volume changes (best-effort autoplay).
+  // When the language (and therefore the src) changes, reload so the audio element
+  // switches to the newly selected language track instead of keeping the buffered one.
+  const prevSrcRef = useRef("");
   useEffect(() => {
     const a = audioRef.current;
     if (!a) return;
     a.volume = volume;
+    if (prevSrcRef.current !== src) {
+      prevSrcRef.current = src;
+      a.load(); // load the track for the selected language (PT/EN)
+    }
     if (enabled) {
       a.play().catch(() => {});
     } else {
