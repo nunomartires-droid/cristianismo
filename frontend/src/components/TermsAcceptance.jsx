@@ -9,7 +9,9 @@ export default function TermsAcceptance({ checked, onChange, lang, testId = "ter
         type="checkbox"
         required
         checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => { e.target.setCustomValidity(""); onChange(e.target.checked); }}
+        onInvalid={(e) => e.target.setCustomValidity(tr("Selecione esta caixa se pretender continuar.", "Please check this box if you want to proceed."))}
+        onInput={(e) => e.target.setCustomValidity("")}
         className="mt-0.5 h-4 w-4 accent-[#005F73] shrink-0"
         data-testid={`${testId}-input`}
       />
