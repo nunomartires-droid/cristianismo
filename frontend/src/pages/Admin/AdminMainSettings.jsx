@@ -334,6 +334,17 @@ export default function AdminMainSettings() {
         <label className={lbl}>Largura máxima: <b>{mh.max_width}px</b><input type="range" min="360" max="1100" value={mh.max_width} onChange={(e) => set("max_width", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
       </div>
 
+      {/* Element controls (site order: título superior → linhas 1-3 → texto → botões) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {TextFields({ p: "top", title: "Título superior" })}
+        {TextFields({ p: "l1", title: "Título principal — linha 1", letterColors: true })}
+        {TextFields({ p: "l2", title: "Título principal — linha 2", letterColors: true })}
+        {TextFields({ p: "l3", title: "Título principal — linha 3", letterColors: true })}
+        {TextFields({ p: "txt", title: "Texto", multiline: true })}
+        {ButtonFields({ p: "b1", title: "Botão 1" })}
+        {ButtonFields({ p: "b2", title: "Botão 2" })}
+      </div>
+
       {/* Main hero image (right side, above the band) */}
       <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-2" data-testid="mh-main-img">
         <div className="flex items-center justify-between">
@@ -366,16 +377,7 @@ export default function AdminMainSettings() {
         </div>
       </div>
 
-      {/* Element controls */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {TextFields({ p: "top", title: "Título superior" })}
-        {TextFields({ p: "txt", title: "Texto", multiline: true })}
-        {TextFields({ p: "l1", title: "Título principal — linha 1", letterColors: true })}
-        {TextFields({ p: "l2", title: "Título principal — linha 2", letterColors: true })}
-        {TextFields({ p: "l3", title: "Título principal — linha 3", letterColors: true })}
-        {ButtonFields({ p: "b1", title: "Botão 1" })}
-        {ButtonFields({ p: "b2", title: "Botão 2" })}
-      </div>
+      {/* Element controls moved above the main image to match site order */}
 
       {/* Buttons band + side images */}
       <div className="rounded-2xl bg-[#0B1D3A]/[0.03] border border-[#0B1D3A]/10 p-4 space-y-4" data-testid="mh-band-section">

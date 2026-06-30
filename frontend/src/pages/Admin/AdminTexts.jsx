@@ -44,7 +44,16 @@ export default function AdminTexts() {
     load();
   };
 
-  const filtered = Object.keys(draft).filter((k) => k.toLowerCase().includes(filter.toLowerCase()));
+  const f = filter.trim().toLowerCase();
+  const filtered = Object.keys(draft).filter((k) => {
+    if (!f) return true;
+    const entry = draft[k] || {};
+    return (
+      k.toLowerCase().includes(f) ||
+      (entry.pt || "").toLowerCase().includes(f) ||
+      (entry.en || "").toLowerCase().includes(f)
+    );
+  });
 
   return (
     <div data-testid="admin-texts-page">
@@ -60,12 +69,15 @@ export default function AdminTexts() {
       <div className="mb-5 relative">
         <Search className="absolute left-3 top-3 text-[#0B1D3A]/40" size={16}/>
         <input
-          placeholder="Procurar chave..."
+          placeholder="Procurar por chave ou conteúdo da mensagem (PT/EN)..."
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-[#0B1D3A]/15 bg-white"
           data-testid="texts-search-input"
         />
+        <p className="mt-1.5 text-xs text-[#0B1D3A]/50" data-testid="texts-result-count">
+          {filtered.length} {filtered.length === 1 ? "mensagem" : "mensagens"}{filter ? ` (de ${Object.keys(draft).length})` : ""}
+        </p>
       </div>
 
       <div className="space-y-3">
