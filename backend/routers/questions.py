@@ -1,5 +1,8 @@
 """Questions CRUD (public list + admin)."""
+import io
+import asyncio
 import random
+from concurrent.futures import ThreadPoolExecutor
 from fastapi import Request, HTTPException, Response
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean
 from models import QuestionCreate, QuestionUpdate, QuestionImport
@@ -9,13 +12,24 @@ from routers.settings import get_settings
 
 
 def _load_object_bytes(path: str):
+    """Fetch an object and downscale it to keep the PDF small and fast."""
     if not path:
         return None
     try:
-        data, _ = get_object(path)
-        return data
+        data, _ = get_object(path, timeout=15)
     except Exception:
         return None
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(data))
+        if im.mode not in ("RGB", "L"):
+            im = im.convert("RGB")
+        im.thumbnail((1000, 1000))
+        out = io.BytesIO()
+        im.save(out, format="JPEG", quality=80)
+        return out.getvalue()
+    except Exception:
+        return data
 
 
 @api.get("/quizzes/{quiz_id}/questions")
@@ -83,8 +97,20 @@ async def admin_questions_pdf(quiz_id: str, request: Request, lang: str = "pt"):
     ).sort("created_at", 1).to_list(500)
     if not items:
         raise HTTPException(404, "No active questions")
-    for q in items:
-        q["image_bytes"] = _load_object_bytes(q.get("image_path", ""))
+    # Fetch + downscale all images concurrently (bounded) so generation stays well
+    # under the gateway timeout even for quizzes with many image-heavy questions.
+    paths = [q.get("image_path", "") for q in items]
+    loop = asyncio.get_event_loop()
+    try:
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            results = await asyncio.wait_for(
+                asyncio.gather(*[loop.run_in_executor(ex, _load_object_bytes, p) for p in paths]),
+                timeout=40,
+            )
+    except asyncio.TimeoutError:
+        results = [None] * len(items)
+    for q, b in zip(items, results):
+        q["image_bytes"] = b
     settings_doc = await get_settings()
     quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) or ""
     pdf = generate_quiz_sheet_pdf(

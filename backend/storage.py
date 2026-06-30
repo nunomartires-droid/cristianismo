@@ -46,14 +46,14 @@ def put_object(path: str, data: bytes, content_type: str) -> dict:
     return resp.json()
 
 
-def get_object(path: str) -> tuple[bytes, str]:
+def get_object(path: str, timeout: int = 60) -> tuple[bytes, str]:
     key = init_storage()
     if not key:
         raise RuntimeError("Storage unavailable")
     resp = requests.get(
         f"{STORAGE_URL}/objects/{path}",
         headers={"X-Storage-Key": key},
-        timeout=60,
+        timeout=timeout,
     )
     resp.raise_for_status()
     return resp.content, resp.headers.get("Content-Type", "application/octet-stream")
