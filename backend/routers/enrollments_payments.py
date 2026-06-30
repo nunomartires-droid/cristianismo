@@ -110,11 +110,13 @@ async def enrollment_submit(body: EnrollmentSubmit):
         eff_eur = _effective_price(quiz, "eur", settings_doc)
         eff_gbp = _effective_price(quiz, "gbp", settings_doc)
         payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
+        from routers.email_templates import get_template
+        tmpl = await get_template("enrollment_confirmation", lang)
         subject, html, text = enrollment_confirmation_email_html(
             lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
             price_eur=eff_eur, price_gbp=eff_gbp,
             payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
-            payment_url=payment_url,
+            payment_url=payment_url, tmpl=tmpl,
         )
         await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
     except Exception as e:
@@ -169,8 +171,10 @@ async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", 
         raise HTTPException(400, "Sem credenciais associadas a esta inscrição")
     quiz_name = enr.get("quiz_name_en") if lang == "en" else enr.get("quiz_name_pt")
     target_url = site_url or os.environ.get("SITE_URL", "")
+    from routers.email_templates import get_template
+    tmpl = await get_template("class_credentials", lang)
     subject, html, text = class_credentials_email_html(
-        lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds, enr.get("code", "")
+        lang, enr.get("teacher_name", ""), enr.get("class_name", ""), quiz_name or "", target_url, creds, enr.get("code", ""), tmpl=tmpl
     )
     ok = await _send_email(enr["teacher_email"], subject, html, text, lang=lang, context="enrollment_credentials")
     if ok:

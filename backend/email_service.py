@@ -3,6 +3,7 @@ import os
 import smtplib
 import ssl
 import logging
+from html import escape as _html_escape
 from email.message import EmailMessage
 
 logger = logging.getLogger(__name__)
@@ -173,7 +174,23 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
         return (False, str(e))
 
 
-def credential_email_html(lang: str, username: str, password: str, quiz_name: str, site_url: str) -> tuple[str, str, str]:
+def credential_email_html(lang: str, username: str, password: str, quiz_name: str, site_url: str, tmpl: dict = None) -> tuple[str, str, str]:
+    if tmpl and (tmpl.get("subject") or tmpl.get("body")):
+        from email_templates_defs import render_subject, render_text, render_html, brand_for
+        brand = brand_for(lang)
+        user_lbl = "Username" if lang == "en" else "Utilizador"
+        pass_lbl = "Password" if lang == "en" else "Palavra-passe"
+        scalars = {"username": username, "password": password, "quiz_name": quiz_name, "site_url": site_url}
+        box_html = (
+            f'<div style="background:#0B1D3A;color:#FFD93D;padding:18px;border-radius:12px;margin:6px 0">'
+            f'<p style="margin:0"><b>{user_lbl}:</b> {_html_escape(username)}</p>'
+            f'<p style="margin:6px 0 0"><b>{pass_lbl}:</b> {_html_escape(password)}</p></div>'
+        )
+        box_text = f"{user_lbl}: {username}\n{pass_lbl}: {password}"
+        subject = render_subject(tmpl.get("subject", ""), scalars)
+        html = render_html(tmpl.get("body", ""), scalars, {"credentials_box": box_html}, brand)
+        text = render_text(tmpl.get("body", ""), scalars, {"credentials_box": box_text})
+        return subject, html, text
     if lang == "en":
         subject = f"Your X-MATHS Challenge credential — {quiz_name}"
         html = f"""
@@ -207,7 +224,7 @@ def credential_email_html(lang: str, username: str, password: str, quiz_name: st
     return subject, html, text
 
 
-def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, site_url: str, creds: list, code: str = "") -> tuple[str, str, str]:
+def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, site_url: str, creds: list, code: str = "", tmpl: dict = None) -> tuple[str, str, str]:
     """Email to a teacher with the full list of generated student credentials for their class."""
     rows_html = "".join(
         f'<tr><td style="padding:8px 12px;border-bottom:1px solid #eee;font-family:monospace">{i+1}</td>'
@@ -217,6 +234,24 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
     )
     rows_text = "\n".join(f'{i+1}. {c["username"]} / {c["password"]}' for i, c in enumerate(creds))
     code_suffix = f" [{code}]" if code else ""
+    if tmpl and (tmpl.get("subject") or tmpl.get("body")):
+        from email_templates_defs import render_subject, render_text, render_html, brand_for
+        brand = brand_for(lang)
+        user_lbl = "Username" if lang == "en" else "Utilizador"
+        pass_lbl = "Password" if lang == "en" else "Palavra-passe"
+        scalars = {"teacher_name": teacher_name, "class_name": class_name, "quiz_name": quiz_name,
+                   "code": code, "site_url": site_url}
+        table_html = (
+            '<table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:6px 0">'
+            f'<thead><tr style="background:#0B1D3A;color:#FFD93D"><th style="padding:8px 12px;text-align:left">#</th>'
+            f'<th style="padding:8px 12px;text-align:left">{user_lbl}</th>'
+            f'<th style="padding:8px 12px;text-align:left">{pass_lbl}</th></tr></thead>'
+            f'<tbody>{rows_html}</tbody></table>'
+        )
+        subject = render_subject(tmpl.get("subject", ""), scalars)
+        html = render_html(tmpl.get("body", ""), scalars, {"credentials_table": table_html}, brand)
+        text = render_text(tmpl.get("body", ""), scalars, {"credentials_table": rows_text})
+        return subject, html, text
     if lang == "en":
         subject = f"X-MATHS Challenge — credentials for class {class_name} ({quiz_name}){code_suffix}"
         html = f"""
@@ -252,7 +287,7 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
     return subject, html, text
 
 
-def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price_eur: float = 0, price_gbp: float = 0, payment_instructions: str = "", payment_url: str = "") -> tuple[str, str, str]:
+def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price_eur: float = 0, price_gbp: float = 0, payment_instructions: str = "", payment_url: str = "", tmpl: dict = None) -> tuple[str, str, str]:
     """Confirmation email sent automatically right after a class enrollment is submitted."""
     total_eur = (price_eur or 0) * num_students
     total_gbp = (price_gbp or 0) * num_students
@@ -300,6 +335,40 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
             pay_html += f'<p style="margin:12px 0 0;white-space:pre-wrap;font-size:13px;color:#555">{safe}</p>'
             pay_text += payment_instructions + "\n"
         pay_html += "</div>"
+    if tmpl and (tmpl.get("subject") or tmpl.get("body")):
+        from email_templates_defs import render_subject, render_text, render_html, brand_for
+        brand = brand_for(lang)
+        label = "Amount to pay" if lang == "en" else "Valor a pagar"
+        unit = "student(s)" if lang == "en" else "aluno(s)"
+        per_lbl = "per student" if lang == "en" else "por aluno"
+        amount_str = ""
+        if has_price:
+            ps = []
+            if price_eur:
+                ps.append(f"{total_eur:.2f} EUR")
+            if price_gbp:
+                ps.append(f"{total_gbp:.2f} GBP")
+            ups = []
+            if price_eur:
+                ups.append(f"{price_eur:.2f} EUR")
+            if price_gbp:
+                ups.append(f"{price_gbp:.2f} GBP")
+            amount_str = f"{label}: {' / '.join(ps)} ({num_students} {unit} × {' / '.join(ups)} {per_lbl})"
+        methods_str = "Visa / Mastercard, MB WAY, Multibanco, PayPal, " + ("Bank transfer" if lang == "en" else "Transferência bancária")
+        btn_lbl = "Pay online now" if lang == "en" else "Pagar agora online"
+        btn_html = (
+            f'<a href="{payment_url}" style="display:inline-block;background:#FF6B6B;color:#fff;'
+            f'text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:bold">{btn_lbl}</a>'
+        ) if payment_url else ""
+        btn_text = f"{btn_lbl}: {payment_url}" if payment_url else ""
+        scalars = {"teacher_name": teacher_name, "class_name": class_name, "quiz_name": quiz_name,
+                   "code": code, "num_students": num_students, "site_url": site_url,
+                   "amount": amount_str, "payment_methods": (methods_str if has_price else ""),
+                   "payment_instructions": payment_instructions or ""}
+        subject = render_subject(tmpl.get("subject", ""), scalars)
+        html = render_html(tmpl.get("body", ""), scalars, {"payment_button": btn_html}, brand)
+        text = render_text(tmpl.get("body", ""), scalars, {"payment_button": btn_text})
+        return subject, html, text
     if lang == "en":
         subject = f"Enrollment confirmation {code} — X-MATHS Challenge"
         html = f"""

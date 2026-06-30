@@ -52,7 +52,9 @@ async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str
     try:
         site_url = os.environ.get("SITE_URL", "")
         qname = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
-        subject, html, text = class_credentials_email_html(lang, email, "(Backoffice)", qname or "", site_url, creds, code)
+        from routers.email_templates import get_template
+        tmpl = await get_template("class_credentials", lang)
+        subject, html, text = class_credentials_email_html(lang, email, "(Backoffice)", qname or "", site_url, creds, code, tmpl=tmpl)
         ok = await _send_email(email, subject, html, text, lang=lang, context="bo_credentials")
         if ok:
             await db.enrollments.update_one({"id": enrollment_id}, {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}})

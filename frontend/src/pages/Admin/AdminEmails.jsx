@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { RefreshCw, CheckCircle2, XCircle, Mail, Save, Send, Server, Trash2, Download } from "lucide-react";
+import AdminEmailTemplates from "../../components/admin/AdminEmailTemplates";
 
 const CONTEXT_LABELS = {
   bo_credentials: "Credenciais (backoffice)",
@@ -196,6 +197,9 @@ export default function AdminEmails() {
           </div>
         </div>
       )}
+
+      {/* Editable email templates */}
+      <AdminEmailTemplates />
 
       {/* Logs */}
       <div className="flex items-center justify-between flex-wrap gap-3">

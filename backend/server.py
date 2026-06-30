@@ -37,6 +37,7 @@ from routers import email as _r_email  # noqa: E402,F401
 from routers import diplomas as _r_diplomas  # noqa: E402,F401
 from routers import enrollments_payments as _r_enroll_pay  # noqa: E402,F401
 from routers import smtp_config as _r_smtp  # noqa: E402,F401
+from routers import email_templates as _r_email_templates  # noqa: E402,F401
 from routers import health as _r_health  # noqa: E402,F401
 from routers import test_zone as _r_test_zone  # noqa: E402,F401
 from routers import play as _r_play  # noqa: E402,F401
