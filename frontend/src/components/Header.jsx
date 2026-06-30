@@ -53,8 +53,10 @@ export default function Header() {
   return (
     <div className={`sticky top-0 z-40 transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"}`} data-testid="site-header-wrap">
       {tickerOn && (
-        <div className="relative z-30 overflow-hidden bg-[#0B1D3A] text-[#C8A24B]" data-testid="header-ticker">
-          <div className="ticker-track py-2 font-nunito font-semibold text-sm md:text-base whitespace-nowrap">
+        <div className="relative z-30 overflow-hidden" data-testid="header-ticker"
+          style={{ background: settings.header_ticker_bg || "#0B1D3A", color: settings.header_ticker_color || "#C8A24B" }}>
+          <div className="ticker-track py-2 font-semibold text-sm md:text-base whitespace-nowrap"
+            style={{ fontFamily: settings.header_ticker_font || "Nunito", animationDuration: `${Number(settings.header_ticker_speed) || 40}s` }}>
             <span className="px-12">★ {ticker} ★ {ticker} ★ {ticker} ★ {ticker}</span>
           </div>
           <style>{`

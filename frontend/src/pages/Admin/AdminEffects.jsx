@@ -181,6 +181,46 @@ export default function AdminEffects() {
           <label className="block text-sm">Ticker (EN)
             <textarea value={form.header_ticker_en || ""} onChange={(e) => set("header_ticker_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#0B1D3A]/10" data-testid="ticker-style-controls">
+            <label className="block text-sm">Velocidade ({form.header_ticker_speed ?? 40}s por volta — menor = mais rápido)
+              <input type="range" min="5" max="120" value={form.header_ticker_speed ?? 40}
+                onChange={(e) => set("header_ticker_speed", parseInt(e.target.value))}
+                className="w-full mt-2 accent-[#005F73]" data-testid="ticker-speed-slider" />
+            </label>
+            <label className="block text-sm">Tipo de letra
+              <select value={form.header_ticker_font || "Nunito"} onChange={(e) => set("header_ticker_font", e.target.value)}
+                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="ticker-font-select">
+                <option value="Nunito">Nunito</option>
+                <option value="Fredoka">Fredoka</option>
+                <option value="Outfit">Outfit</option>
+                <option value="Poppins">Poppins</option>
+                <option value="Georgia, serif">Georgia (serifa)</option>
+                <option value="Arial, sans-serif">Arial</option>
+                <option value="'Courier New', monospace">Courier (monoespaçada)</option>
+                <option value="Impact, sans-serif">Impact</option>
+              </select>
+            </label>
+            <label className="block text-sm">Cor de fundo
+              <input type="color" value={form.header_ticker_bg || "#0B1D3A"} onChange={(e) => set("header_ticker_bg", e.target.value)}
+                className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="ticker-bg-color" />
+            </label>
+            <label className="block text-sm">Cor da letra
+              <input type="color" value={form.header_ticker_color || "#C8A24B"} onChange={(e) => set("header_ticker_color", e.target.value)}
+                className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="ticker-text-color" />
+            </label>
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-[#0B1D3A]/50 mb-1.5">Pré-visualização</p>
+            <div className="rounded-lg overflow-hidden" data-testid="ticker-preview"
+              style={{ background: form.header_ticker_bg || "#0B1D3A", color: form.header_ticker_color || "#C8A24B" }}>
+              <div className="py-2 whitespace-nowrap font-semibold text-sm px-4"
+                style={{ fontFamily: form.header_ticker_font || "Nunito" }}>
+                ★ {form.header_ticker_pt || "Texto da faixa rolante"} ★
+              </div>
+            </div>
+          </div>
+
           <label className="block text-sm">Texto extra junto ao logo (PT)
             <input value={form.header_extra_text_pt || ""} onChange={(e) => set("header_extra_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
