@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
-import { Play, FileDown } from "lucide-react";
+import { FileDown } from "lucide-react";
+import { quizIconColor, quizIconComponent, darkenHex } from "../lib/quizIcons";
 
 export default function TrainList() {
   const navigate = useNavigate();
@@ -32,7 +33,10 @@ export default function TrainList() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {quizzes.map((q) => (
+          {quizzes.map((q, i) => {
+            const Icon = quizIconComponent(q);
+            const color = quizIconColor(q, i);
+            return (
             <div
               key={q.id}
               data-testid={`train-quiz-${q.id}`}
@@ -40,8 +44,8 @@ export default function TrainList() {
             >
               <button onClick={() => navigate(`/play/training/${q.id}`)} className="w-full text-left" data-testid={`train-quiz-start-${q.id}`}>
                 <div className="flex items-center gap-4">
-                  <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
-                    <Play className="text-white" strokeWidth={2.5} />
+                  <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl" style={{ background: color, boxShadow: `0 6px 0 ${darkenHex(color)}` }} data-testid={`train-quiz-icon-${q.id}`}>
+                    <Icon className="text-white" strokeWidth={2.5} />
                   </span>
                   <div>
                     <h3 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">
@@ -65,7 +69,8 @@ export default function TrainList() {
                 </a>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

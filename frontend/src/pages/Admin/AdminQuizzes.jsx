@@ -3,8 +3,10 @@ import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText } from "lucide-react";
+import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, quizIconColor, darkenHex } from "../../lib/quizIcons";
+import ColorField from "../../components/ColorField";
 
-const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", price_eur: 0, price_gbp: 0 };
+const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0 };
 
 export default function AdminQuizzes() {
   const [quizzes, setQuizzes] = useState([]);
@@ -104,6 +106,32 @@ export default function AdminQuizzes() {
             <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} data-testid="quiz-active-check" /> Ativo
           </label>
         </div>
+        <div className="rounded-xl border border-[#0B1D3A]/10 p-3 space-y-2" data-testid="quiz-icon-config">
+          <p className="text-xs font-semibold text-[#0B1D3A]/70">Ícone do botão (cada prova pode ter um ícone e cor diferentes)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {QUIZ_ICON_OPTIONS.map((name) => {
+              const Ic = QUIZ_ICONS[name];
+              const selected = (form.icon || "play") === name;
+              return (
+                <button key={name} type="button" onClick={() => setForm({ ...form, icon: name })} data-testid={`quiz-icon-${name}`}
+                  className={`h-10 w-10 inline-flex items-center justify-center rounded-xl border-2 transition ${selected ? "border-[#FF6B6B] bg-[#FF6B6B]/10" : "border-[#0B1D3A]/10 hover:border-[#0B1D3A]/30"}`}>
+                  <Ic size={18} className="text-[#0B1D3A]" />
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-3 pt-1">
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#0B1D3A]/70">Cor do ícone
+              <ColorField value={form.icon_color || "#FF6B6B"} onChange={(e) => setForm({ ...form, icon_color: e.target.value })} className="h-9 w-14 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-icon-color" />
+            </label>
+            {form.icon_color && <button type="button" onClick={() => setForm({ ...form, icon_color: "" })} className="text-xs text-[#0B1D3A]/50 underline" data-testid="quiz-icon-color-auto">Cor automática (diferente por botão)</button>}
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl ml-auto" style={{ background: form.icon_color || "#FF6B6B", boxShadow: `0 4px 0 ${darkenHex(form.icon_color || "#FF6B6B")}` }} data-testid="quiz-icon-preview">
+              {(() => { const Ic = QUIZ_ICONS[form.icon || "play"]; return <Ic size={18} className="text-white" />; })()}
+            </span>
+          </div>
+          <p className="text-[11px] text-[#0B1D3A]/45">Deixe a cor vazia ("automática") para que cada prova use uma cor distinta da paleta.</p>
+        </div>
+
         <button type="submit" className="bg-[#0B1D3A] text-white rounded-lg font-bold inline-flex items-center justify-center gap-2 px-5 py-2.5" data-testid="quiz-submit-btn">
           <Plus size={16} /> {editingId ? "Atualizar" : "Criar"}
         </button>

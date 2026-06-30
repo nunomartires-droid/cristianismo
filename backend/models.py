@@ -31,6 +31,8 @@ class QuizCreate(BaseModel):
     global_time_seconds: int = 300  # total time for the whole quiz
     question_order: str = "created"  # "created" | "random"
     pdf_path: str = ""               # downloadable quiz PDF
+    icon: str = ""                   # lucide icon name for the card
+    icon_color: str = ""             # hex color for the card icon (empty = auto-cycle)
     price_eur: float = 0
     price_gbp: float = 0
 
@@ -43,6 +45,8 @@ class QuizUpdate(BaseModel):
     global_time_seconds: Optional[int] = None
     question_order: Optional[str] = None
     pdf_path: Optional[str] = None
+    icon: Optional[str] = None
+    icon_color: Optional[str] = None
     price_eur: Optional[float] = None
     price_gbp: Optional[float] = None
 
