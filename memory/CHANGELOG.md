@@ -17,3 +17,12 @@
 - Responsividade mobile (iOS/Android): grids colapsam, título com clamp().
 - BUGFIX: `mh` no AdminMainSettings deixava de ser reinicializado em cada refresh (apagava uploads); agora carrega só 1x.
 - Elfos laterais e dos cartões gerados (estilo elfos.png) com remoção de fundo axadrezado (dechecker via scipy).
+
+## 2026-06-30 — Logo do site igual ao EUDACTICA + config do anel
+- Migração final: secções "Diplomas" e "Ranking público" movidas de "Outras definições" (ex-"Definições X") para a página Admin → Diplomas.
+- Separador "Definições X" renomeado para "Outras definições".
+- Título da zona de treino: PT "Escolhe uma prova de treino!" / EN "Choose a practice test."
+- Coluna PDF no separador Quizzes: gera PDF (PT/EN) com perguntas ativas (zona1 sem valores de tempo/penalizações, zona2 imagem, zona3 enunciado+opções). Backend: quiz_sheet.py + GET /api/admin/quizzes/{id}/questions-pdf.
+- Ícone+cor por prova configuráveis no Admin (cores distintas automáticas por botão na zona de treino). lib/quizIcons.js.
+- Logo do cabeçalho: carregada imagem EUDACTICA (cérebro) e painel completo de configuração do anel (estilo, espessura, distância, animação, velocidade, direção, intensidade, cores principal/secundária/brilho, tamanho, link, pré-visualização). HeaderLogoRing.jsx config-driven.
+- Definições do anel alinhadas ao site de referência: solid, 3px, gap 2px, glow #ff00c8 pulsante, cor #000000, tamanho 54px.

@@ -43,7 +43,7 @@ export default function HeaderLogoRing({
   const spinAnim = `ring-spin ${Math.max(1, speed)}s linear infinite ${dir}`;
   const showRing = enabled && variant !== "none";
   const dim = `${size}px`;
-  const glowOn = animation === "glow" || animation === "pulse";
+  const glowOn = animation === "glow";
 
   // Donut mask leaving a ring of `thickness` at the outer edge.
   const donutMask = `radial-gradient(closest-side, transparent calc(100% - ${thickness}px), #000 calc(100% - ${thickness}px))`;
@@ -64,7 +64,7 @@ export default function HeaderLogoRing({
           style={{
             background: `radial-gradient(circle, ${glowColor} 0%, transparent 70%)`,
             opacity: Math.max(0, Math.min(1, intensity / 100)),
-            animation: animation === "pulse" ? `ring-glow-pulse ${Math.max(1, speed) / 2}s ease-in-out infinite` : undefined,
+            animation: `ring-glow-pulse ${Math.max(1, speed) / 2}s ease-in-out infinite`,
           }} />
       )}
 
