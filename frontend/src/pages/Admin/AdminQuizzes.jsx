@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText } from "lucide-react";
-import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, quizIconColor, darkenHex } from "../../lib/quizIcons";
+import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
 const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0 };
