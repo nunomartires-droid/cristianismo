@@ -201,6 +201,11 @@ export default function AdminEffects() {
                 <option value="Impact, sans-serif">Impact</option>
               </select>
             </label>
+            <label className="block text-sm">Tamanho da letra ({form.header_ticker_size ?? 16}px)
+              <input type="range" min="10" max="48" value={form.header_ticker_size ?? 16}
+                onChange={(e) => set("header_ticker_size", parseInt(e.target.value))}
+                className="w-full mt-2 accent-[#005F73]" data-testid="ticker-size-slider" />
+            </label>
             <label className="block text-sm">Cor de fundo
               <input type="color" value={form.header_ticker_bg || "#0B1D3A"} onChange={(e) => set("header_ticker_bg", e.target.value)}
                 className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="ticker-bg-color" />
@@ -214,8 +219,8 @@ export default function AdminEffects() {
             <p className="text-xs font-bold uppercase tracking-wide text-[#0B1D3A]/50 mb-1.5">Pré-visualização</p>
             <div className="rounded-lg overflow-hidden" data-testid="ticker-preview"
               style={{ background: form.header_ticker_bg || "#0B1D3A", color: form.header_ticker_color || "#C8A24B" }}>
-              <div className="py-2 whitespace-nowrap font-semibold text-sm px-4"
-                style={{ fontFamily: form.header_ticker_font || "Nunito" }}>
+              <div className="py-2 whitespace-nowrap font-semibold px-4"
+                style={{ fontFamily: form.header_ticker_font || "Nunito", fontSize: `${form.header_ticker_size ?? 16}px` }}>
                 ★ {form.header_ticker_pt || "Texto da faixa rolante"} ★
               </div>
             </div>

@@ -55,8 +55,8 @@ export default function Header() {
       {tickerOn && (
         <div className="relative z-30 overflow-hidden" data-testid="header-ticker"
           style={{ background: settings.header_ticker_bg || "#0B1D3A", color: settings.header_ticker_color || "#C8A24B" }}>
-          <div className="ticker-track py-2 font-semibold text-sm md:text-base whitespace-nowrap"
-            style={{ fontFamily: settings.header_ticker_font || "Nunito", animationDuration: `${Number(settings.header_ticker_speed) || 40}s` }}>
+          <div className="ticker-track py-2 font-semibold whitespace-nowrap"
+            style={{ fontFamily: settings.header_ticker_font || "Nunito", fontSize: `${Number(settings.header_ticker_size) || 16}px`, animationDuration: `${Number(settings.header_ticker_speed) || 40}s` }}>
             <span className="px-12">★ {ticker} ★ {ticker} ★ {ticker} ★ {ticker}</span>
           </div>
           <style>{`

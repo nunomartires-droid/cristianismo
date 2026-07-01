@@ -332,6 +332,7 @@ class SettingsUpdate(BaseModel):
     header_ticker_bg: Optional[str] = None
     header_ticker_color: Optional[str] = None
     header_ticker_font: Optional[str] = None
+    header_ticker_size: Optional[int] = None
     header_extra_text_pt: Optional[str] = None
     header_extra_text_en: Optional[str] = None
     header_brand_title_pt: Optional[str] = None

@@ -121,6 +121,7 @@ async def _base_settings():
         "header_ticker_bg": "#0B1D3A",
         "header_ticker_color": "#C8A24B",
         "header_ticker_font": "Nunito",
+        "header_ticker_size": 16,
         "header_extra_text_pt": "",
         "header_extra_text_en": "",
         "header_brand_title_pt": "",
