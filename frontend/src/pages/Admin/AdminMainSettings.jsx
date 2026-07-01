@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
-import { SlidersHorizontal, Save, Plus, Trash2, Upload, Image as ImageIcon } from "lucide-react";
+import { SlidersHorizontal, Save, Plus, Trash2, Upload, Image as ImageIcon, RotateCcw } from "lucide-react";
 import MainHero, { MAIN_HERO_DEFAULTS } from "../../components/MainHero";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
@@ -78,6 +78,28 @@ export default function AdminMainSettings() {
   }, [settings]);
 
   const set = (k, v) => setMh((m) => ({ ...m, [k]: v }));
+
+  // Reset all keys matching the given prefixes to MAIN_HERO_DEFAULTS (per-section reset)
+  const resetKeys = (prefixes, label) => {
+    if (!window.confirm(`Repor "${label}" para as predefinições? Esta ação afeta apenas esta secção e substitui as alterações não guardadas nela.`)) return;
+    setMh((m) => {
+      const next = { ...m };
+      Object.keys(MAIN_HERO_DEFAULTS).forEach((k) => {
+        const match = prefixes.some((pre) => (pre.endsWith("_") ? k.startsWith(pre) : (k === pre || k.startsWith(`${pre}_`))));
+        if (!match) return;
+        const dv = MAIN_HERO_DEFAULTS[k];
+        next[k] = dv && typeof dv === "object" ? JSON.parse(JSON.stringify(dv)) : dv;
+      });
+      return next;
+    });
+    toast.success(`Secção "${label}" reposta`);
+  };
+  const resetBtn = (prefixes, label, testId) => (
+    <button type="button" onClick={() => resetKeys(prefixes, label)} data-testid={testId} title="Repor predefinições desta secção"
+      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C1121F] hover:bg-[#C1121F]/10 px-2 py-1 rounded-md transition-colors">
+      <RotateCcw size={12} /> Repor
+    </button>
+  );
 
   // --- background section helpers ---
   const setF = (k, v) => { dirty.current.add(k); setForm((f) => ({ ...f, [k]: v })); };
@@ -190,12 +212,15 @@ export default function AdminMainSettings() {
   // Reusable controls for a text element (prefix p, e.g. "top", "l1")
   const TextFields = ({ p, title, multiline, letterColors }) => (
     <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3" data-testid={`mh-group-${p}`}>
-      <label className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
+      <div className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
         <span>{title}</span>
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-          <input type="checkbox" checked={mh[`${p}_show`] !== false} onChange={(e) => set(`${p}_show`, e.target.checked)} data-testid={`mh-${p}-show`} className="h-4 w-4 accent-[#005F73]" /> Mostrar
-        </span>
-      </label>
+        <div className="flex items-center gap-2">
+          {resetBtn([`${p}_`], title, `mh-reset-${p}`)}
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <input type="checkbox" checked={mh[`${p}_show`] !== false} onChange={(e) => set(`${p}_show`, e.target.checked)} data-testid={`mh-${p}-show`} className="h-4 w-4 accent-[#005F73]" /> Mostrar
+          </label>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <label className={lbl}>Texto (PT)
           {multiline
@@ -251,12 +276,15 @@ export default function AdminMainSettings() {
 
   const ButtonFields = ({ p, title }) => (
     <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-3" data-testid={`mh-group-${p}`}>
-      <label className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
+      <div className="flex items-center justify-between gap-2 font-outfit font-bold text-[#0B1D3A]">
         <span>{title}</span>
-        <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-          <input type="checkbox" checked={mh[`${p}_show`] !== false} onChange={(e) => set(`${p}_show`, e.target.checked)} data-testid={`mh-${p}-show`} className="h-4 w-4 accent-[#005F73]" /> Mostrar
-        </span>
-      </label>
+        <div className="flex items-center gap-2">
+          {resetBtn([`${p}_`], title, `mh-reset-${p}`)}
+          <label className="inline-flex items-center gap-1.5 text-xs font-semibold">
+            <input type="checkbox" checked={mh[`${p}_show`] !== false} onChange={(e) => set(`${p}_show`, e.target.checked)} data-testid={`mh-${p}-show`} className="h-4 w-4 accent-[#005F73]" /> Mostrar
+          </label>
+        </div>
+      </div>
       <div className="grid grid-cols-2 gap-3">
         <label className={lbl}>Texto (PT)<input value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-pt`} /></label>
         <label className={lbl}>Texto (EN)<input value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} /></label>
@@ -349,7 +377,10 @@ export default function AdminMainSettings() {
       <div className="rounded-xl bg-white border border-[#0B1D3A]/10 p-4 space-y-2" data-testid="mh-main-img">
         <div className="flex items-center justify-between">
           <span className="font-outfit font-bold text-sm text-[#0B1D3A]">Imagem principal (ao lado do texto, acima dos botões)</span>
-          <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.main_img_show !== false} onChange={(e) => set("main_img_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar</label>
+          <div className="flex items-center gap-2">
+            {resetBtn(["main_img"], "Imagem principal", "mh-reset-main-img")}
+            <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.main_img_show !== false} onChange={(e) => set("main_img_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar</label>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="flex items-center gap-2">
@@ -383,10 +414,13 @@ export default function AdminMainSettings() {
       <div className="rounded-2xl bg-[#0B1D3A]/[0.03] border border-[#0B1D3A]/10 p-4 space-y-4" data-testid="mh-band-section">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Faixa de botões + imagens laterais</h2>
-          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
-            <input type="checkbox" checked={!!mh.band_show} onChange={(e) => set("band_show", e.target.checked)} data-testid="mh-band-show" className="h-4 w-4 accent-[#2D9C5A]" />
-            Mostrar faixa na página inicial
-          </label>
+          <div className="flex items-center gap-3">
+            {resetBtn(["band_", "btn_columns", "buttons", "left_img", "right_img"], "Faixa de botões", "mh-reset-band")}
+            <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+              <input type="checkbox" checked={!!mh.band_show} onChange={(e) => set("band_show", e.target.checked)} data-testid="mh-band-show" className="h-4 w-4 accent-[#2D9C5A]" />
+              Mostrar faixa na página inicial
+            </label>
+          </div>
         </div>
         <label className={lbl}>Nº de colunas dos botões: <b>{mh.btn_columns}</b><input type="range" min="1" max="4" value={mh.btn_columns} onChange={(e) => set("btn_columns", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-columns" /></label>
         <label className={lbl}>Espaço acima da faixa: <b>{mh.band_gap ?? 32}px</b><input type="range" min="0" max="160" value={mh.band_gap ?? 32} onChange={(e) => set("band_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-gap" /></label>
@@ -491,10 +525,13 @@ export default function AdminMainSettings() {
       <div className="rounded-2xl bg-[#1B5E3A]/[0.04] border border-[#1B5E3A]/15 p-4 space-y-4" data-testid="mh-about-section">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Secção "Sobre o concurso" (texto + cartões)</h2>
-          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
-            <input type="checkbox" checked={!!mh.about_show} onChange={(e) => set("about_show", e.target.checked)} data-testid="mh-about-show" className="h-4 w-4 accent-[#2D9C5A]" />
-            Mostrar secção na página inicial
-          </label>
+          <div className="flex items-center gap-3">
+            {resetBtn(["about_"], "Sobre o concurso", "mh-reset-about")}
+            <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+              <input type="checkbox" checked={!!mh.about_show} onChange={(e) => set("about_show", e.target.checked)} data-testid="mh-about-show" className="h-4 w-4 accent-[#2D9C5A]" />
+              Mostrar secção na página inicial
+            </label>
+          </div>
         </div>
 
         {/* layout settings */}
@@ -593,10 +630,13 @@ export default function AdminMainSettings() {
       <div className="rounded-2xl bg-[#1B5E3A]/[0.04] border border-[#1B5E3A]/15 p-4 space-y-4" data-testid="mh-strip-section">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <h2 className="font-outfit font-bold text-lg text-[#0B1D3A]">Faixa de informação (banda verde)</h2>
-          <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
-            <input type="checkbox" checked={!!mh.strip_show} onChange={(e) => set("strip_show", e.target.checked)} data-testid="mh-strip-show" className="h-4 w-4 accent-[#2D9C5A]" />
-            Mostrar faixa na página inicial
-          </label>
+          <div className="flex items-center gap-3">
+            {resetBtn(["strip_"], "Faixa de informação", "mh-reset-strip")}
+            <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#0B1D3A]">
+              <input type="checkbox" checked={!!mh.strip_show} onChange={(e) => set("strip_show", e.target.checked)} data-testid="mh-strip-show" className="h-4 w-4 accent-[#2D9C5A]" />
+              Mostrar faixa na página inicial
+            </label>
+          </div>
         </div>
 
         {/* strip style */}
