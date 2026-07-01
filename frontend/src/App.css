@@ -60,6 +60,10 @@
   .mh-band-grid { grid-template-columns: 1fr !important; }
   /* Center the hero logo on mobile: ignore desktop X/Y fine-tuning offsets */
   .mh-main-img-el { transform: none !important; margin-left: auto !important; margin-right: auto !important; }
+  /* Center all buttons on mobile and ignore desktop X/Y offsets */
+  .mh-hero-btns { justify-content: center !important; }
+  .mh-hero-btn { transform: none !important; }
+  .mh-band-btn-el { transform: none !important; }
 }
 @media (max-width: 420px) {
   .mh-about-grid { grid-template-columns: 1fr !important; }

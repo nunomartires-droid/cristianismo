@@ -169,7 +169,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     return (
       <button
         type="button" onClick={() => onBtn(p)} data-testid={`main-hero-${p}-btn`}
-        className={`inline-flex items-center justify-center gap-2.5 font-${c[`${p}_font`]} font-bold transition-transform hover:-translate-y-0.5 ${fxClass(c[`${p}_effect`])}`}
+        className={`mh-hero-btn inline-flex items-center justify-center gap-2.5 font-${c[`${p}_font`]} font-bold transition-transform hover:-translate-y-0.5 ${fxClass(c[`${p}_effect`])}`}
         style={{ background: c[`${p}_bg`], color: c[`${p}_color`], borderRadius: SHAPES[c[`${p}_shape`]] || SHAPES.rounded, fontSize: `${c[`${p}_size`]}px`, padding: "13px 24px", boxShadow: "0 8px 18px rgba(0,0,0,0.18)", border: "1px solid rgba(11,29,58,0.08)", transform: translate(c[`${p}_x`], c[`${p}_y`]) }}
       >
         {Icon && <Icon size={Number(c[`${p}_size`]) + 4} strokeWidth={2.4} />}
@@ -201,7 +201,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     return (
       <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
         onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), b.video)}
-        className="group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
+        className="mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
         style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y) }}>
         {Icon && (
           <span className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ background: "rgba(255,255,255,0.18)", height: `${Math.round(sz * 2.4)}px`, width: `${Math.round(sz * 2.4)}px` }}>
@@ -338,7 +338,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
             {cdAt("mh_below_title")}
             <TextEl p="txt" tag="p" extra="max-w-2xl" />
             {(c.b1_show !== false || c.b2_show !== false) && (
-              <div className="flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
+              <div className="mh-hero-btns flex flex-wrap gap-3 mt-2" style={{ justifyContent: flexAlign(c.align) }} data-testid="main-hero-buttons">
                 <Btn p="b1" />
                 <Btn p="b2" />
               </div>
