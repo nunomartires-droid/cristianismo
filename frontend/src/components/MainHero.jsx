@@ -348,7 +348,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
           {(c.main_img_show !== false && (mainImg || preview)) && (
             <div className="shrink-0 w-full lg:w-auto flex justify-center" data-testid="main-hero-image-wrap">
               {mainImg ? (
-                <img src={fileUrl(mainImg)} alt="" data-testid="main-hero-image" className="object-contain max-w-full"
+                <img src={fileUrl(mainImg)} alt="" data-testid="main-hero-image" className="mh-main-img-el object-contain max-w-full"
                   style={{ width: `${c.main_img_w}px`, transform: translate(c.main_img_x, c.main_img_y) }} />
               ) : (
                 <div className="rounded-2xl border-2 border-dashed border-[#0B1D3A]/20 text-[#0B1D3A]/40 flex items-center justify-center text-xs font-semibold text-center p-4"
