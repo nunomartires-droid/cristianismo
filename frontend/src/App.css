@@ -1,6 +1,11 @@
 /* No global App.css overrides needed; everything is Tailwind. */
 .App { min-height: 100vh; }
 
+/* Leave room for the sticky header when the browser scrolls to a focused
+   input / anchor (avoids page top hiding behind the header on mobile). */
+html { scroll-padding-top: 150px; }
+@media (max-width: 768px) { html { scroll-padding-top: 140px; } }
+
 /* ============================================================
    Home buttons — configurable formats + effects (ClayCard)
    Colors are driven by CSS vars set inline: --btn-bg/--btn-dark/--btn-text

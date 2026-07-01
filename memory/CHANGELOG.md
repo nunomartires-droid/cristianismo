@@ -33,3 +33,4 @@
 - Popup dos botões (MainHero) abre agora alinhado ao topo, logo ABAIXO do cabeçalho (mede altura real de site-header-wrap), em vez de centrado no ecrã. Cabeçalho continua visível/não escurecido. Verificado por e2e (overlay top = header bottom = 130px). [2026-07-01]
 - Ticker do cabeçalho: máx. de velocidade aumentado de 120s para 600s (AdminEffects.jsx). [2026-07-01]
 - Modal do Home (home-text-modal em Home.jsx) tambem passa a abrir abaixo do cabecalho (top=headerH, items-start), tal como o popup do MainHero. Havia DOIS popups distintos; ambos corrigidos. Verificado por e2e (overlay top=header bottom=130px). [2026-07-01]
+- Adicionado scroll-padding-top global (150px desktop / 140px mobile) em App.css: evita que o topo das paginas (titulo/1o campo) fique escondido atras do cabecalho sticky quando o browser rola para um input focado (teclado mobile) ou ancora. Corrige o corte no topo da pagina de login /compete relatado no mobile. [2026-07-01]
