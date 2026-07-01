@@ -197,19 +197,20 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     const label = tx(b.label_pt, b.label_en);
     const sub = tx(b.sub_pt, b.sub_en);
     const Icon = b.icon ? getButtonIcon(b.icon, null) : null;
+    const sz = Number(b.size) || 15;
     return (
       <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
         onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), b.video)}
         className="group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
         style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF" }}>
         {Icon && (
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl shrink-0" style={{ background: "rgba(255,255,255,0.18)" }}>
-            <Icon size={20} strokeWidth={2.2} />
+          <span className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ background: "rgba(255,255,255,0.18)", height: `${Math.round(sz * 2.4)}px`, width: `${Math.round(sz * 2.4)}px` }}>
+            <Icon size={Math.round(sz * 1.35)} strokeWidth={2.2} />
           </span>
         )}
         <span className="flex-1 min-w-0">
-          <span className="block font-outfit font-bold leading-tight uppercase tracking-wide text-[15px]">{label}</span>
-          {sub && <span className="block text-xs opacity-80 truncate">{sub}</span>}
+          <span className="block font-outfit font-bold leading-tight uppercase tracking-wide" style={{ fontSize: `${sz}px` }}>{label}</span>
+          {sub && <span className="block opacity-80 truncate" style={{ fontSize: `${Math.max(10, Math.round(sz * 0.72))}px` }}>{sub}</span>}
         </span>
         <ChevronRight size={18} className="opacity-70 group-hover:translate-x-0.5 transition-transform" />
       </button>
@@ -217,8 +218,10 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   };
 
   const cols = Math.min(4, Math.max(1, Number(c.btn_columns) || 3));
+  const bandJustify = c.band_align === "left" ? "md:justify-start" : c.band_align === "right" ? "md:justify-end" : "md:justify-center";
   const Band = () => (
-    <div className="w-full flex flex-col md:flex-row items-center md:items-stretch justify-center gap-4 md:gap-6" style={{ marginTop: `${c.band_gap ?? 32}px` }} data-testid="main-hero-band">
+    <div className={`w-full flex flex-col md:flex-row items-center md:items-stretch justify-center ${bandJustify} gap-4 md:gap-6`}
+      style={{ marginTop: `${c.band_gap ?? 32}px`, transform: translate(c.band_offset_x, c.band_offset_y) }} data-testid="main-hero-band">
       <SideImg side="left" />
       <div className="mh-band-grid w-full flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
         {(c.buttons || []).map((b, i) => BtnCard(b, i))}

@@ -390,6 +390,11 @@ export default function AdminMainSettings() {
         </div>
         <label className={lbl}>Nº de colunas dos botões: <b>{mh.btn_columns}</b><input type="range" min="1" max="4" value={mh.btn_columns} onChange={(e) => set("btn_columns", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-columns" /></label>
         <label className={lbl}>Espaço acima da faixa: <b>{mh.band_gap ?? 32}px</b><input type="range" min="0" max="160" value={mh.band_gap ?? 32} onChange={(e) => set("band_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-gap" /></label>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-testid="mh-band-position">
+          <label className={lbl}>Alinhamento da faixa<select value={mh.band_align || "center"} onChange={(e) => set("band_align", e.target.value)} className={inp} data-testid="mh-band-align"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select></label>
+          <label className={lbl}>Deslocamento horizontal: <b>{mh.band_offset_x ?? 0}px</b><input type="range" min="-200" max="200" value={mh.band_offset_x ?? 0} onChange={(e) => set("band_offset_x", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-offset-x" /></label>
+          <label className={lbl}>Deslocamento vertical: <b>{mh.band_offset_y ?? 0}px</b><input type="range" min="-100" max="200" value={mh.band_offset_y ?? 0} onChange={(e) => set("band_offset_y", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-offset-y" /></label>
+        </div>
 
         {/* side images */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -464,6 +469,7 @@ export default function AdminMainSettings() {
                 </div>
                 <label className={lbl}>Ícone<select value={b.icon || ""} onChange={(e) => setBtn(i, "icon", e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
                 <label className={lbl}>Ação<select value={b.action} onChange={(e) => setBtn(i, "action", e.target.value)} className={inp} data-testid={`mh-btn-${i}-action`}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
+                <label className={`${lbl} col-span-2`}>Tamanho da fonte: <b>{b.size ?? 15}px</b><input type="range" min="11" max="32" value={b.size ?? 15} onChange={(e) => setBtn(i, "size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid={`mh-btn-${i}-size`} /></label>
               </div>
               {b.action === "route" && <label className={lbl}>Página de destino<select value={b.route} onChange={(e) => setBtn(i, "route", e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>}
               {b.action === "link" && <label className={lbl}>Link / URL<input value={b.link || ""} onChange={(e) => setBtn(i, "link", e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>}
