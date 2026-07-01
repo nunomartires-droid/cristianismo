@@ -184,7 +184,7 @@ export default function AdminEffects() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-[#0B1D3A]/10" data-testid="ticker-style-controls">
             <label className="block text-sm">Velocidade ({form.header_ticker_speed ?? 40}s por volta — menor = mais rápido)
-              <input type="range" min="5" max="120" value={form.header_ticker_speed ?? 40}
+              <input type="range" min="5" max="600" value={form.header_ticker_speed ?? 40}
                 onChange={(e) => set("header_ticker_speed", parseInt(e.target.value))}
                 className="w-full mt-2 accent-[#005F73]" data-testid="ticker-speed-slider" />
             </label>
