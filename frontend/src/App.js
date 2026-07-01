@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useLayoutEffect } from "react";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import { Toaster } from "sonner";
@@ -56,7 +56,7 @@ function ScrollToTop() {
   useEffect(() => {
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const toTop = () => window.scrollTo(0, 0);
     toTop();
     const raf = requestAnimationFrame(toTop);
