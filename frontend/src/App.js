@@ -57,7 +57,12 @@ function ScrollToTop() {
     if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
   }, []);
   useLayoutEffect(() => {
-    const toTop = () => window.scrollTo(0, 0);
+    const toTop = () => {
+      window.scrollTo(0, 0);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
     toTop();
     const raf = requestAnimationFrame(toTop);
     const t = setTimeout(toTop, 120);
