@@ -54,7 +54,12 @@ import "./App.css";
 function ScrollToTop() {
   const { pathname } = useLocation();
   useEffect(() => {
+    if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
+  }, []);
+  useEffect(() => {
     window.scrollTo(0, 0);
+    const id = requestAnimationFrame(() => window.scrollTo(0, 0));
+    return () => cancelAnimationFrame(id);
   }, [pathname]);
   return null;
 }
