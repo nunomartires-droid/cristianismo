@@ -26,3 +26,4 @@
 - Ícone+cor por prova configuráveis no Admin (cores distintas automáticas por botão na zona de treino). lib/quizIcons.js.
 - Logo do cabeçalho: carregada imagem EUDACTICA (cérebro) e painel completo de configuração do anel (estilo, espessura, distância, animação, velocidade, direção, intensidade, cores principal/secundária/brilho, tamanho, link, pré-visualização). HeaderLogoRing.jsx config-driven.
 - Definições do anel alinhadas ao site de referência: solid, 3px, gap 2px, glow #ff00c8 pulsante, cor #000000, tamanho 54px.
+- Botões da faixa (MainHero band buttons): adicionados controlos de Posição horizontal (X) e vertical (Y) por botão no Admin (AdminMainSettings.jsx), a par do Tamanho da fonte já existente. MainHero.jsx BtnCard aplica transform: translate(b.pos_x, b.pos_y). Verificado por screenshot (Admin renderiza controlos para todos os botões). [2026-07-01]
