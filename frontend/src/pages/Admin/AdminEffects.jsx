@@ -2,11 +2,63 @@ import React, { useEffect, useState } from "react";
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon } from "lucide-react";
+import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, X } from "lucide-react";
+
+const hexToRgba = (hex, a) => {
+  const h = (hex || "#050a19").replace("#", "");
+  const n = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  return `rgba(${parseInt(n.slice(0, 2), 16) || 0}, ${parseInt(n.slice(2, 4), 16) || 0}, ${parseInt(n.slice(4, 6), 16) || 0}, ${a})`;
+};
+
+function IntroPreview({ form, backendUrl, onClose }) {
+  const img = form.intro_image_path_pt || form.intro_image_path_en;
+  const src = img ? `${backendUrl}/api/files/${img}` : "";
+  const enter = form.intro_enter_effect || "zoom-in";
+  const overlay = Math.min(100, Math.max(0, Number(form.intro_overlay ?? 80))) / 100;
+  const overlayColor = form.intro_overlay_color || "#050a19";
+  const animSpeed = Math.max(0.3, Number(form.intro_anim_speed ?? 0.9));
+  const isRetro = enter === "retro-explosion";
+  const languageSelect = !!form.intro_language_select;
+  const showBtn = form.intro_button_enabled !== false && !languageSelect;
+  return (
+    <div className="intro-splash" style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
+      <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="intro-preview-close"
+        className="absolute top-5 right-5 z-[5] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 text-[#0B1D3A] font-bold shadow-lg">
+        <X size={16} /> Fechar pré-visualização
+      </button>
+      {isRetro && (
+        <div className="intro-rays" aria-hidden>
+          <span className="intro-sunburst" style={{ animationDuration: `${animSpeed}s` }} />
+        </div>
+      )}
+      {isRetro && <span className="intro-flash intro-flash-in" aria-hidden />}
+      {src
+        ? <img src={src} alt="" style={{ animationDuration: `${animSpeed}s` }} className={`intro-img intro-enter-${enter}`} />
+        : <div className="relative z-[1] text-white/80 font-bold text-lg">Carregue uma imagem da intro para pré-visualizar</div>}
+      {languageSelect && (
+        <div className="intro-lang-wrap">
+          {(form.intro_caption_pt ?? "Escolhe o teu idioma") && <p className="intro-caption">{form.intro_caption_pt ?? "Escolhe o teu idioma"}</p>}
+          <div className="intro-lang-row">
+            <button type="button" className="intro-lang-btn intro-lang-pt" onClick={(e) => { e.stopPropagation(); onClose(); }}>Português</button>
+            <button type="button" className="intro-lang-btn intro-lang-en" onClick={(e) => { e.stopPropagation(); onClose(); }}>English</button>
+          </div>
+        </div>
+      )}
+      {showBtn && (
+        <button type="button" className="intro-enter-btn" onClick={(e) => { e.stopPropagation(); onClose(); }}>
+          {form.intro_button_text_pt || "Entrar"}
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function AdminEffects() {
   const { settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewKey, setPreviewKey] = useState(0);
+  const openPreview = () => { setPreviewKey((k) => k + 1); setPreviewOpen(true); };
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
   useEffect(() => {
@@ -123,6 +175,10 @@ export default function AdminEffects() {
         <Toggle label="Ativar intro de entrada" field="intro_enabled" icon={ImageIcon} color="#7C3AED" testId="toggle-intro-enabled" />
         {form.intro_enabled && (
           <div className="space-y-3">
+            <button type="button" onClick={openPreview} data-testid="intro-preview-btn"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#7C3AED] text-white font-bold shadow hover:bg-[#6d28d9] transition-colors">
+              <Eye size={18} /> Pré-visualizar intro
+            </button>
             <BgUploader label="Imagem da intro (PT)" field="intro_image_path_pt" />
             <BgUploader label="Intro image (EN) — opcional (usa PT se vazio)" field="intro_image_path_en" />
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -273,6 +329,7 @@ export default function AdminEffects() {
           </label>
         </div>
       </div>
+      {previewOpen && <IntroPreview key={previewKey} form={form} backendUrl={backendUrl} onClose={() => setPreviewOpen(false)} />}
     </div>
   );
 }
