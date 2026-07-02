@@ -325,6 +325,11 @@ class SettingsUpdate(BaseModel):
     intro_button_text_pt: Optional[str] = None
     intro_button_text_en: Optional[str] = None
     intro_require_click: Optional[bool] = None
+    intro_overlay_color: Optional[str] = None
+    intro_anim_speed: Optional[float] = None
+    intro_language_select: Optional[bool] = None
+    intro_caption_pt: Optional[str] = None
+    intro_caption_en: Optional[str] = None
     header_ticker_enabled: Optional[bool] = None
     header_ticker_pt: Optional[str] = None
     header_ticker_en: Optional[str] = None

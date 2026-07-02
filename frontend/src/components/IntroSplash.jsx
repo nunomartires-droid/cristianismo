@@ -1,11 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../contexts/AppContext";
 
-// Entry "splash": a darkened overlay with an uploaded image that zooms in, then
-// disappears with an explosion. A pulsing "Entrar" button makes it clear the user
-// can click to enter. Optionally it waits for that click. Fully configurable in the BO.
+const hexToRgba = (hex, a) => {
+  const h = (hex || "#050a19").replace("#", "");
+  const n = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+  const r = parseInt(n.slice(0, 2), 16) || 0;
+  const g = parseInt(n.slice(2, 4), 16) || 0;
+  const b = parseInt(n.slice(4, 6), 16) || 0;
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+};
+
+// Entry "splash": a darkened overlay with an uploaded image that bursts in
+// (retro-explosion), then disappears. Can require a language selection (2 buttons
+// PT/EN) that sets the site language and only then dismisses. Fully configurable in the BO.
 export default function IntroSplash() {
-  const { settings, lang } = useApp();
+  const { settings, lang, setLang } = useApp();
   const enabled = !!settings?.intro_enabled;
   const img = lang === "en"
     ? (settings?.intro_image_path_en || settings?.intro_image_path_pt)
@@ -15,20 +24,27 @@ export default function IntroSplash() {
   const enter = settings?.intro_enter_effect || "zoom-in";
   const exit = settings?.intro_exit_effect || "explosion";
   const overlay = Math.min(100, Math.max(0, Number(settings?.intro_overlay ?? 80))) / 100;
+  const overlayColor = settings?.intro_overlay_color || "#050a19";
+  const animSpeed = Math.max(0.3, Number(settings?.intro_anim_speed ?? 0.9));
   const frequency = settings?.intro_frequency || "session";
-  const requireClick = !!settings?.intro_require_click;
-  const showBtn = settings?.intro_button_enabled !== false;
+  const languageSelect = !!settings?.intro_language_select;
+  const requireClick = !!settings?.intro_require_click || languageSelect;
+  const showBtn = settings?.intro_button_enabled !== false && !languageSelect;
+  const isRetro = enter === "retro-explosion";
   const btnText = lang === "en"
     ? (settings?.intro_button_text_en || "Enter")
     : (settings?.intro_button_text_pt || "Entrar");
+  const captionPt = settings?.intro_caption_pt ?? "Escolhe o teu idioma";
+  const captionEn = settings?.intro_caption_en ?? "Choose your language";
+  const caption = lang === "en" ? captionEn : captionPt;
 
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
   const firstRef = React.useRef(true);
   const langRef = React.useRef(lang);
 
-  // Decide when to show: on first load (respecting frequency) and ALWAYS whenever
-  // the language is switched.
+  // Decide when to show: on first load (respecting frequency) and, unless in
+  // language-selection mode, whenever the language is switched.
   useEffect(() => {
     if (!enabled || !src) return;
     const langChanged = langRef.current !== lang;
@@ -36,13 +52,15 @@ export default function IntroSplash() {
 
     if (firstRef.current) {
       firstRef.current = false;
+      if (frequency === "firstvisit" && localStorage.getItem("introShownEver") === "1") return;
       if (frequency === "session" && sessionStorage.getItem("introShown") === "1") return;
-      sessionStorage.setItem("introShown", "1");
+      if (frequency === "firstvisit") localStorage.setItem("introShownEver", "1");
+      if (frequency === "session") sessionStorage.setItem("introShown", "1");
       setExiting(false);
       setShow(true);
       return;
     }
-    if (langChanged) {
+    if (langChanged && !languageSelect) {
       setExiting(false);
       setShow(true);
     }
@@ -66,20 +84,50 @@ export default function IntroSplash() {
   if (!show) return null;
 
   const dismiss = () => setExiting(true);
+  const selectLang = (l) => {
+    setLang(l);
+    localStorage.setItem("lang", l);
+    setExiting(true);
+  };
 
   return (
     <div
       className={`intro-splash ${exiting ? "intro-overlay-out" : ""}`}
-      style={{ "--ov": overlay }}
-      onClick={dismiss}
+      style={{ background: hexToRgba(overlayColor, overlay) }}
+      onClick={languageSelect ? undefined : dismiss}
       data-testid="intro-splash"
     >
+      {isRetro && !exiting && (
+        <div className="intro-rays" aria-hidden data-testid="intro-rays">
+          <span className="intro-sunburst" style={{ animationDuration: `${animSpeed}s` }} />
+        </div>
+      )}
+      {isRetro && !exiting && <span className="intro-flash intro-flash-in" aria-hidden />}
+
       <img
         src={src}
         alt=""
+        style={{ animationDuration: `${animSpeed}s` }}
         className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
         data-testid="intro-splash-image"
       />
+
+      {languageSelect && !exiting && (
+        <div className="intro-lang-wrap">
+          {caption && <p className="intro-caption" data-testid="intro-caption">{caption}</p>}
+          <div className="intro-lang-row">
+            <button type="button" className="intro-lang-btn intro-lang-pt"
+              onClick={(e) => { e.stopPropagation(); selectLang("pt"); }} data-testid="intro-lang-pt">
+              Português
+            </button>
+            <button type="button" className="intro-lang-btn intro-lang-en"
+              onClick={(e) => { e.stopPropagation(); selectLang("en"); }} data-testid="intro-lang-en">
+              English
+            </button>
+          </div>
+        </div>
+      )}
+
       {showBtn && !exiting && (
         <button
           type="button"
@@ -90,6 +138,7 @@ export default function IntroSplash() {
           {btnText}
         </button>
       )}
+
       {exiting && exit === "explosion" && (
         <>
           <span className="intro-flash" />

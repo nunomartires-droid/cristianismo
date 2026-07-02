@@ -133,9 +133,18 @@ export default function AdminEffects() {
               <label className="block text-sm font-semibold">Escurecimento do fundo (%)
                 <input type="number" min="0" max="100" value={form.intro_overlay ?? 80} onChange={(e) => set("intro_overlay", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay" />
               </label>
+              <label className="block text-sm font-semibold">Cor de fundo do overlay
+                <input type="color" value={form.intro_overlay_color || "#050a19"} onChange={(e) => set("intro_overlay_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay-color" />
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">A opacidade vem do escurecimento acima.</span>
+              </label>
+              <label className="block text-sm font-semibold">Velocidade da animação (segundos)
+                <input type="number" min="0.3" step="0.1" value={form.intro_anim_speed ?? 0.9} onChange={(e) => set("intro_anim_speed", parseFloat(e.target.value) || 0.3)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-anim-speed" />
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">Menor = explosão/entrada mais rápida.</span>
+              </label>
               <label className="block text-sm font-semibold">Efeito de entrada
                 <select value={form.intro_enter_effect || "zoom-in"} onChange={(e) => set("intro_enter_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-enter">
                   <option value="zoom-in">Zoom in (predefinido)</option>
+                  <option value="retro-explosion">Retroexplosão (raios + flash)</option>
                   <option value="fade">Aparecer (fade)</option>
                   <option value="drop">Cair de cima</option>
                   <option value="pop">Pop (saltar)</option>
@@ -152,6 +161,7 @@ export default function AdminEffects() {
               <label className="block text-sm font-semibold">Frequência
                 <select value={form.intro_frequency || "session"} onChange={(e) => set("intro_frequency", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-frequency">
                   <option value="session">Uma vez por sessão</option>
+                  <option value="firstvisit">Só na 1.ª visita (não repete)</option>
                   <option value="always">Sempre que entra</option>
                 </select>
                 <span className="text-xs text-[#0B1D3A]/50 font-normal">"Uma vez por sessão" evita repetir ao navegar.</span>
@@ -165,6 +175,17 @@ export default function AdminEffects() {
             </div>
             <Toggle label="Mostrar botão Entrar (pulsante)" field="intro_button_enabled" icon={ImageIcon} color="#FFD93D" testId="toggle-intro-button" />
             <Toggle label="Aguardar clique (não desaparece sozinho)" field="intro_require_click" icon={ImageIcon} color="#C1121F" testId="toggle-intro-require-click" />
+            <Toggle label="Seleção de idioma (2 botões PT/EN; a imagem só desaparece após escolher)" field="intro_language_select" icon={ImageIcon} color="#2D9C5A" testId="toggle-intro-language-select" />
+            {form.intro_language_select && (
+              <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block text-sm font-semibold">Legenda acima dos botões (PT)
+                  <input value={form.intro_caption_pt ?? "Escolhe o teu idioma"} onChange={(e) => set("intro_caption_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-caption-pt" />
+                </label>
+                <label className="block text-sm font-semibold">Caption above buttons (EN)
+                  <input value={form.intro_caption_en ?? "Choose your language"} onChange={(e) => set("intro_caption_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-caption-en" />
+                </label>
+              </div>
+            )}
             <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido (ou ao clicar) desaparece com o efeito escolhido.</p>
           </div>
         )}
