@@ -12,7 +12,7 @@ async def get_rankings(quiz_id: str):
     show_school = settings.get("show_school_in_ranking", True)
     # Completed participants ranked by ascending final time; timed-out always last (no seconds).
     completed = await db.participations.find(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}}
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}
     ).sort("final_seconds", 1).to_list(100000)
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}
@@ -54,7 +54,7 @@ async def admin_results(quiz_id: str, request: Request):
     qname_pt = quiz.get("name_pt", "") if quiz else ""
     qname_en = quiz.get("name_en", "") if quiz else ""
     completed = await db.participations.find(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}}, {"_id": 0}
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}, {"_id": 0}
     ).sort("final_seconds", 1).to_list(100000)
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}, {"_id": 0}

@@ -18,6 +18,7 @@ async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
         "school": part.get("school", ""),
         "nationality": part.get("nationality", ""),
         "timed_out": bool(part.get("timed_out")),
+        "abandoned": bool(part.get("abandoned")),
         "final_seconds": None if part.get("timed_out") else part.get("final_seconds"),
         "ranking": ranking,
         "ranking_total": ranking_total,
@@ -61,25 +62,52 @@ async def compete_start(body: StartCompetition):
     cred = await db.credentials.find_one(query)
     if not cred:
         raise HTTPException(401, "Credenciais inválidas")
-    # Single-use: block replay if a result already exists for this credential.
+    # Single-use: block replay if the credential was already started OR has a result.
     existing = await db.participations.find_one({"quiz_id": body.quiz_id, "username": body.username})
-    if existing:
+    started = await db.participants.find_one({"quiz_id": body.quiz_id, "username": body.username})
+    if existing or started:
         raise HTTPException(409, "Estas credenciais já foram utilizadas")
     participant_id = _gen_id()
+    nationality = (body.nationality or "").strip().lower()
+    now = _now_iso()
+    name = body.name.strip()
+    school = body.school.strip()
     await db.participants.insert_one({
         "id": participant_id,
         "credential_id": cred["id"],
         "quiz_id": body.quiz_id,
-        "name": body.name.strip(),
-        "school": body.school.strip(),
-        "nationality": (body.nationality or "").strip().lower(),
+        "name": name,
+        "school": school,
+        "nationality": nationality,
         "email": cred.get("email", ""),
         "username": body.username,
-        "started_at": _now_iso(),
+        "started_at": now,
+    })
+    # Immediately record a provisional "withdrawal" (desistência) result so that, if
+    # the student leaves without finishing, the abandonment is registered and the
+    # credential can never be reused. On submit this record is updated with the real result.
+    await db.participations.insert_one({
+        "id": _gen_id(),
+        "quiz_id": body.quiz_id,
+        "participant_id": participant_id,
+        "participant_name": name,
+        "school": school,
+        "nationality": nationality,
+        "email": cred.get("email", ""),
+        "username": body.username,
+        "resolution_seconds": None,
+        "penalty_seconds": None,
+        "wrong_attempts": 0,
+        "correct_count": 0,
+        "final_seconds": None,
+        "timed_out": False,
+        "abandoned": True,
+        "started_at": now,
+        "submitted_at": now,
     })
     await db.credentials.update_one(
         {"id": cred["id"]},
-        {"$set": {"nationality": (body.nationality or "").strip().lower()}},
+        {"$set": {"nationality": nationality, "used": True}},
     )
     return {"participant_id": participant_id}
 
@@ -87,18 +115,40 @@ async def compete_start(body: StartCompetition):
 @api.post("/play/submit")
 async def submit_result(body: SubmitResult):
     final_time = float(body.resolution_seconds) + float(body.penalty_seconds)
-    doc = {
-        "id": _gen_id(),
-        "quiz_id": body.quiz_id,
-        "participant_id": body.participant_id,
-        "participant_name": body.participant_name or "",
+    fields = {
         "resolution_seconds": body.resolution_seconds,
         "penalty_seconds": body.penalty_seconds,
         "wrong_attempts": body.wrong_attempts,
         "correct_count": body.correct_count,
         "final_seconds": final_time,
         "timed_out": bool(body.timed_out),
+        "abandoned": False,
         "submitted_at": _now_iso(),
+    }
+    # Competition: update the provisional (withdrawal) record created at start.
+    if body.participant_id:
+        existing = await db.participations.find_one({"participant_id": body.participant_id})
+        p = await db.participants.find_one({"id": body.participant_id})
+        if existing:
+            if p:
+                fields["participant_name"] = p["name"]
+                fields["school"] = p.get("school", "")
+                fields["nationality"] = p.get("nationality", "")
+                fields["email"] = p.get("email", "")
+                fields["username"] = p.get("username", "")
+            await db.participations.update_one({"id": existing["id"]}, {"$set": fields})
+            if fields.get("username"):
+                await db.credentials.update_one(
+                    {"quiz_id": body.quiz_id, "username": fields["username"]}, {"$set": {"used": True}}
+                )
+            return _clean({**existing, **fields})
+    # Training (or no provisional record): insert a fresh result.
+    doc = {
+        "id": _gen_id(),
+        "quiz_id": body.quiz_id,
+        "participant_id": body.participant_id,
+        "participant_name": body.participant_name or "",
+        **fields,
     }
     if body.participant_id:
         p = await db.participants.find_one({"id": body.participant_id})

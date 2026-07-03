@@ -17,13 +17,15 @@ async def _ranking_and_score(part: dict) -> tuple[int, int, int]:
     """Return (correct_count, ranking_position, ranking_total) for a participation.
     Completed participants rank by ascending final time; timed-out ones always rank last."""
     quiz_id = part.get("quiz_id")
-    total = await db.participations.count_documents({"quiz_id": quiz_id})
-    completed_total = await db.participations.count_documents({"quiz_id": quiz_id, "timed_out": {"$ne": True}})
+    total = await db.participations.count_documents({"quiz_id": quiz_id, "abandoned": {"$ne": True}})
+    completed_total = await db.participations.count_documents({"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}})
+    if part.get("abandoned"):
+        return int(part.get("correct_count", 0)), 0, total
     if part.get("timed_out"):
         return int(part.get("correct_count", 0)), completed_total + 1, total
     final = float(part.get("final_seconds", 0))
     better = await db.participations.count_documents(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "final_seconds": {"$lt": final}}
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}, "final_seconds": {"$lt": final}}
     )
     return int(part.get("correct_count", 0)), better + 1, total
 
@@ -32,7 +34,7 @@ async def _quiz_avg_seconds(quiz_id: str) -> Optional[float]:
     """Average final time across participants who COMPLETED the quiz (excludes timed-out).
     Uses server-side aggregation to avoid transferring all rows under load."""
     cursor = db.participations.aggregate([
-        {"$match": {"quiz_id": quiz_id, "timed_out": {"$ne": True}}},
+        {"$match": {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}},
         {"$group": {"_id": None, "avg": {"$avg": "$final_seconds"}}},
     ])
     rows = await cursor.to_list(1)

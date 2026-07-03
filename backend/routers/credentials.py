@@ -76,9 +76,9 @@ async def list_credentials(quiz_id: str, request: Request):
         u = p.get("username")
         if u:
             by_username[u] = p  # keep latest because sorted ascending
-    # Ranking map: completed first by ascending final time; timed-out always last
-    completed = sorted([p for p in parts if not p.get("timed_out")], key=lambda x: float(x.get("final_seconds", 0)))
-    timed = sorted([p for p in parts if p.get("timed_out")], key=lambda x: x.get("submitted_at", ""))
+    # Ranking map: completed first by ascending final time; timed-out last; withdrawals excluded
+    completed = sorted([p for p in parts if not p.get("timed_out") and not p.get("abandoned")], key=lambda x: float(x.get("final_seconds", 0)))
+    timed = sorted([p for p in parts if p.get("timed_out") and not p.get("abandoned")], key=lambda x: x.get("submitted_at", ""))
     ranked = completed + timed
     rank_by_pid = {p.get("id"): i + 1 for i, p in enumerate(ranked)}
     out = []
@@ -92,6 +92,7 @@ async def list_credentials(quiz_id: str, request: Request):
             d["result_nationality"] = p.get("nationality", "")
             d["result_time"] = p.get("final_seconds")
             d["result_timed_out"] = bool(p.get("timed_out"))
+            d["result_abandoned"] = bool(p.get("abandoned"))
             d["result_wrong"] = p.get("wrong_attempts", 0)
             d["result_correct"] = p.get("correct_count", 0)
             d["result_ranking"] = rank_by_pid.get(p.get("id"))

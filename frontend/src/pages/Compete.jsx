@@ -174,25 +174,31 @@ export default function Compete() {
               {result.nationality && <Flag code={result.nationality} lang={lang} />}
             </p>
             <p className="font-nunito text-sm text-[#0B1D3A]/50 mb-6">
-              {tr("Estas credenciais já foram utilizadas. Aqui está o teu resultado:", "These credentials have already been used. Here is your result:")}
+              {result.abandoned
+                ? tr("Desististe deste concurso. Estas credenciais já não podem ser utilizadas.", "You withdrew from this contest. These credentials can no longer be used.")
+                : tr("Estas credenciais já foram utilizadas. Aqui está o teu resultado:", "These credentials have already been used. Here is your result:")}
             </p>
 
             <div className="grid grid-cols-2 gap-3 mb-6">
               <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
                 <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Clock size={13}/> {tr("Tempo final", "Final time")}</p>
                 <p className="font-fredoka text-2xl font-bold text-[#005F73] mt-1" data-testid="compete-result-time">
-                  {result.timed_out ? tr("Tempo esgotado", "Time ran out") : fmt(result.final_seconds)}
+                  {result.abandoned ? <span className="text-[#E63946]">{tr("Desistência", "Withdrawal")}</span> : (result.timed_out ? tr("Tempo esgotado", "Time ran out") : fmt(result.final_seconds))}
                 </p>
               </div>
               <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
                 <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Award size={13}/> {tr("Classificação", "Ranking")}</p>
                 <p className="font-fredoka text-2xl font-bold text-[#FF6B6B] mt-1" data-testid="compete-result-ranking">
-                  {result.ranking}{result.ranking_total ? <span className="text-base text-[#0B1D3A]/50"> / {result.ranking_total}</span> : null}
+                  {result.abandoned ? "—" : <>{result.ranking}{result.ranking_total ? <span className="text-base text-[#0B1D3A]/50"> / {result.ranking_total}</span> : null}</>}
                 </p>
               </div>
             </div>
 
-            {result.diplomas_available ? (
+            {result.abandoned ? (
+              <div className="rounded-2xl bg-[#FDECEC] border border-[#E63946]/30 p-4 text-[#9B1C1C] font-nunito font-semibold" data-testid="compete-result-abandoned">
+                {tr("Desistência registada. Não é possível voltar a jogar.", "Withdrawal recorded. You cannot play again.")}
+              </div>
+            ) : result.diplomas_available ? (
               <SiteButton
                 href={`${backendUrl}/api/diploma/${result.participation_id}?lang=${lang}`}
                 target="_blank"

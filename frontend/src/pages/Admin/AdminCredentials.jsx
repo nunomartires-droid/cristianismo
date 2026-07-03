@@ -220,9 +220,9 @@ export default function AdminCredentials() {
                 </td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.result_nationality ? <Flag code={c.result_nationality} showName /> : "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{c.result_quiz || "—"}</td>
-                <td className="px-4 py-3 text-right font-semibold text-[#005F73]">{c.result_timed_out ? <span className="text-[#9CA3AF]">Tempo esgotado</span> : (c.result_time != null ? fmt(c.result_time) : "—")}</td>
-                <td className="px-4 py-3 text-right text-[#2D9C5A] font-semibold">{c.result_time != null ? (c.result_correct ?? 0) : "—"}</td>
-                <td className="px-4 py-3 text-right text-[#E63946] font-semibold">{c.result_time != null ? (c.result_wrong ?? 0) : "—"}</td>
+                <td className="px-4 py-3 text-right font-semibold text-[#005F73]">{c.result_abandoned ? <span className="text-[#E63946]">Desistência</span> : (c.result_timed_out ? <span className="text-[#9CA3AF]">Tempo esgotado</span> : (c.result_time != null ? fmt(c.result_time) : "—"))}</td>
+                <td className="px-4 py-3 text-right text-[#2D9C5A] font-semibold">{!c.result_abandoned && c.result_time != null ? (c.result_correct ?? 0) : "—"}</td>
+                <td className="px-4 py-3 text-right text-[#E63946] font-semibold">{!c.result_abandoned && c.result_time != null ? (c.result_wrong ?? 0) : "—"}</td>
                 <td className="px-4 py-3 text-right font-bold text-[#0B1D3A]">{c.result_ranking != null ? `${c.result_ranking}º` : "—"}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="inline-flex gap-2 items-center">
