@@ -6,7 +6,7 @@ import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText } from "l
 import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
-const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0 };
+const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0, ranking_enabled: true, ranking_top_n: 10 };
 
 export default function AdminQuizzes() {
   const [quizzes, setQuizzes] = useState([]);
@@ -103,6 +103,22 @@ export default function AdminQuizzes() {
             <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} data-testid="quiz-active-check" /> Ativo
           </label>
         </div>
+        {form.type === "competition" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-center rounded-xl border border-[#0B1D3A]/10 p-3" data-testid="quiz-ranking-config">
+            <label className="flex items-center gap-2 text-xs font-semibold text-[#0B1D3A]/70">
+              <input type="checkbox" checked={form.ranking_enabled !== false} onChange={(e) => setForm({ ...form, ranking_enabled: e.target.checked })} data-testid="quiz-ranking-enabled-check" /> Ranking público ativo (para este concurso)
+            </label>
+            <label className="text-xs font-semibold text-[#0B1D3A]/70">Nº de alunos no ranking
+              <select value={String(form.ranking_top_n ?? 10)} disabled={form.ranking_enabled === false} onChange={(e) => setForm({ ...form, ranking_top_n: parseInt(e.target.value, 10) })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal disabled:opacity-50" data-testid="quiz-ranking-topn-select">
+                <option value="10">Top 10</option>
+                <option value="20">Top 20</option>
+                <option value="50">Top 50</option>
+                <option value="100">Top 100</option>
+                <option value="0">Todos</option>
+              </select>
+            </label>
+          </div>
+        )}
         <div className="rounded-xl border border-[#0B1D3A]/10 p-3 space-y-2" data-testid="quiz-icon-config">
           <p className="text-xs font-semibold text-[#0B1D3A]/70">Ícone do botão (cada prova pode ter um ícone e cor diferentes)</p>
           <div className="flex flex-wrap items-center gap-2">

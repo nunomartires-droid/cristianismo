@@ -35,6 +35,8 @@ class QuizCreate(BaseModel):
     icon_color: str = ""             # hex color for the card icon (empty = auto-cycle)
     price_eur: float = 0
     price_gbp: float = 0
+    ranking_enabled: bool = True
+    ranking_top_n: int = 10
 
 
 class QuizUpdate(BaseModel):
@@ -49,6 +51,8 @@ class QuizUpdate(BaseModel):
     icon_color: Optional[str] = None
     price_eur: Optional[float] = None
     price_gbp: Optional[float] = None
+    ranking_enabled: Optional[bool] = None
+    ranking_top_n: Optional[int] = None
 
 
 class QuestionCreate(BaseModel):

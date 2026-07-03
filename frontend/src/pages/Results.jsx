@@ -17,7 +17,7 @@ export default function Results() {
 
   useEffect(() => {
     api.get("/quizzes", { params: { type: "competition" } }).then((r) => {
-      const list = r.data || [];
+      const list = (r.data || []).filter((q) => q.ranking_enabled !== false);
       setQuizzes(list);
       const params = new URLSearchParams(window.location.search);
       const wanted = params.get("quiz");

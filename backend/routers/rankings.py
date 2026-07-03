@@ -8,7 +8,13 @@ from core import api, db, _clean, _ensure_admin
 @api.get("/rankings/{quiz_id}")
 async def get_rankings(quiz_id: str):
     settings = await db.settings.find_one({"id": "global"}) or {}
-    top_n = settings.get("ranking_top_n", 10)
+    quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0}) or {}
+    # Per-quiz public ranking: can be disabled and can define how many appear.
+    if quiz.get("ranking_enabled") is False:
+        return []
+    top_n = quiz.get("ranking_top_n")
+    if top_n is None:
+        top_n = settings.get("ranking_top_n", 10)
     show_school = settings.get("show_school_in_ranking", True)
     # Completed participants ranked by ascending final time; timed-out always last (no seconds).
     completed = await db.participations.find(
