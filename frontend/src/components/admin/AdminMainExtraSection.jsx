@@ -49,9 +49,24 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
         <label className="block text-sm">Logo text (EN)
           <input value={form.header_brand_title_en || ""} onChange={(e) => set("header_brand_title_en", e.target.value)} placeholder="e.g.: X-MATHS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-text-en" />
         </label>
+        <label className="block text-sm">Subtítulo junto ao logo (PT)
+          <input value={form.header_brand_subtitle_pt || ""} onChange={(e) => set("header_brand_subtitle_pt", e.target.value)} placeholder="ex.: EDITORES" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-subtitle-pt" />
+        </label>
+        <label className="block text-sm">Subtitle next to logo (EN)
+          <input value={form.header_brand_subtitle_en || ""} onChange={(e) => set("header_brand_subtitle_en", e.target.value)} placeholder="e.g.: PUBLISHERS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-subtitle-en" />
+        </label>
+        <label className="block text-sm">Texto extra junto ao logo (PT)
+          <input value={form.header_extra_text_pt || ""} onChange={(e) => set("header_extra_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-extra-pt" />
+        </label>
+        <label className="block text-sm">Extra text next to logo (EN)
+          <input value={form.header_extra_text_en || ""} onChange={(e) => set("header_extra_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-extra-en" />
+        </label>
         <label className="block text-sm md:col-span-2">Link do logo (URL ou âncora)
           <input value={form.header_logo_link || ""} onChange={(e) => set("header_logo_link", e.target.value)} placeholder="/ (predefinido = topo da página)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-link-input" />
           <span className="block text-xs text-[#0B1D3A]/50 mt-1">Para onde o logo aponta quando clicado. Vazio = início (/). Ex.: /, https://eudactica.com, #hero.</span>
+        </label>
+        <label className="block text-sm md:col-span-2">Link da marca (abre em novo separador) — opcional
+          <input value={form.header_brand_url || ""} onChange={(e) => set("header_brand_url", e.target.value)} placeholder="https://eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-brand-url" />
         </label>
       </div>
 
