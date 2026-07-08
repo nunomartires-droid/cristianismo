@@ -3,6 +3,20 @@ import api from "../lib/api";
 
 const AppContext = createContext(null);
 
+// For BR: any "*_br" field (when non-empty) fills the "*_pt" slot so every
+// component that reads the PT field automatically shows the BR content. Falls
+// back to PT when a BR value is not set. Recurses into nested objects/arrays.
+function localizeForBr(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(localizeForBr);
+  const out = {};
+  for (const k of Object.keys(obj)) out[k] = localizeForBr(obj[k]);
+  for (const k of Object.keys(obj)) {
+    if (k.endsWith("_br") && obj[k]) out[`${k.slice(0, -3)}_pt`] = obj[k];
+  }
+  return out;
+}
+
 export function AppProvider({ children }) {
   const [lang, setLang] = useState(localStorage.getItem("lang") || "pt");
   const [texts, setTexts] = useState({});

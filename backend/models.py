@@ -1,6 +1,6 @@
 """Shared Pydantic request/response models used across route modules."""
 from typing import Optional, List
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 
@@ -23,6 +23,7 @@ class AccountLogin(BaseModel):
 
 
 class QuizCreate(BaseModel):
+    model_config = ConfigDict(extra="allow")
     name_pt: str
     name_en: str
     type: str  # "training" or "competition"
@@ -40,6 +41,7 @@ class QuizCreate(BaseModel):
 
 
 class QuizUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
     name_pt: Optional[str] = None
     name_en: Optional[str] = None
     active: Optional[bool] = None
@@ -56,6 +58,7 @@ class QuizUpdate(BaseModel):
 
 
 class QuestionCreate(BaseModel):
+    model_config = ConfigDict(extra="allow")
     image_path: str
     question_pt: str
     question_en: str
@@ -69,6 +72,7 @@ class QuestionCreate(BaseModel):
 
 
 class QuestionUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
     image_path: Optional[str] = None
     question_pt: Optional[str] = None
     question_en: Optional[str] = None
@@ -132,6 +136,7 @@ class SiteTextUpdate(BaseModel):
 
 
 class SettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="allow")
     snow_enabled: Optional[bool] = None
     confetti_enabled: Optional[bool] = None
     lights_enabled: Optional[bool] = None
