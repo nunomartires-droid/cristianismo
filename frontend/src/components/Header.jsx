@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
-import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X } from "lucide-react";
+import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X, ChevronDown } from "lucide-react";
 import Countdown from "./Countdown";
 import HeaderLogoRing, { ringConfigFromSettings } from "./HeaderLogoRing";
 import { RoundFlag } from "./RoundFlag";
@@ -18,6 +18,14 @@ export default function Header() {
   const autohide = !!settings.header_autohide;
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [ptOpen, setPtOpen] = useState(false);
+
+  useEffect(() => {
+    if (!ptOpen) return;
+    const close = () => setPtOpen(false);
+    document.addEventListener("click", close);
+    return () => document.removeEventListener("click", close);
+  }, [ptOpen]);
   const hasAdmin = typeof window !== "undefined" && !!localStorage.getItem("admin_token");
 
   const adminLogout = () => { localStorage.removeItem("admin_token"); window.location.href = "/"; };
@@ -168,24 +176,49 @@ export default function Header() {
           {/* Language pills (configurable) */}
           {(() => {
             const showLabels = settings.header_lang_show_labels !== false;
-            const items = [
-              { l: "pt", flag: "eu", defLabel: "PT" },
-              { l: "br", flag: "br", defLabel: "PT" },
-              { l: "en", flag: "gb", defLabel: "EN" },
-            ].filter((x) => settings[`header_lang_${x.l}_enabled`] !== false);
-            if (items.length === 0) return null;
+            const base = "h-9 px-2.5 rounded-full text-xs font-extrabold uppercase transition-colors flex items-center gap-1.5";
+            const cls = (active) => `${base} ${active ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`;
+            const hasFlag = (l) => settings[`header_lang_${l}_flag`] !== false;
+            const ptVariants = [
+              { l: "pt", flag: "eu", name: "Português (Europa)" },
+              { l: "br", flag: "br", name: "Português (Brasil)" },
+            ].filter((v) => settings[`header_lang_${v.l}_enabled`] !== false);
+            const enOn = settings.header_lang_en_enabled !== false;
+            if (ptVariants.length === 0 && !enOn) return null;
+            const ptActive = lang === "pt" || lang === "br";
+            const current = ptVariants.find((v) => v.l === lang) || ptVariants[0];
+            const ptLabel = settings.header_lang_pt_label ?? "PT";
             return (
               <div className="flex items-center gap-1" data-testid="language-switcher">
-                {items.map(({ l, flag, defLabel }) => {
-                  const label = settings[`header_lang_${l}_label`] ?? defLabel;
-                  const showFlag = settings[`header_lang_${l}_flag`] !== false;
-                  return (
-                    <button key={l} onClick={() => chooseLang(l)} data-testid={`lang-${l}`}
-                      className={`h-9 px-2.5 rounded-full text-xs font-extrabold uppercase transition-colors flex items-center gap-1.5 ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
-                      {showFlag && <RoundFlag code={flag} size={18} />} {showLabels && label}
+                {ptVariants.length === 1 && (
+                  <button onClick={() => chooseLang(ptVariants[0].l)} data-testid={`lang-${ptVariants[0].l}`} className={cls(ptActive)}>
+                    {hasFlag(ptVariants[0].l) && <RoundFlag code={ptVariants[0].flag} size={18} />} {showLabels && ptLabel}
+                  </button>
+                )}
+                {ptVariants.length >= 2 && (
+                  <div className="relative">
+                    <button type="button" onClick={(e) => { e.stopPropagation(); setPtOpen((o) => !o); }} data-testid="lang-pt-combo" aria-haspopup="listbox" aria-expanded={ptOpen} className={cls(ptActive)}>
+                      {current && hasFlag(current.l) && <RoundFlag code={current.flag} size={18} />} {showLabels && ptLabel}
+                      <ChevronDown size={14} className={`transition-transform ${ptOpen ? "rotate-180" : ""}`} />
                     </button>
-                  );
-                })}
+                    {ptOpen && (
+                      <div className="absolute right-0 mt-1.5 min-w-[190px] rounded-xl bg-white border border-[#0B1D3A]/10 shadow-xl overflow-hidden z-50" role="listbox" data-testid="lang-pt-menu">
+                        {ptVariants.map((v) => (
+                          <button key={v.l} type="button" role="option" aria-selected={lang === v.l}
+                            onClick={(e) => { e.stopPropagation(); chooseLang(v.l); setPtOpen(false); }} data-testid={`lang-${v.l}`}
+                            className={`w-full flex items-center gap-2 px-3 py-2 text-left text-sm font-semibold transition-colors ${lang === v.l ? "bg-[#1B5E3A]/10 text-[#1B5E3A]" : "text-[#0B1D3A]/75 hover:bg-[#0B1D3A]/5"}`}>
+                            <RoundFlag code={v.flag} size={20} /> {v.name}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {enOn && (
+                  <button onClick={() => chooseLang("en")} data-testid="lang-en" className={cls(lang === "en")}>
+                    {hasFlag("en") && <RoundFlag code="gb" size={18} />} {showLabels && (settings.header_lang_en_label ?? "EN")}
+                  </button>
+                )}
               </div>
             );
           })()}
