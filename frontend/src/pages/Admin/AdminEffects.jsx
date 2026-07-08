@@ -240,6 +240,30 @@ export default function AdminEffects() {
                 <label className="block text-sm font-semibold">Caption above buttons (EN)
                   <input value={form.intro_caption_en ?? "Choose your language"} onChange={(e) => set("intro_caption_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-caption-en" />
                 </label>
+                <label className="block text-sm font-semibold">1.º ecrã — botão Português
+                  <input value={form.intro_btn_pt_label ?? "Português"} onChange={(e) => set("intro_btn_pt_label", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-btn-pt-label" />
+                </label>
+                <label className="block text-sm font-semibold">1.º ecrã — botão English
+                  <input value={form.intro_btn_en_label ?? "English"} onChange={(e) => set("intro_btn_en_label", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-btn-en-label" />
+                </label>
+                <label className="block text-sm font-semibold">2.º ecrã (variante) — legenda (PT)
+                  <input value={form.intro_variant_caption_pt ?? "Português — escolhe a variante"} onChange={(e) => set("intro_variant_caption_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-variant-caption-pt" />
+                </label>
+                <label className="block text-sm font-semibold">2.º ecrã (variante) — legenda (EN)
+                  <input value={form.intro_variant_caption_en ?? "Portuguese — choose the variant"} onChange={(e) => set("intro_variant_caption_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-variant-caption-en" />
+                </label>
+                <label className="block text-sm font-semibold">Botão — Português (Europa)
+                  <input value={form.intro_variant_eu_label ?? "Português (Europa)"} onChange={(e) => set("intro_variant_eu_label", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-variant-eu-label" />
+                </label>
+                <label className="block text-sm font-semibold">Botão — Português (Brasil)
+                  <input value={form.intro_variant_br_label ?? "Português (Brasil)"} onChange={(e) => set("intro_variant_br_label", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-variant-br-label" />
+                </label>
+                <label className="block text-sm font-semibold">Botão "Voltar" (PT)
+                  <input value={form.intro_back_label_pt ?? "Voltar"} onChange={(e) => set("intro_back_label_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-back-label-pt" />
+                </label>
+                <label className="block text-sm font-semibold">"Back" button (EN)
+                  <input value={form.intro_back_label_en ?? "Back"} onChange={(e) => set("intro_back_label_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-back-label-en" />
+                </label>
               </div>
             )}
             <p className="text-xs text-[#0B1D3A]/50">A intro surge sobre um fundo escurecido com a imagem em zoom; ao fim do tempo definido (ou ao clicar) desaparece com o efeito escolhido.</p>

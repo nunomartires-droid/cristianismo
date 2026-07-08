@@ -38,6 +38,17 @@ export default function IntroSplash() {
   const captionPt = settings?.intro_caption_pt ?? "Escolhe o teu idioma";
   const captionEn = settings?.intro_caption_en ?? "Choose your language";
   const caption = lang === "en" ? captionEn : captionPt;
+  // Editable labels for the language-selection screens (fallback to defaults).
+  const lblPt = settings?.intro_btn_pt_label || "Português";
+  const lblEn = settings?.intro_btn_en_label || "English";
+  const variantCaption = lang === "en"
+    ? (settings?.intro_variant_caption_en || "Portuguese — choose the variant")
+    : (settings?.intro_variant_caption_pt || "Português — escolhe a variante");
+  const lblEu = settings?.intro_variant_eu_label || "Português (Europa)";
+  const lblBr = settings?.intro_variant_br_label || "Português (Brasil)";
+  const backLbl = lang === "en"
+    ? (settings?.intro_back_label_en || "Back")
+    : (settings?.intro_back_label_pt || "Voltar");
 
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -121,29 +132,29 @@ export default function IntroSplash() {
             <div className="intro-lang-row">
               <button type="button" className="intro-lang-btn intro-lang-pt"
                 onClick={(e) => { e.stopPropagation(); setIntroStep("pt"); }} data-testid="intro-lang-pt">
-                Português
+                {lblPt}
               </button>
               <button type="button" className="intro-lang-btn intro-lang-en"
                 onClick={(e) => { e.stopPropagation(); selectLang("en"); }} data-testid="intro-lang-en">
-                English
+                {lblEn}
               </button>
             </div>
           ) : (
             <>
-              <p className="intro-caption">{lang === "en" ? "Portuguese — choose the variant" : "Português — escolhe a variante"}</p>
+              <p className="intro-caption">{variantCaption}</p>
               <div className="intro-lang-row">
                 <button type="button" className="intro-lang-btn intro-lang-flag intro-lang-pt"
                   onClick={(e) => { e.stopPropagation(); selectLang("pt"); }} data-testid="intro-lang-pt-eu">
-                  <RoundFlag code="eu" size={24} /> Português (Europa)
+                  <RoundFlag code="eu" size={24} /> {lblEu}
                 </button>
                 <button type="button" className="intro-lang-btn intro-lang-flag intro-lang-br"
                   onClick={(e) => { e.stopPropagation(); selectLang("br"); }} data-testid="intro-lang-pt-br">
-                  <RoundFlag code="br" size={24} /> Português (Brasil)
+                  <RoundFlag code="br" size={24} /> {lblBr}
                 </button>
               </div>
               <button type="button" className="intro-back-btn"
                 onClick={(e) => { e.stopPropagation(); setIntroStep("main"); }} data-testid="intro-lang-back">
-                ← {lang === "en" ? "Back" : "Voltar"}
+                ← {backLbl}
               </button>
             </>
           )}
