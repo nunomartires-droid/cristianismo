@@ -165,15 +165,30 @@ export default function Header() {
 
           <span className="h-9 w-px bg-[#0B1D3A]/10 mx-1" />
 
-          {/* Language pills */}
-          <div className="flex items-center gap-1" data-testid="language-switcher">
-            {[{ l: "pt", label: "PT", flag: "eu" }, { l: "br", label: "PT", flag: "br" }, { l: "en", label: "EN", flag: "gb" }].map(({ l, label, flag }) => (
-              <button key={l} onClick={() => chooseLang(l)} data-testid={`lang-${l}`}
-                className={`h-9 px-2.5 rounded-full text-xs font-extrabold uppercase transition-colors flex items-center gap-1.5 ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
-                <RoundFlag code={flag} size={18} /> {label}
-              </button>
-            ))}
-          </div>
+          {/* Language pills (configurable) */}
+          {(() => {
+            const showFlags = settings.header_lang_show_flags !== false;
+            const showLabels = settings.header_lang_show_labels !== false;
+            const items = [
+              { l: "pt", flag: "eu", defLabel: "PT" },
+              { l: "br", flag: "br", defLabel: "PT" },
+              { l: "en", flag: "gb", defLabel: "EN" },
+            ].filter((x) => settings[`header_lang_${x.l}_enabled`] !== false);
+            if (items.length === 0) return null;
+            return (
+              <div className="flex items-center gap-1" data-testid="language-switcher">
+                {items.map(({ l, flag, defLabel }) => {
+                  const label = settings[`header_lang_${l}_label`] ?? defLabel;
+                  return (
+                    <button key={l} onClick={() => chooseLang(l)} data-testid={`lang-${l}`}
+                      className={`h-9 px-2.5 rounded-full text-xs font-extrabold uppercase transition-colors flex items-center gap-1.5 ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
+                      {showFlags && <RoundFlag code={flag} size={18} />} {showLabels && label}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
 
           {hasAdmin && (
             <>

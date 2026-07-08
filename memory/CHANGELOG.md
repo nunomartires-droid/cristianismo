@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-07-08 — Intro (seleção de idioma) e seletor do cabeçalho editáveis
+- **IntroSplash** (`IntroSplash.jsx` + `AdminEffects.jsx`): textos do ecrã de seleção de idioma agora editáveis em Admin → Efeitos → Intro → "Seleção de idioma": botões do 1.º ecrã (Português/English), legenda do 2.º ecrã "variante" (PT/EN), botões "Português (Europa)"/"(Brasil)" e botão "Voltar" (PT/EN). Novos settings: `intro_btn_pt_label`, `intro_btn_en_label`, `intro_variant_caption_pt/en`, `intro_variant_eu_label`, `intro_variant_br_label`, `intro_back_label_pt/en`.
+- **Seletor de idioma do cabeçalho** (`Header.jsx` + `AdminMainExtraSection.jsx`): configurável em Definições principal → "Seletor de idioma (cabeçalho)" — ativar/ocultar cada idioma (`header_lang_{pt,br,en}_enabled`), editar o texto de cada botão (`header_lang_{...}_label`), e mostrar/ocultar bandeiras/texto (`header_lang_show_flags`, `header_lang_show_labels`). VERIFICADO e2e (desativar BR remove o botão; rótulo EN alterado reflete no cabeçalho). Bandeiras continuam ícones fixos (UE/BR/GB).
+
+
 ## 2026-07-08 — PT-BR (Fase 2 COMPLETA): edição BR em todo o admin + render no site
 - **AppContext**: `settings` público agora é localizado quando `lang==='br'` via `localizeForBr` (qualquer `*_br` não-vazio preenche o slot `*_pt`, com fallback PT). Exposto `settingsRaw` (cru) para os editores admin não corromperem o PT ao gravar. `t()` para BR passa a fazer fallback PT→EN→chave (confirmado pelo utilizador: BR vazio mostra PT-EU). `localizeForBr` exportado.
 - **Admin usa `settingsRaw`**: AdminMainSettings, AdminEffects, AdminPayments, AdminQuizAppearance, AdminSettings, AdminQuestions.
