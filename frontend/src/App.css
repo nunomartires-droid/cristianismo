@@ -413,9 +413,10 @@ html { scroll-padding-top: 150px; }
 }
 .intro-lang-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
 .intro-lang-btn {
-  padding: 14px 40px; border: none; border-radius: 9999px;
+  padding: 14px 34px; border: none; border-radius: 9999px;
   font-family: "Fredoka", system-ui, sans-serif; font-weight: 700; font-size: 1.1rem;
   letter-spacing: 0.02em; cursor: pointer; color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
   box-shadow: 0 8px 0 rgba(0, 0, 0, 0.28), 0 14px 32px -8px rgba(0, 0, 0, 0.55);
   transition: transform 0.15s ease, background-color 0.15s ease;
   animation: intro-btn-pulse 1.5s ease-in-out infinite;
@@ -424,8 +425,16 @@ html { scroll-padding-top: 150px; }
 .intro-lang-pt:hover { background: #35b76b; }
 .intro-lang-en { background: #005F73; }
 .intro-lang-en:hover { background: #00758f; }
+.intro-lang-br { background: #1B8A3A; }
+.intro-lang-br:hover { background: #1fa145; }
 .intro-lang-btn:hover { transform: translateY(-2px); }
 .intro-lang-btn:active { transform: translateY(4px); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.28); }
+.intro-back-btn {
+  margin-top: 6px; background: transparent; border: none; color: rgba(255,255,255,0.85);
+  font-family: "Nunito", system-ui, sans-serif; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+  padding: 6px 12px; border-radius: 9999px; transition: background-color 0.15s ease;
+}
+.intro-back-btn:hover { background: rgba(255,255,255,0.12); }
 
 @media (prefers-reduced-motion: reduce) {
   .home-btn, .home-btn * { animation: none !important; }

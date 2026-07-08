@@ -24,7 +24,7 @@ export default function AdminTexts() {
   const save = async (key) => {
     const entry = draft[key];
     try {
-      await api.put("/admin/texts", { key, pt: entry.pt, en: entry.en });
+      await api.put("/admin/texts", { key, pt: entry.pt, en: entry.en, br: entry.br || "" });
       toast.success(`Guardado: ${key}`);
       await refreshTexts();
     } catch (e) {
@@ -35,8 +35,8 @@ export default function AdminTexts() {
   const saveAll = async () => {
     const keys = Object.keys(draft);
     for (const k of keys) {
-      if (!texts[k] || texts[k].pt !== draft[k].pt || texts[k].en !== draft[k].en) {
-        await api.put("/admin/texts", { key: k, pt: draft[k].pt, en: draft[k].en });
+      if (!texts[k] || texts[k].pt !== draft[k].pt || texts[k].en !== draft[k].en || (texts[k].br || "") !== (draft[k].br || "")) {
+        await api.put("/admin/texts", { key: k, pt: draft[k].pt, en: draft[k].en, br: draft[k].br || "" });
       }
     }
     toast.success("Todos os textos guardados");
@@ -51,7 +51,8 @@ export default function AdminTexts() {
     return (
       k.toLowerCase().includes(f) ||
       (entry.pt || "").toLowerCase().includes(f) ||
-      (entry.en || "").toLowerCase().includes(f)
+      (entry.en || "").toLowerCase().includes(f) ||
+      (entry.br || "").toLowerCase().includes(f)
     );
   });
 
@@ -62,7 +63,7 @@ export default function AdminTexts() {
         <Save size={18}/> Guardar tudo
       </button>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Textos do Site (PT/EN)</h1>
+        <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Textos do Site (PT / EN / BR)</h1>
         <button onClick={saveAll} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF6B6B] text-white font-bold"><Save size={16}/> Guardar tudo</button>
       </div>
 
@@ -84,14 +85,22 @@ export default function AdminTexts() {
         {filtered.map((key) => (
           <div key={key} className="rounded-xl bg-white p-4 border border-[#0B1D3A]/5">
             <p className="text-xs font-mono text-[#0B1D3A]/50 mb-2">{key}</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <textarea
                 value={draft[key]?.pt || ""}
                 onChange={(e) => setVal(key, "pt", e.target.value)}
                 rows="2"
-                placeholder="PT"
+                placeholder="PT (Europa)"
                 className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm"
                 data-testid={`text-pt-${key}`}
+              />
+              <textarea
+                value={draft[key]?.br || ""}
+                onChange={(e) => setVal(key, "br", e.target.value)}
+                rows="2"
+                placeholder="BR (Brasil)"
+                className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm"
+                data-testid={`text-br-${key}`}
               />
               <textarea
                 value={draft[key]?.en || ""}

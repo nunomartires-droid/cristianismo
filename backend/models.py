@@ -128,6 +128,7 @@ class SiteTextUpdate(BaseModel):
     key: str
     pt: str
     en: str
+    br: Optional[str] = ""
 
 
 class SettingsUpdate(BaseModel):

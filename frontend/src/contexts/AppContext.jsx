@@ -72,10 +72,17 @@ export function AppProvider({ children }) {
     setLang(next);
     localStorage.setItem("lang", next);
   };
+  const chooseLang = (l) => {
+    setLang(l);
+    localStorage.setItem("lang", l);
+  };
 
   const t = (key, fallback = "") => {
     const entry = texts[key];
     if (!entry) return fallback || key;
+    // BR is strict (no PT fallback) per requirement: if the BR text is empty,
+    // fall back to the code default / key, not to the European PT text.
+    if (lang === "br") return entry.br || fallback || key;
     return entry[lang] || entry.pt || entry.en || fallback || key;
   };
 
@@ -85,6 +92,7 @@ export function AppProvider({ children }) {
         lang,
         setLang,
         switchLang,
+        chooseLang,
         texts,
         refreshTexts,
         settings,

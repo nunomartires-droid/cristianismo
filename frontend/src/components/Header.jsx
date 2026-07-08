@@ -5,9 +5,10 @@ import { useAccount } from "../contexts/AccountContext";
 import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X } from "lucide-react";
 import Countdown from "./Countdown";
 import HeaderLogoRing, { ringConfigFromSettings } from "./HeaderLogoRing";
+import { RoundFlag } from "./RoundFlag";
 
 export default function Header() {
-  const { lang, switchLang, t, settings } = useApp();
+  const { lang, chooseLang, t, settings } = useApp();
   const { account } = useAccount();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,7 +20,6 @@ export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const hasAdmin = typeof window !== "undefined" && !!localStorage.getItem("admin_token");
 
-  const setLangTo = (target) => { if (lang !== target) switchLang(); };
   const adminLogout = () => { localStorage.removeItem("admin_token"); window.location.href = "/"; };
 
   useEffect(() => {
@@ -167,10 +167,10 @@ export default function Header() {
 
           {/* Language pills */}
           <div className="flex items-center gap-1" data-testid="language-switcher">
-            {["pt", "en"].map((l) => (
-              <button key={l} onClick={() => setLangTo(l)} data-testid={`lang-${l}`}
-                className={`h-9 min-w-9 px-3 rounded-full text-xs font-extrabold uppercase transition-colors ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
-                {l}
+            {[{ l: "pt", label: "PT", flag: "eu" }, { l: "br", label: "PT", flag: "br" }, { l: "en", label: "EN", flag: "gb" }].map(({ l, label, flag }) => (
+              <button key={l} onClick={() => chooseLang(l)} data-testid={`lang-${l}`}
+                className={`h-9 px-2.5 rounded-full text-xs font-extrabold uppercase transition-colors flex items-center gap-1.5 ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
+                <RoundFlag code={flag} size={18} /> {label}
               </button>
             ))}
           </div>
