@@ -167,7 +167,6 @@ export default function Header() {
 
           {/* Language pills (configurable) */}
           {(() => {
-            const showFlags = settings.header_lang_show_flags !== false;
             const showLabels = settings.header_lang_show_labels !== false;
             const items = [
               { l: "pt", flag: "eu", defLabel: "PT" },
@@ -179,10 +178,11 @@ export default function Header() {
               <div className="flex items-center gap-1" data-testid="language-switcher">
                 {items.map(({ l, flag, defLabel }) => {
                   const label = settings[`header_lang_${l}_label`] ?? defLabel;
+                  const showFlag = settings[`header_lang_${l}_flag`] !== false;
                   return (
                     <button key={l} onClick={() => chooseLang(l)} data-testid={`lang-${l}`}
                       className={`h-9 px-2.5 rounded-full text-xs font-extrabold uppercase transition-colors flex items-center gap-1.5 ${lang === l ? "bg-[#1B5E3A] text-white" : "bg-white border-2 border-[#0B1D3A]/15 text-[#0B1D3A]/70 hover:border-[#1B5E3A] hover:text-[#1B5E3A]"}`}>
-                      {showFlags && <RoundFlag code={flag} size={18} />} {showLabels && label}
+                      {showFlag && <RoundFlag code={flag} size={18} />} {showLabels && label}
                     </button>
                   );
                 })}

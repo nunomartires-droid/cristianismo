@@ -153,25 +153,25 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
       <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Seletor de idioma (cabeçalho)</h2>
       <p className="text-xs text-[#0B1D3A]/50 -mt-2">Ativa/oculta cada idioma, edita o texto de cada botão e mostra/oculta as bandeiras.</p>
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.header_lang_show_flags !== false} onChange={(e) => set("header_lang_show_flags", e.target.checked)} data-testid="header-lang-show-flags" /> Mostrar bandeiras</label>
-          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.header_lang_show_labels !== false} onChange={(e) => set("header_lang_show_labels", e.target.checked)} data-testid="header-lang-show-labels" /> Mostrar texto</label>
+        <div className="grid grid-cols-1 gap-3">
+          <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={form.header_lang_show_labels !== false} onChange={(e) => set("header_lang_show_labels", e.target.checked)} data-testid="header-lang-show-labels" /> Mostrar texto dos botões</label>
         </div>
         {[
           ["pt", "Português (Europa)", "PT"],
           ["br", "Português (Brasil)", "PT"],
           ["en", "English", "EN"],
         ].map(([code, name, defLabel]) => (
-          <div key={code} className="flex items-center gap-3 rounded-xl border border-[#0B1D3A]/10 p-3">
+          <div key={code} className="flex items-center gap-3 rounded-xl border border-[#0B1D3A]/10 p-3 flex-wrap">
             <button type="button" onClick={() => set(`header_lang_${code}_enabled`, form[`header_lang_${code}_enabled`] === false)} data-testid={`header-lang-${code}-toggle`}
               className={`w-12 h-7 rounded-full transition shrink-0 ${form[`header_lang_${code}_enabled`] !== false ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}>
               <span className={`absolute top-1 ${form[`header_lang_${code}_enabled`] !== false ? "left-6" : "left-1"} w-5 h-5 rounded-full bg-white transition-all`} />
             </button>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[160px]">
               <p className="text-sm font-semibold text-[#0B1D3A]">{name}</p>
               <input value={form[`header_lang_${code}_label`] ?? defLabel} onChange={(e) => set(`header_lang_${code}_label`, e.target.value)} placeholder={defLabel}
                 className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid={`header-lang-${code}-label`} />
             </div>
+            <label className="flex items-center gap-2 text-sm font-semibold shrink-0"><input type="checkbox" checked={form[`header_lang_${code}_flag`] !== false} onChange={(e) => set(`header_lang_${code}_flag`, e.target.checked)} data-testid={`header-lang-${code}-flag`} /> Bandeira</label>
           </div>
         ))}
       </div>
