@@ -14,6 +14,7 @@ const EMPTY = {
   question_en: "",
   options_pt: ["", "", "", "", ""],
   options_en: ["", "", "", "", ""],
+  options_br: ["", "", "", "", ""],
   correct_index: 0,
   max_time_seconds: 60,
   penalty_seconds: 10,
@@ -23,12 +24,13 @@ const EMPTY = {
 
 export default function AdminQuestions() {
   const { quizId } = useParams();
-  const { settings } = useApp();
+  const { settingsRaw: settings } = useApp();
   const [questions, setQuestions] = useState([]);
   const [form, setForm] = useState(EMPTY);
   const [editingId, setEditingId] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [pvLang, setPvLang] = useState("pt");
+  const [transLang, setTransLang] = useState("en");
   const [importOpen, setImportOpen] = useState(false);
   const [otherQuizzes, setOtherQuizzes] = useState([]);
   const [srcQuizId, setSrcQuizId] = useState("");
@@ -134,9 +136,10 @@ export default function AdminQuestions() {
     setForm({ ...EMPTY, ...q });
   };
 
-  const setOpt = (lang, i, v) => {
-    const key = lang === "pt" ? "options_pt" : "options_en";
-    const arr = [...form[key]];
+  const setOpt = (lg, i, v) => {
+    const key = `options_${lg}`;
+    const arr = [...(form[key] || [])];
+    while (arr.length < (form.options_pt || []).length) arr.push("");
     arr[i] = v;
     setForm({ ...form, [key]: arr });
   };
@@ -156,8 +159,8 @@ export default function AdminQuestions() {
   const pvAnsPalette = paletteFromColor(settings?.quiz_answer_color || "snow");
   const pvImageUrl = form.image_path ? `${backendUrl}/api/files/${form.image_path}` : null;
   const pvIsEn = pvLang === "en";
-  const pvQuestionText = pvIsEn ? form.question_en : form.question_pt;
-  const pvOptsSrc = pvIsEn ? (form.options_en || []) : (form.options_pt || []);
+  const pvQuestionText = pvLang === "en" ? form.question_en : (pvLang === "br" ? (form.question_br || form.question_pt) : form.question_pt);
+  const pvOptsSrc = pvLang === "en" ? (form.options_en || []) : (pvLang === "br" ? (form.options_pt || []).map((o, i) => (form.options_br && form.options_br[i]) || o) : (form.options_pt || []));
   const pvOptions = pvOptsSrc.map((o, i) => ({ o, i })).filter(({ o }) => o && String(o).trim());
 
   return (
@@ -190,9 +193,18 @@ export default function AdminQuestions() {
           </div>
         </div>
 
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-[#0B1D3A]/50">PT é a base. A tradução (BR/EN) é opcional — se vazia, o site usa o PT.</p>
+          <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold" data-testid="question-trans-lang">
+            {[["en", "EN"], ["br", "BR"]].map(([v, l]) => (
+              <button key={v} type="button" onClick={() => setTransLang(v)} data-testid={`question-trans-lang-${v}`}
+                className={`px-3 py-1 ${transLang === v ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{l}</button>
+            ))}
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <textarea placeholder="Pergunta (PT)" value={form.question_pt} onChange={(e) => setForm({ ...form, question_pt: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" rows="2" data-testid="question-pt-input" />
-          <textarea placeholder="Question (EN)" value={form.question_en} onChange={(e) => setForm({ ...form, question_en: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" rows="2" data-testid="question-en-input" />
+          <textarea placeholder={`Pergunta (${transLang.toUpperCase()})`} value={form[`question_${transLang}`] || ""} onChange={(e) => setForm({ ...form, [`question_${transLang}`]: e.target.value })} required={transLang === "en"} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" rows="2" data-testid="question-en-input" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -207,10 +219,10 @@ export default function AdminQuestions() {
             ))}
           </div>
           <div className="space-y-2">
-            <p className="text-sm font-semibold">Options (EN)</p>
-            <p className="text-xs text-[#0B1D3A]/50">Leave unused ones blank (min. 2 options).</p>
-            {form.options_en.map((opt, i) => (
-              <input key={i} value={opt} onChange={(e) => setOpt("en", i, e.target.value)} placeholder={`Option ${String.fromCharCode(65 + i)} (optional)`} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-en-${i}`} />
+            <p className="text-sm font-semibold">Opções ({transLang.toUpperCase()})</p>
+            <p className="text-xs text-[#0B1D3A]/50">Deixa em branco para usar o PT.</p>
+            {(form.options_pt || []).map((_, i) => (
+              <input key={i} value={(form[`options_${transLang}`] || [])[i] || ""} onChange={(e) => setOpt(transLang, i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-en-${i}`} />
             ))}
           </div>
         </div>
@@ -238,7 +250,7 @@ export default function AdminQuestions() {
           </span>
           <div className="flex items-center gap-3">
             <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold" data-testid="preview-lang-toggle">
-              {["pt", "en"].map((lg) => (
+              {["pt", "br", "en"].map((lg) => (
                 <button key={lg} type="button" onClick={() => setPvLang(lg)} data-testid={`preview-lang-${lg}`}
                   className={`px-3 py-1 transition-colors ${pvLang === lg ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60 hover:text-[#0B1D3A]"}`}>
                   {lg.toUpperCase()}

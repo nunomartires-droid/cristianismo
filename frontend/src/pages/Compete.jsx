@@ -34,7 +34,7 @@ export default function Compete() {
     try {
       const { data } = await api.post("/play/compete/login", { username, password, lang });
       setQuizId(data.quiz_id);
-      setQuizName(lang === "pt" ? data.quiz_name_pt : data.quiz_name_en);
+      setQuizName(lang === "en" ? data.quiz_name_en : (data.quiz_name_br || data.quiz_name_pt));
       if (data.already_used && data.result) {
         setResult(data.result);
         setStep(3);

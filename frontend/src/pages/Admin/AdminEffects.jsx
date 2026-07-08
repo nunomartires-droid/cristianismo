@@ -54,7 +54,7 @@ function IntroPreview({ form, backendUrl, onClose }) {
 }
 
 export default function AdminEffects() {
-  const { settings, refreshSettings } = useApp();
+  const { settingsRaw: settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);

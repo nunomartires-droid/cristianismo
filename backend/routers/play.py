@@ -47,6 +47,7 @@ async def compete_login(body: CompeteLogin):
         "quiz_id": cred["quiz_id"],
         "quiz_name_pt": quiz.get("name_pt", "") if quiz else "",
         "quiz_name_en": quiz.get("name_en", "") if quiz else "",
+        "quiz_name_br": quiz.get("name_br", "") if quiz else "",
         "already_used": bool(existing),
     }
     if existing:

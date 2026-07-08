@@ -37,7 +37,7 @@ function Slider({ label, value, min, max, step = 1, suffix, onChange, testId }) 
 }
 
 export default function AdminQuizAppearance() {
-  const { settings, refreshSettings } = useApp();
+  const { settingsRaw: settings, refreshSettings } = useApp();
   const [imageWidth, setImageWidth] = useState(70);
   const [questionPx, setQuestionPx] = useState(22);
   const [answerPx, setAnswerPx] = useState(16);

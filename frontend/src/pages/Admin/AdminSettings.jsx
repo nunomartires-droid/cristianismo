@@ -6,7 +6,7 @@ import { Save, Image as ImageIcon, Music, Volume2, Languages } from "lucide-reac
 import AdminContentSection from "../../components/admin/AdminContentSection";
 
 export default function AdminSettings({ variant = "base" }) {
-  const { settings, refreshSettings } = useApp();
+  const { settingsRaw: settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
   const [previewLang, setPreviewLang] = useState("pt");
   const [syncing, setSyncing] = useState(false);

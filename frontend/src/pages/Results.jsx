@@ -34,7 +34,7 @@ export default function Results() {
 
   const tr = (pt, en) => (lang === "pt" ? pt : en);
   const selectedQuiz = quizzes.find((q) => q.id === quizId);
-  const contestName = selectedQuiz ? (lang === "pt" ? selectedQuiz.name_pt : selectedQuiz.name_en) : "";
+  const contestName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "";
   const inviteLink = `${window.location.origin}/enroll`;
   const inviteMessage = tr(
     `Olá! Convido a tua turma a participar no concurso ${contestName || "NATALMÁTICO"}. Inscreve a turma aqui: ${inviteLink}`,
@@ -82,7 +82,7 @@ export default function Results() {
           >
             {quizzes.length === 0 && <option>{lang === "pt" ? "Sem concursos" : "No contests"}</option>}
             {quizzes.map((q) => (
-              <option key={q.id} value={q.id}>{lang === "pt" ? q.name_pt : q.name_en}</option>
+              <option key={q.id} value={q.id}>{lang === "en" ? q.name_en : (q.name_br || q.name_pt)}</option>
             ))}
           </select>
         </div>

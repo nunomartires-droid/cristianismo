@@ -49,7 +49,7 @@ export default function TrainList() {
                   </span>
                   <div>
                     <h3 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">
-                      {lang === "pt" ? q.name_pt : q.name_en}
+                      {lang === "en" ? q.name_en : (q.name_br || q.name_pt)}
                     </h3>
                     <p className="font-nunito text-sm text-[#0B1D3A]/60 mt-1">
                       {lang === "pt" ? "Toca para começar" : "Tap to start"}

@@ -98,7 +98,7 @@ def _diploma_qr(quiz_id: str, settings_doc: dict, lang: str) -> tuple[str, str]:
     site = (os.environ.get("SITE_URL", "") or "").rstrip("/")
     url = f"{site}/results?quiz={quiz_id}" if (site and quiz_id) else ""
     default_cap = "Vê o ranking" if lang != "en" else "See the ranking"
-    cap = settings_doc.get(f"diploma_qr_caption_{lang}") or default_cap
+    cap = settings_doc.get(f"diploma_qr_caption_{lang}") or settings_doc.get("diploma_qr_caption_pt") or default_cap
     return url, cap
 
 
@@ -108,7 +108,7 @@ async def _build_diploma(participation_id: str, lang: str = "pt") -> tuple[bytes
         raise HTTPException(404, "Participation not found")
     quiz = await db.quizzes.find_one({"id": part["quiz_id"]})
     settings_doc = await get_settings()
-    quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+    quiz_name = (quiz.get("name_en") if lang == "en" else (quiz.get("name_br") or quiz.get("name_pt"))) if quiz else ""
     score, ranking, ranking_total = await _ranking_and_score(part)
     avg = await _quiz_avg_seconds(part["quiz_id"])
     category = _diploma_category(part, ranking, avg)
@@ -222,7 +222,7 @@ async def get_diploma_info(participation_id: str, lang: str = "pt"):
     if not part:
         raise HTTPException(404, "Not found")
     quiz = await db.quizzes.find_one({"id": part["quiz_id"]})
-    quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+    quiz_name = (quiz.get("name_en") if lang == "en" else (quiz.get("name_br") or quiz.get("name_pt"))) if quiz else ""
     score, ranking, ranking_total = await _ranking_and_score(part)
     return {
         "name": part.get("participant_name", ""),
@@ -327,7 +327,7 @@ async def _teacher_entries(email: str, lang: str):
             avg_cache[qid] = await _quiz_avg_seconds(qid)
         quiz = quiz_cache[qid]
         avg = avg_cache[qid]
-        quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) if quiz else ""
+        quiz_name = (quiz.get("name_en") if lang == "en" else (quiz.get("name_br") or quiz.get("name_pt"))) if quiz else ""
         score, ranking, ranking_total = await _ranking_and_score(p)
         category = _diploma_category(p, ranking, avg)
         if category not in style_cache:

@@ -22,7 +22,7 @@ export default function AdminPayments() {
   const [filter, setFilter] = useState("all");
 
   // Settings: "Pagamento & Resultados" (moved from Definições X)
-  const { settings, refreshSettings } = useApp();
+  const { settingsRaw: settings, refreshSettings } = useApp();
   const [cfg, setCfg] = useState(null);
   const [savingCfg, setSavingCfg] = useState(false);
   useEffect(() => {

@@ -10,15 +10,23 @@ async def get_template(key: str, lang: str) -> dict:
     """Return the effective {subject, body} for a template key + language.
 
     Admin DB overrides take precedence; otherwise the built-in default is used.
+    For BR, falls back to the European PT values when the BR field is empty.
     """
-    lang = "en" if (lang or "pt").lower() == "en" else "pt"
+    lang = (lang or "pt").lower()
+    if lang not in ("en", "br"):
+        lang = "pt"
     base = DEFAULTS.get(key, {})
     doc = await db.email_templates.find_one({"key": key}, {"_id": 0}) or {}
-    subject = (doc.get(f"{lang}_subject") or base.get(f"{lang}_subject") or "").strip()
-    body = doc.get(f"{lang}_body")
-    if body is None or body == "":
-        body = base.get(f"{lang}_body", "")
-    return {"subject": subject, "body": body}
+
+    def pick(suffix):
+        v = doc.get(f"{lang}_{suffix}")
+        if v is None or v == "":
+            v = base.get(f"{lang}_{suffix}")
+        if (v is None or v == "") and lang != "pt":
+            v = doc.get(f"pt_{suffix}") or base.get(f"pt_{suffix}")
+        return v or ""
+
+    return {"subject": pick("subject").strip(), "body": pick("body")}
 
 
 @api.get("/admin/email-templates")
@@ -39,6 +47,8 @@ async def list_email_templates(request: Request):
             "pt_body": cur.get("pt_body", base["pt_body"]),
             "en_subject": cur.get("en_subject", base["en_subject"]),
             "en_body": cur.get("en_body", base["en_body"]),
+            "br_subject": cur.get("br_subject", ""),
+            "br_body": cur.get("br_body", ""),
             "default_pt_subject": base["pt_subject"],
             "default_pt_body": base["pt_body"],
             "default_en_subject": base["en_subject"],
@@ -53,6 +63,8 @@ class EmailTemplateUpdate(BaseModel):
     pt_body: Optional[str] = None
     en_subject: Optional[str] = None
     en_body: Optional[str] = None
+    br_subject: Optional[str] = None
+    br_body: Optional[str] = None
 
 
 @api.put("/admin/email-templates")

@@ -126,7 +126,7 @@ export default function EnrollPayment() {
   if (info === null) return <div className="min-h-[50vh] flex items-center justify-center"><Loader2 className="animate-spin text-[#FF6B6B]" size={32} /></div>;
   if (info === false) return <div className="text-center pt-20 font-fredoka text-2xl text-[#0B1D3A]" data-testid="enroll-payment-notfound">{tr("Inscrição não encontrada.", "Enrollment not found.")}</div>;
 
-  const quizName = pt ? info.quiz_name_pt : info.quiz_name_en;
+  const quizName = lang === "en" ? info.quiz_name_en : (info.quiz_name_br || info.quiz_name_pt);
   const instructions = (pt ? info.payment_instructions_pt : info.payment_instructions_en) || info.payment_instructions_pt;
 
   if (phase === "paid" || info.credentials_sent) {

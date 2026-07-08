@@ -27,6 +27,7 @@ export default function AdminEmailTemplates() {
         key: t.key,
         pt_subject: t.pt_subject, pt_body: t.pt_body,
         en_subject: t.en_subject, en_body: t.en_body,
+        br_subject: t.br_subject || "", br_body: t.br_body || "",
       });
       toast.success("Template guardado");
     } catch (e) { toast.error("Erro ao guardar"); }
@@ -63,7 +64,7 @@ export default function AdminEmailTemplates() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h2 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><FileText size={18} className="text-[#005F73]" /> Conteúdo dos emails (templates)</h2>
         <div className="inline-flex rounded-lg bg-[#F1F5F9] p-0.5 text-xs font-semibold" data-testid="email-templates-lang">
-          {[["pt", "Português"], ["en", "English"]].map(([v, label]) => (
+          {[["pt", "Português"], ["br", "Português (BR)"], ["en", "English"]].map(([v, label]) => (
             <button key={v} onClick={() => setLang(v)} className={`px-3 py-1.5 rounded-md transition-colors ${lang === v ? "bg-white shadow-sm text-[#0B1D3A]" : "text-[#0B1D3A]/55"}`} data-testid={`email-templates-lang-${v}`}>{label}</button>
           ))}
         </div>
@@ -73,7 +74,7 @@ export default function AdminEmailTemplates() {
       {templates.map((t) => (
         <div key={t.key} className="rounded-xl border border-[#0B1D3A]/10 p-4 space-y-3" data-testid={`email-template-${t.key}`}>
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <p className="font-fredoka font-bold text-[#0B1D3A]">{lang === "pt" ? t.label_pt : t.label_en}</p>
+            <p className="font-fredoka font-bold text-[#0B1D3A]">{lang === "en" ? t.label_en : t.label_pt}</p>
             <div className="flex items-center gap-2">
               <button onClick={() => reset(t)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0B1D3A]/5 text-[#0B1D3A]/70 hover:bg-[#0B1D3A]/10 text-xs font-semibold" data-testid={`email-template-reset-${t.key}`}>
                 <RotateCcw size={14} /> Repor predefinido

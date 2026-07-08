@@ -220,11 +220,15 @@ export default function QuizPlay() {
   }
 
   const q = questions[idx];
-  const opts = lang === "pt" ? q.options_pt : q.options_en;
-  const questionText = lang === "pt" ? q.question_pt : q.question_en;
-  const introDefault = lang === "pt"
-    ? "Sê rápido, mas não te precipites! O teu objetivo é terminar todos os desafios o mais depressa possível. Antes de escolheres uma resposta, tira alguns segundos para ver se está certa. Uma resposta errada acrescenta tempo, por isso a melhor forma de ganhar é ser rápido e cuidadoso!"
-    : "Be quick, but don't rush! Your goal is to finish all the challenges as fast as you can. Before you choose an answer, take a few seconds to check that it's right. A wrong answer adds extra time, so the best way to win is to be both fast and careful!";
+  const opts = lang === "en"
+    ? q.options_en
+    : (lang === "br" ? (q.options_pt || []).map((o, i) => (q.options_br && q.options_br[i]) || o) : q.options_pt);
+  const questionText = lang === "en"
+    ? q.question_en
+    : (lang === "br" ? (q.question_br || q.question_pt) : q.question_pt);
+  const introDefault = lang === "en"
+    ? "Be quick, but don't rush! Your goal is to finish all the challenges as fast as you can. Before you choose an answer, take a few seconds to check that it's right. A wrong answer adds extra time, so the best way to win is to be both fast and careful!"
+    : "Sê rápido, mas não te precipites! O teu objetivo é terminar todos os desafios o mais depressa possível. Antes de escolheres uma resposta, tira alguns segundos para ver se está certa. Uma resposta errada acrescenta tempo, por isso a melhor forma de ganhar é ser rápido e cuidadoso!";
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const imageUrl = q.image_path ? `${backendUrl}/api/files/${q.image_path}` : null;
 

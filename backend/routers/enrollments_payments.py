@@ -93,6 +93,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "quiz_id": quiz["id"],
         "quiz_name_pt": quiz.get("name_pt", ""),
         "quiz_name_en": quiz.get("name_en", ""),
+        "quiz_name_br": quiz.get("name_br", ""),
         "extra": body.extra or {},
         "credential_ids": cred_ids,
         "payment_confirmed": False,
@@ -170,7 +171,7 @@ async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", 
     creds = await db.credentials.find({"enrollment_id": enrollment_id}, {"_id": 0}).to_list(2000)
     if not creds:
         raise HTTPException(400, "Sem credenciais associadas a esta inscrição")
-    quiz_name = enr.get("quiz_name_en") if lang == "en" else enr.get("quiz_name_pt")
+    quiz_name = enr.get("quiz_name_en") if lang == "en" else (enr.get("quiz_name_br") or enr.get("quiz_name_pt"))
     target_url = site_url or os.environ.get("SITE_URL", "")
     from routers.email_templates import get_template
     tmpl = await get_template("class_credentials", lang)
@@ -309,6 +310,7 @@ async def enrollment_payment_info(enrollment_id: str):
         "country": enr.get("country", ""),
         "quiz_name_pt": enr.get("quiz_name_pt", ""),
         "quiz_name_en": enr.get("quiz_name_en", ""),
+        "quiz_name_br": enr.get("quiz_name_br", ""),
         "num_students": n,
         "price_eur": eff_eur,
         "price_gbp": eff_gbp,

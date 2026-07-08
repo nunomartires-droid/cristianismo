@@ -6,7 +6,7 @@ const AppContext = createContext(null);
 // For BR: any "*_br" field (when non-empty) fills the "*_pt" slot so every
 // component that reads the PT field automatically shows the BR content. Falls
 // back to PT when a BR value is not set. Recurses into nested objects/arrays.
-function localizeForBr(obj) {
+export function localizeForBr(obj) {
   if (!obj || typeof obj !== "object") return obj;
   if (Array.isArray(obj)) return obj.map(localizeForBr);
   const out = {};
@@ -96,9 +96,14 @@ export function AppProvider({ children }) {
     if (!entry) return fallback || key;
     // BR is strict (no PT fallback) per requirement: if the BR text is empty,
     // fall back to the code default / key, not to the European PT text.
-    if (lang === "br") return entry.br || fallback || key;
+    if (lang === "br") return entry.br || entry.pt || entry.en || fallback || key;
     return entry[lang] || entry.pt || entry.en || fallback || key;
   };
+
+  // Public/site-facing settings: for BR, "*_br" values fill their "*_pt" slot
+  // so every component (which reads PT) shows BR content with PT fallback.
+  // Admin editors must use `settingsRaw` to avoid saving BR values into PT.
+  const publicSettings = lang === "br" ? localizeForBr(settings) : settings;
 
   return (
     <AppContext.Provider
@@ -109,7 +114,8 @@ export function AppProvider({ children }) {
         chooseLang,
         texts,
         refreshTexts,
-        settings,
+        settings: publicSettings,
+        settingsRaw: settings,
         refreshSettings,
         admin,
         setAdmin,

@@ -6,8 +6,19 @@ import HeaderLogoRing, { ringConfigFromSettings } from "../HeaderLogoRing";
 
 // Secções movidas de "Definições X" para "Definições principal":
 // Logo e Texto, Rodapé & Newsletter, Termos e Política, Contactos no cabeçalho, Rodapé (faixa).
-export default function AdminMainExtraSection({ form, set, uploadField, backendUrl }) {
+export default function AdminMainExtraSection({ form, set, uploadField, backendUrl, editLang = "pt" }) {
   if (!form) return null;
+  const LT = ({ base, label, ml, rows = 2, testid, mono, def = "" }) => {
+    const k = `${base}_${editLang}`;
+    const val = form[k] !== undefined && form[k] !== null ? form[k] : def;
+    return (
+      <label className="block text-sm">{label} ({editLang.toUpperCase()})
+        {ml
+          ? <textarea value={val} onChange={(e) => set(k, e.target.value)} rows={rows} className={`w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15${mono ? " font-mono text-xs" : ""}`} data-testid={testid} />
+          : <input value={val} onChange={(e) => set(k, e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={testid} />}
+      </label>
+    );
+  };
   const SimpleToggle = ({ label, field, color = "#0B1D3A" }) => (
     <div className="flex items-center justify-between rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
       <div className="flex items-center gap-3">
@@ -43,24 +54,9 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
       <SimpleToggle label="Mostrar imagem do logotipo" field="show_logo_image" />
 
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <label className="block text-sm">Texto do logo (PT)
-          <input value={form.header_brand_title_pt || ""} onChange={(e) => set("header_brand_title_pt", e.target.value)} placeholder="ex.: NATALMÁTICO" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-text-pt" />
-        </label>
-        <label className="block text-sm">Logo text (EN)
-          <input value={form.header_brand_title_en || ""} onChange={(e) => set("header_brand_title_en", e.target.value)} placeholder="e.g.: X-MATHS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-text-en" />
-        </label>
-        <label className="block text-sm">Subtítulo junto ao logo (PT)
-          <input value={form.header_brand_subtitle_pt || ""} onChange={(e) => set("header_brand_subtitle_pt", e.target.value)} placeholder="ex.: EDITORES" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-subtitle-pt" />
-        </label>
-        <label className="block text-sm">Subtitle next to logo (EN)
-          <input value={form.header_brand_subtitle_en || ""} onChange={(e) => set("header_brand_subtitle_en", e.target.value)} placeholder="e.g.: PUBLISHERS" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-subtitle-en" />
-        </label>
-        <label className="block text-sm">Texto extra junto ao logo (PT)
-          <input value={form.header_extra_text_pt || ""} onChange={(e) => set("header_extra_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-extra-pt" />
-        </label>
-        <label className="block text-sm">Extra text next to logo (EN)
-          <input value={form.header_extra_text_en || ""} onChange={(e) => set("header_extra_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-extra-en" />
-        </label>
+        <LT base="header_brand_title" label="Texto do logo" testid="logo-text-pt" />
+        <LT base="header_brand_subtitle" label="Subtítulo junto ao logo" testid="logo-subtitle-pt" />
+        <LT base="header_extra_text" label="Texto extra junto ao logo" testid="logo-extra-pt" />
         <label className="block text-sm md:col-span-2">Link do logo (URL ou âncora)
           <input value={form.header_logo_link || ""} onChange={(e) => set("header_logo_link", e.target.value)} placeholder="/ (predefinido = topo da página)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-link-input" />
           <span className="block text-xs text-[#0B1D3A]/50 mt-1">Para onde o logo aponta quando clicado. Vazio = início (/). Ex.: /, https://eudactica.com, #hero.</span>
@@ -167,18 +163,14 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
           <label className="block text-sm">Facebook (URL)<input value={form.social_facebook || ""} onChange={(e) => set("social_facebook", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-facebook-input" /></label>
           <label className="block text-sm">YouTube (URL)<input value={form.social_youtube || ""} onChange={(e) => set("social_youtube", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-youtube-input" /></label>
         </div>
-        <label className="block text-sm">Copyright (PT)<input value={form.footer_text_pt || ""} onChange={(e) => set("footer_text_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-copyright-pt" /></label>
-        <label className="block text-sm">Copyright (EN)<input value={form.footer_text_en || ""} onChange={(e) => set("footer_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-copyright-en" /></label>
+        <LT base="footer_text" label="Copyright" testid="footer-copyright-pt" />
       </div>
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
         <p className="text-sm font-semibold text-[#0B1D3A]/80">Newsletter e botão "Subscrever"</p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block text-sm">Título (PT)<input value={form.newsletter_title_pt || ""} onChange={(e) => set("newsletter_title_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-title-pt" /></label>
-          <label className="block text-sm">Title (EN)<input value={form.newsletter_title_en || ""} onChange={(e) => set("newsletter_title_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-title-en" /></label>
-          <label className="block text-sm">Subtítulo (PT)<input value={form.newsletter_subtitle_pt || ""} onChange={(e) => set("newsletter_subtitle_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-subtitle-pt" /></label>
-          <label className="block text-sm">Subtitle (EN)<input value={form.newsletter_subtitle_en || ""} onChange={(e) => set("newsletter_subtitle_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="newsletter-subtitle-en" /></label>
-          <label className="block text-sm">Texto do botão (PT)<input value={form.footer_subscribe_label_pt ?? "SUBSCREVER"} onChange={(e) => set("footer_subscribe_label_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-subscribe-label-pt" /></label>
-          <label className="block text-sm">Button text (EN)<input value={form.footer_subscribe_label_en ?? "SUBSCRIBE"} onChange={(e) => set("footer_subscribe_label_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-subscribe-label-en" /></label>
+          <LT base="newsletter_title" label="Título" testid="newsletter-title-pt" />
+          <LT base="newsletter_subtitle" label="Subtítulo" testid="newsletter-subtitle-pt" />
+          <LT base="footer_subscribe_label" label="Texto do botão" testid="footer-subscribe-label-pt" def={editLang === "en" ? "SUBSCRIBE" : "SUBSCREVER"} />
         </div>
         <label className="block text-sm">Cor do botão "Subscrever"
           <ColorSelect value={form.footer_subscribe_color || "gold"} onChange={(v) => set("footer_subscribe_color", v)} testId="footer-subscribe-color" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" />
@@ -208,10 +200,8 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
       {/* ===== Termos e Política de Privacidade ===== */}
       <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Termos e Política de Privacidade</h2>
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-        <label className="block text-sm">Termos e Condições (PT)<textarea value={form.terms_content_pt || ""} onChange={(e) => set("terms_content_pt", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="terms-pt"/></label>
-        <label className="block text-sm">Terms & Conditions (EN)<textarea value={form.terms_content_en || ""} onChange={(e) => set("terms_content_en", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="terms-en"/></label>
-        <label className="block text-sm">Política de Privacidade (PT)<textarea value={form.privacy_content_pt || ""} onChange={(e) => set("privacy_content_pt", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="privacy-pt"/></label>
-        <label className="block text-sm">Privacy Policy (EN)<textarea value={form.privacy_content_en || ""} onChange={(e) => set("privacy_content_en", e.target.value)} rows="6" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid="privacy-en"/></label>
+        <LT base="terms_content" label="Termos e Condições" ml rows={6} mono testid="terms-pt" />
+        <LT base="privacy_content" label="Política de Privacidade" ml rows={6} mono testid="privacy-pt" />
         <p className="text-xs text-[#0B1D3A]/50">Visível em /terms e /privacy e nos links do rodapé. A aceitação é obrigatória nos formulários de inscrição e de competição.</p>
       </div>
 
@@ -224,15 +214,13 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
         <label className="flex items-center gap-2 text-sm mt-3"><input type="checkbox" checked={!!form.contact_whatsapp_enabled} onChange={(e) => set("contact_whatsapp_enabled", e.target.checked)} data-testid="contact-whatsapp-enabled" /> Mostrar botão de WhatsApp no cabeçalho</label>
         <label className="block text-sm">Número WhatsApp PT (formato internacional, ex: 351912345678)<input value={form.contact_whatsapp || ""} onChange={(e) => set("contact_whatsapp", e.target.value)} placeholder="351912345678" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="contact-whatsapp-input"/></label>
         <label className="block text-sm">WhatsApp number EN<input value={form.contact_whatsapp_en || ""} onChange={(e) => set("contact_whatsapp_en", e.target.value)} placeholder="441234567890" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="contact-whatsapp-en-input"/></label>
-        <label className="block text-sm">Mensagem predefinida WhatsApp (PT)<input value={form.whatsapp_default_message_pt || ""} onChange={(e) => set("whatsapp_default_message_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
-        <label className="block text-sm">WhatsApp default message (EN)<input value={form.whatsapp_default_message_en || ""} onChange={(e) => set("whatsapp_default_message_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/></label>
+        <LT base="whatsapp_default_message" label="Mensagem predefinida WhatsApp" />
       </div>
 
       {/* ===== Rodapé (faixa) ===== */}
       <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Rodapé (faixa)</h2>
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
-        <label className="block text-sm">Texto (PT)<textarea value={form.footer_text_pt || ""} onChange={(e) => set("footer_text_pt", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-pt-input"/></label>
-        <label className="block text-sm">Text (EN)<textarea value={form.footer_text_en || ""} onChange={(e) => set("footer_text_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="footer-en-input"/></label>
+        <LT base="footer_text" label="Texto" ml testid="footer-pt-input" />
         <div className="grid grid-cols-2 gap-3">
           <label className="block text-sm">Fundo da faixa<ColorField value={form.footer_bg_color || "#0B1D3A"} onChange={(e) => set("footer_bg_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>
           <label className="block text-sm">Cor do texto<ColorField value={form.footer_text_color || "#FFFFFF"} onChange={(e) => set("footer_text_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15"/></label>

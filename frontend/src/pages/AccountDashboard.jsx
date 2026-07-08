@@ -78,7 +78,7 @@ export default function AccountDashboard() {
                 <div>
                   <p className="font-outfit font-bold text-[#0B1D3A]">{e.class_name} <span className="text-[#0B1D3A]/40 font-normal text-sm">· {e.code}</span></p>
                   <p className="text-sm text-[#0B1D3A]/60 font-nunito">
-                    {(lang === "en" ? e.quiz_name_en : e.quiz_name_pt) || ""} · {e.num_students} {tr("alunos", "students")}
+                    {(lang === "en" ? e.quiz_name_en : (e.quiz_name_br || e.quiz_name_pt)) || ""} · {e.num_students} {tr("alunos", "students")}
                     {e.school ? ` · ${e.school}` : ""}
                   </p>
                 </div>

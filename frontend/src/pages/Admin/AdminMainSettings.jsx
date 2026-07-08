@@ -4,6 +4,7 @@ import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { SlidersHorizontal, Save, Plus, Trash2, Upload, Image as ImageIcon, RotateCcw } from "lucide-react";
 import MainHero, { MAIN_HERO_DEFAULTS } from "../../components/MainHero";
+import { localizeForBr } from "../../contexts/AppContext";
 import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
 import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
@@ -50,9 +51,9 @@ const lbl = "text-xs font-semibold text-[#0B1D3A]/70";
 const cf = "w-full mt-1 h-9 rounded-lg border border-[#0B1D3A]/15";
 
 export default function AdminMainSettings() {
-  const { settings, refreshSettings } = useApp();
+  const { settingsRaw: settings, refreshSettings } = useApp();
   const [mh, setMh] = useState(MAIN_HERO_DEFAULTS);
-  const [previewLang, setPreviewLang] = useState("pt");
+  const [editLang, setEditLang] = useState("pt");
   const [saving, setSaving] = useState(false);
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
 
@@ -78,6 +79,26 @@ export default function AdminMainSettings() {
   }, [settings]);
 
   const set = (k, v) => setMh((m) => ({ ...m, [k]: v }));
+
+  // Single localized text input bound to the active edit language (pt/br/en).
+  const LT = ({ field, multiline, rows = 3, testid, label = "Texto" }) => (
+    <label className={lbl}>{label} ({editLang.toUpperCase()})
+      {multiline
+        ? <textarea value={mh[`${field}_${editLang}`] || ""} onChange={(e) => set(`${field}_${editLang}`, e.target.value)} className={inp} rows={rows} data-testid={testid} />
+        : <input value={mh[`${field}_${editLang}`] || ""} onChange={(e) => set(`${field}_${editLang}`, e.target.value)} className={inp} data-testid={testid} />}
+    </label>
+  );
+  // Localized text input for an array item (buttons/cards/strip) via a setter(i, key, val).
+  const LTv = ({ base, item, i, setter, label, multiline, rows = 2, testid }) => {
+    const k = `${base}_${editLang}`;
+    return (
+      <label className={lbl}>{label} ({editLang.toUpperCase()})
+        {multiline
+          ? <textarea value={item[k] || ""} onChange={(e) => setter(i, k, e.target.value)} className={inp} rows={rows} data-testid={testid} />
+          : <input value={item[k] || ""} onChange={(e) => setter(i, k, e.target.value)} className={inp} data-testid={testid} />}
+      </label>
+    );
+  };
 
   // Reset all keys matching the given prefixes to MAIN_HERO_DEFAULTS (per-section reset)
   const resetKeys = (prefixes, label) => {
@@ -222,16 +243,7 @@ export default function AdminMainSettings() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <label className={lbl}>Texto (PT)
-          {multiline
-            ? <textarea value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} rows="3" data-testid={`mh-${p}-pt`} />
-            : <input value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-pt`} />}
-        </label>
-        <label className={lbl}>Texto (EN)
-          {multiline
-            ? <textarea value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} rows="3" />
-            : <input value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} />}
-        </label>
+        <div className="col-span-2"><LT field={p} multiline={multiline} testid={`mh-${p}-pt`} /></div>
         <label className={lbl}>Fonte<select value={mh[`${p}_font`]} onChange={(e) => set(`${p}_font`, e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
         <label className={lbl}>Cor<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Tamanho: <b>{mh[`${p}_size`]}px</b><input type="range" min="10" max="96" value={mh[`${p}_size`]} onChange={(e) => set(`${p}_size`, parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid={`mh-${p}-size`} /></label>
@@ -244,20 +256,20 @@ export default function AdminMainSettings() {
         </div>
       </div>
       {letterColors && (() => {
-        const text = mh[`${p}_${previewLang}`] || "";
-        const arr = mh[`${p}_colors_${previewLang}`] || [];
+        const text = mh[`${p}_${editLang}`] || "";
+        const arr = mh[`${p}_colors_${editLang}`] || [];
         const base = mh[`${p}_color`] || "#000000";
         const setAt = (i, val) => {
           const next = [...arr];
           while (next.length < text.length) next.push("");
           next[i] = val;
-          set(`${p}_colors_${previewLang}`, next);
+          set(`${p}_colors_${editLang}`, next);
         };
         return (
           <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3" data-testid={`mh-${p}-lettercolors`}>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-[#0B1D3A]/70">Cor por letra ({previewLang.toUpperCase()})</span>
-              <button type="button" onClick={() => set(`${p}_colors_${previewLang}`, [])} className="text-[11px] text-[#C1121F] hover:underline">Limpar (cor única)</button>
+              <span className="text-xs font-bold text-[#0B1D3A]/70">Cor por letra ({editLang.toUpperCase()})</span>
+              <button type="button" onClick={() => set(`${p}_colors_${editLang}`, [])} className="text-[11px] text-[#C1121F] hover:underline">Limpar (cor única)</button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[...text].map((ch, i) => (
@@ -286,10 +298,8 @@ export default function AdminMainSettings() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <label className={lbl}>Texto (PT)<input value={mh[`${p}_pt`] || ""} onChange={(e) => set(`${p}_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-pt`} /></label>
-        <label className={lbl}>Texto (EN)<input value={mh[`${p}_en`] || ""} onChange={(e) => set(`${p}_en`, e.target.value)} className={inp} /></label>
-        <label className={lbl}>Subtítulo (PT)<input value={mh[`${p}_sub_pt`] || ""} onChange={(e) => set(`${p}_sub_pt`, e.target.value)} className={inp} data-testid={`mh-${p}-sub-pt`} /></label>
-        <label className={lbl}>Subtítulo (EN)<input value={mh[`${p}_sub_en`] || ""} onChange={(e) => set(`${p}_sub_en`, e.target.value)} className={inp} /></label>
+        <div className="col-span-2"><LT field={p} testid={`mh-${p}-pt`} /></div>
+        <label className={`${lbl} col-span-2`}>Subtítulo ({editLang.toUpperCase()})<input value={mh[`${p}_sub_${editLang}`] || ""} onChange={(e) => set(`${p}_sub_${editLang}`, e.target.value)} className={inp} data-testid={`mh-${p}-sub-pt`} /></label>
         <label className={lbl}>Cor do texto<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Cor de fundo<ColorField value={mh[`${p}_bg`]} onChange={(e) => set(`${p}_bg`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Fonte<select value={mh[`${p}_font`]} onChange={(e) => set(`${p}_font`, e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
@@ -313,8 +323,7 @@ export default function AdminMainSettings() {
         {mh[`${p}_action`] === "popup" && (
           <div className="grid grid-cols-1 gap-2">
             <label className={lbl}>URL de vídeo (YouTube/MP4) — opcional<input value={mh[`${p}_video`] || ""} onChange={(e) => set(`${p}_video`, e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-            <label className={lbl}>Texto do popup (PT)<textarea value={mh[`${p}_popup_pt`] || ""} onChange={(e) => set(`${p}_popup_pt`, e.target.value)} className={inp} rows="2" /></label>
-            <label className={lbl}>Texto do popup (EN)<textarea value={mh[`${p}_popup_en`] || ""} onChange={(e) => set(`${p}_popup_en`, e.target.value)} className={inp} rows="2" /></label>
+            <LT field={`${p}_popup`} multiline rows={2} label="Texto do popup" />
           </div>
         )}
       </div>
@@ -340,16 +349,16 @@ export default function AdminMainSettings() {
       {/* Live preview */}
       <div className="rounded-2xl border border-[#0B1D3A]/10 overflow-hidden" data-testid="main-hero-preview">
         <div className="flex items-center justify-between px-4 py-2 bg-[#0B1D3A]/5">
-          <span className="text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide">Pré-visualização</span>
+          <span className="text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide">Idioma a editar / pré-visualizar</span>
           <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold">
-            {["pt", "en"].map((lg) => (
-              <button key={lg} type="button" onClick={() => setPreviewLang(lg)} data-testid={`mh-preview-lang-${lg}`}
-                className={`px-3 py-1 ${previewLang === lg ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{lg.toUpperCase()}</button>
+            {[["pt", "PT"], ["br", "BR"], ["en", "EN"]].map(([lg, label]) => (
+              <button key={lg} type="button" onClick={() => setEditLang(lg)} data-testid={`mh-preview-lang-${lg}`}
+                className={`px-3 py-1 ${editLang === lg ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{label}</button>
             ))}
           </div>
         </div>
         <div className="p-6 sm:p-10 bg-[#FBF7EF]">
-          <MainHero config={{ ...mh, enabled: true }} lang={previewLang} backendUrl={backendUrl} preview />
+          <MainHero config={editLang === "br" ? { ...localizeForBr(mh), enabled: true } : { ...mh, enabled: true }} lang={editLang} backendUrl={backendUrl} preview />
         </div>
       </div>
 
@@ -485,10 +494,8 @@ export default function AdminMainSettings() {
                 <button type="button" onClick={() => delBtn(i)} data-testid={`mh-btn-del-${i}`} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 inline-flex items-center gap-1"><Trash2 size={12} /> Remover</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <label className={lbl}>Título (PT)<input value={b.label_pt || ""} onChange={(e) => setBtn(i, "label_pt", e.target.value)} className={inp} data-testid={`mh-btn-${i}-label-pt`} /></label>
-                <label className={lbl}>Título (EN)<input value={b.label_en || ""} onChange={(e) => setBtn(i, "label_en", e.target.value)} className={inp} /></label>
-                <label className={lbl}>Subtítulo (PT)<input value={b.sub_pt || ""} onChange={(e) => setBtn(i, "sub_pt", e.target.value)} className={inp} /></label>
-                <label className={lbl}>Subtítulo (EN)<input value={b.sub_en || ""} onChange={(e) => setBtn(i, "sub_en", e.target.value)} className={inp} /></label>
+                <LTv base="label" item={b} i={i} setter={setBtn} label="Título" testid={`mh-btn-${i}-label-pt`} />
+                <LTv base="sub" item={b} i={i} setter={setBtn} label="Subtítulo" />
                 <label className={lbl}>Cor de fundo<ColorField value={b.bg} onChange={(e) => setBtn(i, "bg", e.target.value)} className={cf} /></label>
                 <label className={lbl}>Cor do texto<ColorField value={b.color} onChange={(e) => setBtn(i, "color", e.target.value)} className={cf} /></label>
                 <div className="col-span-2">
@@ -512,8 +519,7 @@ export default function AdminMainSettings() {
               {b.action === "popup" && (
                 <div className="grid grid-cols-1 gap-2">
                   <label className={lbl}>URL de vídeo (opcional)<input value={b.video || ""} onChange={(e) => setBtn(i, "video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-                  <label className={lbl}>Texto popup (PT)<textarea value={b.popup_pt || ""} onChange={(e) => setBtn(i, "popup_pt", e.target.value)} className={inp} rows="2" /></label>
-                  <label className={lbl}>Texto popup (EN)<textarea value={b.popup_en || ""} onChange={(e) => setBtn(i, "popup_en", e.target.value)} className={inp} rows="2" /></label>
+                  <LTv base="popup" item={b} i={i} setter={setBtn} label="Texto popup" multiline />
                 </div>
               )}
             </div>
@@ -550,16 +556,13 @@ export default function AdminMainSettings() {
             <label className={lbl}>Alinhar parágrafo<select value={mh.about_text_align || mh.about_align} onChange={(e) => set("about_text_align", e.target.value)} className={inp} data-testid="mh-about-text-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className={`${lbl} flex items-center gap-2`}><input type="checkbox" checked={mh.about_label_star !== false} onChange={(e) => set("about_label_star", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Estrela no rótulo</label>
             <label className={lbl}>Cor do rótulo<ColorField value={mh.about_label_color} onChange={(e) => set("about_label_color", e.target.value)} className={cf} /></label>
-            <label className={lbl}>Rótulo (PT)<input value={mh.about_label_pt || ""} onChange={(e) => set("about_label_pt", e.target.value)} className={inp} data-testid="mh-about-label-pt" /></label>
-            <label className={lbl}>Rótulo (EN)<input value={mh.about_label_en || ""} onChange={(e) => set("about_label_en", e.target.value)} className={inp} /></label>
-            <label className={lbl}>Título (PT) — usa Enter p/ nova linha<textarea value={mh.about_title_pt || ""} onChange={(e) => set("about_title_pt", e.target.value)} className={inp} rows="2" data-testid="mh-about-title-pt" /></label>
-            <label className={lbl}>Título (EN)<textarea value={mh.about_title_en || ""} onChange={(e) => set("about_title_en", e.target.value)} className={inp} rows="2" /></label>
+            <LT field="about_label" label="Rótulo" testid="mh-about-label-pt" />
+            <LT field="about_title" label="Título (Enter = nova linha)" multiline rows={2} testid="mh-about-title-pt" />
             <label className={lbl}>Cor do título<ColorField value={mh.about_title_color} onChange={(e) => set("about_title_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Fonte do título<select value={mh.about_title_font} onChange={(e) => set("about_title_font", e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
             <label className={lbl}>Tamanho do título: <b>{mh.about_title_size}px</b><input type="range" min="20" max="72" value={mh.about_title_size} onChange={(e) => set("about_title_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
             <label className={lbl}>Espaço entre linhas: <b>{(mh.about_title_lh ?? 1.05).toFixed(2)}</b><input type="range" min="0.9" max="2" step="0.05" value={mh.about_title_lh ?? 1.05} onChange={(e) => set("about_title_lh", parseFloat(e.target.value))} className="w-full accent-[#005F73]" /></label>
-            <label className={lbl}>Parágrafo (PT)<textarea value={mh.about_text_pt || ""} onChange={(e) => set("about_text_pt", e.target.value)} className={inp} rows="3" data-testid="mh-about-text-pt" /></label>
-            <label className={lbl}>Parágrafo (EN)<textarea value={mh.about_text_en || ""} onChange={(e) => set("about_text_en", e.target.value)} className={inp} rows="3" /></label>
+            <LT field="about_text" label="Parágrafo" multiline rows={3} testid="mh-about-text-pt" />
             <label className={lbl}>Cor do parágrafo<ColorField value={mh.about_text_color} onChange={(e) => set("about_text_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Tamanho do parágrafo: <b>{mh.about_text_size}px</b><input type="range" min="12" max="26" value={mh.about_text_size} onChange={(e) => set("about_text_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
           </div>
@@ -567,8 +570,7 @@ export default function AdminMainSettings() {
           <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
             <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.about_btn_show !== false} onChange={(e) => set("about_btn_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" data-testid="mh-about-btn-show" /> Mostrar botão</label>
             <div className="grid grid-cols-2 gap-2">
-              <label className={lbl}>Botão (PT)<input value={mh.about_btn_pt || ""} onChange={(e) => set("about_btn_pt", e.target.value)} className={inp} data-testid="mh-about-btn-pt" /></label>
-              <label className={lbl}>Botão (EN)<input value={mh.about_btn_en || ""} onChange={(e) => set("about_btn_en", e.target.value)} className={inp} /></label>
+              <LT field="about_btn" label="Botão" testid="mh-about-btn-pt" />
               <label className={lbl}>Cor de fundo<ColorField value={mh.about_btn_bg} onChange={(e) => set("about_btn_bg", e.target.value)} className={cf} /></label>
               <label className={lbl}>Cor do texto<ColorField value={mh.about_btn_color} onChange={(e) => set("about_btn_color", e.target.value)} className={cf} /></label>
               <label className={`${lbl} col-span-2`}>Ação<select value={mh.about_btn_action} onChange={(e) => set("about_btn_action", e.target.value)} className={inp}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -578,8 +580,7 @@ export default function AdminMainSettings() {
             {mh.about_btn_action === "popup" && (
               <div className="grid grid-cols-1 gap-2">
                 <label className={lbl}>URL de vídeo (opcional)<input value={mh.about_btn_video || ""} onChange={(e) => set("about_btn_video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-                <label className={lbl}>Texto popup (PT)<textarea value={mh.about_btn_popup_pt || ""} onChange={(e) => set("about_btn_popup_pt", e.target.value)} className={inp} rows="2" /></label>
-                <label className={lbl}>Texto popup (EN)<textarea value={mh.about_btn_popup_en || ""} onChange={(e) => set("about_btn_popup_en", e.target.value)} className={inp} rows="2" /></label>
+                <LT field="about_btn_popup" label="Texto popup" multiline rows={2} />
               </div>
             )}
           </div>
@@ -615,10 +616,8 @@ export default function AdminMainSettings() {
                   {card.img && <button type="button" onClick={() => setCard(i, "img", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover img</button>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <label className={lbl}>Título (PT)<input value={card.title_pt || ""} onChange={(e) => setCard(i, "title_pt", e.target.value)} className={inp} data-testid={`mh-card-${i}-title-pt`} /></label>
-                  <label className={lbl}>Título (EN)<input value={card.title_en || ""} onChange={(e) => setCard(i, "title_en", e.target.value)} className={inp} /></label>
-                  <label className={lbl}>Descrição (PT)<textarea value={card.desc_pt || ""} onChange={(e) => setCard(i, "desc_pt", e.target.value)} className={inp} rows="2" /></label>
-                  <label className={lbl}>Descrição (EN)<textarea value={card.desc_en || ""} onChange={(e) => setCard(i, "desc_en", e.target.value)} className={inp} rows="2" /></label>
+                  <LTv base="title" item={card} i={i} setter={setCard} label="Título" testid={`mh-card-${i}-title-pt`} />
+                  <LTv base="desc" item={card} i={i} setter={setCard} label="Descrição" multiline />
                 </div>
               </div>
             ))}
@@ -661,8 +660,7 @@ export default function AdminMainSettings() {
           {mh.strip_cta_action === "popup" && (
             <div className="grid grid-cols-1 gap-2">
               <label className={lbl}>URL de vídeo (opcional)<input value={mh.strip_cta_video || ""} onChange={(e) => set("strip_cta_video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-              <label className={lbl}>Texto popup (PT)<textarea value={mh.strip_cta_popup_pt || ""} onChange={(e) => set("strip_cta_popup_pt", e.target.value)} className={inp} rows="2" /></label>
-              <label className={lbl}>Texto popup (EN)<textarea value={mh.strip_cta_popup_en || ""} onChange={(e) => set("strip_cta_popup_en", e.target.value)} className={inp} rows="2" /></label>
+              <LT field="strip_cta_popup" label="Texto popup" multiline rows={2} />
             </div>
           )}
         </div>
@@ -683,10 +681,8 @@ export default function AdminMainSettings() {
                 <div className="grid grid-cols-2 gap-2">
                   <label className={lbl}>Ícone<select value={it.icon || ""} onChange={(e) => setStrip(i, "icon", e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
                   <span />
-                  <label className={lbl}>Título (PT)<input value={it.title_pt || ""} onChange={(e) => setStrip(i, "title_pt", e.target.value)} className={inp} data-testid={`mh-strip-${i}-title-pt`} /></label>
-                  <label className={lbl}>Título (EN)<input value={it.title_en || ""} onChange={(e) => setStrip(i, "title_en", e.target.value)} className={inp} /></label>
-                  <label className={lbl}>Descrição (PT)<input value={it.sub_pt || ""} onChange={(e) => setStrip(i, "sub_pt", e.target.value)} className={inp} /></label>
-                  <label className={lbl}>Descrição (EN)<input value={it.sub_en || ""} onChange={(e) => setStrip(i, "sub_en", e.target.value)} className={inp} /></label>
+                  <LTv base="title" item={it} i={i} setter={setStrip} label="Título" testid={`mh-strip-${i}-title-pt`} />
+                  <LTv base="sub" item={it} i={i} setter={setStrip} label="Descrição" />
                 </div>
               </div>
             ))}
@@ -707,7 +703,7 @@ export default function AdminMainSettings() {
 
       {/* Sections moved from Definições X */}
       {form && (
-        <AdminMainExtraSection form={form} set={setF} uploadField={uploadField} backendUrl={backendUrl} />
+        <AdminMainExtraSection form={form} set={setF} uploadField={uploadField} backendUrl={backendUrl} editLang={editLang} />
       )}
 
       <button type="button" onClick={() => setMh(MAIN_HERO_DEFAULTS)} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="main-hero-reset">

@@ -65,8 +65,9 @@ export default function AdminQuizzes() {
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Quizzes</h1>
 
       <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-3" data-testid="quiz-form">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input placeholder="Nome (PT)" value={form.name_pt} onChange={(e) => setForm({ ...form, name_pt: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-name-pt-input" />
+          <input placeholder="Nome (BR) — opcional" value={form.name_br || ""} onChange={(e) => setForm({ ...form, name_br: e.target.value })} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-name-br-input" />
           <input placeholder="Name (EN)" value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="quiz-name-en-input" />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

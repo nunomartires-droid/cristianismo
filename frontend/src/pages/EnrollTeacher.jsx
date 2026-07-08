@@ -119,7 +119,7 @@ export default function EnrollTeacher() {
 
   const quizzes = config.quizzes || [];
   const selectedQuiz = quizzes.find((qz) => qz.id === form.quiz_id);
-  const quizName = selectedQuiz ? (lang === "pt" ? selectedQuiz.name_pt : selectedQuiz.name_en) : "";
+  const quizName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "";
   const priceParts = [];
   if (selectedQuiz?.price_eur) priceParts.push(`${(selectedQuiz.price_eur * (parseInt(form.num_students) || 0)).toFixed(2)} €`);
 
@@ -133,7 +133,7 @@ export default function EnrollTeacher() {
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Concurso", "Contest")} *</label>
           <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-quiz-select">
             {quizzes.map((qz) => (
-              <option key={qz.id} value={qz.id}>{lang === "pt" ? qz.name_pt : qz.name_en}</option>
+              <option key={qz.id} value={qz.id}>{lang === "en" ? qz.name_en : (qz.name_br || qz.name_pt)}</option>
             ))}
           </select>
         </div>

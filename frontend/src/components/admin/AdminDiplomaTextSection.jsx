@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Eye, Image as ImageIcon } from "lucide-react";
 import ColorField from "../ColorField";
 
@@ -34,8 +34,19 @@ const DEFAULT_LAYOUT = {
 };
 
 export default function AdminDiplomaTextSection({ form, setForm, dirty, upload, backendUrl }) {
+  const [dLang, setDLang] = useState("pt");
   if (!form) return null;
   const set = (field, val) => { dirty.current.add(field); setForm((f) => ({ ...f, [field]: val })); };
+  const LT = ({ base, label, ml, rows = 3, testid }) => {
+    const k = `${base}_${dLang}`;
+    return (
+      <label className="block text-sm">{label} ({dLang.toUpperCase()})
+        {ml
+          ? <textarea value={form[k] || ""} onChange={(e) => set(k, e.target.value)} rows={rows} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={testid} />
+          : <input value={form[k] || ""} onChange={(e) => set(k, e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={testid} />}
+      </label>
+    );
+  };
   const getL = (key, prop) => {
     const lay = form.diploma_layout || {};
     const v = (lay[key] || {})[prop];
@@ -117,25 +128,29 @@ export default function AdminDiplomaTextSection({ form, setForm, dirty, upload, 
             <label className="block text-xs">Tamanho<input type="number" min="40" max="200" value={getL("qr", "size")} onChange={(e) => setL("qr", "size", parseInt(e.target.value) || 92)} className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-size"/></label>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="block text-xs">Legenda do QR (PT)<input value={form.diploma_qr_caption_pt || ""} onChange={(e) => set("diploma_qr_caption_pt", e.target.value)} placeholder="Vê o ranking" className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-caption-pt"/></label>
-            <label className="block text-xs">QR caption (EN)<input value={form.diploma_qr_caption_en || ""} onChange={(e) => set("diploma_qr_caption_en", e.target.value)} placeholder="See the ranking" className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-caption-en"/></label>
+          <label className="block text-xs md:col-span-2">Legenda do QR ({dLang.toUpperCase()})<input value={form[`diploma_qr_caption_${dLang}`] || ""} onChange={(e) => set(`diploma_qr_caption_${dLang}`, e.target.value)} placeholder="Vê o ranking" className="w-full mt-1 px-2 py-1 rounded border border-[#0B1D3A]/15" data-testid="diploma-qr-caption-pt"/></label>
           </div>
         </div>
-        <p className="text-xs text-[#0B1D3A]/60">Textos do diploma (modelo automático quando não há template carregado):</p>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="block text-sm">Título (PT)<input value={form.diploma_title_pt || ""} onChange={(e) => set("diploma_title_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-title-pt"/></label>
-          <label className="block text-sm">Title (EN)<input value={form.diploma_title_en || ""} onChange={(e) => set("diploma_title_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-title-en"/></label>
-          <label className="block text-sm">Subtítulo (PT)<input value={form.diploma_subtitle_pt || ""} onChange={(e) => set("diploma_subtitle_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-subtitle-pt"/></label>
-          <label className="block text-sm">Subtitle (EN)<input value={form.diploma_subtitle_en || ""} onChange={(e) => set("diploma_subtitle_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-subtitle-en"/></label>
-          <label className="block text-sm">Rodapé (PT)<input value={form.diploma_footer_pt || ""} onChange={(e) => set("diploma_footer_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-pt"/></label>
-          <label className="block text-sm">Footer (EN)<input value={form.diploma_footer_en || ""} onChange={(e) => set("diploma_footer_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-footer-en"/></label>
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <p className="text-xs text-[#0B1D3A]/60">Textos do diploma (modelo automático quando não há template carregado):</p>
+          <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold" data-testid="diploma-text-lang">
+            {[["pt", "PT"], ["br", "BR"], ["en", "EN"]].map(([v, l]) => (
+              <button key={v} type="button" onClick={() => setDLang(v)} data-testid={`diploma-text-lang-${v}`}
+                className={`px-3 py-1 ${dLang === v ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{l}</button>
+            ))}
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <label className="block text-sm">Texto do diploma (PT)<textarea value={form.diploma_message_pt || ""} onChange={(e) => set("diploma_message_pt", e.target.value)} rows="3" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-message-pt"/></label>
-          <label className="block text-sm">Diploma text (EN)<textarea value={form.diploma_message_en || ""} onChange={(e) => set("diploma_message_en", e.target.value)} rows="3" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="diploma-message-en"/></label>
+          <LT base="diploma_title" label="Título" testid="diploma-title-pt" />
+          <LT base="diploma_subtitle" label="Subtítulo" testid="diploma-subtitle-pt" />
+          <LT base="diploma_footer" label="Rodapé" testid="diploma-footer-pt" />
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <LT base="diploma_message" label="Texto do diploma" ml rows={3} testid="diploma-message-pt" />
         </div>
         <div className="flex flex-wrap gap-3 pt-1">
           <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=pt`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF6B6B] text-white font-bold text-sm" data-testid="diploma-preview-pt-btn"><Eye size={15}/> Pré-visualizar (PT)</button>
+          <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=br`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#1B5E3A] text-white font-bold text-sm" data-testid="diploma-preview-br-btn"><Eye size={15}/> Pré-visualizar (BR)</button>
           <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=en`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-bold text-sm" data-testid="diploma-preview-en-btn"><Eye size={15}/> Preview (EN)</button>
         </div>
         <p className="text-[11px] text-[#0B1D3A]/45">Guarda as alterações antes de pré-visualizar.</p>
