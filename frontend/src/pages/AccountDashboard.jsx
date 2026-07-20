@@ -10,7 +10,7 @@ export default function AccountDashboard() {
   const { lang } = useApp();
   const { account, ready, logout } = useAccount();
   const navigate = useNavigate();
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
 
   const [data, setData] = useState(null);
 

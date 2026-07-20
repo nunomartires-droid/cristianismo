@@ -12,7 +12,7 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const [share, setShare] = useState(null); // { id, name } for student share panel
   const [teacherReady, setTeacherReady] = useState(null); // teacher email validated -> show download panel
 
-  const pt = lang === "pt";
+  const pt = lang !== "en";
   const isStudent = mode === "student";
   const title = isStudent
     ? (pt ? "Obter o meu diploma" : "Get my diploma")

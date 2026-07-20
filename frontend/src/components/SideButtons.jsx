@@ -134,8 +134,8 @@ export default function SideButtons() {
       titleFont={b.title_font}
       subtitleFont={b.subtitle_font}
       icon={getButtonIcon(b.icon, null)}
-      title={lang === "pt" ? b.label_pt : b.label_en}
-      subtitle={lang === "pt" ? b.subtitle_pt : b.subtitle_en}
+      title={lang !== "en" ? b.label_pt : b.label_en}
+      subtitle={lang !== "en" ? b.subtitle_pt : b.subtitle_en}
       onClick={() => go(b)}
       className={Number(b.btn_width) > 0 ? "" : "w-full"}
       style={{ ...(extraStyle || {}), ...perBtn }}
@@ -147,11 +147,11 @@ export default function SideButtons() {
 
   const Block = ({ items, group, align }) => {
     if (items.length === 0) return null;
-    const defTitle = group === "alunos" ? (lang === "pt" ? "Alunos" : "Students")
-      : group === "docentes" ? (lang === "pt" ? "Docentes" : "Teachers")
-      : group === "centro" ? (lang === "pt" ? "Destaque" : "Featured")
-      : (lang === "pt" ? "Geral" : "General");
-    const title = (lang === "pt" ? settings[`side_${group}_title_pt`] : settings[`side_${group}_title_en`]) || defTitle;
+    const defTitle = group === "alunos" ? (lang !== "en" ? "Alunos" : "Students")
+      : group === "docentes" ? (lang !== "en" ? "Docentes" : "Teachers")
+      : group === "centro" ? (lang !== "en" ? "Destaque" : "Featured")
+      : (lang !== "en" ? "Geral" : "General");
+    const title = (lang !== "en" ? settings[`side_${group}_title_pt`] : settings[`side_${group}_title_en`]) || defTitle;
     const defColor = group === "alunos" ? "mix_green" : group === "docentes" ? "mix_purple" : group === "centro" ? "mix_gold" : "mix_blue";
     const badgeColor = settings[`side_${group}_badge_color`] || defColor;
     const badgeIcon = settings[`side_${group}_badge_icon`] || (group === "geral" || group === "centro" ? "sparkles" : "graduation");

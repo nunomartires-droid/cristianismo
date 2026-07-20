@@ -8,7 +8,7 @@ import { CreditCard, CheckCircle2, Loader2, Banknote, Smartphone, Landmark, Cloc
 export default function EnrollPayment() {
   const { id } = useParams();
   const { lang } = useApp();
-  const pt = lang === "pt";
+  const pt = lang !== "en";
   const tr = (a, b) => (pt ? a : b);
   const [searchParams] = useSearchParams();
   const sessionId = searchParams.get("session_id");        // Stripe return

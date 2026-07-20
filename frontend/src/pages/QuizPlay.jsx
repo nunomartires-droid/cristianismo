@@ -79,7 +79,7 @@ export default function QuizPlay() {
         setLoading(false);
       })
       .catch(() => {
-        toast.error(lang === "pt" ? "Quiz não encontrado" : "Quiz not found");
+        toast.error(lang !== "en" ? "Quiz não encontrado" : "Quiz not found");
         navigate("/");
       });
     return () => { active = false; };
@@ -210,7 +210,7 @@ export default function QuizPlay() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
         <p className="font-fredoka text-2xl text-[#0B1D3A]">
-          {lang === "pt" ? "Este quiz ainda não tem perguntas." : "This quiz has no questions yet."}
+          {lang !== "en" ? "Este quiz ainda não tem perguntas." : "This quiz has no questions yet."}
         </p>
         <button onClick={() => navigate("/")} className="mt-6 px-6 py-3 rounded-full bg-[#0B1D3A] text-white font-bold" data-testid="quiz-back-btn">
           {t("back", "Voltar")}
@@ -243,10 +243,10 @@ export default function QuizPlay() {
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-[#E5E7EB]" data-testid="quiz-time-up">
         <Clock size={64} className="text-[#6B7280] mb-4" />
         <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#374151] mb-8" data-testid="quiz-time-up-message">
-          {L("quiz_time_up_message") || (lang === "pt" ? "O tempo terminou!" : "Time's up!")}
+          {L("quiz_time_up_message") || (lang !== "en" ? "O tempo terminou!" : "Time's up!")}
         </h1>
         <button onClick={() => navigate("/")} className="px-8 py-3 rounded-full bg-[#4B5563] hover:bg-[#374151] text-white font-bold text-lg transition-colors" data-testid="quiz-time-up-home">
-          {lang === "pt" ? "Voltar ao início" : "Back to home"}
+          {lang !== "en" ? "Voltar ao início" : "Back to home"}
         </button>
       </div>
     );
@@ -266,7 +266,7 @@ export default function QuizPlay() {
                 {Math.max(0, Math.ceil(remaining))}<span className="text-lg lg:text-xl font-semibold"> s</span>
               </div>
               <div className="font-nunito text-[10px] lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-1">
-                {lang === "pt" ? "Tempo restante" : "Time left"}
+                {lang !== "en" ? "Tempo restante" : "Time left"}
               </div>
             </div>
           </div>
@@ -279,7 +279,7 @@ export default function QuizPlay() {
           <div className="relative flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full" data-testid="quiz-penalty-area">
             <div className="flex items-center gap-1.5">
               <AlertTriangle size={20} className="shrink-0" style={{ color: "#E63946" }} />
-              <span className="font-nunito text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang === "pt" ? "Penalizações" : "Penalties"}</span>
+              <span className="font-nunito text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang !== "en" ? "Penalizações" : "Penalties"}</span>
             </div>
             <div className="font-fredoka font-bold leading-none text-2xl lg:text-3xl tabular-nums" style={{ color: penaltyTotal > 0 ? "#E63946" : "#0B1D3A" }} data-testid="quiz-penalty-total">
               +{penaltyTotal}<span className="text-sm lg:text-base font-semibold"> s</span>
@@ -304,7 +304,7 @@ export default function QuizPlay() {
             data-testid="quiz-exit-btn"
             className="lg:mt-2 shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
           >
-            <LogOut size={15} /> {L("quiz_exit_label") || (lang === "pt" ? "Sair" : "Exit")}
+            <LogOut size={15} /> {L("quiz_exit_label") || (lang !== "en" ? "Sair" : "Exit")}
           </button>
         </aside>
 
@@ -362,7 +362,7 @@ export default function QuizPlay() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-6" data-testid="quiz-exit-modal">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl">
             <p className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-6" data-testid="quiz-exit-confirm-text">
-              {L("quiz_exit_confirm") || (lang === "pt" ? "Tem a certeza que pretende desistir?" : "Are you sure you want to quit?")}
+              {L("quiz_exit_confirm") || (lang !== "en" ? "Tem a certeza que pretende desistir?" : "Are you sure you want to quit?")}
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
@@ -370,14 +370,14 @@ export default function QuizPlay() {
                 data-testid="quiz-exit-continue-btn"
                 className="px-6 py-3 rounded-full bg-[#2D9C5A] text-white font-bold text-lg flex-1"
               >
-                {L("quiz_exit_continue") || (lang === "pt" ? "Continuar" : "Continue")}
+                {L("quiz_exit_continue") || (lang !== "en" ? "Continuar" : "Continue")}
               </button>
               <button
                 onClick={() => navigate("/")}
                 data-testid="quiz-exit-quit-btn"
                 className="px-6 py-3 rounded-full bg-[#E63946] text-white font-bold text-lg flex-1"
               >
-                {L("quiz_exit_quit") || (lang === "pt" ? "Desistir" : "Give up")}
+                {L("quiz_exit_quit") || (lang !== "en" ? "Desistir" : "Give up")}
               </button>
             </div>
           </div>
@@ -388,7 +388,7 @@ export default function QuizPlay() {
       {grace && !timeUp && (
         <div className="fixed inset-0 z-30 pointer-events-none bg-[#0B1D3A]/25" data-testid="quiz-grace-overlay">
           <div className="absolute top-16 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-[#0B1D3A]/90 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg" data-testid="quiz-grace-banner">
-            <Clock size={15} /> {lang === "pt" ? "Tempo extra — termina depressa!" : "Extra time — finish quickly!"}
+            <Clock size={15} /> {lang !== "en" ? "Tempo extra — termina depressa!" : "Extra time — finish quickly!"}
           </div>
         </div>
       )}
@@ -401,14 +401,14 @@ export default function QuizPlay() {
               <Clock size={32} strokeWidth={2.2} />
             </span>
             <h1 className="font-fredoka text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] mb-4" data-testid="quiz-intro-title">
-              {L("quiz_intro_title") || (lang === "pt" ? "Antes de começares" : "Before you start")}
+              {L("quiz_intro_title") || (lang !== "en" ? "Antes de começares" : "Before you start")}
             </h1>
             <p className="font-nunito text-[#0B1D3A]/80 leading-relaxed text-base sm:text-lg mb-7 whitespace-pre-wrap" data-testid="quiz-intro-message">
               {L("quiz_intro_message") || introDefault}
             </p>
             <button onClick={startQuiz} data-testid="quiz-intro-start-btn"
               className="inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#1B5E3A] hover:bg-[#16492e] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(27,94,58,0.6)] transition-transform hover:-translate-y-0.5">
-              <Play size={20} fill="currentColor" /> {L("quiz_intro_button") || (lang === "pt" ? "Começar" : "Start")}
+              <Play size={20} fill="currentColor" /> {L("quiz_intro_button") || (lang !== "en" ? "Começar" : "Start")}
             </button>
           </div>
         </div>
@@ -418,7 +418,7 @@ export default function QuizPlay() {
       {phase === "countdown" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/85 backdrop-blur-md" data-testid="quiz-countdown-overlay">
           <span key={countdownNum} className="quiz-countdown-num font-fredoka font-extrabold text-white" style={{ fontSize: "clamp(120px, 30vw, 280px)" }} data-testid="quiz-countdown-num">
-            {countdownNum > 0 ? countdownNum : (lang === "pt" ? "Vai!" : "Go!")}
+            {countdownNum > 0 ? countdownNum : (lang !== "en" ? "Vai!" : "Go!")}
           </span>
         </div>
       )}

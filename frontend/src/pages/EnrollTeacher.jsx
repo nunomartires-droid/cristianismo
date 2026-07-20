@@ -62,7 +62,7 @@ export default function EnrollTeacher() {
     }
   }, [account]);
 
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
 
   // Force validation messages to follow the selected language (not the browser locale).
   const valMsg = (el) => {
@@ -160,7 +160,7 @@ export default function EnrollTeacher() {
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("País", "Country")} *</label>
           <select required value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-country-select">
             {COUNTRIES.map((c) => (
-              <option key={c.v} value={c.v}>{lang === "pt" ? c.pt : c.en}</option>
+              <option key={c.v} value={c.v}>{lang !== "en" ? c.pt : c.en}</option>
             ))}
           </select>
         </div>
@@ -177,7 +177,7 @@ export default function EnrollTeacher() {
 
         {(config.extra_fields || []).map((f) => (
           <div key={f.key}>
-            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{lang === "pt" ? f.label_pt : f.label_en}{f.required ? " *" : ""}</label>
+            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{lang !== "en" ? f.label_pt : f.label_en}{f.required ? " *" : ""}</label>
             {f.type === "textarea" ? (
               <textarea required={f.required} rows="3" value={extra[f.key] || ""} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} className={inputCls} data-testid={`enroll-extra-${f.key}`} />
             ) : (

@@ -2,7 +2,7 @@ import React from "react";
 
 // Mandatory Terms & Privacy acceptance checkbox used in public forms.
 export default function TermsAcceptance({ checked, onChange, lang, testId = "terms-acceptance" }) {
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
   return (
     <label className="flex items-start gap-2.5 text-sm text-[#0B1D3A]/80 font-nunito cursor-pointer" data-testid={testId}>
       <input

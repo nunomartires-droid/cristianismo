@@ -24,7 +24,7 @@ export default function SocialAuthButtons({ redirectTo = "/account/dashboard" })
   const { lang, settings } = useApp();
   const { setSession } = useAccount();
   const navigate = useNavigate();
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
   const [busy, setBusy] = useState(false);
   const googleEnabled = !!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings?.account_google_enabled !== false;
   const fbAppId = process.env.REACT_APP_FACEBOOK_APP_ID;

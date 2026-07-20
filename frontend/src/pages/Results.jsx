@@ -32,7 +32,7 @@ export default function Results() {
     api.get(`/rankings/${quizId}`).then((r) => setRankings(r.data || []));
   }, [quizId]);
 
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
   const selectedQuiz = quizzes.find((q) => q.id === quizId);
   const contestName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "";
   const inviteLink = `${window.location.origin}/enroll`;
@@ -80,7 +80,7 @@ export default function Results() {
             data-testid="results-quiz-select"
             className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
           >
-            {quizzes.length === 0 && <option>{lang === "pt" ? "Sem concursos" : "No contests"}</option>}
+            {quizzes.length === 0 && <option>{lang !== "en" ? "Sem concursos" : "No contests"}</option>}
             {quizzes.map((q) => (
               <option key={q.id} value={q.id}>{lang === "en" ? q.name_en : (q.name_br || q.name_pt)}</option>
             ))}

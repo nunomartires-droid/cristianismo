@@ -8,7 +8,7 @@ import { useApp } from "../contexts/AppContext";
 export default function DiplomaView() {
   const { id } = useParams();
   const { lang } = useApp();
-  const pt = lang === "pt";
+  const pt = lang !== "en";
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);

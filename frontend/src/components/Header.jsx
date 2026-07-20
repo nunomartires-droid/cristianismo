@@ -118,7 +118,7 @@ export default function Header() {
           })()}
           {!isHome && settings.show_logo_text !== false && (
             <Link to="/" data-testid="header-app-name" className="font-fredoka text-xl md:text-2xl lg:text-3xl font-bold text-[#0B1D3A] tracking-tight whitespace-nowrap pl-3 border-l border-[#0B1D3A]/15">
-              {t("app_name", lang === "pt" ? "NATALMÁTICO" : "X-MATHS Challenge")}
+              {t("app_name", lang !== "en" ? "NATALMÁTICO" : "X-MATHS Challenge")}
             </Link>
           )}
           {extraText && (
@@ -137,7 +137,7 @@ export default function Header() {
             <a
               href={`mailto:${lang === "en" ? settings.contact_email_en : settings.contact_email}`}
               className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#C1121F] hover:text-[#C1121F] transition"
-              title={lang === "pt" ? "Enviar email" : "Send email"} data-testid="header-email-btn" aria-label="email">
+              title={lang !== "en" ? "Enviar email" : "Send email"} data-testid="header-email-btn" aria-label="email">
               <Mail size={18} />
             </a>
           )}
@@ -152,9 +152,9 @@ export default function Header() {
           )}
 
           {/* Nav tabs (icon + label) */}
-          <button onClick={() => navigate("/")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-home-btn" title={lang === "pt" ? "Início" : "Home"}>
+          <button onClick={() => navigate("/")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-home-btn" title={lang !== "en" ? "Início" : "Home"}>
             <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${isHome ? "bg-[#1B5E3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#1B5E3A] group-hover:text-white"}`}><HomeIcon size={18} /></span>
-            <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Início" : "Home"}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang !== "en" ? "Início" : "Home"}</span>
           </button>
           <button onClick={() => navigate("/results")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-ranking-btn" title="Ranking">
             <span className={`h-9 w-9 rounded-full flex items-center justify-center transition-colors ${location.pathname === "/results" ? "bg-[#1B5E3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C8A24B] group-hover:text-[#0B1D3A]"}`}><Trophy size={18} /></span>
@@ -165,9 +165,9 @@ export default function Header() {
             settings.account_email_enabled !== false ||
             (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) ||
             (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
-            <button onClick={() => navigate(account ? "/account/dashboard" : "/account")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-account-btn" title={lang === "pt" ? "Conta" : "Account"}>
+            <button onClick={() => navigate(account ? "/account/dashboard" : "/account")} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-account-btn" title={lang !== "en" ? "Conta" : "Account"}>
               <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C1121F] group-hover:text-white transition-colors"><UserCircle size={18} /></span>
-              <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Conta" : "Account"}</span>
+              <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang !== "en" ? "Conta" : "Account"}</span>
             </button>
           )}
 
@@ -226,9 +226,9 @@ export default function Header() {
           {hasAdmin && (
             <>
               <span className="h-9 w-px bg-[#0B1D3A]/10 mx-1" />
-              <button onClick={adminLogout} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-logout-btn" title={lang === "pt" ? "Sair" : "Sign out"}>
+              <button onClick={adminLogout} className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-logout-btn" title={lang !== "en" ? "Sair" : "Sign out"}>
                 <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#C1121F] group-hover:text-white transition-colors"><LogOut size={18} /></span>
-                <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang === "pt" ? "Sair" : "Out"}</span>
+                <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">{lang !== "en" ? "Sair" : "Out"}</span>
               </button>
             </>
           )}
@@ -241,20 +241,20 @@ export default function Header() {
       {menuOpen && (
         <div className="sm:hidden bg-white/95 backdrop-blur-md border-t border-[#0B1D3A]/10 px-6 py-3 space-y-1" data-testid="header-mobile-menu">
           <button onClick={() => { setMenuOpen(false); navigate("/"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-home">
-            <HomeIcon size={18} /> {lang === "pt" ? "Início" : "Home"}
+            <HomeIcon size={18} /> {lang !== "en" ? "Início" : "Home"}
           </button>
           <button onClick={() => { setMenuOpen(false); navigate("/results"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-ranking">
             <Trophy size={18} /> Ranking
           </button>
           {(account || settings.account_email_enabled !== false || (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) || (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
             <button onClick={() => { setMenuOpen(false); navigate(account ? "/account/dashboard" : "/account"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-account">
-              <UserCircle size={18} /> {lang === "pt" ? "Conta" : "Account"}
+              <UserCircle size={18} /> {lang !== "en" ? "Conta" : "Account"}
             </button>
           )}
           {hasAdmin && (
             <>
               <button onClick={() => { setMenuOpen(false); adminLogout(); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#C1121F] font-nunito font-semibold hover:bg-[#C1121F]/5" data-testid="m-logout">
-                <LogOut size={18} /> {lang === "pt" ? "Sair" : "Sign out"}
+                <LogOut size={18} /> {lang !== "en" ? "Sair" : "Sign out"}
               </button>
             </>
           )}

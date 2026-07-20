@@ -13,7 +13,7 @@ export default function AccountAuth() {
   const { lang, settings } = useApp();
   const { account, ready, setSession } = useAccount();
   const navigate = useNavigate();
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
 
   const emailEnabled = settings?.account_email_enabled !== false;
   const googleOn = !!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings?.account_google_enabled !== false;

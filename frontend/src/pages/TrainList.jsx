@@ -52,7 +52,7 @@ export default function TrainList() {
                       {lang === "en" ? q.name_en : (q.name_br || q.name_pt)}
                     </h3>
                     <p className="font-nunito text-sm text-[#0B1D3A]/60 mt-1">
-                      {lang === "pt" ? "Toca para começar" : "Tap to start"}
+                      {lang !== "en" ? "Toca para começar" : "Tap to start"}
                     </p>
                   </div>
                 </div>
@@ -65,7 +65,7 @@ export default function TrainList() {
                   data-testid={`train-quiz-pdf-${q.id}`}
                   className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20 font-bold text-sm transition-colors"
                 >
-                  <FileDown size={16} /> {lang === "pt" ? "Descarregar PDF da prova" : "Download quiz PDF"}
+                  <FileDown size={16} /> {lang !== "en" ? "Descarregar PDF da prova" : "Download quiz PDF"}
                 </a>
               )}
             </div>

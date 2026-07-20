@@ -9,7 +9,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
 export default function Footer() {
   const { lang, settings } = useApp();
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
   const bg = settings.footer_bg_color || "#0B1D3A";
   const copyright = lang === "en" ? settings.footer_text_en : settings.footer_text_pt;
   const nlTitle = lang === "en" ? settings.newsletter_title_en : settings.newsletter_title_pt;

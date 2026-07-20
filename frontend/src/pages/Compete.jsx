@@ -26,7 +26,7 @@ export default function Compete() {
   const [step, setStep] = useState(1); // 1 = login, 2 = name+school, 3 = already-used result
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
-  const tr = (pt, en) => (lang === "pt" ? pt : en);
+  const tr = (pt, en) => (lang !== "en" ? pt : en);
 
   const doLogin = async (e) => {
     e.preventDefault();
@@ -117,7 +117,7 @@ export default function Compete() {
           <form onSubmit={doStart} className="space-y-4" data-testid="compete-info-form">
             {quizName && (
               <p className="font-nunito text-sm text-[#0B1D3A]/70">
-                {lang === "pt" ? "Concurso" : "Contest"}: <span className="font-bold text-[#FF6B6B]">{quizName}</span>
+                {lang !== "en" ? "Concurso" : "Contest"}: <span className="font-bold text-[#FF6B6B]">{quizName}</span>
               </p>
             )}
             <div>
@@ -150,7 +150,7 @@ export default function Compete() {
                 data-testid="compete-nationality-select"
               >
                 {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>{lang === "pt" ? c.pt : c.en}</option>
+                  <option key={c.code} value={c.code}>{lang !== "en" ? c.pt : c.en}</option>
                 ))}
               </select>
             </div>
