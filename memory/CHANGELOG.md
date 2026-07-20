@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-07-08 — Correção: PT-BR mostrava inglês em vários ecrãs
+- Causa raiz: componentes usavam `lang === "pt" ? PT : EN` e helpers `tr = (pt,en) => lang==="pt"?pt:en`, pelo que em `br` devolviam o inglês.
+- Correção global: `lang === "pt" ?` → `lang !== "en" ?` (mantém ordem PT/EN, faz `br`→PT) em todas as páginas/componentes públicos; `const pt = lang === "pt"` → `lang !== "en"` (DiplomaView, EnrollPayment, DiplomaFetchModal). Também combo PT do cabeçalho: botão único "PT ▾" com dropdown Europa/Brasil (como na intro).
+- VERIFICADO por testing_agent (iteration_30, 100% frontend): formulário Inscrever escola, ecrã "Antes de começares"/"Começar", HUD do jogo (Tempo restante/Penalizações/Sair), perguntas/opções BR — todos em PT/BR, sem inglês; regressão EN OK.
+
+
 ## 2026-07-08 — Intro (seleção de idioma) e seletor do cabeçalho editáveis
 - **IntroSplash** (`IntroSplash.jsx` + `AdminEffects.jsx`): textos do ecrã de seleção de idioma agora editáveis em Admin → Efeitos → Intro → "Seleção de idioma": botões do 1.º ecrã (Português/English), legenda do 2.º ecrã "variante" (PT/EN), botões "Português (Europa)"/"(Brasil)" e botão "Voltar" (PT/EN). Novos settings: `intro_btn_pt_label`, `intro_btn_en_label`, `intro_variant_caption_pt/en`, `intro_variant_eu_label`, `intro_variant_br_label`, `intro_back_label_pt/en`.
 - **Seletor de idioma do cabeçalho** (`Header.jsx` + `AdminMainExtraSection.jsx`): configurável em Definições principal → "Seletor de idioma (cabeçalho)" — ativar/ocultar cada idioma (`header_lang_{pt,br,en}_enabled`), editar o texto de cada botão (`header_lang_{...}_label`), e mostrar/ocultar bandeiras/texto (`header_lang_show_flags`, `header_lang_show_labels`). VERIFICADO e2e (desativar BR remove o botão; rótulo EN alterado reflete no cabeçalho). Bandeiras continuam ícones fixos (UE/BR/GB).
