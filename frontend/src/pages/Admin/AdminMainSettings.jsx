@@ -243,7 +243,7 @@ export default function AdminMainSettings() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2"><LT field={p} multiline={multiline} testid={`mh-${p}-pt`} /></div>
+        <div className="col-span-2">{LT({ field: p, multiline, testid: `mh-${p}-pt` })}</div>
         <label className={lbl}>Fonte<select value={mh[`${p}_font`]} onChange={(e) => set(`${p}_font`, e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
         <label className={lbl}>Cor<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Tamanho: <b>{mh[`${p}_size`]}px</b><input type="range" min="10" max="96" value={mh[`${p}_size`]} onChange={(e) => set(`${p}_size`, parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid={`mh-${p}-size`} /></label>
@@ -298,7 +298,7 @@ export default function AdminMainSettings() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <div className="col-span-2"><LT field={p} testid={`mh-${p}-pt`} /></div>
+        <div className="col-span-2">{LT({ field: p, testid: `mh-${p}-pt` })}</div>
         <label className={`${lbl} col-span-2`}>Subtítulo ({editLang.toUpperCase()})<input value={mh[`${p}_sub_${editLang}`] || ""} onChange={(e) => set(`${p}_sub_${editLang}`, e.target.value)} className={inp} data-testid={`mh-${p}-sub-pt`} /></label>
         <label className={lbl}>Cor do texto<ColorField value={mh[`${p}_color`]} onChange={(e) => set(`${p}_color`, e.target.value)} className={cf} /></label>
         <label className={lbl}>Cor de fundo<ColorField value={mh[`${p}_bg`]} onChange={(e) => set(`${p}_bg`, e.target.value)} className={cf} /></label>
@@ -323,7 +323,7 @@ export default function AdminMainSettings() {
         {mh[`${p}_action`] === "popup" && (
           <div className="grid grid-cols-1 gap-2">
             <label className={lbl}>URL de vídeo (YouTube/MP4) — opcional<input value={mh[`${p}_video`] || ""} onChange={(e) => set(`${p}_video`, e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-            <LT field={`${p}_popup`} multiline rows={2} label="Texto do popup" />
+            {LT({ field: `${p}_popup`, multiline: true, rows: 2, label: "Texto do popup" })}
           </div>
         )}
       </div>
@@ -494,8 +494,8 @@ export default function AdminMainSettings() {
                 <button type="button" onClick={() => delBtn(i)} data-testid={`mh-btn-del-${i}`} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 inline-flex items-center gap-1"><Trash2 size={12} /> Remover</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <LTv base="label" item={b} i={i} setter={setBtn} label="Título" testid={`mh-btn-${i}-label-pt`} />
-                <LTv base="sub" item={b} i={i} setter={setBtn} label="Subtítulo" />
+                {LTv({ base: "label", item: b, i, setter: setBtn, label: "Título", testid: `mh-btn-${i}-label-pt` })}
+                {LTv({ base: "sub", item: b, i, setter: setBtn, label: "Subtítulo" })}
                 <label className={lbl}>Cor de fundo<ColorField value={b.bg} onChange={(e) => setBtn(i, "bg", e.target.value)} className={cf} /></label>
                 <label className={lbl}>Cor do texto<ColorField value={b.color} onChange={(e) => setBtn(i, "color", e.target.value)} className={cf} /></label>
                 <div className="col-span-2">
@@ -519,7 +519,7 @@ export default function AdminMainSettings() {
               {b.action === "popup" && (
                 <div className="grid grid-cols-1 gap-2">
                   <label className={lbl}>URL de vídeo (opcional)<input value={b.video || ""} onChange={(e) => setBtn(i, "video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-                  <LTv base="popup" item={b} i={i} setter={setBtn} label="Texto popup" multiline />
+                  {LTv({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup", multiline: true })}
                 </div>
               )}
             </div>
@@ -556,13 +556,13 @@ export default function AdminMainSettings() {
             <label className={lbl}>Alinhar parágrafo<select value={mh.about_text_align || mh.about_align} onChange={(e) => set("about_text_align", e.target.value)} className={inp} data-testid="mh-about-text-align">{ALIGNS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             <label className={`${lbl} flex items-center gap-2`}><input type="checkbox" checked={mh.about_label_star !== false} onChange={(e) => set("about_label_star", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Estrela no rótulo</label>
             <label className={lbl}>Cor do rótulo<ColorField value={mh.about_label_color} onChange={(e) => set("about_label_color", e.target.value)} className={cf} /></label>
-            <LT field="about_label" label="Rótulo" testid="mh-about-label-pt" />
-            <LT field="about_title" label="Título (Enter = nova linha)" multiline rows={2} testid="mh-about-title-pt" />
+            {LT({ field: "about_label", label: "Rótulo", testid: "mh-about-label-pt" })}
+            {LT({ field: "about_title", label: "Título (Enter = nova linha)", multiline: true, rows: 2, testid: "mh-about-title-pt" })}
             <label className={lbl}>Cor do título<ColorField value={mh.about_title_color} onChange={(e) => set("about_title_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Fonte do título<select value={mh.about_title_font} onChange={(e) => set("about_title_font", e.target.value)} className={inp}>{FONTS.map((f) => <option key={f.v} value={f.v}>{f.label}</option>)}</select></label>
             <label className={lbl}>Tamanho do título: <b>{mh.about_title_size}px</b><input type="range" min="20" max="72" value={mh.about_title_size} onChange={(e) => set("about_title_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
             <label className={lbl}>Espaço entre linhas: <b>{(mh.about_title_lh ?? 1.05).toFixed(2)}</b><input type="range" min="0.9" max="2" step="0.05" value={mh.about_title_lh ?? 1.05} onChange={(e) => set("about_title_lh", parseFloat(e.target.value))} className="w-full accent-[#005F73]" /></label>
-            <LT field="about_text" label="Parágrafo" multiline rows={3} testid="mh-about-text-pt" />
+            {LT({ field: "about_text", label: "Parágrafo", multiline: true, rows: 3, testid: "mh-about-text-pt" })}
             <label className={lbl}>Cor do parágrafo<ColorField value={mh.about_text_color} onChange={(e) => set("about_text_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Tamanho do parágrafo: <b>{mh.about_text_size}px</b><input type="range" min="12" max="26" value={mh.about_text_size} onChange={(e) => set("about_text_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
           </div>
@@ -570,7 +570,7 @@ export default function AdminMainSettings() {
           <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
             <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={mh.about_btn_show !== false} onChange={(e) => set("about_btn_show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" data-testid="mh-about-btn-show" /> Mostrar botão</label>
             <div className="grid grid-cols-2 gap-2">
-              <LT field="about_btn" label="Botão" testid="mh-about-btn-pt" />
+              {LT({ field: "about_btn", label: "Botão", testid: "mh-about-btn-pt" })}
               <label className={lbl}>Cor de fundo<ColorField value={mh.about_btn_bg} onChange={(e) => set("about_btn_bg", e.target.value)} className={cf} /></label>
               <label className={lbl}>Cor do texto<ColorField value={mh.about_btn_color} onChange={(e) => set("about_btn_color", e.target.value)} className={cf} /></label>
               <label className={`${lbl} col-span-2`}>Ação<select value={mh.about_btn_action} onChange={(e) => set("about_btn_action", e.target.value)} className={inp}>{ACTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
@@ -580,7 +580,7 @@ export default function AdminMainSettings() {
             {mh.about_btn_action === "popup" && (
               <div className="grid grid-cols-1 gap-2">
                 <label className={lbl}>URL de vídeo (opcional)<input value={mh.about_btn_video || ""} onChange={(e) => set("about_btn_video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-                <LT field="about_btn_popup" label="Texto popup" multiline rows={2} />
+                {LT({ field: "about_btn_popup", label: "Texto popup", multiline: true, rows: 2 })}
               </div>
             )}
           </div>
@@ -616,8 +616,8 @@ export default function AdminMainSettings() {
                   {card.img && <button type="button" onClick={() => setCard(i, "img", "")} className="text-[10px] px-2 py-1 rounded bg-red-50 text-red-600">Remover img</button>}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <LTv base="title" item={card} i={i} setter={setCard} label="Título" testid={`mh-card-${i}-title-pt`} />
-                  <LTv base="desc" item={card} i={i} setter={setCard} label="Descrição" multiline />
+                  {LTv({ base: "title", item: card, i, setter: setCard, label: "Título", testid: `mh-card-${i}-title-pt` })}
+                  {LTv({ base: "desc", item: card, i, setter: setCard, label: "Descrição", multiline: true })}
                 </div>
               </div>
             ))}
@@ -660,7 +660,7 @@ export default function AdminMainSettings() {
           {mh.strip_cta_action === "popup" && (
             <div className="grid grid-cols-1 gap-2">
               <label className={lbl}>URL de vídeo (opcional)<input value={mh.strip_cta_video || ""} onChange={(e) => set("strip_cta_video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-              <LT field="strip_cta_popup" label="Texto popup" multiline rows={2} />
+              {LT({ field: "strip_cta_popup", label: "Texto popup", multiline: true, rows: 2 })}
             </div>
           )}
         </div>
@@ -681,8 +681,8 @@ export default function AdminMainSettings() {
                 <div className="grid grid-cols-2 gap-2">
                   <label className={lbl}>Ícone<select value={it.icon || ""} onChange={(e) => setStrip(i, "icon", e.target.value)} className={inp}><option value="">Sem ícone</option>{Object.entries(BUTTON_ICONS).map(([k, val]) => <option key={k} value={k}>{val.label}</option>)}</select></label>
                   <span />
-                  <LTv base="title" item={it} i={i} setter={setStrip} label="Título" testid={`mh-strip-${i}-title-pt`} />
-                  <LTv base="sub" item={it} i={i} setter={setStrip} label="Descrição" />
+                  {LTv({ base: "title", item: it, i, setter: setStrip, label: "Título", testid: `mh-strip-${i}-title-pt` })}
+                  {LTv({ base: "sub", item: it, i, setter: setStrip, label: "Descrição" })}
                 </div>
               </div>
             ))}
