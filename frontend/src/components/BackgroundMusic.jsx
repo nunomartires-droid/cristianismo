@@ -6,7 +6,7 @@ import { Music, VolumeX } from "lucide-react";
 // Default ON. Browsers block audio with sound until the first user gesture, so we
 // attempt to play immediately on load and keep retrying on every interaction.
 export default function BackgroundMusic() {
-  const { settings, lang } = useApp();
+  const { settings, lang, langConfirmed } = useApp();
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
   const [userOn, setUserOn] = useState(() => {
@@ -18,7 +18,7 @@ export default function BackgroundMusic() {
   const path = lang === "en" ? settings?.music_path_en : settings?.music_path_pt;
   const src = path ? `${backendUrl}/api/files/${path}` : "";
   const volume = Math.min(1, Math.max(0, (settings?.music_volume ?? 20) / 100));
-  const enabled = !!settings?.music_enabled && !!src && userOn;
+  const enabled = !!settings?.music_enabled && !!src && userOn && langConfirmed;
   // Keep the latest `enabled` available to native media events (avoids stale closures).
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
@@ -53,7 +53,7 @@ export default function BackgroundMusic() {
     return () => events.forEach((e) => window.removeEventListener(e, tryPlay));
   }, [enabled]);
 
-  if (!settings?.music_enabled || !src) return null;
+  if (!settings?.music_enabled || !src || !langConfirmed) return null;
 
   const toggle = () => {
     const next = !userOn;

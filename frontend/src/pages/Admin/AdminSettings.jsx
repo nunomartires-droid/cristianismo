@@ -136,9 +136,9 @@ export default function AdminSettings({ variant = "base" }) {
             <span className="text-xs text-[#0B1D3A]/50">Recomendado: 15–30% (moderado/baixo).</span>
           </label>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
-              <p className="text-sm font-semibold mb-1">🇵🇹 Música (Português)</p>
+              <p className="text-sm font-semibold mb-1">🇵🇹 Música (Português Europeu)</p>
               <input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "music_path_pt")} className="text-sm" data-testid="music-upload-pt" />
               {form.music_path_pt && (
                 <div className="mt-2 flex items-center gap-2">
@@ -146,6 +146,17 @@ export default function AdminSettings({ variant = "base" }) {
                   <button onClick={() => set("music_path_pt", "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
                 </div>
               )}
+            </div>
+            <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
+              <p className="text-sm font-semibold mb-1">🇧🇷 Música (Português do Brasil)</p>
+              <input type="file" accept="audio/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], "music_path_br")} className="text-sm" data-testid="music-upload-br" />
+              {form.music_path_br && (
+                <div className="mt-2 flex items-center gap-2">
+                  <audio controls src={`${backendUrl}/api/files/${form.music_path_br}`} className="h-8 max-w-[180px]" />
+                  <button onClick={() => set("music_path_br", "")} className="text-xs px-2 py-1 rounded-md bg-red-50 text-red-600">Remover</button>
+                </div>
+              )}
+              <p className="text-[10px] text-[#0B1D3A]/40 mt-1">Se vazio, usa o áudio de Português Europeu.</p>
             </div>
             <div className="rounded-xl border border-[#0B1D3A]/10 p-3">
               <p className="text-sm font-semibold mb-1">🇬🇧 Música (English)</p>
@@ -158,7 +169,7 @@ export default function AdminSettings({ variant = "base" }) {
               )}
             </div>
           </div>
-          <p className="text-xs text-[#0B1D3A]/50">A música toca em loop e muda automaticamente conforme o idioma. Por restrição dos browsers, começa após a 1ª interação na página. Os visitantes podem ligar/desligar no botão flutuante (canto inferior esquerdo). Formatos: mp3, m4a, ogg, wav.</p>
+          <p className="text-xs text-[#0B1D3A]/50">Cada versão do site toca o seu próprio áudio (PT Europeu, PT Brasil, English) em loop. A música só começa <strong>depois de o visitante selecionar o idioma</strong> no ecrã de entrada. Os visitantes podem ligar/desligar no botão flutuante (canto inferior esquerdo). Formatos: mp3, m4a, ogg, wav.</p>
         </div>
 
         <button onClick={save} className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0B1D3A] text-white font-bold" data-testid="settings-save-btn">

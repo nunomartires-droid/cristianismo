@@ -413,6 +413,7 @@ class SettingsUpdate(BaseModel):
     music_volume: Optional[int] = None
     music_path_pt: Optional[str] = None
     music_path_en: Optional[str] = None
+    music_path_br: Optional[str] = None
     blizzard_enabled: Optional[bool] = None
     blizzard_interval: Optional[int] = None
     blizzard_duration: Optional[int] = None

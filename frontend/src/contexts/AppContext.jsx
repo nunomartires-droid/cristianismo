@@ -19,6 +19,19 @@ export function localizeForBr(obj) {
 
 export function AppProvider({ children }) {
   const [lang, setLang] = useState(localStorage.getItem("lang") || "pt");
+  // True once the visitor has confirmed the final language on the entry splash.
+  // Background music must stay silent until this is set. Persisted per session.
+  const [langConfirmed, setLangConfirmed] = useState(
+    () => sessionStorage.getItem("langConfirmed") === "1"
+  );
+  const confirmLang = useCallback((l) => {
+    if (l) {
+      setLang(l);
+      localStorage.setItem("lang", l);
+    }
+    sessionStorage.setItem("langConfirmed", "1");
+    setLangConfirmed(true);
+  }, []);
   const [texts, setTexts] = useState({});
   const [settings, setSettings] = useState({
     snow_enabled: true,
@@ -112,6 +125,8 @@ export function AppProvider({ children }) {
         setLang,
         switchLang,
         chooseLang,
+        langConfirmed,
+        confirmLang,
         texts,
         refreshTexts,
         settings: publicSettings,

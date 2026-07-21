@@ -15,7 +15,7 @@ const hexToRgba = (hex, a) => {
 // (retro-explosion), then disappears. Can require a language selection (2 buttons
 // PT/EN) that sets the site language and only then dismisses. Fully configurable in the BO.
 export default function IntroSplash() {
-  const { settings, lang, setLang } = useApp();
+  const { settings, lang, setLang, confirmLang } = useApp();
   const enabled = !!settings?.intro_enabled;
   const img = lang === "en"
     ? (settings?.intro_image_path_en || settings?.intro_image_path_pt)
@@ -59,16 +59,18 @@ export default function IntroSplash() {
   // Decide when to show: on first load (respecting frequency) and, unless in
   // language-selection mode, whenever the language is switched.
   useEffect(() => {
-    if (!enabled || !src) return;
+    if (!enabled || !src) { confirmLang(); return; }
     const langChanged = langRef.current !== lang;
     langRef.current = lang;
 
     if (firstRef.current) {
       firstRef.current = false;
-      if (frequency === "firstvisit" && localStorage.getItem("introShownEver") === "1") return;
-      if (frequency === "session" && sessionStorage.getItem("introShown") === "1") return;
+      if (frequency === "firstvisit" && localStorage.getItem("introShownEver") === "1") { confirmLang(); return; }
+      if (frequency === "session" && sessionStorage.getItem("introShown") === "1") { confirmLang(); return; }
       if (frequency === "firstvisit") localStorage.setItem("introShownEver", "1");
       if (frequency === "session") sessionStorage.setItem("introShown", "1");
+      // Only the language-selection splash gates the music; other modes let it play.
+      if (!languageSelect) confirmLang();
       setExiting(false);
       setShow(true);
       return;
@@ -98,8 +100,7 @@ export default function IntroSplash() {
 
   const dismiss = () => setExiting(true);
   const selectLang = (l) => {
-    setLang(l);
-    localStorage.setItem("lang", l);
+    confirmLang(l);
     setExiting(true);
   };
 
