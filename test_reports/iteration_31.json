@@ -1,0 +1,32 @@
+{
+  "summary": "Verified per-language enrollment pricing/currency feature end-to-end. Backend: 9/9 pytest cases passed for /enrollment/config?lang=, /enrollment/{id}/payment-info?lang=, Stripe checkout currency-per-lang (EUR/BRL), and Multibanco EUR guard. Frontend: Admin /admin/payments shows 3 per-language blocks (price/currency/instructions), defaults correct (pt=EUR, br=BRL, en=GBP), full save+reload persistence verified. Public /enroll and /enroll/payment render correct currency symbol (€/R$/£) per site language and correct payment methods (EUR shows MB WAY+Multibanco, BRL shows PIX 'em breve', GBP shows only Stripe+PayPal; Stripe+PayPal always visible).",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_per_lang_payments.py",
+    "/app/test_reports/pytest/per_lang_payments.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Legacy override behaviour: routers/enrollments_payments.py::_effective_price still lets quiz.price_eur/price_gbp override the global per-language price when >0. Product spec says 'Only global per-student value (per-quiz pricing not in scope)'. During UI testing PT amount showed 2.00€ × 4 = 8.00€ (quiz-level price_eur=2.00 winning) even though admin global PT was set to 0.75. This is intentional per code comment ('A per-quiz price overrides the global default only when it matches the language's currency'), but conflicts with the request statement. Consider either removing the per-quiz override entirely or documenting it. BR (no per-quiz BRL price) correctly used the configured 3.00.",
+    "AdminPayments.jsx header still hard-codes '€' in the 'Total recebido' summary (line 91: `{totalPaid.toFixed(2)} €`) which will be misleading once multi-currency transactions exist. Minor cosmetic — payments listing already renders per-tx currency via money() correctly.",
+    "email_service.enrollment_confirmation_email_html is now called with (price, currency) singularly per language — good. Not retested here as email sending is not in scope of this feature test."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_per_lang_payments.py"
+  ],
+  "success_rate": {"backend": "100% (9/9)", "frontend": "100%"},
+  "test_credentials": "Admin admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Two throw-away enrollments created (TEST_Teacher_PerLang, TEST_UI_Teacher) and cleaned up at end of run. Admin settings were left at pt=0.75/br=3.00/en=0.55 with UNIQUE_XX_TXT_123 instructions to prove persistence — main agent may want to revert to production defaults if desired.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Backend tests are in /app/backend/tests/test_per_lang_payments.py — safe to re-run any time; each run overrides the admin config. Payment page selectors: data-testid=enroll-payment-page / enroll-payment-amount / pay-stripe-btn / pay-paypal-btn / pay-multibanco-btn / mbway-phone-input / pay-soon-pix. Admin config: price-block-{pt|br|en}, enrollment-price-{pt|br|en}, enrollment-currency-{pt|br|en}, payment-instructions-{pt|br|en}, payments-config-save. To force site lang for UI tests set localStorage.lang='pt|br|en' and localStorage.introShownEver='1' before reload.",
+  "rca of the issue": "N/A — feature working as implemented. Only observation: per-quiz price_eur/price_gbp fields still override the new global per-language price. This is the 'legacy fallback' from _effective_price() and is not a bug per se, but conflicts with the PRD line 'Only global per-student value (per-quiz pricing not in scope)'. Main agent should decide whether to keep the fallback or drop it."
+}

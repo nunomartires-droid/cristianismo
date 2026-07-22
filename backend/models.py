@@ -381,10 +381,17 @@ class SettingsUpdate(BaseModel):
     diploma_qr_caption_en: Optional[str] = None
     enrollment_price_eur: Optional[float] = None
     enrollment_price_gbp: Optional[float] = None
+    enrollment_price_pt: Optional[float] = None
+    enrollment_price_br: Optional[float] = None
+    enrollment_price_en: Optional[float] = None
+    enrollment_currency_pt: Optional[str] = None
+    enrollment_currency_br: Optional[str] = None
+    enrollment_currency_en: Optional[str] = None
     parental_auth_pdf_pt: Optional[str] = None
     parental_auth_pdf_en: Optional[str] = None
     payment_instructions_pt: Optional[str] = None
     payment_instructions_en: Optional[str] = None
+    payment_instructions_br: Optional[str] = None
     results_show_count: Optional[int] = None  # how many shown in results (0 = all)
     background_gradient: Optional[str] = None  # preset key
     background_gradient_custom: Optional[str] = None  # raw CSS

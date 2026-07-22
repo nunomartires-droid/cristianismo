@@ -43,12 +43,12 @@ export default function EnrollTeacher() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    api.get("/enrollment/config").then((r) => {
+    api.get(`/enrollment/config?lang=${lang}`).then((r) => {
       setConfig(r.data);
       const qs = r.data?.quizzes || [];
       if (qs.length > 0) setForm((f) => ({ ...f, quiz_id: f.quiz_id || qs[0].id }));
     }).catch(() => setConfig({ open: false, extra_fields: [], quizzes: [] }));
-  }, []);
+  }, [lang]);
 
   // Prefill from logged-in account (teacher/parent)
   useEffect(() => {
@@ -121,7 +121,11 @@ export default function EnrollTeacher() {
   const selectedQuiz = quizzes.find((qz) => qz.id === form.quiz_id);
   const quizName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "";
   const priceParts = [];
-  if (selectedQuiz?.price_eur) priceParts.push(`${(selectedQuiz.price_eur * (parseInt(form.num_students) || 0)).toFixed(2)} €`);
+  if (selectedQuiz?.price) {
+    const sym = selectedQuiz.currency_symbol || "€";
+    const total = (selectedQuiz.price * (parseInt(form.num_students) || 0)).toFixed(2);
+    priceParts.push(selectedQuiz.currency === "eur" ? `${total} ${sym}` : `${sym}${total}`);
+  }
 
   return (
     <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="enroll-page">

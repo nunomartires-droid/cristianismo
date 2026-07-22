@@ -15,7 +15,6 @@ export default function EnrollPayment() {
   const paypalToken = searchParams.get("token");           // PayPal return (order id)
 
   const [info, setInfo] = useState(null);
-  const currency = "eur";
   const [busy, setBusy] = useState("");                    // which provider is loading
   const [phase, setPhase] = useState(
     sessionId ? "verifying" : (paypalToken ? "capturing" : "options")
@@ -28,10 +27,10 @@ export default function EnrollPayment() {
   const [mb, setMb] = useState(null);                      // {entity, reference, amount}
 
   const loadInfo = useCallback(async () => {
-    const { data } = await api.get(`/enrollment/${id}/payment-info`);
+    const { data } = await api.get(`/enrollment/${id}/payment-info?lang=${lang}`);
     setInfo(data);
     return data;
-  }, [id]);
+  }, [id, lang]);
 
   useEffect(() => { loadInfo().catch(() => setInfo(false)); }, [loadInfo]);
 
@@ -86,21 +85,25 @@ export default function EnrollPayment() {
     return () => { active = false; };
   }, [mbwayReq, loadInfo]);
 
-  const amount = info ? info.amount_eur : 0;
-  const amountLabel = `${(amount || 0).toFixed(2)} €`;
+  const amount = info ? info.amount : 0;
+  const curCode = info?.currency || "eur";
+  const curSym = info?.currency_symbol || "€";
+  const amountLabel = curCode === "eur" ? `${(amount || 0).toFixed(2)} €` : `${curSym}${(amount || 0).toFixed(2)}`;
   const isPT = (info?.country || "").trim().toLowerCase() === "portugal";
+  const isEur = curCode === "eur";
+  const isBrl = curCode === "brl";
 
   const payStripe = async () => {
     setBusy("stripe");
     try {
-      const { data } = await api.post(`/payments/enrollment/${id}/checkout`, { origin_url: window.location.origin, currency, lang });
+      const { data } = await api.post(`/payments/enrollment/${id}/checkout`, { origin_url: window.location.origin, lang });
       window.location.href = data.url;
     } catch (e) { toast.error(e.response?.data?.detail || tr("Erro", "Error")); setBusy(""); }
   };
   const payPaypal = async () => {
     setBusy("paypal");
     try {
-      const { data } = await api.post(`/payments/enrollment/${id}/paypal/create-order`, { origin_url: window.location.origin, currency, lang });
+      const { data } = await api.post(`/payments/enrollment/${id}/paypal/create-order`, { origin_url: window.location.origin, lang });
       window.location.href = data.approve_url;
     } catch (e) { toast.error(e.response?.data?.detail || tr("Erro", "Error")); setBusy(""); }
   };
@@ -127,7 +130,7 @@ export default function EnrollPayment() {
   if (info === false) return <div className="text-center pt-20 font-fredoka text-2xl text-[#0B1D3A]" data-testid="enroll-payment-notfound">{tr("Inscrição não encontrada.", "Enrollment not found.")}</div>;
 
   const quizName = lang === "en" ? info.quiz_name_en : (info.quiz_name_br || info.quiz_name_pt);
-  const instructions = (pt ? info.payment_instructions_pt : info.payment_instructions_en) || info.payment_instructions_pt;
+  const instructions = info.payment_instructions || "";
 
   if (phase === "paid" || info.credentials_sent) {
     return (
@@ -177,8 +180,8 @@ export default function EnrollPayment() {
           {busy === "paypal" ? <Loader2 size={18} className="animate-spin" /> : <span className="font-extrabold italic">PayPal</span>}
         </button>
 
-        {/* MB WAY — Portugal only */}
-        {isPT && (
+        {/* MB WAY — Portugal + EUR only */}
+        {isPT && isEur && (
         <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4">
           <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Smartphone size={18} /> MB WAY</div>
           {mbwayReq ? (
@@ -198,8 +201,8 @@ export default function EnrollPayment() {
         </div>
         )}
 
-        {/* Multibanco — Portugal only */}
-        {isPT && (
+        {/* Multibanco — Portugal + EUR only */}
+        {isPT && isEur && (
         <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4">
           <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Landmark size={18} /> Multibanco</div>
           {mb ? (
@@ -218,11 +221,13 @@ export default function EnrollPayment() {
         </div>
         )}
 
-        {/* PIX - soon */}
+        {/* PIX - Brazil (BRL) only, coming soon */}
+        {isBrl && (
         <button disabled data-testid="pay-soon-pix"
           className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl border-2 border-dashed border-[#0B1D3A]/15 text-[#0B1D3A]/40 font-fredoka font-bold text-sm cursor-not-allowed">
           <Clock size={14} /> PIX <span className="text-[10px] font-nunito">({tr("em breve", "soon")})</span>
         </button>
+        )}
 
         {/* Manual transfer */}
         <div className="border-t border-[#0B1D3A]/10 pt-4">

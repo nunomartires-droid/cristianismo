@@ -27,19 +27,22 @@ async def _active_competition_quiz() -> Optional[dict]:
 
 
 @api.get("/enrollment/config")
-async def enrollment_config_public():
+async def enrollment_config_public(lang: str = "pt"):
     cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
     extra_fields = cfg.get("extra_fields", []) if cfg else []
     quizzes = await db.quizzes.find(
         {"type": "competition", "active": True}, {"_id": 0}
     ).sort("order", 1).to_list(200)
     settings_doc = await get_settings()
-    quiz_opts = [
-        {"id": q["id"], "name_pt": q.get("name_pt", ""), "name_en": q.get("name_en", ""),
-         "price_eur": _effective_price(q, "eur", settings_doc),
-         "price_gbp": _effective_price(q, "gbp", settings_doc)}
-        for q in quizzes
-    ]
+    quiz_opts = []
+    for q in quizzes:
+        price, currency = _effective_price(q, lang, settings_doc)
+        quiz_opts.append({
+            "id": q["id"], "name_pt": q.get("name_pt", ""),
+            "name_en": q.get("name_en", ""), "name_br": q.get("name_br", ""),
+            "price": price, "currency": currency,
+            "currency_symbol": CURRENCY_SYMBOLS.get(currency, currency.upper()),
+        })
     return {
         "extra_fields": extra_fields,
         "open": len(quiz_opts) > 0,
@@ -109,14 +112,13 @@ async def enrollment_submit(body: EnrollmentSubmit):
         quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
         site_url = os.environ.get("SITE_URL", "")
         settings_doc = await get_settings()
-        eff_eur = _effective_price(quiz, "eur", settings_doc)
-        eff_gbp = _effective_price(quiz, "gbp", settings_doc)
+        eff_price, eff_currency = _effective_price(quiz, lang, settings_doc)
         payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
         from routers.email_templates import get_template
         tmpl = await get_template("enrollment_confirmation", lang)
         subject, html, text = enrollment_confirmation_email_html(
             lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
-            price_eur=eff_eur, price_gbp=eff_gbp,
+            price=eff_price, currency=eff_currency,
             payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
             payment_url=payment_url, tmpl=tmpl,
         )
@@ -274,34 +276,61 @@ from emergentintegrations.payments.stripe.checkout import (
 )
 
 
-def _effective_price(quiz: dict, currency: str, settings_doc: dict) -> float:
-    """Per-student price: quiz price if > 0, otherwise the global default from settings."""
-    cur = (currency or "eur").lower()
-    key = "price_gbp" if cur == "gbp" else "price_eur"
-    price = float((quiz or {}).get(key, 0) or 0)
-    if price <= 0:
-        dkey = "enrollment_price_gbp" if cur == "gbp" else "enrollment_price_eur"
-        price = float((settings_doc or {}).get(dkey, 0) or 0)
-    return round(price, 2)
+CURRENCY_SYMBOLS = {"eur": "€", "brl": "R$", "gbp": "£", "usd": "$"}
 
 
-async def _enrollment_amount(quiz: dict, num_students: int, currency: str) -> float:
-    """Server-side amount = per-student price × number of students (price never trusted from frontend)."""
+def _lang_price_currency(lang: str, settings_doc: dict) -> tuple[float, str]:
+    """Per-student global price + currency configured for a given site language.
+    Falls back to legacy eur/gbp fields when the new per-language fields are unset."""
+    s = settings_doc or {}
+    lg = (lang or "pt").lower()
+    if lg == "br":
+        cur = (s.get("enrollment_currency_br") or "brl").lower()
+        price = s.get("enrollment_price_br")
+    elif lg == "en":
+        cur = (s.get("enrollment_currency_en") or "gbp").lower()
+        price = s.get("enrollment_price_en")
+        if price is None:
+            price = s.get("enrollment_price_gbp")
+    else:
+        cur = (s.get("enrollment_currency_pt") or "eur").lower()
+        price = s.get("enrollment_price_pt")
+        if price is None:
+            price = s.get("enrollment_price_eur")
+    return round(float(price or 0), 2), cur
+
+
+def _effective_price(quiz: dict, lang: str, settings_doc: dict) -> tuple[float, str]:
+    """Per-student price + currency for a language. A per-quiz price (legacy EUR/GBP)
+    overrides the global default only when it matches the language's currency."""
+    price, cur = _lang_price_currency(lang, settings_doc)
+    qkey = {"eur": "price_eur", "gbp": "price_gbp"}.get(cur)
+    if qkey:
+        qp = float((quiz or {}).get(qkey, 0) or 0)
+        if qp > 0:
+            price = qp
+    return round(price, 2), cur
+
+
+async def _enrollment_amount(quiz: dict, num_students: int, lang: str) -> tuple[float, str]:
+    """Server-side amount + currency = per-student price × students (never trusted from frontend)."""
     settings_doc = await get_settings()
-    price = _effective_price(quiz, currency, settings_doc)
-    return round(price * max(1, int(num_students or 0)), 2)
+    price, cur = _effective_price(quiz, lang, settings_doc)
+    return round(price * max(1, int(num_students or 0)), 2), cur
 
 
 @api.get("/enrollment/{enrollment_id}/payment-info")
-async def enrollment_payment_info(enrollment_id: str):
+async def enrollment_payment_info(enrollment_id: str, lang: str = "pt"):
     enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
     settings_doc = await get_settings()
     n = int(enr.get("num_students", 0))
-    eff_eur = _effective_price(quiz, "eur", settings_doc)
-    eff_gbp = _effective_price(quiz, "gbp", settings_doc)
+    price, currency = _effective_price(quiz, lang, settings_doc)
+    lg = (lang or "pt").lower()
+    instr_key = {"br": "payment_instructions_br", "en": "payment_instructions_en"}.get(lg, "payment_instructions_pt")
+    instructions = settings_doc.get(instr_key) or settings_doc.get("payment_instructions_pt", "")
     return {
         "id": enr["id"],
         "code": enr.get("code", ""),
@@ -312,15 +341,14 @@ async def enrollment_payment_info(enrollment_id: str):
         "quiz_name_en": enr.get("quiz_name_en", ""),
         "quiz_name_br": enr.get("quiz_name_br", ""),
         "num_students": n,
-        "price_eur": eff_eur,
-        "price_gbp": eff_gbp,
-        "amount_eur": round(eff_eur * n, 2),
-        "amount_gbp": round(eff_gbp * n, 2),
+        "price": price,
+        "currency": currency,
+        "currency_symbol": CURRENCY_SYMBOLS.get(currency, currency.upper()),
+        "amount": round(price * n, 2),
         "payment_confirmed": bool(enr.get("payment_confirmed")),
         "credentials_sent": bool(enr.get("credentials_sent")),
         "payment_method": enr.get("payment_method", ""),
-        "payment_instructions_pt": settings_doc.get("payment_instructions_pt", ""),
-        "payment_instructions_en": settings_doc.get("payment_instructions_en", ""),
+        "payment_instructions": instructions,
     }
 
 
@@ -355,10 +383,9 @@ async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, requ
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    currency = "gbp" if (body.currency or "eur").lower() == "gbp" else "eur"
-    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), currency)
+    amount, currency = await _enrollment_amount(quiz, enr.get("num_students", 0), body.lang)
     if amount <= 0:
-        raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
+        raise HTTPException(400, "Este concurso não tem preço definido para este idioma.")
     host_url = str(request.base_url)
     webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
     stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
@@ -478,10 +505,10 @@ async def paypal_create_order(enrollment_id: str, body: PaypalCreateReq):
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    currency = "GBP" if (body.currency or "eur").lower() == "gbp" else "EUR"
-    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), currency.lower())
+    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), body.lang)
+    currency = cur.upper()
     if amount <= 0:
-        raise HTTPException(400, "Este concurso não tem preço definido para esta moeda.")
+        raise HTTPException(400, "Este concurso não tem preço definido para este idioma.")
     origin = _safe_origin(body.origin_url)
     token = await _paypal_token()
     async with httpx.AsyncClient(timeout=20) as client:
@@ -562,7 +589,9 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
+    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), "pt")
+    if cur != "eur":
+        raise HTTPException(400, "MB WAY só está disponível em EUR.")
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()
@@ -624,7 +653,9 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount = await _enrollment_amount(quiz, enr.get("num_students", 0), "eur")
+    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), "pt")
+    if cur != "eur":
+        raise HTTPException(400, "Multibanco só está disponível em EUR.")
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()

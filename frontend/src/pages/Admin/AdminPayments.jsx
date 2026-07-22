@@ -28,9 +28,14 @@ export default function AdminPayments() {
   useEffect(() => {
     if (!settings || cfg) return;
     setCfg({
-      enrollment_price_eur: settings.enrollment_price_eur ?? 0.50,
-      enrollment_price_gbp: settings.enrollment_price_gbp ?? 0.40,
+      enrollment_price_pt: settings.enrollment_price_pt ?? settings.enrollment_price_eur ?? 0.50,
+      enrollment_price_br: settings.enrollment_price_br ?? 2.50,
+      enrollment_price_en: settings.enrollment_price_en ?? settings.enrollment_price_gbp ?? 0.40,
+      enrollment_currency_pt: settings.enrollment_currency_pt ?? "eur",
+      enrollment_currency_br: settings.enrollment_currency_br ?? "brl",
+      enrollment_currency_en: settings.enrollment_currency_en ?? "gbp",
       payment_instructions_pt: settings.payment_instructions_pt || "",
+      payment_instructions_br: settings.payment_instructions_br || "",
       payment_instructions_en: settings.payment_instructions_en || "",
       results_show_count: settings.results_show_count ?? 10,
     });
@@ -71,7 +76,11 @@ export default function AdminPayments() {
   const totalPaid = items.filter((t) => t.payment_status === "paid")
     .reduce((s, t) => s + (t.amount || 0), 0);
 
-  const money = (t) => (t.currency === "gbp" ? `£${(t.amount || 0).toFixed(2)}` : `${(t.amount || 0).toFixed(2)} €`);
+  const money = (t) => {
+    const sym = { eur: "€", brl: "R$", gbp: "£", usd: "$" }[(t.currency || "eur").toLowerCase()];
+    const amt = (t.amount || 0).toFixed(2);
+    return (t.currency || "eur").toLowerCase() === "eur" ? `${amt} €` : `${sym || (t.currency || "").toUpperCase()}${amt}`;
+  };
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-PT"); } catch { return iso; } };
 
   return (
@@ -89,20 +98,48 @@ export default function AdminPayments() {
 
       {/* Pagamento & Resultados (configuração) */}
       {cfg && (
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3 mb-6" data-testid="payments-config-section">
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4 mb-6" data-testid="payments-config-section">
           <h2 className="font-outfit font-bold text-[#0B1D3A]">Pagamento & Resultados</h2>
-          <p className="text-xs text-[#0B1D3A]/60">Valor de inscrição <b>por aluno</b> usado quando o concurso não tem preço próprio definido. O total = valor por aluno × nº de alunos.</p>
-          <div className="grid grid-cols-1 gap-3 max-w-md">
-            <label className="block text-sm">Valor por aluno (EUR €)
-              <input type="number" step="0.01" min="0" value={cfg.enrollment_price_eur} onChange={(e) => setC("enrollment_price_eur", parseFloat(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="enrollment-price-eur"/>
-            </label>
+          <p className="text-xs text-[#0B1D3A]/60">Define o <b>valor por aluno</b> e a <b>moeda</b> para cada versão do site. O total = valor por aluno × nº de alunos. Cada idioma cobra na sua moeda.</p>
+
+          {/* Per-language price + currency */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              { key: "pt", flag: "🇵🇹", label: "Português (Europa)" },
+              { key: "br", flag: "🇧🇷", label: "Português (Brasil)" },
+              { key: "en", flag: "🇬🇧", label: "English" },
+            ].map(({ key, flag, label }) => (
+              <div key={key} className="rounded-xl border border-[#0B1D3A]/10 p-3 space-y-2" data-testid={`price-block-${key}`}>
+                <p className="text-sm font-semibold">{flag} {label}</p>
+                <label className="block text-xs text-[#0B1D3A]/60">Valor por aluno
+                  <input type="number" step="0.01" min="0" value={cfg[`enrollment_price_${key}`]}
+                    onChange={(e) => setC(`enrollment_price_${key}`, parseFloat(e.target.value) || 0)}
+                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid={`enrollment-price-${key}`} />
+                </label>
+                <label className="block text-xs text-[#0B1D3A]/60">Moeda
+                  <select value={cfg[`enrollment_currency_${key}`]}
+                    onChange={(e) => setC(`enrollment_currency_${key}`, e.target.value)}
+                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm bg-white" data-testid={`enrollment-currency-${key}`}>
+                    <option value="eur">EUR (€)</option>
+                    <option value="brl">BRL (R$)</option>
+                    <option value="gbp">GBP (£)</option>
+                    <option value="usd">USD ($)</option>
+                  </select>
+                </label>
+              </div>
+            ))}
           </div>
-          <p className="text-xs text-[#0B1D3A]/60 pt-2">Instruções/dados de pagamento incluídos no email de confirmação de inscrição (ex.: titular, IBAN, banco, referência).</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <label className="block text-sm">Dados de pagamento (PT)
+          <p className="text-[11px] text-[#0B1D3A]/50">Nota: MB WAY e Multibanco só funcionam em EUR (inscrições de Portugal). Em BRL fica disponível Cartão (Stripe) + PayPal + PIX (PIX <b>em breve</b>). Cartão e PayPal aceitam qualquer moeda escolhida.</p>
+
+          <p className="text-xs text-[#0B1D3A]/60 pt-2">Instruções/dados de pagamento incluídos no email de confirmação e no separador "Pagar por transferência" (ex.: titular, IBAN/chave PIX, banco, referência) — por idioma.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label className="block text-sm">🇵🇹 Instruções (Português Europeu)
               <textarea rows="5" value={cfg.payment_instructions_pt} onChange={(e) => setC("payment_instructions_pt", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-pt"/>
             </label>
-            <label className="block text-sm">Payment details (EN)
+            <label className="block text-sm">🇧🇷 Instruções (Português Brasil)
+              <textarea rows="5" value={cfg.payment_instructions_br} onChange={(e) => setC("payment_instructions_br", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-br"/>
+            </label>
+            <label className="block text-sm">🇬🇧 Payment details (English)
               <textarea rows="5" value={cfg.payment_instructions_en} onChange={(e) => setC("payment_instructions_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="payment-instructions-en"/>
             </label>
           </div>

@@ -287,32 +287,29 @@ def class_credentials_email_html(lang: str, teacher_name: str, class_name: str, 
     return subject, html, text
 
 
-def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price_eur: float = 0, price_gbp: float = 0, payment_instructions: str = "", payment_url: str = "", tmpl: dict = None) -> tuple[str, str, str]:
+def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name: str, quiz_name: str, code: str, num_students: int, site_url: str, price: float = 0, currency: str = "eur", payment_instructions: str = "", payment_url: str = "", tmpl: dict = None) -> tuple[str, str, str]:
     """Confirmation email sent automatically right after a class enrollment is submitted."""
-    total_eur = (price_eur or 0) * num_students
-    total_gbp = (price_gbp or 0) * num_students
-    has_price = (price_eur or 0) > 0 or (price_gbp or 0) > 0
+    cur = (currency or "eur").lower()
+    cur_label = {"eur": "EUR", "brl": "BRL", "gbp": "GBP", "usd": "USD"}.get(cur, cur.upper())
+    total = (price or 0) * num_students
+    has_price = (price or 0) > 0
     pay_html = ""
     pay_text = ""
     if has_price:
-        parts = []
-        if price_eur:
-            parts.append(f"{total_eur:.2f} EUR")
-        if price_gbp:
-            parts.append(f"{total_gbp:.2f} GBP")
-        amount_str = " / ".join(parts)
-        unit_price_parts = []
-        if price_eur:
-            unit_price_parts.append(f"{price_eur:.2f} EUR")
-        if price_gbp:
-            unit_price_parts.append(f"{price_gbp:.2f} GBP")
-        unit_price_str = " / ".join(unit_price_parts)
+        amount_str = f"{total:.2f} {cur_label}"
+        unit_price_str = f"{price:.2f} {cur_label}"
         label = "Amount to pay" if lang == "en" else "Valor a pagar"
         unit = "student(s)" if lang == "en" else "aluno(s)"
         per_lbl = "per student" if lang == "en" else "por aluno"
         methods_lbl = "Payment methods available" if lang == "en" else "Métodos de pagamento disponíveis"
-        methods = ["Visa / Mastercard", "MB WAY", "Multibanco", "PayPal",
-                   ("Bank transfer" if lang == "en" else "Transferência bancária")]
+        if cur == "eur":
+            methods = ["Visa / Mastercard", "MB WAY", "Multibanco", "PayPal",
+                       ("Bank transfer" if lang == "en" else "Transferência bancária")]
+        elif cur == "brl":
+            methods = ["Visa / Mastercard", "PayPal", "PIX"]
+        else:
+            methods = ["Visa / Mastercard", "PayPal",
+                       ("Bank transfer" if lang == "en" else "Transferência bancária")]
         pay_html = (
             f'<div style="background:#FFF6E5;border:1px solid #FFD93D;padding:16px;border-radius:12px;margin:14px 0">'
             f'<p style="margin:0"><b>{label}:</b> {amount_str} ({num_students} {unit} × {unit_price_str} {per_lbl})</p>'
@@ -343,18 +340,13 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
         per_lbl = "per student" if lang == "en" else "por aluno"
         amount_str = ""
         if has_price:
-            ps = []
-            if price_eur:
-                ps.append(f"{total_eur:.2f} EUR")
-            if price_gbp:
-                ps.append(f"{total_gbp:.2f} GBP")
-            ups = []
-            if price_eur:
-                ups.append(f"{price_eur:.2f} EUR")
-            if price_gbp:
-                ups.append(f"{price_gbp:.2f} GBP")
-            amount_str = f"{label}: {' / '.join(ps)} ({num_students} {unit} × {' / '.join(ups)} {per_lbl})"
-        methods_str = "Visa / Mastercard, MB WAY, Multibanco, PayPal, " + ("Bank transfer" if lang == "en" else "Transferência bancária")
+            amount_str = f"{label}: {total:.2f} {cur_label} ({num_students} {unit} × {price:.2f} {cur_label} {per_lbl})"
+        if cur == "eur":
+            methods_str = "Visa / Mastercard, MB WAY, Multibanco, PayPal, " + ("Bank transfer" if lang == "en" else "Transferência bancária")
+        elif cur == "brl":
+            methods_str = "Visa / Mastercard, PayPal, PIX"
+        else:
+            methods_str = "Visa / Mastercard, PayPal, " + ("Bank transfer" if lang == "en" else "Transferência bancária")
         btn_lbl = "Pay online now" if lang == "en" else "Pagar agora online"
         btn_html = (
             f'<a href="{payment_url}" style="display:inline-block;background:#FF6B6B;color:#fff;'
