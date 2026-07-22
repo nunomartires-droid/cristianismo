@@ -73,11 +73,18 @@ export default function AdminPayments() {
   };
 
   const displayed = items.filter((t) => filter === "all" || t.payment_status === filter);
-  const totalPaid = items.filter((t) => t.payment_status === "paid")
-    .reduce((s, t) => s + (t.amount || 0), 0);
+
+  const CUR_SYM = { eur: "€", brl: "R$", gbp: "£", usd: "$" };
+  const paidByCurrency = items.filter((t) => t.payment_status === "paid")
+    .reduce((acc, t) => { const c = (t.currency || "eur").toLowerCase(); acc[c] = (acc[c] || 0) + (t.amount || 0); return acc; }, {});
+  const totalPaidLabel = Object.keys(paidByCurrency).length === 0
+    ? "0.00 €"
+    : Object.entries(paidByCurrency)
+        .map(([c, v]) => (c === "eur" ? `${v.toFixed(2)} €` : `${CUR_SYM[c] || c.toUpperCase()}${v.toFixed(2)}`))
+        .join(" · ");
 
   const money = (t) => {
-    const sym = { eur: "€", brl: "R$", gbp: "£", usd: "$" }[(t.currency || "eur").toLowerCase()];
+    const sym = CUR_SYM[(t.currency || "eur").toLowerCase()];
     const amt = (t.amount || 0).toFixed(2);
     return (t.currency || "eur").toLowerCase() === "eur" ? `${amt} €` : `${sym || (t.currency || "").toUpperCase()}${amt}`;
   };
@@ -88,7 +95,7 @@ export default function AdminPayments() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
           <h1 className="font-outfit text-2xl font-bold text-[#0B1D3A] flex items-center gap-2"><CreditCard size={22} /> Pagamentos</h1>
-          <p className="text-sm text-[#0B1D3A]/60">Total recebido (pago): <strong className="text-[#2D9C5A]">{totalPaid.toFixed(2)} €</strong> · {items.length} transações</p>
+          <p className="text-sm text-[#0B1D3A]/60">Total recebido (pago): <strong className="text-[#2D9C5A]">{totalPaidLabel}</strong> · {items.length} transações</p>
         </div>
         <button onClick={sync} disabled={syncing} data-testid="payments-sync-btn"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold text-sm disabled:opacity-60">
