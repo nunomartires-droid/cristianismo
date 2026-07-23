@@ -686,6 +686,101 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
     return {"entity": entity, "reference": reference, "amount": f"{amount:.2f}"}
 
 
+# ============= PAYMENTS (Ifthenpay: PIX — Brazil / BRL) =============
+
+class PixReq(BaseModel):
+    cpf: str
+    mobile: str = ""
+    name: str = ""
+    email: str = ""
+    lang: str = "br"
+
+
+@api.post("/payments/enrollment/{enrollment_id}/ifthenpay/pix")
+async def ifthenpay_pix_create(enrollment_id: str, body: PixReq):
+    enr = await db.enrollments.find_one({"id": enrollment_id})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    if enr.get("payment_confirmed"):
+        raise HTTPException(400, "Esta inscrição já foi paga.")
+    if not (body.cpf or "").strip():
+        raise HTTPException(400, "Indique o CPF do pagador.")
+    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
+    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), body.lang)
+    if cur != "brl":
+        raise HTTPException(400, "PIX só está disponível em BRL (versão Brasil).")
+    if amount <= 0:
+        raise HTTPException(400, "Este concurso não tem preço definido em BRL.")
+    order_id = _ifthenpay_order_id()
+    key = os.environ["IFTHENPAY_PIX_KEY"]
+    site = os.environ.get("SITE_URL", "").rstrip("/")
+    redirect = f"{site}/enroll/payment/{enrollment_id}" if site else "https://natalmatico.pt/status"
+    payload = {
+        "orderId": order_id,
+        "amount": f"{amount:.2f}",
+        "redirectUrl": redirect,
+        "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+        "customerName": (body.name or enr.get("teacher_name", "") or "Cliente")[:150],
+        "customerCpf": body.cpf.strip()[:20],
+        "customerEmail": (body.email or enr.get("teacher_email", "") or "sem@email.com")[:250],
+        "customerPhone": (body.mobile or "").strip()[:20],
+    }
+    async with httpx.AsyncClient(timeout=30) as client:
+        r = await client.post(
+            f"https://api.ifthenpay.com/pix/init/{key}",
+            json=payload, headers={"accept": "application/json"},
+        )
+    data = r.json() if r.content else {}
+    if str(data.get("status")) != "0" or not data.get("qrCodeValue"):
+        logger.error("Ifthenpay PIX init failed: %s %s", r.status_code, r.text)
+        raise HTTPException(400, (data.get("message") or "Não foi possível gerar o PIX.") + " (Verifique a PIX KEY da Ifthenpay.)")
+    await db.payment_transactions.insert_one({
+        "id": _gen_id(), "enrollment_id": enrollment_id, "provider": "pix",
+        "session_id": data.get("requestId", order_id), "ifthenpay_order_id": order_id,
+        "qr_code_value": data.get("qrCodeValue", ""), "payment_url": data.get("paymentUrl", ""),
+        "amount": float(amount), "currency": "brl",
+        "metadata": {"lang": body.lang}, "status": "pending", "payment_status": "pending",
+        "created_at": _now_iso(), "updated_at": _now_iso(),
+    })
+    return {
+        "order_id": order_id,
+        "qr_code_value": data.get("qrCodeValue", ""),
+        "payment_url": data.get("paymentUrl", ""),
+        "amount": f"{amount:.2f}",
+    }
+
+
+@api.get("/payments/ifthenpay/pix/status/{order_id}")
+async def ifthenpay_pix_status(order_id: str):
+    tx = await db.payment_transactions.find_one({"ifthenpay_order_id": order_id, "provider": "pix"})
+    if not tx:
+        raise HTTPException(404, "Transação não encontrada")
+    # Primary confirmation: the read-only 'List of Payments' (backoffice) used for all
+    # Ifthenpay methods. Also try the dedicated PIX status endpoint as a best-effort.
+    paid = await _ifthenpay_is_paid(tx)
+    if not paid:
+        try:
+            key = os.environ["IFTHENPAY_PIX_KEY"]
+            async with httpx.AsyncClient(timeout=25) as client:
+                r = await client.get(
+                    "https://api.ifthenpay.com/pix/payment/status/",
+                    params={"pix_key": key, "order_id": order_id}, headers={"accept": "application/json"},
+                )
+            data = r.json() if r.content else {}
+            msg = str(data.get("Message", data.get("message", ""))).lower()
+            if (data.get("PaymentDate") or data.get("paymentDate")) or ("paid" in msg) or ("success" in msg):
+                paid = True
+        except Exception as e:
+            logger.error("PIX status error: %s", e)
+    if paid and tx.get("payment_status") != "paid":
+        await db.payment_transactions.update_one(
+            {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
+        )
+        await _fulfil_enrollment_payment(tx["enrollment_id"], "pix", (tx.get("metadata") or {}).get("lang", "br"))
+    return {"paid": paid}
+
+
+
 @api.get("/webhook/ifthenpay")
 async def ifthenpay_callback(request: Request):
     params = dict(request.query_params)

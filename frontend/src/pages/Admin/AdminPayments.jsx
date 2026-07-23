@@ -136,7 +136,7 @@ export default function AdminPayments() {
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-[#0B1D3A]/50">Nota: MB WAY e Multibanco só funcionam em EUR (inscrições de Portugal). Em BRL fica disponível Cartão (Stripe) + PayPal + PIX (PIX <b>em breve</b>). Cartão e PayPal aceitam qualquer moeda escolhida.</p>
+          <p className="text-[11px] text-[#0B1D3A]/50">Nota: MB WAY e Multibanco só funcionam em EUR (inscrições de Portugal). Em BRL fica disponível Cartão (Stripe) + PayPal + PIX (via Ifthenpay). Cartão e PayPal aceitam qualquer moeda escolhida.</p>
 
           <p className="text-xs text-[#0B1D3A]/60 pt-2">Instruções/dados de pagamento incluídos no email de confirmação e no separador "Pagar por transferência" (ex.: titular, IBAN/chave PIX, banco, referência) — por idioma.</p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

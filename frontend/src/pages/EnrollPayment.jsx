@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import api from "../lib/api";
 import { toast } from "sonner";
-import { CreditCard, CheckCircle2, Loader2, Banknote, Smartphone, Landmark, Clock } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, Banknote, Smartphone, Landmark } from "lucide-react";
 
 export default function EnrollPayment() {
   const { id } = useParams();
@@ -25,6 +25,10 @@ export default function EnrollPayment() {
   const [mbwayPhone, setMbwayPhone] = useState("");
   const [mbwayReq, setMbwayReq] = useState(null);          // request_id while pending
   const [mb, setMb] = useState(null);                      // {entity, reference, amount}
+  const [pixCpf, setPixCpf] = useState("");
+  const [pixPhone, setPixPhone] = useState("");
+  const [pix, setPix] = useState(null);                    // {order_id, qr_code_value, payment_url, amount}
+  const [pixCopied, setPixCopied] = useState(false);
 
   const loadInfo = useCallback(async () => {
     const { data } = await api.get(`/enrollment/${id}/payment-info?lang=${lang}`);
@@ -85,6 +89,23 @@ export default function EnrollPayment() {
     return () => { active = false; };
   }, [mbwayReq, loadInfo]);
 
+  // PIX status polling while a code is pending
+  useEffect(() => {
+    if (!pix?.order_id) return;
+    let active = true, attempts = 0;
+    const poll = async () => {
+      try {
+        const { data } = await api.get(`/payments/ifthenpay/pix/status/${pix.order_id}`);
+        if (!active) return;
+        if (data.paid) { setPhase("paid"); setPix(null); loadInfo(); return; }
+      } catch (_) {}
+      attempts += 1;
+      if (attempts < 90 && active) setTimeout(poll, 5000); // ~7.5min window
+    };
+    setTimeout(poll, 5000);
+    return () => { active = false; };
+  }, [pix, loadInfo]);
+
   const amount = info ? info.amount : 0;
   const curCode = info?.currency || "eur";
   const curSym = info?.currency_symbol || "€";
@@ -124,6 +145,22 @@ export default function EnrollPayment() {
       setMb(data);
     } catch (e) { toast.error(e.response?.data?.detail || tr("Erro Multibanco", "Multibanco error")); }
     finally { setBusy(""); }
+  };
+  const payPix = async () => {
+    if (!pixCpf.trim()) { toast.error(tr("Indica o CPF do pagador", "Enter the payer's CPF")); return; }
+    setBusy("pix");
+    try {
+      const { data } = await api.post(`/payments/enrollment/${id}/ifthenpay/pix`, { cpf: pixCpf, mobile: pixPhone, lang });
+      setPix(data);
+      toast.success(tr("Código PIX gerado. Paga na tua app do banco.", "PIX code generated. Pay in your bank app."));
+    } catch (e) { toast.error(e.response?.data?.detail || tr("Erro PIX", "PIX error")); }
+    finally { setBusy(""); }
+  };
+  const copyPix = () => {
+    if (!pix?.qr_code_value) return;
+    navigator.clipboard?.writeText(pix.qr_code_value);
+    setPixCopied(true);
+    setTimeout(() => setPixCopied(false), 2000);
   };
 
   if (info === null) return <div className="min-h-[50vh] flex items-center justify-center"><Loader2 className="animate-spin text-[#FF6B6B]" size={32} /></div>;
@@ -221,12 +258,44 @@ export default function EnrollPayment() {
         </div>
         )}
 
-        {/* PIX - Brazil (BRL) only, coming soon */}
+        {/* PIX — Brazil (BRL) only */}
         {isBrl && (
-        <button disabled data-testid="pay-soon-pix"
-          className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-2xl border-2 border-dashed border-[#0B1D3A]/15 text-[#0B1D3A]/40 font-fredoka font-bold text-sm cursor-not-allowed">
-          <Clock size={14} /> PIX <span className="text-[10px] font-nunito">({tr("em breve", "soon")})</span>
-        </button>
+        <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4" data-testid="pix-block">
+          <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Landmark size={18} /> PIX</div>
+          {pix ? (
+            <div className="space-y-3" data-testid="pix-code">
+              <p className="font-nunito text-sm text-[#0B1D3A]/70">{tr("Copia o código PIX e cola na tua app do banco (PIX Copia e Cola). As credenciais são enviadas após a confirmação.", "Copy the PIX code and paste it in your bank app (PIX Copy & Paste). Credentials are sent after confirmation.")}</p>
+              <textarea readOnly value={pix.qr_code_value} rows={3} data-testid="pix-copypaste"
+                className="w-full rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-mono text-xs bg-[#F8FAFC]" />
+              <div className="flex items-center gap-2">
+                <button onClick={copyPix} data-testid="pix-copy-btn"
+                  className="px-4 py-2 rounded-xl bg-[#0B1D3A] text-white font-fredoka font-bold text-sm">
+                  {pixCopied ? tr("Copiado!", "Copied!") : tr("Copiar código", "Copy code")}
+                </button>
+                {pix.payment_url && (
+                  <a href={pix.payment_url} target="_blank" rel="noreferrer" data-testid="pix-open-link"
+                    className="px-4 py-2 rounded-xl border-2 border-[#0B1D3A]/15 text-[#0B1D3A] font-fredoka font-bold text-sm">
+                    {tr("Abrir página PIX", "Open PIX page")}
+                  </a>
+                )}
+              </div>
+              <div className="flex items-center gap-2 text-[#0B1D3A]/60 font-nunito text-xs">
+                <Loader2 size={14} className="animate-spin" /> {tr("A aguardar o pagamento...", "Waiting for payment...")}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <input value={pixCpf} onChange={(e) => setPixCpf(e.target.value)} placeholder={tr("CPF do pagador", "Payer's CPF")} data-testid="pix-cpf-input"
+                className="w-full rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-nunito focus:border-[#FF6B6B] outline-none" />
+              <input value={pixPhone} onChange={(e) => setPixPhone(e.target.value)} placeholder={tr("Telemóvel (opcional)", "Phone (optional)")} data-testid="pix-phone-input"
+                className="w-full rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-nunito focus:border-[#FF6B6B] outline-none" />
+              <button onClick={payPix} disabled={!!busy || amount <= 0} data-testid="pay-pix-btn"
+                className="w-full px-4 py-2.5 rounded-xl bg-[#32BCAD] text-white font-fredoka font-bold disabled:opacity-60">
+                {busy === "pix" ? <Loader2 size={16} className="animate-spin inline" /> : tr("Gerar código PIX", "Generate PIX code")}
+              </button>
+            </div>
+          )}
+        </div>
         )}
 
         {/* Manual transfer */}
