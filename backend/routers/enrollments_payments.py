@@ -109,17 +109,18 @@ async def enrollment_submit(body: EnrollmentSubmit):
     # Automatic confirmation email to teacher + copy to NATALMATICO inbox
     try:
         lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
+        pay_lang = (body.lang or "pt").lower()  # pt|br|en — drives currency/amount/instructions/methods
         quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
         site_url = os.environ.get("SITE_URL", "")
         settings_doc = await get_settings()
-        eff_price, eff_currency = _effective_price(quiz, lang, settings_doc)
+        eff_price, eff_currency = _effective_price(quiz, pay_lang, settings_doc)
         payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
         from routers.email_templates import get_template
         tmpl = await get_template("enrollment_confirmation", lang)
         subject, html, text = enrollment_confirmation_email_html(
             lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
             price=eff_price, currency=eff_currency,
-            payment_instructions=settings_doc.get(f"payment_instructions_{lang}", "") or settings_doc.get("payment_instructions_pt", ""),
+            payment_instructions=settings_doc.get(f"payment_instructions_{pay_lang}", "") or settings_doc.get("payment_instructions_pt", ""),
             payment_url=payment_url, tmpl=tmpl,
         )
         await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
