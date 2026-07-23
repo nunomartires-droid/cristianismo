@@ -1,13 +1,15 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import api from "../lib/api";
 import { toast } from "sonner";
-import { CreditCard, CheckCircle2, Loader2, Banknote, Smartphone, Landmark } from "lucide-react";
+import { CreditCard, CheckCircle2, Loader2, Banknote, Smartphone, Landmark, X } from "lucide-react";
 
 export default function EnrollPayment() {
   const { id } = useParams();
   const { lang } = useApp();
+  const navigate = useNavigate();
+  const goHome = () => navigate("/");
   const pt = lang !== "en";
   const tr = (a, b) => (pt ? a : b);
   const [searchParams] = useSearchParams();
@@ -175,6 +177,10 @@ export default function EnrollPayment() {
         <CheckCircle2 size={72} className="text-[#2D9C5A] mx-auto mb-4" />
         <h1 className="font-fredoka text-4xl font-bold text-[#0B1D3A] mb-3">{tr("Pagamento confirmado!", "Payment confirmed!")}</h1>
         <p className="font-nunito text-lg text-[#0B1D3A]/70">{tr("Obrigado! As credenciais dos alunos foram enviadas para o teu email.", "Thank you! The students' credentials have been emailed to you.")}</p>
+        <button onClick={goHome} data-testid="enroll-payment-success-home"
+          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-[#0B1D3A] text-white font-fredoka font-bold hover:opacity-90 transition-opacity">
+          {tr("Voltar ao início", "Back to home")}
+        </button>
       </div>
     );
   }
@@ -188,7 +194,13 @@ export default function EnrollPayment() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="enroll-payment-page">
+    <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20 relative" data-testid="enroll-payment-page">
+      <button onClick={goHome} data-testid="enroll-payment-close"
+        aria-label={tr("Fechar e voltar ao início", "Close and go home")}
+        title={tr("Fechar e voltar ao início", "Close and go home")}
+        className="absolute top-2 right-4 md:right-8 z-10 w-10 h-10 inline-flex items-center justify-center rounded-full bg-white border border-[#0B1D3A]/10 text-[#0B1D3A]/60 shadow-sm hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors">
+        <X size={20} />
+      </button>
       <h1 className="font-fredoka text-4xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Pagamento da inscrição", "Enrollment payment")}</h1>
       <p className="text-center font-nunito text-[#0B1D3A]/60 mb-6">{quizName} · {info.class_name} · {info.num_students} {tr("alunos", "students")}</p>
 

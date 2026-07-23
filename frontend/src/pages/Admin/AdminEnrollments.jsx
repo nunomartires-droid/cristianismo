@@ -10,6 +10,15 @@ export default function AdminEnrollments() {
   const [extraFields, setExtraFields] = useState([]);
   const [showConfig, setShowConfig] = useState(false);
   const [newField, setNewField] = useState(EMPTY_FIELD);
+  const [selected, setSelected] = useState(() => new Set());
+
+  const toggleOne = (id) => setSelected((prev) => {
+    const n = new Set(prev);
+    n.has(id) ? n.delete(id) : n.add(id);
+    return n;
+  });
+  const allSelected = items.length > 0 && selected.size === items.length;
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(items.map((e) => e.id)));
 
   const load = async () => {
     const [{ data: enr }, { data: cfg }] = await Promise.all([
@@ -18,6 +27,7 @@ export default function AdminEnrollments() {
     ]);
     setItems(enr || []);
     setExtraFields(cfg.extra_fields || []);
+    setSelected(new Set());
   };
   useEffect(() => { load(); }, []);
 
@@ -56,6 +66,17 @@ export default function AdminEnrollments() {
     } catch (e) { toast.error("Erro ao eliminar"); }
   };
 
+  const removeSelected = async () => {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    if (!window.confirm(`Eliminar ${ids.length} inscrição(ões) selecionada(s), com as credenciais e resultados associados?`)) return;
+    try {
+      const { data } = await api.post("/admin/enrollments/delete-bulk", { ids });
+      toast.success(`${data.deleted} inscrição(ões) eliminada(s)`);
+      load();
+    } catch (e) { toast.error("Erro ao eliminar"); }
+  };
+
   const exportExcel = async () => {
     try {
       const res = await api.get("/admin/enrollments/export", { responseType: "blob" });
@@ -89,6 +110,7 @@ export default function AdminEnrollments() {
         <div className="flex flex-wrap gap-3">
           <button onClick={() => setShowConfig((s) => !s)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A]/5 text-[#0B1D3A] font-semibold" data-testid="enroll-config-toggle"><Cog size={16} /> Configurar formulário</button>
           <button onClick={exportExcel} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2D9C5A] text-white font-semibold" data-testid="enroll-export-btn"><FileSpreadsheet size={16} /> Exportar Excel</button>
+          <button onClick={removeSelected} disabled={selected.size === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500 text-white font-semibold disabled:opacity-40" data-testid="enroll-delete-selected-btn"><Trash2 size={16} /> Eliminar selecionadas{selected.size > 0 ? ` (${selected.size})` : ""}</button>
           <button onClick={removeAllEnrollments} disabled={items.length === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold disabled:opacity-40" data-testid="enroll-delete-all-btn"><Trash2 size={16} /> Eliminar todas</button>
         </div>
       </div>
@@ -127,6 +149,7 @@ export default function AdminEnrollments() {
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
+              <th className="px-4 py-3 w-10"><input type="checkbox" checked={allSelected} onChange={toggleAll} data-testid="enroll-select-all" className="cursor-pointer" /></th>
               <th className="text-left px-4 py-3">Código</th>
               <th className="text-left px-4 py-3">Data</th>
               <th className="text-left px-4 py-3">Professor</th>
@@ -143,6 +166,7 @@ export default function AdminEnrollments() {
           <tbody>
             {items.map((e) => (
               <tr key={e.id} className="border-t border-[#0B1D3A]/5" data-testid={`enroll-row-${e.id}`}>
+                <td className="px-4 py-3"><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleOne(e.id)} data-testid={`enroll-select-${e.id}`} className="cursor-pointer" /></td>
                 <td className="px-4 py-3 font-mono text-[#005F73] font-semibold whitespace-nowrap" data-testid={`enroll-code-${e.id}`}>{e.code || "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/60 whitespace-nowrap">{(e.created_at || "").slice(0, 10)}</td>
                 <td className="px-4 py-3 font-medium">{e.teacher_name}</td>
@@ -172,7 +196,7 @@ export default function AdminEnrollments() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem inscrições ainda.</td></tr>}
+            {items.length === 0 && <tr><td colSpan="12" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem inscrições ainda.</td></tr>}
           </tbody>
         </table>
       </div>

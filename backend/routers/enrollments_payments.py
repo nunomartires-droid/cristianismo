@@ -236,6 +236,31 @@ async def admin_delete_enrollment(enrollment_id: str, request: Request):
     return {"ok": True}
 
 
+class IdsReq(BaseModel):
+    ids: list[str] = []
+
+
+@api.post("/admin/enrollments/delete-bulk")
+async def admin_delete_enrollments_bulk(body: IdsReq, request: Request):
+    await _ensure_admin(request)
+    if not body.ids:
+        return {"ok": True, "deleted": 0}
+    enrs = await db.enrollments.find({"id": {"$in": body.ids}}, {"_id": 0}).to_list(100000)
+    creds = await db.credentials.find(
+        {"enrollment_id": {"$in": body.ids}}, {"_id": 0, "username": 1, "quiz_id": 1}
+    ).to_list(100000)
+    by_quiz: dict = {}
+    for c in creds:
+        if c.get("username"):
+            by_quiz.setdefault(c.get("quiz_id"), []).append(c["username"])
+    for qid, users in by_quiz.items():
+        await db.participations.delete_many({"quiz_id": qid, "username": {"$in": users}})
+    await db.credentials.delete_many({"enrollment_id": {"$in": body.ids}})
+    res = await db.enrollments.delete_many({"id": {"$in": body.ids}})
+    return {"ok": True, "deleted": res.deleted_count}
+
+
+
 @api.get("/admin/enrollments/export")
 async def admin_export_enrollments(request: Request):
     await _ensure_admin(request)
@@ -909,6 +934,25 @@ async def admin_list_payments(request: Request):
             "credentials_sent": bool(e.get("credentials_sent")),
         })
     return out
+
+
+@api.delete("/admin/payments/{tx_id}")
+async def admin_delete_payment(tx_id: str, request: Request):
+    await _ensure_admin(request)
+    res = await db.payment_transactions.delete_one({"id": tx_id})
+    if res.deleted_count == 0:
+        raise HTTPException(404, "Transação não encontrada")
+    return {"ok": True}
+
+
+@api.post("/admin/payments/delete-bulk")
+async def admin_delete_payments_bulk(body: IdsReq, request: Request):
+    await _ensure_admin(request)
+    if not body.ids:
+        return {"ok": True, "deleted": 0}
+    res = await db.payment_transactions.delete_many({"id": {"$in": body.ids}})
+    return {"ok": True, "deleted": res.deleted_count}
+
 
 
 

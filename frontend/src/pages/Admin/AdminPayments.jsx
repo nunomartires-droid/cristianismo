@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { RefreshCw, CreditCard, Loader2, Save } from "lucide-react";
+import { RefreshCw, CreditCard, Loader2, Save, Trash2 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 
 const PROVIDER_LABEL = {
@@ -20,6 +20,12 @@ export default function AdminPayments() {
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [filter, setFilter] = useState("all");
+  const [selected, setSelected] = useState(() => new Set());
+  const toggleOne = (id) => setSelected((prev) => {
+    const n = new Set(prev);
+    n.has(id) ? n.delete(id) : n.add(id);
+    return n;
+  });
 
   // Settings: "Pagamento & Resultados" (moved from Definições X)
   const { settingsRaw: settings, refreshSettings } = useApp();
@@ -56,11 +62,25 @@ export default function AdminPayments() {
     try {
       const { data } = await api.get("/admin/payments");
       setItems(data || []);
+      setSelected(new Set());
     } catch (_) { toast.error("Erro ao carregar pagamentos"); }
     finally { setLoading(false); }
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const removeOne = async (id) => {
+    if (!window.confirm("Eliminar este registo de pagamento?")) return;
+    try { await api.delete(`/admin/payments/${id}`); toast.success("Registo eliminado"); load(); }
+    catch (_) { toast.error("Erro ao eliminar"); }
+  };
+  const removeSelected = async () => {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    if (!window.confirm(`Eliminar ${ids.length} registo(s) de pagamento selecionado(s)?`)) return;
+    try { const { data } = await api.post("/admin/payments/delete-bulk", { ids }); toast.success(`${data.deleted} registo(s) eliminado(s)`); load(); }
+    catch (_) { toast.error("Erro ao eliminar"); }
+  };
 
   const sync = async () => {
     setSyncing(true);
@@ -73,6 +93,8 @@ export default function AdminPayments() {
   };
 
   const displayed = items.filter((t) => filter === "all" || t.payment_status === filter);
+  const allSelected = displayed.length > 0 && displayed.every((t) => selected.has(t.id));
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(displayed.map((t) => t.id)));
 
   const CUR_SYM = { eur: "€", brl: "R$", gbp: "£", usd: "$" };
   const paidByCurrency = items.filter((t) => t.payment_status === "paid")
@@ -159,19 +181,24 @@ export default function AdminPayments() {
         </div>
       )}
 
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex items-center gap-2 mb-4 flex-wrap">
         {["all", "paid", "pending", "failed"].map((f) => (
           <button key={f} onClick={() => setFilter(f)} data-testid={`payments-filter-${f}`}
             className={`px-3 py-1.5 rounded-full text-sm font-semibold transition ${filter === f ? "bg-[#0B1D3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A]"}`}>
             {{ all: "Todos", paid: "Pagos", pending: "Pendentes", failed: "Falhados" }[f]}
           </button>
         ))}
+        <button onClick={removeSelected} disabled={selected.size === 0} data-testid="payments-delete-selected-btn"
+          className="ml-auto inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-500 text-white font-semibold text-sm disabled:opacity-40">
+          <Trash2 size={15} /> Eliminar selecionados{selected.size > 0 ? ` (${selected.size})` : ""}
+        </button>
       </div>
 
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/60 text-left">
             <tr>
+              <th className="px-4 py-3 w-10"><input type="checkbox" checked={allSelected} onChange={toggleAll} data-testid="payments-select-all" className="cursor-pointer" /></th>
               <th className="px-4 py-3">Data</th>
               <th className="px-4 py-3">Método</th>
               <th className="px-4 py-3">Estado</th>
@@ -181,12 +208,14 @@ export default function AdminPayments() {
               <th className="px-4 py-3">Concurso</th>
               <th className="px-4 py-3">Ref. / Código</th>
               <th className="px-4 py-3 text-center">Credenciais</th>
+              <th className="px-4 py-3 text-center">Ações</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Loader2 className="animate-spin inline" size={20} /></td></tr>}
+            {loading && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Loader2 className="animate-spin inline" size={20} /></td></tr>}
             {!loading && displayed.map((t) => (
               <tr key={t.id} className="border-t border-[#0B1D3A]/5" data-testid={`payment-row-${t.id}`}>
+                <td className="px-4 py-3"><input type="checkbox" checked={selected.has(t.id)} onChange={() => toggleOne(t.id)} data-testid={`payment-select-${t.id}`} className="cursor-pointer" /></td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70 whitespace-nowrap">{fmtDate(t.created_at)}</td>
                 <td className="px-4 py-3 font-medium">{PROVIDER_LABEL[t.provider] || t.provider}</td>
                 <td className="px-4 py-3">
@@ -200,9 +229,12 @@ export default function AdminPayments() {
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{t.quiz_name}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{t.entity ? `${t.entity} / ${t.reference}` : t.enrollment_code}</td>
                 <td className="px-4 py-3 text-center">{t.credentials_sent ? "✅" : "—"}</td>
+                <td className="px-4 py-3 text-center">
+                  <button onClick={() => removeOne(t.id)} className="text-red-600 hover:text-red-700" title="Eliminar registo" data-testid={`payment-delete-${t.id}`}><Trash2 size={15} /></button>
+                </td>
               </tr>
             ))}
-            {!loading && displayed.length === 0 && <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem pagamentos.</td></tr>}
+            {!loading && displayed.length === 0 && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem pagamentos.</td></tr>}
           </tbody>
         </table>
       </div>
