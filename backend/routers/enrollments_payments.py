@@ -393,7 +393,9 @@ def _safe_origin(origin_url: str) -> str:
         oh = urlparse(origin_url)
         sh = urlparse(site)
         if oh.scheme in ("http", "https") and oh.netloc and (
-            oh.netloc == sh.netloc or oh.netloc.endswith(".emergentagent.com")
+            oh.netloc == sh.netloc
+            or oh.netloc.endswith(".emergentagent.com")
+            or oh.netloc.endswith(".emergent.host")
         ):
             return f"{oh.scheme}://{oh.netloc}"
     except Exception:
