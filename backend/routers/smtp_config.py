@@ -20,6 +20,9 @@ class SmtpConfigUpdate(BaseModel):
     en_user: Optional[str] = None
     en_pass: Optional[str] = None
     en_from: Optional[str] = None
+    footer_pt: Optional[str] = None
+    footer_br: Optional[str] = None
+    footer_en: Optional[str] = None
 
 
 class SmtpTestReq(BaseModel):
@@ -45,6 +48,9 @@ async def admin_get_smtp_config(request: Request):
         "en_from": cfg.get("en_from", "") or os.environ.get("SMTP_EN_FROM", ""),
         "pt_pass_set": bool(cfg.get("pt_pass") or os.environ.get("SMTP_PT_PASS")),
         "en_pass_set": bool(cfg.get("en_pass") or os.environ.get("SMTP_EN_PASS")),
+        "footer_pt": cfg.get("footer_pt", ""),
+        "footer_br": cfg.get("footer_br", ""),
+        "footer_en": cfg.get("footer_en", ""),
         "using_db_config": bool(cfg),
     }
 

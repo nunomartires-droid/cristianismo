@@ -198,6 +198,27 @@ export default function AdminEmails() {
         </div>
       )}
 
+      {/* Rodapé dos emails (aparece no fim de todos os emails) */}
+      {cfg && (
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4 mt-6" data-testid="email-footer-card">
+          <h2 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><Server size={18} className="text-[#005F73]" /> Rodapé dos emails</h2>
+          <p className="text-xs text-[#0B1D3A]/60">Texto que aparece no final de <b>todos</b> os emails enviados (por baixo do conteúdo). Ideal para: nome da organização, morada, contactos, website, aviso legal. Podes usar HTML simples (ex.: <code>&lt;a href="https://..."&gt;site&lt;/a&gt;</code>). Deixa vazio para não mostrar rodapé.</p>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <label className="block text-sm">🇵🇹 Rodapé (Português Europeu)
+              <textarea rows="6" value={cfg.footer_pt || ""} onChange={(e) => setF("footer_pt", e.target.value)} placeholder={"NATALMÁTICO — Eudactica, Lda.\nRua Exemplo, 000, 0000-000 Cidade\nsuporte@eudactica.com · +351 000 000 000\nwww.eudactica.com"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm font-mono" data-testid="email-footer-pt" />
+            </label>
+            <label className="block text-sm">🇧🇷 Rodapé (Português Brasil)
+              <textarea rows="6" value={cfg.footer_br || ""} onChange={(e) => setF("footer_br", e.target.value)} placeholder={"Se vazio, usa o rodapé de Português Europeu."} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm font-mono" data-testid="email-footer-br" />
+            </label>
+            <label className="block text-sm">🇬🇧 Footer (English)
+              <textarea rows="6" value={cfg.footer_en || ""} onChange={(e) => setF("footer_en", e.target.value)} placeholder={"X-MATHS Challenge — Eudactica, Lda.\nExample Street, 000, City\nsupport@eudactica.com · +351 000 000 000\nwww.eudactica.com"} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm font-mono" data-testid="email-footer-en" />
+            </label>
+          </div>
+          <button onClick={saveCfg} disabled={saving} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-semibold text-sm disabled:opacity-50" data-testid="email-footer-save-btn"><Save size={15} /> {saving ? "A guardar..." : "Guardar rodapé"}</button>
+        </div>
+      )}
+
+
       {/* Editable email templates */}
       <AdminEmailTemplates />
 

@@ -72,6 +72,17 @@ async def _send_email(to: str, subject: str, body_html: str, body_text: str = ""
     """Send an email and record the outcome in db.email_logs for auditing.
     Uses the admin SMTP config from the DB (falls back to environment variables)."""
     smtp_cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
+    # Append the configurable email footer (Admin → Emails) to every message.
+    lg = (lang or "pt").lower()
+    footer = smtp_cfg.get(f"footer_{lg}") or smtp_cfg.get("footer_pt") or ""
+    if footer:
+        import re
+        footer_html = footer.replace("\n", "<br>")
+        block = ('<div style="color:#888;font-size:12px;line-height:1.55;margin-top:14px;'
+                 'border-top:1px solid #e5e5e5;padding-top:12px">' + footer_html + '</div>')
+        idx = body_html.rfind("</div>")
+        body_html = (body_html[:idx] + block + body_html[idx:]) if idx != -1 else (body_html + block)
+        body_text = (body_text or "") + "\n\n----\n" + re.sub(r"<[^>]+>", "", footer)
     ok, error = send_email(to, subject, body_html, body_text, lang=lang, cc=cc,
                            attachments=attachments, config=smtp_cfg)
     try:
