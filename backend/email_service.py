@@ -5,6 +5,7 @@ import ssl
 import logging
 from html import escape as _html_escape
 from email.message import EmailMessage
+from email.utils import formatdate, make_msgid, parseaddr
 
 logger = logging.getLogger(__name__)
 
@@ -154,6 +155,17 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
             msg.add_attachment(content, maintype=maintype, subtype=subtype, filename=filename)
         except Exception as e:
             logger.error("Failed to attach %s: %s", filename, e)
+
+    # Required RFC 5322 headers for a stable, DKIM-friendly message. Setting them here
+    # (before hand-off to the relay) prevents the outbound MTA from injecting a Date /
+    # Message-ID after signing, which is a common cause of DKIM=Fail. The Message-ID
+    # domain is aligned with the From domain (eudactica.com).
+    from_addr = parseaddr(str(msg["From"]))[1] or (user or "")
+    from_domain = from_addr.split("@")[-1].strip() if "@" in from_addr else "eudactica.com"
+    if not msg["Date"]:
+        msg["Date"] = formatdate(localtime=True)
+    if not msg["Message-ID"]:
+        msg["Message-ID"] = make_msgid(domain=from_domain)
 
     recipients = [to] + ([cc] if cc else [])
     try:
