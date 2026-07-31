@@ -4,6 +4,7 @@ import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
 import { LogIn, Award, Trophy, Clock, Download } from "lucide-react";
+import RichText from "../components/RichText";
 import { COUNTRIES, DEFAULT_COUNTRY } from "../lib/countries";
 import Flag from "../components/Flag";
 import TermsAcceptance from "../components/TermsAcceptance";
@@ -80,14 +81,14 @@ export default function Compete() {
   return (
     <div className="max-w-xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="compete-page">
       <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-8">
-        {t("compete_title")}
+        <RichText k="compete_title" />
       </h1>
 
       <div className="rounded-3xl bg-white p-7 md:p-9 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5">
         {step === 1 && (
           <form onSubmit={doLogin} className="space-y-4" data-testid="compete-login-form">
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{t("compete_username")}</label>
+              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_username" /></label>
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -97,7 +98,7 @@ export default function Compete() {
               />
             </div>
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{t("compete_password")}</label>
+              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_password" /></label>
               <input
                 type="password"
                 value={password}
@@ -108,7 +109,7 @@ export default function Compete() {
               />
             </div>
             <SiteButton type="submit" disabled={busy} color="#005F73" icon={LogIn} testId="compete-login-btn">
-              {t("compete_login")}
+              <RichText k="compete_login" />
             </SiteButton>
           </form>
         )}
@@ -121,7 +122,7 @@ export default function Compete() {
               </p>
             )}
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{t("compete_name")}</label>
+              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_name" /></label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
@@ -131,7 +132,7 @@ export default function Compete() {
               />
             </div>
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{t("compete_school")}</label>
+              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_school" /></label>
               <input
                 value={school}
                 onChange={(e) => setSchool(e.target.value)}
@@ -158,7 +159,7 @@ export default function Compete() {
               <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="compete-terms" />
             </div>
             <SiteButton type="submit" disabled={busy} color="#1B5E3A" testId="compete-start-btn">
-              {t("compete_start")}
+              <RichText k="compete_start" />
             </SiteButton>
           </form>
         )}

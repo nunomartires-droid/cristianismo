@@ -3,6 +3,7 @@ import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Search } from "lucide-react";
+import RichTextEditor from "../../components/RichTextEditor";
 
 export default function AdminTexts() {
   const [texts, setTexts] = useState({});
@@ -86,30 +87,18 @@ export default function AdminTexts() {
           <div key={key} className="rounded-xl bg-white p-4 border border-[#0B1D3A]/5">
             <p className="text-xs font-mono text-[#0B1D3A]/50 mb-2">{key}</p>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <textarea
-                value={draft[key]?.pt || ""}
-                onChange={(e) => setVal(key, "pt", e.target.value)}
-                rows="2"
-                placeholder="PT (Europa)"
-                className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm"
-                data-testid={`text-pt-${key}`}
-              />
-              <textarea
-                value={draft[key]?.br || ""}
-                onChange={(e) => setVal(key, "br", e.target.value)}
-                rows="2"
-                placeholder="BR (Brasil)"
-                className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm"
-                data-testid={`text-br-${key}`}
-              />
-              <textarea
-                value={draft[key]?.en || ""}
-                onChange={(e) => setVal(key, "en", e.target.value)}
-                rows="2"
-                placeholder="EN"
-                className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm"
-                data-testid={`text-en-${key}`}
-              />
+              <div>
+                <span className="block text-[10px] font-semibold text-[#0B1D3A]/40 mb-1">🇵🇹 PT (Europa)</span>
+                <RichTextEditor value={draft[key]?.pt || ""} onChange={(v) => setVal(key, "pt", v)} placeholder="PT (Europa)" testId={`text-pt-${key}`} />
+              </div>
+              <div>
+                <span className="block text-[10px] font-semibold text-[#0B1D3A]/40 mb-1">🇧🇷 BR (Brasil)</span>
+                <RichTextEditor value={draft[key]?.br || ""} onChange={(v) => setVal(key, "br", v)} placeholder="BR (Brasil)" testId={`text-br-${key}`} />
+              </div>
+              <div>
+                <span className="block text-[10px] font-semibold text-[#0B1D3A]/40 mb-1">🇬🇧 EN</span>
+                <RichTextEditor value={draft[key]?.en || ""} onChange={(v) => setVal(key, "en", v)} placeholder="EN" testId={`text-en-${key}`} />
+              </div>
             </div>
             <div className="mt-2 text-right">
               <button onClick={() => save(key)} className="text-xs px-3 py-1.5 rounded-md bg-[#0B1D3A] text-white">Guardar</button>

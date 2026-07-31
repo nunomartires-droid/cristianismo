@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
 import api from "../lib/api";
+import DOMPurify from "dompurify";
 
 const AppContext = createContext(null);
 
@@ -113,6 +114,13 @@ export function AppProvider({ children }) {
     return entry[lang] || entry.pt || entry.en || fallback || key;
   };
 
+  // HTML-safe version of t(): sanitizes admin-authored formatting for display.
+  const tHtml = (key, fallback = "") => DOMPurify.sanitize(t(key, fallback), {
+    ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "s", "span", "font", "br", "p", "div",
+      "ul", "ol", "li", "a", "h1", "h2", "h3", "h4", "small", "sup", "sub"],
+    ALLOWED_ATTR: ["style", "href", "target", "rel", "color", "size", "class", "align"],
+  });
+
   // Public/site-facing settings: for BR, "*_br" values fill their "*_pt" slot
   // so every component (which reads PT) shows BR content with PT fallback.
   // Admin editors must use `settingsRaw` to avoid saving BR values into PT.
@@ -139,6 +147,7 @@ export function AppProvider({ children }) {
         buttonStyle,
         refreshButtonStyle,
         t,
+        tHtml,
       }}
     >
       {children}

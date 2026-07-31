@@ -1,0 +1,61 @@
+import React, { useRef, useEffect } from "react";
+import { Bold, Italic, Underline, List, ListOrdered, Link2, AlignLeft, AlignCenter, Palette, Eraser } from "lucide-react";
+
+const exec = (cmd, val = null) => document.execCommand(cmd, false, val);
+
+// Dependency-free WYSIWYG editor (contentEditable + execCommand). Stores HTML.
+export default function RichTextEditor({ value, onChange, placeholder = "", testId }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (ref.current && ref.current.innerHTML !== (value || "")) {
+      ref.current.innerHTML = value || "";
+    }
+  }, [value]);
+
+  const emit = () => onChange(ref.current ? ref.current.innerHTML : "");
+  const run = (cmd, val) => { ref.current?.focus(); exec(cmd, val); emit(); };
+
+  const Btn = ({ onClick, title, children }) => (
+    <button type="button" title={title}
+      onMouseDown={(e) => { e.preventDefault(); onClick(); }}
+      className="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-[#0B1D3A]/10 text-[#0B1D3A]/70">
+      {children}
+    </button>
+  );
+
+  return (
+    <div className="rounded-lg border border-[#0B1D3A]/15 bg-white overflow-hidden">
+      <div className="flex flex-wrap items-center gap-0.5 px-1.5 py-1 border-b border-[#0B1D3A]/10 bg-[#0B1D3A]/[0.03]">
+        <Btn onClick={() => run("bold")} title="Negrito"><Bold size={14} /></Btn>
+        <Btn onClick={() => run("italic")} title="Itálico"><Italic size={14} /></Btn>
+        <Btn onClick={() => run("underline")} title="Sublinhado"><Underline size={14} /></Btn>
+        <select title="Tamanho" onMouseDown={(e) => e.stopPropagation()}
+          onChange={(e) => { run("fontSize", e.target.value); e.target.selectedIndex = 0; }}
+          className="h-7 text-xs rounded border border-[#0B1D3A]/10 bg-white px-1 text-[#0B1D3A]/70">
+          <option value="">Tam.</option>
+          <option value="1">Muito pequeno</option>
+          <option value="2">Pequeno</option>
+          <option value="3">Normal</option>
+          <option value="5">Grande</option>
+          <option value="6">Muito grande</option>
+          <option value="7">Enorme</option>
+        </select>
+        <label className="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-[#0B1D3A]/10 cursor-pointer text-[#0B1D3A]/70 relative" title="Cor do texto">
+          <Palette size={14} />
+          <input type="color" onChange={(e) => run("foreColor", e.target.value)}
+            className="absolute inset-0 opacity-0 cursor-pointer" />
+        </label>
+        <Btn onClick={() => run("insertUnorderedList")} title="Lista com marcadores"><List size={14} /></Btn>
+        <Btn onClick={() => run("insertOrderedList")} title="Lista numerada"><ListOrdered size={14} /></Btn>
+        <Btn onClick={() => { const u = window.prompt("URL do link:", "https://"); if (u) run("createLink", u); }} title="Inserir link"><Link2 size={14} /></Btn>
+        <Btn onClick={() => run("justifyLeft")} title="Alinhar à esquerda"><AlignLeft size={14} /></Btn>
+        <Btn onClick={() => run("justifyCenter")} title="Centrar"><AlignCenter size={14} /></Btn>
+        <Btn onClick={() => run("removeFormat")} title="Limpar formatação"><Eraser size={14} /></Btn>
+      </div>
+      <div ref={ref} contentEditable suppressContentEditableWarning data-testid={testId}
+        onInput={emit} onBlur={emit} data-ph={placeholder}
+        className="min-h-[56px] px-3 py-2 text-sm outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline empty:before:content-[attr(data-ph)] empty:before:text-[#0B1D3A]/30" />
+    </div>
+  );
+}
