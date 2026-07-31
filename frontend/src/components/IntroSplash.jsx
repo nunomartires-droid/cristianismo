@@ -15,7 +15,7 @@ const hexToRgba = (hex, a) => {
 // (retro-explosion), then disappears. Can require a language selection (2 buttons
 // PT/EN) that sets the site language and only then dismisses. Fully configurable in the BO.
 export default function IntroSplash() {
-  const { settings, lang, setLang, confirmLang } = useApp();
+  const { settings, lang, setLang, confirmLang, langConfirmed } = useApp();
   const enabled = !!settings?.intro_enabled;
   const img = lang === "en"
     ? (settings?.intro_image_path_en || settings?.intro_image_path_pt)
@@ -65,6 +65,9 @@ export default function IntroSplash() {
 
     if (firstRef.current) {
       firstRef.current = false;
+      // Arrived via a direct language link (/pt /br /en): language is already
+      // confirmed, so skip the language-selection splash entirely.
+      if (languageSelect && langConfirmed) return;
       if (frequency === "firstvisit" && localStorage.getItem("introShownEver") === "1") { confirmLang(); return; }
       if (frequency === "session" && sessionStorage.getItem("introShown") === "1") { confirmLang(); return; }
       if (frequency === "firstvisit") localStorage.setItem("introShownEver", "1");

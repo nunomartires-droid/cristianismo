@@ -48,6 +48,7 @@ import AdminEffects from "./pages/Admin/AdminEffects";
 import AdminQuizAppearance from "./pages/Admin/AdminQuizAppearance";
 import AdminMigration from "./pages/Admin/AdminMigration";
 import AdminMainSettings from "./pages/Admin/AdminMainSettings";
+import LangEntry from "./pages/LangEntry";
 
 import "./App.css";
 
@@ -99,6 +100,9 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<Shell><Home /></Shell>} />
+      <Route path="/pt" element={<LangEntry lang="pt" />} />
+      <Route path="/br" element={<LangEntry lang="br" />} />
+      <Route path="/en" element={<LangEntry lang="en" />} />
       <Route path="/train" element={<Shell><TrainList /></Shell>} />
       <Route path="/compete" element={<Shell><Compete /></Shell>} />
       <Route path="/play/:mode/:quizId" element={<QuizPlay />} />
