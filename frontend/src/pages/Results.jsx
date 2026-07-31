@@ -4,6 +4,7 @@ import { useApp } from "../contexts/AppContext";
 import { toast } from "sonner";
 import { Copy, Mail, MessageCircle, GraduationCap, Check, X } from "lucide-react";
 import Flag from "../components/Flag";
+import RichText from "../components/RichText";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -69,7 +70,7 @@ export default function Results() {
 
   return (
     <div className="max-w-4xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="results-page">
-      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-6">{t("results_title")}</h1>
+      <RichText k="results_title" as="h1" className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-6" />
 
       <div className="rounded-3xl bg-white p-6 md:p-8 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] border border-[#0B1D3A]/5">
         <div className="mb-5">
@@ -88,7 +89,7 @@ export default function Results() {
         </div>
 
         {rankings.length === 0 ? (
-          <p className="font-nunito text-[#0B1D3A]/70 py-6 text-center">{t("results_empty")}</p>
+          <RichText k="results_empty" as="p" className="font-nunito text-[#0B1D3A]/70 py-6 text-center" />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full font-nunito" data-testid="results-table">

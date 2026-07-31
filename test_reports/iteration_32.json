@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only regression test of Admin -> Textos WYSIWYG editors and sanitized rich-text rendering on public pages. All 6 requested checks passed: (1) /admin/texts renders RichTextEditor with full toolbar (Bold/Italic/Underline/Size/Color/UL/OL/Link/Align/Eraser) for PT+BR+EN per key; (2) focus is retained during continuous typing (typed 45-char string char-by-char with 20ms delay, activeElement remained the same contentEditable, no chars lost); (3) bold applied to selection produces <b>...</b> inside HTML; (4) individual 'Guardar' shows toast 'Guardado: <key>' and formatting persists after full page reload; (5) public pages (/results h1 for results_title, /train h1 for train_title) render sanitized bold/italic correctly - no raw '<b>' text visible; (6) Home '/' and '/rules' show no literal HTML tags. No console errors related to dangerouslySetInnerHTML. Original text values were restored at end of run (results_title=Resultados, train_title=Escolhe uma prova de treino!, quiz_complete_title=Parabéns! Terminaste!).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "RichTextEditor.jsx: uses document.execCommand which is deprecated. Works today in Chromium/Firefox but consider a modern replacement (e.g., Tiptap/ProseMirror) medium-term. Not a blocker.",
+    "RichTextEditor.jsx line 10-14: useEffect syncs innerHTML only when value !== current innerHTML. Because the browser can normalise HTML (e.g., add closing tags, reorder attrs), a save round-trip that changes the string slightly could cause a re-set of innerHTML while the user is editing and drop caret position. In practice not observed in this run, but worth guarding by only syncing when the editor is NOT focused (e.g., document.activeElement !== ref.current).",
+    "AdminTexts.jsx saveAll() awaits PUTs sequentially in a loop with no error handling and no concurrency limit; with ~39 keys this is OK but if the collection grows a Promise.all with batching would be preferable and it should catch per-key errors.",
+    "AppContext.tHtml ALLOWED_ATTR includes 'style' which permits arbitrary CSS. DOMPurify still blocks JS URLs/expressions but you may want to also FORBID_ATTR ['onerror','onload'] explicitly for defence-in-depth. Currently no XSS observed."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (not tested per request)", "frontend": "100% (6/6 checks)"},
+  "test_credentials": "Admin admin@natalmatico.pt / Natal2026!",
+  "seed_data_creation": "Temporarily overwrote results_title/train_title/quiz_complete_title PT values with <b>/<i> markup to validate public-page rendering, then restored original PT values ('Resultados', 'Escolhe uma prova de treino!', 'Parabéns! Terminaste!'). BR/EN untouched.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Selectors: [data-testid=admin-texts-page], [data-testid=texts-search-input], [data-testid=text-pt-<key>] / text-br-<key> / text-en-<key>, toolbar buttons via title attr (Negrito/Itálico/Sublinhado/Cor do texto/Lista com marcadores/Inserir link/Centrar/Limpar formatação). Individual save button locator: 'div.rounded-xl:has(p:text-is(\"<key>\")) button:has-text(\"Guardar\")'. To set HTML programmatically into an editor: set el.innerHTML then dispatch 'input' + 'blur' events. Public routes: /results, /train, /complete, /, /rules (no /pt/results etc.). To force language for public tests: localStorage.setItem('lang','pt'); sessionStorage.setItem('langConfirmed','1').",
+  "rca of the issue": "N/A - feature works as specified."
+}

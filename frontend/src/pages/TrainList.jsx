@@ -4,6 +4,7 @@ import api from "../lib/api";
 import { useApp } from "../contexts/AppContext";
 import { FileDown } from "lucide-react";
 import { quizIconColor, quizIconComponent, darkenHex } from "../lib/quizIcons";
+import RichText from "../components/RichText";
 
 export default function TrainList() {
   const navigate = useNavigate();
@@ -21,15 +22,13 @@ export default function TrainList() {
 
   return (
     <div className="max-w-5xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="train-list-page">
-      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-8">
-        {t("train_title")}
-      </h1>
+      <RichText k="train_title" as="h1" className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-8" />
 
       {loading ? (
         <p className="font-nunito text-[#0B1D3A]/60">{t("loading")}</p>
       ) : quizzes.length === 0 ? (
         <div className="rounded-3xl bg-white p-8 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] border border-[#0B1D3A]/5">
-          <p className="font-nunito text-[#0B1D3A]/70">{t("train_empty")}</p>
+          <RichText k="train_empty" as="p" className="font-nunito text-[#0B1D3A]/70" />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

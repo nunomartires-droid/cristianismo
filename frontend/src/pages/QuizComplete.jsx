@@ -4,6 +4,7 @@ import { useApp } from "../contexts/AppContext";
 import confetti from "canvas-confetti";
 import { Home, PartyPopper } from "lucide-react";
 import SiteButton from "../components/SiteButton";
+import RichText from "../components/RichText";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -41,9 +42,7 @@ export default function QuizComplete() {
       <span className="inline-flex h-20 w-20 items-center justify-center rounded-full bg-[#FFD93D] shadow-[0_8px_0_#B8860B] mb-6">
         <PartyPopper size={40} className="text-[#0B1D3A]" strokeWidth={2.5} />
       </span>
-      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-3">
-        {t("quiz_complete_title")}
-      </h1>
+      <RichText k="quiz_complete_title" as="h1" className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-3" />
 
       <div className="mt-8 grid grid-cols-1 gap-4">
         <div className="rounded-3xl bg-white p-5 border border-[#0B1D3A]/5 shadow-[0_8px_30px_-12px_rgba(11,29,58,0.15)]">
