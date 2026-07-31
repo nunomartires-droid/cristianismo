@@ -8,7 +8,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
   const ref = useRef(null);
 
   useEffect(() => {
-    if (ref.current && ref.current.innerHTML !== (value || "")) {
+    if (ref.current && document.activeElement !== ref.current && ref.current.innerHTML !== (value || "")) {
       ref.current.innerHTML = value || "";
     }
   }, [value]);

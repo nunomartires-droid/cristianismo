@@ -119,6 +119,7 @@ export function AppProvider({ children }) {
     ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "s", "span", "font", "br", "p", "div",
       "ul", "ol", "li", "a", "h1", "h2", "h3", "h4", "small", "sup", "sub"],
     ALLOWED_ATTR: ["style", "href", "target", "rel", "color", "size", "class", "align"],
+    FORBID_ATTR: ["onerror", "onload", "onclick"],
   });
 
   // Public/site-facing settings: for BR, "*_br" values fill their "*_pt" slot
