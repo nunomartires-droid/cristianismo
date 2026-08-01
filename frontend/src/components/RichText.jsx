@@ -5,5 +5,6 @@ import { useApp } from "../contexts/AppContext";
 // bold, italic, underline, size, color, lists, links, alignment).
 export default function RichText({ k, fallback = "", as: Tag = "span", className, ...rest }) {
   const { tHtml } = useApp();
-  return <Tag className={className} dangerouslySetInnerHTML={{ __html: tHtml(k, fallback) }} {...rest} />;
+  const richCls = "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline";
+  return <Tag className={[className, richCls].filter(Boolean).join(" ")} dangerouslySetInnerHTML={{ __html: tHtml(k, fallback) }} {...rest} />;
 }
