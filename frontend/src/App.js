@@ -114,6 +114,9 @@ function AppRoutes() {
       <Route path="/train/pt" element={<LangEntry lang="pt" to="/train" />} />
       <Route path="/train/br" element={<LangEntry lang="br" to="/train" />} />
       <Route path="/train/en" element={<LangEntry lang="en" to="/train" />} />
+      <Route path="/enroll/pt" element={<LangEntry lang="pt" to="/enroll" />} />
+      <Route path="/enroll/br" element={<LangEntry lang="br" to="/enroll" />} />
+      <Route path="/enroll/en" element={<LangEntry lang="en" to="/enroll" />} />
       <Route path="/results" element={<Shell><Results /></Shell>} />
       <Route path="/enroll" element={<Shell><EnrollTeacher /></Shell>} />
       <Route path="/enroll/payment/:id" element={<Shell><EnrollPayment /></Shell>} />
