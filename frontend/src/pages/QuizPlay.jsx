@@ -31,8 +31,14 @@ export default function QuizPlay() {
   const [showExit, setShowExit] = useState(false);
   const [wrongIdx, setWrongIdx] = useState([]); // option indices chosen wrong this question
   const [correctIdx, setCorrectIdx] = useState(null); // chosen correct option (green flash)
-  const [phase, setPhase] = useState("intro"); // "intro" | "countdown" | "playing"
+  const [phase, setPhase] = useState("intro"); // "intro" | "preparing" | "countdown" | "playing"
   const [countdownNum, setCountdownNum] = useState(3);
+  // Fairness: all question images are preloaded into the browser cache BEFORE the
+  // timer starts, so every player sees each new image appear instantly (identical
+  // time) regardless of their network speed, device or browser. imagesReady gates
+  // the start of timing.
+  const [imagesReady, setImagesReady] = useState(false);
+  const [preloadPct, setPreloadPct] = useState(0);
   const [penaltyFlash, setPenaltyFlash] = useState(null); // { n, key }
   const finishedRef = useRef(false);
   const graceRef = useRef(false);
@@ -60,6 +66,39 @@ export default function QuizPlay() {
   const colR = clampNum(settings.quiz_col_right, 1, 16, 5);
   const sideVCenter = settings.quiz_side_vcenter === true || settings.quiz_side_vcenter === "true";
 
+  // Preload every question image into the browser cache. Resolves once all images
+  // are fetched (or on a safety timeout) so the timer never starts before they are
+  // ready — guaranteeing an identical "next image appears" moment for all players.
+  const preloadImages = useCallback((qs) => {
+    const backend = process.env.REACT_APP_BACKEND_URL;
+    const urls = (qs || [])
+      .map((q) => (q.image_path ? `${backend}/api/files/${q.image_path}` : null))
+      .filter(Boolean);
+    if (urls.length === 0) {
+      setPreloadPct(100);
+      setImagesReady(true);
+      return;
+    }
+    let done = 0;
+    const bump = () => {
+      done += 1;
+      setPreloadPct(Math.round((done / urls.length) * 100));
+      if (done >= urls.length) setImagesReady(true);
+    };
+    urls.forEach((u) => {
+      const img = new Image();
+      const finish = () => {
+        // Decode ahead of time so the later paint is instant and jitter-free.
+        if (img.decode) { img.decode().then(bump).catch(bump); } else { bump(); }
+      };
+      img.onload = finish;
+      img.onerror = bump;
+      img.src = u;
+    });
+    // Safety net: never block longer than 15s even if a file stalls.
+    setTimeout(() => setImagesReady(true), 15000);
+  }, []);
+
   useEffect(() => {
     let active = true;
     Promise.all([
@@ -71,10 +110,13 @@ export default function QuizPlay() {
         const gt = parseInt(quizRes.data?.global_time_seconds, 10) || 300;
         setTotalTime(gt);
         setRemaining(gt);
-        setQuestions(qRes.data || []);
+        const qs = qRes.data || [];
+        setQuestions(qs);
+        preloadImages(qs);
+        // With or without the intro modal, we enter a short "preparing" gate that
+        // waits for all images before timing begins.
         if (settings.quiz_intro_enabled === false) {
-          setPhase("playing");
-          setStartTime(Date.now());
+          setPhase("preparing");
         }
         setLoading(false);
       })
@@ -83,7 +125,15 @@ export default function QuizPlay() {
         navigate("/");
       });
     return () => { active = false; };
-  }, [quizId, mode, navigate, lang]);
+  }, [quizId, mode, navigate, lang, preloadImages]);
+
+  // When the intro is disabled, start timing the instant images are ready.
+  useEffect(() => {
+    if (phase === "preparing" && imagesReady) {
+      setPhase("playing");
+      setStartTime(Date.now());
+    }
+  }, [phase, imagesReady]);
 
   const finishQuiz = useCallback(
     async (timedOut = false) => {
@@ -156,6 +206,7 @@ export default function QuizPlay() {
 
   // Pre-start: show 3-2-1 countdown then begin timing
   const startQuiz = () => {
+    if (!imagesReady) return;
     setPhase("countdown");
     setCountdownNum(3);
   };
@@ -313,7 +364,7 @@ export default function QuizPlay() {
           {imageUrl ? (
             <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 flex items-center justify-center max-w-full lg:h-full"
               style={{ aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
-              <img src={imageUrl} alt=""
+              <img src={imageUrl} alt="" loading="eager" decoding="sync"
                 className={`bg-white ${fixedAspect ? "w-full h-full" : "max-w-full max-h-[78vh] w-auto h-auto"}`}
                 style={{ objectFit: imageFit }} />
             </div>
@@ -406,11 +457,26 @@ export default function QuizPlay() {
             <p className="font-nunito text-[#0B1D3A]/80 leading-relaxed text-base sm:text-lg mb-7 whitespace-pre-wrap" data-testid="quiz-intro-message">
               {L("quiz_intro_message") || introDefault}
             </p>
-            <button onClick={startQuiz} data-testid="quiz-intro-start-btn"
-              className="inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#1B5E3A] hover:bg-[#16492e] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(27,94,58,0.6)] transition-transform hover:-translate-y-0.5">
-              <Play size={20} fill="currentColor" /> {L("quiz_intro_button") || (lang !== "en" ? "Começar" : "Start")}
+            <button onClick={startQuiz} data-testid="quiz-intro-start-btn" disabled={!imagesReady}
+              className={`inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#1B5E3A] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(27,94,58,0.6)] transition-transform ${imagesReady ? "hover:bg-[#16492e] hover:-translate-y-0.5" : "opacity-60 cursor-not-allowed"}`}>
+              {imagesReady
+                ? (<><Play size={20} fill="currentColor" /> {L("quiz_intro_button") || (lang !== "en" ? "Começar" : "Start")}</>)
+                : (<><span className="h-5 w-5 rounded-full border-2 border-white/40 border-t-white animate-spin" /> {(lang !== "en" ? "A preparar imagens" : "Preparing images")} {preloadPct}%</>)}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Preparing gate (intro disabled): wait for image preload before timing */}
+      {phase === "preparing" && (
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0B1D3A]/85 backdrop-blur-md px-6 text-center" data-testid="quiz-preparing-overlay">
+          <span className="h-12 w-12 rounded-full border-4 border-white/30 border-t-white animate-spin mb-5" />
+          <p className="font-fredoka text-2xl font-bold text-white" data-testid="quiz-preparing-text">
+            {lang !== "en" ? "A preparar imagens" : "Preparing images"} {preloadPct}%
+          </p>
+          <p className="font-nunito text-white/70 text-sm mt-2 max-w-sm">
+            {lang !== "en" ? "Para um tempo justo e igual para todos." : "For fair timing, equal for everyone."}
+          </p>
         </div>
       )}
 
