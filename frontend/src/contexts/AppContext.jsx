@@ -33,16 +33,28 @@ export function AppProvider({ children }) {
     sessionStorage.setItem("langConfirmed", "1");
     setLangConfirmed(true);
   }, []);
-  const [texts, setTexts] = useState({});
-  const [settings, setSettings] = useState({
+  const [texts, setTexts] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("nm_texts_cache") || "null") || {}; } catch { return {}; }
+  });
+  const DEFAULT_SETTINGS = {
     snow_enabled: true,
     confetti_enabled: true,
     lights_enabled: true,
     ranking_top_n: 10,
     show_school_in_ranking: true,
+  };
+  const [settings, setSettings] = useState(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem("nm_settings_cache") || "null");
+      return c ? { ...DEFAULT_SETTINGS, ...c } : DEFAULT_SETTINGS;
+    } catch { return DEFAULT_SETTINGS; }
   });
   const [admin, setAdmin] = useState(null); // null=loading, false=guest, obj=user
-  const [loadedOnce, setLoadedOnce] = useState(false);
+  // Instant render (no loading screen) whenever we already have cached content;
+  // fresh data is refreshed silently in the background (stale-while-revalidate).
+  const [loadedOnce, setLoadedOnce] = useState(
+    () => !!localStorage.getItem("nm_texts_cache") && !!localStorage.getItem("nm_settings_cache")
+  );
   // Global button style inherited from the Home buttons (X). Format/effect/font
   // are applied site-wide to action buttons; each button keeps its own color.
   const [buttonStyle, setButtonStyle] = useState({ format: "clay", effect: "lift", titleFont: "fredoka" });
@@ -60,6 +72,7 @@ export function AppProvider({ children }) {
     try {
       const { data } = await api.get("/texts");
       setTexts(data || {});
+      try { localStorage.setItem("nm_texts_cache", JSON.stringify(data || {})); } catch {}
     } catch (e) {
       console.error("texts fetch failed", e);
     }
@@ -69,6 +82,7 @@ export function AppProvider({ children }) {
     try {
       const { data } = await api.get("/settings");
       setSettings((prev) => ({ ...prev, ...data }));
+      try { localStorage.setItem("nm_settings_cache", JSON.stringify(data || {})); } catch {}
     } catch (e) {
       console.error("settings fetch failed", e);
     }

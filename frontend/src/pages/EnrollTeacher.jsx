@@ -27,7 +27,9 @@ export default function EnrollTeacher() {
   const { account, logout } = useAccount();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [config, setConfig] = useState(null);
+  const [config, setConfig] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem(`nm_enroll_cfg_${lang}`) || "null"); } catch { return null; }
+  });
   const [form, setForm] = useState({
     quiz_id: "",
     teacher_name: searchParams.get("teacher") || "",
@@ -43,8 +45,11 @@ export default function EnrollTeacher() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    const ck = `nm_enroll_cfg_${lang}`;
+    try { const c = JSON.parse(sessionStorage.getItem(ck) || "null"); if (c) setConfig(c); } catch {}
     api.get(`/enrollment/config?lang=${lang}`).then((r) => {
       setConfig(r.data);
+      try { sessionStorage.setItem(ck, JSON.stringify(r.data)); } catch {}
       const qs = r.data?.quizzes || [];
       if (qs.length > 0) setForm((f) => ({ ...f, quiz_id: f.quiz_id || qs[0].id }));
     }).catch(() => setConfig({ open: false, extra_fields: [], quizzes: [] }));

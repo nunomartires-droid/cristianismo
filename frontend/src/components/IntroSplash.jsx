@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { RoundFlag } from "./RoundFlag";
 
@@ -16,6 +17,7 @@ const hexToRgba = (hex, a) => {
 // PT/EN) that sets the site language and only then dismisses. Fully configurable in the BO.
 export default function IntroSplash() {
   const { settings, lang, setLang, confirmLang, langConfirmed } = useApp();
+  const { pathname } = useLocation();
   const enabled = !!settings?.intro_enabled;
   const img = lang === "en"
     ? (settings?.intro_image_path_en || settings?.intro_image_path_pt)
@@ -60,6 +62,10 @@ export default function IntroSplash() {
   // language-selection mode, whenever the language is switched.
   useEffect(() => {
     if (!enabled || !src) { confirmLang(); return; }
+    // The entry/language splash belongs to the site entry (homepage) only. On any
+    // deep link (/enroll, /train, /results, /rules…) go straight to the content —
+    // no full-screen overlay flashing before the page. Language stays as stored.
+    if (pathname !== "/") { confirmLang(); return; }
     const langChanged = langRef.current !== lang;
     langRef.current = lang;
 
@@ -83,7 +89,7 @@ export default function IntroSplash() {
       setShow(true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, src, lang]);
+  }, [enabled, src, lang, pathname]);
 
   // Auto-dismiss after the configured duration (unless it must wait for a click).
   useEffect(() => {
