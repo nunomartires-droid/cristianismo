@@ -18,10 +18,20 @@ const hexToRgba = (hex, a) => {
 export default function IntroSplash() {
   const { settings, lang, setLang, confirmLang, langConfirmed } = useApp();
   const { pathname } = useLocation();
+  // Pick the intro image by the visitor's BROWSER language (not the site language,
+  // which is still "pt" by default before they choose). If the preferred browser
+  // language starts with "pt" (pt, pt-PT, pt-BR) show the PT image; otherwise show
+  // the EN image. Falls back to the PT image when the EN one is not configured.
+  const browserPrefersPt = (() => {
+    const list = (navigator.languages && navigator.languages.length)
+      ? navigator.languages
+      : [navigator.language || navigator.userLanguage || ""];
+    return list.some((l) => (l || "").toLowerCase().startsWith("pt"));
+  })();
   const enabled = !!settings?.intro_enabled;
-  const img = lang === "en"
-    ? (settings?.intro_image_path_en || settings?.intro_image_path_pt)
-    : (settings?.intro_image_path_pt || settings?.intro_image_path_en);
+  const img = browserPrefersPt
+    ? (settings?.intro_image_path_pt || settings?.intro_image_path_en)
+    : (settings?.intro_image_path_en || settings?.intro_image_path_pt);
   const src = img ? `${process.env.REACT_APP_BACKEND_URL}/api/files/${img}` : "";
   const durationMs = Math.max(0.5, Number(settings?.intro_duration ?? 3)) * 1000;
   const enter = settings?.intro_enter_effect || "zoom-in";
