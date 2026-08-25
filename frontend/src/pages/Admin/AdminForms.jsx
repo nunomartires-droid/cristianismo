@@ -8,6 +8,25 @@ const FORM_KEY = "enrollment";
 
 const TYPE_LABELS = { text: "Texto", textarea: "Texto longo", email: "Email", number: "Número" };
 
+const INP = "w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm";
+
+function LangRow({ base, label, textarea, cfg, set }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      {["pt", "en", "br"].map((lg) => (
+        <div key={lg}>
+          <label className="block text-xs font-semibold text-[#0B1D3A]/60 mb-1 uppercase">{label} · {lg}</label>
+          {textarea ? (
+            <textarea rows="2" value={cfg[`${base}_${lg}`] || ""} onChange={(e) => set(`${base}_${lg}`, e.target.value)} className={INP} data-testid={`form-${base}-${lg}`} />
+          ) : (
+            <input value={cfg[`${base}_${lg}`] || ""} onChange={(e) => set(`${base}_${lg}`, e.target.value)} className={INP} data-testid={`form-${base}-${lg}`} />
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function AdminForms() {
   const [cfg, setCfg] = useState(null);
   const [newField, setNewField] = useState(EMPTY_FIELD);
@@ -60,21 +79,7 @@ export default function AdminForms() {
 
   if (!cfg) return <div className="text-[#0B1D3A]/60">A carregar...</div>;
 
-  const inp = "w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm";
-  const Lang = ({ base, label, textarea }) => (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-      {["pt", "en", "br"].map((lg) => (
-        <div key={lg}>
-          <label className="block text-xs font-semibold text-[#0B1D3A]/60 mb-1 uppercase">{label} · {lg}</label>
-          {textarea ? (
-            <textarea rows="2" value={cfg[`${base}_${lg}`] || ""} onChange={(e) => set(`${base}_${lg}`, e.target.value)} className={inp} data-testid={`form-${base}-${lg}`} />
-          ) : (
-            <input value={cfg[`${base}_${lg}`] || ""} onChange={(e) => set(`${base}_${lg}`, e.target.value)} className={inp} data-testid={`form-${base}-${lg}`} />
-          )}
-        </div>
-      ))}
-    </div>
-  );
+  const inp = INP;
 
   return (
     <div data-testid="admin-forms-page">
@@ -85,9 +90,9 @@ export default function AdminForms() {
       <p className="text-sm text-[#0B1D3A]/55 mb-6">Formulário de <strong>Inscrição de Turmas</strong>. Edita os textos em PT / EN / BR e gere os campos adicionais. Os campos fixos (Concurso, Nome do professor, Email, Escola, País, Turma, Nº de alunos) estão sempre presentes.</p>
 
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-5">
-        <Lang base="title" label="Título" />
-        <Lang base="subtitle" label="Subtítulo" textarea />
-        <Lang base="success" label="Mensagem de sucesso" textarea />
+        <LangRow base="title" label="Título" cfg={cfg} set={set} />
+        <LangRow base="subtitle" label="Subtítulo" textarea cfg={cfg} set={set} />
+        <LangRow base="success" label="Mensagem de sucesso" textarea cfg={cfg} set={set} />
       </div>
 
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5" data-testid="form-fields-panel">
