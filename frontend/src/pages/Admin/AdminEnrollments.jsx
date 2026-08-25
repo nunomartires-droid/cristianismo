@@ -23,9 +23,15 @@ export default function AdminEnrollments() {
   useEffect(() => { load(); }, []);
 
   const confirmPayment = async (id) => {
-    if (!window.confirm("Confirmar que o pagamento desta inscrição foi recebido?")) return;
-    await api.post(`/admin/enrollments/${id}/confirm-payment`);
-    toast.success("Pagamento confirmado");
+    if (!window.confirm("Confirmar que o pagamento desta inscrição foi recebido? As credenciais serão enviadas automaticamente por email.")) return;
+    try {
+      const { data } = await api.post(`/admin/enrollments/${id}/confirm-payment`);
+      if (data.credentials_sent) toast.success(`Pagamento confirmado. Credenciais enviadas (${data.credentials_count ?? ""}).`);
+      else if (data.credentials_error) toast.error(`Pagamento confirmado, mas falhou o envio das credenciais: ${data.credentials_error}`);
+      else toast.success("Pagamento confirmado.");
+    } catch (err) {
+      toast.error(err.response?.data?.detail || "Erro");
+    }
     load();
   };
 

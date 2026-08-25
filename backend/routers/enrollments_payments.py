@@ -157,6 +157,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "quiz_name_br": quiz.get("name_br", ""),
         "extra": body.extra or {},
         "credential_ids": cred_ids,
+        "lang": (body.lang or "pt").lower(),
         "payment_confirmed": False,
         "payment_confirmed_at": None,
         "credentials_sent": False,
@@ -219,9 +220,25 @@ async def admin_confirm_payment(enrollment_id: str, request: Request):
         raise HTTPException(404, "Inscrição não encontrada")
     await db.enrollments.update_one(
         {"id": enrollment_id},
-        {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso()}},
+        {"$set": {
+            "payment_confirmed": True,
+            "payment_confirmed_at": _now_iso(),
+            "payment_method": enr.get("payment_method") or "manual",
+        }},
     )
-    return {"ok": True}
+    # Automatically email the class credentials on manual confirmation (idempotent),
+    # exactly like the automatic online-payment flow does.
+    result = {"ok": True, "credentials_sent": bool(enr.get("credentials_sent"))}
+    if not enr.get("credentials_sent"):
+        lang = (enr.get("lang") or "pt").lower()
+        try:
+            res = await _do_send_enrollment_credentials(enrollment_id, lang)
+            result["credentials_sent"] = bool(res.get("ok"))
+            result["credentials_count"] = res.get("count", 0)
+        except Exception as e:
+            logger.error("Manual confirm: send credentials failed for %s: %s", enrollment_id, e)
+            result["credentials_error"] = str(e)
+    return result
 
 
 async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", site_url: Optional[str] = None) -> dict:
