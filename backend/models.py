@@ -442,13 +442,27 @@ class SendCredentialReq(BaseModel):
 class EnrollmentField(BaseModel):
     key: str
     label_pt: str
-    label_en: str
+    label_en: str = ""
+    label_br: str = ""
     type: str = "text"  # text | textarea | email | number
     required: bool = False
 
 
 class EnrollmentConfigUpdate(BaseModel):
     extra_fields: List[EnrollmentField]
+
+
+class FormConfigUpdate(BaseModel):
+    title_pt: str = ""
+    title_en: str = ""
+    title_br: str = ""
+    subtitle_pt: str = ""
+    subtitle_en: str = ""
+    subtitle_br: str = ""
+    success_pt: str = ""
+    success_en: str = ""
+    success_br: str = ""
+    fields: List[EnrollmentField] = []
 
 
 class EnrollmentSubmit(BaseModel):

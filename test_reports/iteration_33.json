@@ -1,0 +1,22 @@
+{
+  "summary": "Iteration 33: Tested enrollment form redesign (no payment inline, editable form config, new Admin > Formulários tab). Backend: 8/8 pytest tests pass. Frontend: /enroll public flow shows configurable title/subtitle, no price box, no credentials note; submit shows success screen with message from config and 'Voltar ao início' button — no navigation to payment. Admin login → /admin/forms loads (data-testid=admin-forms-page), all 9 lang textareas (title/subtitle/success × pt/en/br) are visible, edits persist after page reload, adding & removing extra fields works, save toast appears. /admin/enrollments no longer exposes the old 'Configurar formulário' toggle (enroll-config-toggle absent). Test enrollment was submitted via UI and appears in the enrollments list with status 'Pendente'; cleaned up at the end.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_forms_iter33.py",
+    "/app/test_reports/pytest/iter33.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Legacy endpoints /api/admin/enrollment/config (GET/PUT) are still in enrollments_payments.py but effectively unused now that the Formulários tab writes to /api/admin/forms/{key}. Consider removing them to avoid divergence; _get_form() already migrates legacy extra_fields on first read.",
+    "enrollments_payments.py is > 1000 lines and mixes form config, enrollment CRUD, Stripe, PayPal, Ifthenpay (MB WAY, Multibanco, PIX) and export logic. Splitting into payments_stripe.py / payments_paypal.py / payments_ifthenpay.py / enrollments.py would improve maintainability."
+  ],
+  "updated_files": ["/app/backend/tests/test_forms_iter33.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created 1 test enrollment (class_name=TEST_TurmaUI) via public /enroll; deleted via /api/admin/enrollments/{id} at end of run.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 7 requirements from the review request are working. Backend has /api/admin/forms/{key} GET/PUT and localised /api/enrollment/config. Frontend Admin route /admin/forms is registered in App.js. Public /enroll caches config in sessionStorage key nm_enroll_cfg_<lang>; after admin edits, either clear sessionStorage or trust the on-mount API call which overrides the cached value.",
+  "rca of the issue": "N/A — no bugs found."
+}

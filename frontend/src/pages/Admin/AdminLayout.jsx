@@ -20,6 +20,7 @@ import {
   DatabaseBackup,
   MonitorPlay,
   SlidersHorizontal,
+  FileText,
   Menu,
   X,
 } from "lucide-react";
@@ -51,6 +52,7 @@ export default function AdminLayout() {
     { section: "Concurso" },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
     { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
+    { to: "/admin/forms", label: "Formulários", icon: FileText },
     { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },
     { to: "/admin/diplomas", label: "Diplomas", icon: Award },
     { section: "Aparência" },

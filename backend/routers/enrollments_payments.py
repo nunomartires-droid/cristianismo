@@ -12,7 +12,7 @@ from fastapi import Request, HTTPException, Response
 from pydantic import BaseModel
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import enrollment_confirmation_email_html, class_credentials_email_html
-from models import EnrollmentConfigUpdate, EnrollmentSubmit
+from models import EnrollmentConfigUpdate, EnrollmentSubmit, FormConfigUpdate
 from routers.settings import get_settings
 from routers.credentials import _gen_unique_credential, list_credentials
 
@@ -26,10 +26,65 @@ async def _active_competition_quiz() -> Optional[dict]:
     )
 
 
+# ---- Configurable forms (enrollment, and future forms) -----------------------
+FORM_DEFAULTS = {
+    "enrollment": {
+        "title_pt": "Inscrever a Minha Turma",
+        "title_en": "Enroll My Class",
+        "title_br": "Inscrever a Minha Turma",
+        "subtitle_pt": "Este formulário apenas deve ser preenchido por professores.",
+        "subtitle_en": "This registration form must be completed by a teacher.",
+        "subtitle_br": "Este formulário apenas deve ser preenchido por professores.",
+        "success_pt": "Inscrição enviada! Verifique a sua caixa de correio.",
+        "success_en": "Enrollment sent! Please check your inbox.",
+        "success_br": "Inscrição enviada! Verifique a sua caixa de correio.",
+        "fields": [],
+    },
+}
+
+
+async def _get_form(key: str) -> dict:
+    """Return a form config, seeding defaults (and migrating legacy extra_fields) on first use."""
+    doc = await db.forms.find_one({"key": key}, {"_id": 0})
+    if doc:
+        return doc
+    base = {"key": key, **FORM_DEFAULTS.get(key, {
+        "title_pt": "", "title_en": "", "title_br": "",
+        "subtitle_pt": "", "subtitle_en": "", "subtitle_br": "",
+        "success_pt": "", "success_en": "", "success_br": "", "fields": [],
+    })}
+    if key == "enrollment":
+        legacy = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
+        if legacy and legacy.get("extra_fields"):
+            base["fields"] = legacy["extra_fields"]
+    await db.forms.update_one({"key": key}, {"$set": base}, upsert=True)
+    return base
+
+
+@api.get("/admin/forms/{key}")
+async def admin_get_form(key: str, request: Request):
+    await _ensure_admin(request)
+    return await _get_form(key)
+
+
+@api.put("/admin/forms/{key}")
+async def admin_update_form(key: str, body: FormConfigUpdate, request: Request):
+    await _ensure_admin(request)
+    data = body.model_dump()
+    data["key"] = key
+    await db.forms.update_one({"key": key}, {"$set": data}, upsert=True)
+    return data
+
+
 @api.get("/enrollment/config")
 async def enrollment_config_public(lang: str = "pt"):
-    cfg = await db.enrollment_config.find_one({"id": "global"}, {"_id": 0})
-    extra_fields = cfg.get("extra_fields", []) if cfg else []
+    form = await _get_form("enrollment")
+    extra_fields = form.get("fields", [])
+    lg = (lang or "pt").lower()
+    suf = "en" if lg == "en" else ("br" if lg == "br" else "pt")
+
+    def loc(base):
+        return form.get(f"{base}_{suf}") or form.get(f"{base}_pt") or ""
     quizzes = await db.quizzes.find(
         {"type": "competition", "active": True}, {"_id": 0}
     ).sort("order", 1).to_list(200)
@@ -45,6 +100,9 @@ async def enrollment_config_public(lang: str = "pt"):
         })
     return {
         "extra_fields": extra_fields,
+        "title": loc("title"),
+        "subtitle": loc("subtitle"),
+        "success_message": loc("success"),
         "open": len(quiz_opts) > 0,
         "quizzes": quiz_opts,
     }

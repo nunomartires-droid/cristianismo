@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { FileSpreadsheet, CheckCircle2, Mail, Trash2, Plus, Settings as Cog, Save } from "lucide-react";
-
-const EMPTY_FIELD = { key: "", label_pt: "", label_en: "", type: "text", required: false };
+import { FileSpreadsheet, CheckCircle2, Mail, Trash2 } from "lucide-react";
 
 export default function AdminEnrollments() {
   const [items, setItems] = useState([]);
-  const [extraFields, setExtraFields] = useState([]);
-  const [showConfig, setShowConfig] = useState(false);
-  const [newField, setNewField] = useState(EMPTY_FIELD);
   const [selected, setSelected] = useState(() => new Set());
 
   const toggleOne = (id) => setSelected((prev) => {
@@ -21,12 +16,8 @@ export default function AdminEnrollments() {
   const toggleAll = () => setSelected(allSelected ? new Set() : new Set(items.map((e) => e.id)));
 
   const load = async () => {
-    const [{ data: enr }, { data: cfg }] = await Promise.all([
-      api.get("/admin/enrollments"),
-      api.get("/admin/enrollment/config"),
-    ]);
+    const { data: enr } = await api.get("/admin/enrollments");
     setItems(enr || []);
-    setExtraFields(cfg.extra_fields || []);
     setSelected(new Set());
   };
   useEffect(() => { load(); }, []);
@@ -87,63 +78,16 @@ export default function AdminEnrollments() {
     } catch (e) { toast.error("Erro ao exportar"); }
   };
 
-  const saveConfig = async (fields) => {
-    await api.put("/admin/enrollment/config", { extra_fields: fields });
-    setExtraFields(fields);
-    toast.success("Formulário atualizado");
-  };
-
-  const addField = () => {
-    if (!newField.key.trim() || !newField.label_pt.trim()) { toast.error("Preenche a chave e a etiqueta PT"); return; }
-    const key = newField.key.trim().toLowerCase().replace(/[^a-z0-9_]/g, "_");
-    if (extraFields.some((f) => f.key === key)) { toast.error("Já existe um campo com essa chave"); return; }
-    saveConfig([...extraFields, { ...newField, key }]);
-    setNewField(EMPTY_FIELD);
-  };
-
-  const removeField = (key) => saveConfig(extraFields.filter((f) => f.key !== key));
-
   return (
     <div data-testid="admin-enrollments-page">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Inscrições de Turmas</h1>
         <div className="flex flex-wrap gap-3">
-          <button onClick={() => setShowConfig((s) => !s)} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A]/5 text-[#0B1D3A] font-semibold" data-testid="enroll-config-toggle"><Cog size={16} /> Configurar formulário</button>
           <button onClick={exportExcel} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2D9C5A] text-white font-semibold" data-testid="enroll-export-btn"><FileSpreadsheet size={16} /> Exportar Excel</button>
           <button onClick={removeSelected} disabled={selected.size === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500 text-white font-semibold disabled:opacity-40" data-testid="enroll-delete-selected-btn"><Trash2 size={16} /> Eliminar selecionadas{selected.size > 0 ? ` (${selected.size})` : ""}</button>
           <button onClick={removeAllEnrollments} disabled={items.length === 0} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 text-white font-semibold disabled:opacity-40" data-testid="enroll-delete-all-btn"><Trash2 size={16} /> Eliminar todas</button>
         </div>
       </div>
-
-      {showConfig && (
-        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6" data-testid="enroll-config-panel">
-          <h2 className="font-outfit font-bold text-[#0B1D3A] mb-1">Campos extra do formulário</h2>
-          <p className="text-xs text-[#0B1D3A]/55 mb-4">Os campos fixos (professor, email, escola, turma, nº de alunos) estão sempre presentes. Aqui podes adicionar campos personalizados.</p>
-          <div className="space-y-2 mb-4">
-            {extraFields.map((f) => (
-              <div key={f.key} className="flex items-center gap-3 text-sm bg-[#F8FAFC] rounded-lg px-3 py-2">
-                <span className="font-mono text-[#005F73]">{f.key}</span>
-                <span className="flex-1">{f.label_pt} / {f.label_en} <span className="text-[#0B1D3A]/40">({f.type}{f.required ? ", obrigatório" : ""})</span></span>
-                <button onClick={() => removeField(f.key)} className="text-red-600" data-testid={`enroll-field-remove-${f.key}`}><Trash2 size={14} /></button>
-              </div>
-            ))}
-            {extraFields.length === 0 && <p className="text-sm text-[#0B1D3A]/50">Sem campos extra.</p>}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-2 items-end border-t border-[#0B1D3A]/5 pt-4">
-            <input placeholder="chave (ex: morada)" value={newField.key} onChange={(e) => setNewField({ ...newField, key: e.target.value })} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="enroll-newfield-key" />
-            <input placeholder="Etiqueta PT" value={newField.label_pt} onChange={(e) => setNewField({ ...newField, label_pt: e.target.value })} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="enroll-newfield-pt" />
-            <input placeholder="Label EN" value={newField.label_en} onChange={(e) => setNewField({ ...newField, label_en: e.target.value })} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="enroll-newfield-en" />
-            <select value={newField.type} onChange={(e) => setNewField({ ...newField, type: e.target.value })} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="enroll-newfield-type">
-              <option value="text">Texto</option>
-              <option value="textarea">Texto longo</option>
-              <option value="email">Email</option>
-              <option value="number">Número</option>
-            </select>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={newField.required} onChange={(e) => setNewField({ ...newField, required: e.target.checked })} /> Obrigatório</label>
-            <button onClick={addField} className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold text-sm" data-testid="enroll-newfield-add"><Plus size={14} /> Adicionar</button>
-          </div>
-        </div>
-      )}
 
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
         <table className="w-full text-sm">

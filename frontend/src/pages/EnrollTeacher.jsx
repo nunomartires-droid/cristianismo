@@ -43,6 +43,7 @@ export default function EnrollTeacher() {
   const [extra, setExtra] = useState({});
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
   useEffect(() => {
     const ck = `nm_enroll_cfg_${lang}`;
@@ -93,15 +94,19 @@ export default function EnrollTeacher() {
     setSubmitting(true);
     try {
       const { teacher_email_confirm, ...payload } = form;
-      const { data } = await api.post("/enrollment/submit", { ...payload, num_students: parseInt(form.num_students) || 1, extra, lang });
-      toast.success(tr("Inscrição submetida!", "Enrollment submitted!"));
-      navigate(`/enroll/payment/${data.id}`);
+      await api.post("/enrollment/submit", { ...payload, num_students: parseInt(form.num_students) || 1, extra, lang });
+      // Point 3: show a confirmation message and close the form — no inline payment
+      // options. The teacher pays later via the link in the confirmation email.
+      setSubmitted(true);
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
     } catch (err) {
       toast.error(err.response?.data?.detail || tr("Erro ao submeter", "Submission error"));
     } finally {
       setSubmitting(false);
     }
   };
+
+  const goHome = () => navigate("/");
 
   const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-[#0B1D3A] transition-colors";
 
@@ -123,19 +128,31 @@ export default function EnrollTeacher() {
   }
 
   const quizzes = config.quizzes || [];
-  const selectedQuiz = quizzes.find((qz) => qz.id === form.quiz_id);
-  const quizName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "";
-  const priceParts = [];
-  if (selectedQuiz?.price) {
-    const sym = selectedQuiz.currency_symbol || "€";
-    const total = (selectedQuiz.price * (parseInt(form.num_students) || 0)).toFixed(2);
-    priceParts.push(selectedQuiz.currency === "eur" ? `${total} ${sym}` : `${sym}${total}`);
+
+  const successMsg = config.success_message || tr("Inscrição enviada! Verifique a sua caixa de correio.", "Enrollment sent! Please check your inbox.");
+  const formTitle = config.title || tr("Inscrever a Minha Turma", "Enroll My Class");
+  const formSubtitle = config.subtitle || tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.");
+
+  if (submitted) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 md:px-10 pt-16 pb-24 text-center" data-testid="enroll-success">
+        <div className="rounded-3xl bg-white p-10 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.12)]">
+          <div className="mx-auto mb-5 inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#2D6A4F]/10">
+            <CheckCircle2 size={40} className="text-[#2D6A4F]" />
+          </div>
+          <h1 className="font-fredoka text-3xl md:text-4xl font-bold text-[#0B1D3A] mb-3" data-testid="enroll-success-message">{successMsg}</h1>
+          <SiteButton onClick={goHome} color="#1B5E3A" testId="enroll-success-home-btn">
+            {tr("Voltar ao início", "Back to home")}
+          </SiteButton>
+        </div>
+      </div>
+    );
   }
 
   return (
     <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="enroll-page">
-      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Inscrever a Minha Turma", "Enroll My Class")}</h1>
-      <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.")}</p>
+      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-2 text-center" data-testid="enroll-form-title">{formTitle}</h1>
+      <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8" data-testid="enroll-form-subtitle">{formSubtitle}</p>
 
       <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
         <div>
@@ -186,7 +203,7 @@ export default function EnrollTeacher() {
 
         {(config.extra_fields || []).map((f) => (
           <div key={f.key}>
-            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{lang !== "en" ? f.label_pt : f.label_en}{f.required ? " *" : ""}</label>
+            <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{lang === "en" ? (f.label_en || f.label_pt) : (lang === "br" ? (f.label_br || f.label_pt) : f.label_pt)}{f.required ? " *" : ""}</label>
             {f.type === "textarea" ? (
               <textarea required={f.required} rows="3" value={extra[f.key] || ""} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} className={inputCls} data-testid={`enroll-extra-${f.key}`} />
             ) : (
@@ -195,13 +212,6 @@ export default function EnrollTeacher() {
           </div>
         ))}
 
-        {priceParts.length > 0 && (
-          <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] px-4 py-3 text-center" data-testid="enroll-price">
-            <span className="font-fredoka font-bold text-[#0B1D3A]">{tr("Valor a pagar", "Amount to pay")}: {priceParts.join(" / ")}</span>
-            <span className="block text-xs text-[#0B1D3A]/60 mt-0.5">{tr("para", "for")} {form.num_students} {tr("alunos", "students")}</span>
-          </div>
-        )}
-
         <div className="pt-1">
           <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="enroll-terms" />
         </div>
@@ -209,12 +219,6 @@ export default function EnrollTeacher() {
         <SiteButton type="submit" disabled={submitting} color="#1B5E3A" icon={Send} testId="enroll-submit-btn">
           {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
         </SiteButton>
-        <p className="text-center text-xs text-[#0B1D3A]/50 font-nunito">
-          {tr(
-            "As credenciais dos alunos são geradas automaticamente e enviadas por email após confirmação do pagamento.",
-            "Student credentials are generated automatically and emailed after payment confirmation."
-          )}
-        </p>
 
         {account ? (
           <div className="rounded-2xl bg-[#2D6A4F]/[0.07] border border-[#2D6A4F]/20 px-4 py-3 flex items-center justify-between gap-3 flex-wrap" data-testid="enroll-logged-in">
