@@ -110,11 +110,7 @@ export default function EnrollTeacher() {
 
   const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-[#0B1D3A] transition-colors";
 
-  if (config === null) {
-    return <div className="text-center pt-20 font-fredoka text-2xl text-[#0B1D3A]">{tr("A carregar...", "Loading...")}</div>;
-  }
-
-  if (!config.open) {
+  if (config && !config.open) {
     return (
       <div className="max-w-2xl mx-auto px-6 md:px-10 pt-10 pb-20 text-center" data-testid="enroll-page">
         <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-4">{tr("Inscrever Turma", "Enroll Class")}</h1>
@@ -127,11 +123,11 @@ export default function EnrollTeacher() {
     );
   }
 
-  const quizzes = config.quizzes || [];
+  const quizzes = config?.quizzes || [];
 
-  const successMsg = config.success_message || tr("Inscrição enviada! Verifique a sua caixa de correio.", "Enrollment sent! Please check your inbox.");
-  const formTitle = config.title || tr("Inscrever a Minha Turma", "Enroll My Class");
-  const formSubtitle = config.subtitle || tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.");
+  const successMsg = config?.success_message || tr("Inscrição enviada! Verifique a sua caixa de correio.", "Enrollment sent! Please check your inbox.");
+  const formTitle = config?.title || tr("Inscrever a Minha Turma", "Enroll My Class");
+  const formSubtitle = config?.subtitle || tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.");
 
   if (submitted) {
     return (
@@ -158,6 +154,7 @@ export default function EnrollTeacher() {
         <div>
           <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Concurso", "Contest")} *</label>
           <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-quiz-select">
+            {quizzes.length === 0 && <option value="">{config === null ? tr("A carregar concursos...", "Loading contests...") : tr("Sem concursos disponíveis", "No contests available")}</option>}
             {quizzes.map((qz) => (
               <option key={qz.id} value={qz.id}>{lang === "en" ? qz.name_en : (qz.name_br || qz.name_pt)}</option>
             ))}
@@ -201,7 +198,7 @@ export default function EnrollTeacher() {
           </div>
         </div>
 
-        {(config.extra_fields || []).map((f) => (
+        {(config?.extra_fields || []).map((f) => (
           <div key={f.key}>
             <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{lang === "en" ? (f.label_en || f.label_pt) : (lang === "br" ? (f.label_br || f.label_pt) : f.label_pt)}{f.required ? " *" : ""}</label>
             {f.type === "textarea" ? (
