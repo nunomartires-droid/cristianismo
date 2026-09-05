@@ -1,0 +1,26 @@
+{
+  "summary": "Iteration 34: Tested shared question archive + email resend. Backend: 10/10 pytest tests pass (create in archive, sort by identification, create+attach to quiz, add-existing, PUT reflects everywhere, reorder, remove-from-quiz keeps archive, delete-from-archive purges from all quizzes, resend 404 for missing). Frontend: /admin/archive loads (data-testid=admin-archive-page), nav link 'Arquivo de perguntas' visible; Nova pergunta creates a question that appears in table sorted by Identificação; Edit → change ident+PT → 'Guardar alterações' persists after reload; fluid typing verified — continuous typing in question-identification-input and question-pt-input keeps focus, no per-keystroke blur; Preview toggle PT/BR/EN works. On /admin/quizzes/<id>/questions: 'Inserir pergunta do arquivo' modal (pick-question-modal) lists archive items and pick-add-<id> attaches them; creating a new question here also appears in the shared archive; question-remove-<id> shows confirm 'Ela continua no Arquivo' and removes from quiz only (still visible in archive after). Archive delete: unused → simple 'irreversível' confirm; used → detailed warning listing quiz names + 'faz parte de N quiz(zes)'. Emails → resend #0 (recent, has body_html) shows toast 'Email reenviado'; resend of oldest log shows friendly error 'Este registo é antigo e não guardou o conteúdo do email, por isso não pode ser reenviado.' Test data cleaned up.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/backend/tests/test_archive_iter34.py",
+    "/app/test_reports/pytest/iter34.xml"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "AdminArchive: archive-toggle-<id> flips 'active' but does NOT respect field 'active' from PUT response — after toggle, a full reload() is used, which is fine but incurs an extra network call per toggle; consider optimistic update or partial state merge.",
+    "questions.py: identification field is returned by public GET /quizzes/{id}/questions. It never renders in the frontend, but strictly speaking the backoffice-only field should be omitted from public payloads to guarantee it cannot leak via HTTP inspection.",
+    "email_logs.py resend endpoint returns 400 with a Portuguese-only message ('Este registo é antigo...'). For EN admins, this should be localised or generic."
+  ],
+  "updated_files": ["/app/backend/tests/test_archive_iter34.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "Created and deleted TEST_iter34_edit_src, TEST_iter34_edit_DONE, TEST_iter34_qz_new, TEST_ZZZ_zeta, TEST_AAA_alpha via backend tests + UI tests. All cleaned up.",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "All 9 review items validated. Shared-archive model works (single POST creates once, references shared across quizzes). Delete-from-archive cascades via $pull on question_ids. Email resend requires body_html/body_text in the log (saved from _send_email pre-footer). Resend actually sends real email to log.to — use example.com recipients when re-testing."
+}

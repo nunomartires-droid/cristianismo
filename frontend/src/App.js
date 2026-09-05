@@ -39,6 +39,7 @@ import AdminTexts from "./pages/Admin/AdminTexts";
 import AdminSettings from "./pages/Admin/AdminSettings";
 import AdminEnrollments from "./pages/Admin/AdminEnrollments";
 import AdminForms from "./pages/Admin/AdminForms";
+import AdminArchive from "./pages/Admin/AdminArchive";
 import AdminPayments from "./pages/Admin/AdminPayments";
 import AdminSideButtons from "./pages/Admin/AdminSideButtons";
 import AdminEmails from "./pages/Admin/AdminEmails";
@@ -134,6 +135,7 @@ function AppRoutes() {
         <Route path="main-settings" element={<AdminMainSettings />} />
         <Route path="quizzes" element={<AdminQuizzes />} />
         <Route path="quizzes/:quizId/questions" element={<AdminQuestions />} />
+        <Route path="archive" element={<AdminArchive />} />
         <Route path="quizzes/:quizId/credentials" element={<AdminCredentials />} />
         <Route path="quizzes/:quizId/results" element={<AdminResults />} />
         <Route path="texts" element={<AdminTexts />} />

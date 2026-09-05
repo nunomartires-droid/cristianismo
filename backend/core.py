@@ -62,6 +62,23 @@ def _clean(doc: dict) -> dict:
     return doc
 
 
+async def get_quiz_question_ids(quiz: dict) -> list:
+    """Return the ordered list of question ids for a quiz. Lazily migrates legacy
+    data (questions with a quiz_id and no quiz.question_ids) to the shared-bank
+    model where the quiz owns the ordered list of question ids."""
+    if not quiz:
+        return []
+    if isinstance(quiz.get("question_ids"), list):
+        return quiz["question_ids"]
+    legacy = await db.questions.find(
+        {"quiz_id": quiz["id"]}, {"id": 1}
+    ).sort([("order", 1), ("created_at", 1)]).to_list(2000)
+    ids = [q["id"] for q in legacy]
+    await db.quizzes.update_one({"id": quiz["id"]}, {"$set": {"question_ids": ids}})
+    quiz["question_ids"] = ids
+    return ids
+
+
 async def _ensure_admin(req: Request) -> dict:
     return await get_current_admin(req)
 
@@ -72,6 +89,8 @@ async def _send_email(to: str, subject: str, body_html: str, body_text: str = ""
     """Send an email and record the outcome in db.email_logs for auditing.
     Uses the admin SMTP config from the DB (falls back to environment variables)."""
     smtp_cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
+    # Keep the pre-footer body so a resend can re-inject the footer without doubling it.
+    original_html, original_text = body_html, body_text
     # Append the configurable email footer (Admin → Emails) to every message.
     lg = (lang or "pt").lower()
     footer = smtp_cfg.get(f"footer_{lg}") or smtp_cfg.get("footer_pt") or ""
@@ -86,10 +105,12 @@ async def _send_email(to: str, subject: str, body_html: str, body_text: str = ""
     ok, error = send_email(to, subject, body_html, body_text, lang=lang, cc=cc,
                            attachments=attachments, config=smtp_cfg)
     try:
+        MAX = 200_000  # cap stored body size to keep logs light
         await db.email_logs.insert_one({
             "id": _gen_id(), "to": to, "cc": cc or "", "subject": subject,
             "lang": lang, "context": context, "ok": bool(ok),
             "error": error or "", "created_at": _now_iso(),
+            "body_html": (original_html or "")[:MAX], "body_text": (original_text or "")[:MAX],
         })
     except Exception as e:
         logger.error("email_log insert failed: %s", e)

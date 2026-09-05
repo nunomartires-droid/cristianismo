@@ -57,7 +57,6 @@ async def admin_update_quiz(quiz_id: str, body: QuizUpdate, request: Request):
 async def admin_delete_quiz(quiz_id: str, request: Request):
     await _ensure_admin(request)
     await db.quizzes.delete_one({"id": quiz_id})
-    await db.questions.delete_many({"quiz_id": quiz_id})
     await db.credentials.delete_many({"quiz_id": quiz_id})
     await db.participations.delete_many({"quiz_id": quiz_id})
     await db.enrollments.delete_many({"quiz_id": quiz_id})

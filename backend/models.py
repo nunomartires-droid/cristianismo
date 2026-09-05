@@ -69,6 +69,7 @@ class QuestionCreate(BaseModel):
     penalty_seconds: int = 10
     order: int = 0
     active: bool = True
+    identification: str = ""
 
 
 class QuestionUpdate(BaseModel):
@@ -83,10 +84,19 @@ class QuestionUpdate(BaseModel):
     penalty_seconds: Optional[int] = None
     order: Optional[int] = None
     active: Optional[bool] = None
+    identification: Optional[str] = None
 
 
 class QuestionImport(BaseModel):
     source_question_id: str
+
+
+class QuizQuestionAdd(BaseModel):
+    question_id: str
+
+
+class QuizQuestionReorder(BaseModel):
+    ids: List[str]
 
 
 class CredentialCreate(BaseModel):

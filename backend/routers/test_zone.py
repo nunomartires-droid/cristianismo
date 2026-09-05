@@ -1,7 +1,7 @@
 """Admin test zone: generate/delete dummy competitors for a quiz."""
 import random
 from fastapi import Request, HTTPException
-from core import api, db, _ensure_admin, _gen_id, _now_iso
+from core import api, db, _ensure_admin, _gen_id, _now_iso, get_quiz_question_ids
 from countries import COUNTRY_CODES
 from pydantic import BaseModel
 from routers.credentials import _gen_unique_credential
@@ -32,7 +32,7 @@ async def test_users_generate(body: TestUsersGenerate, request: Request):
     lo = float(min(body.min_seconds, body.max_seconds))
     hi = float(max(body.min_seconds, body.max_seconds))
     nat = (body.nationality or "random").strip().lower()
-    nq = await db.questions.count_documents({"quiz_id": body.quiz_id})
+    nq = len(await get_quiz_question_ids(quiz))
     # Continue numbering after existing test users for this quiz.
     start_idx = await db.credentials.count_documents({"quiz_id": body.quiz_id, "is_test": True})
     taken: set = set()

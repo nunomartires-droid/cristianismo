@@ -21,6 +21,7 @@ import {
   MonitorPlay,
   SlidersHorizontal,
   FileText,
+  Archive,
   Menu,
   X,
 } from "lucide-react";
@@ -51,6 +52,7 @@ export default function AdminLayout() {
     { to: "/admin/metrics", label: "Health & Métricas", icon: Activity },
     { section: "Concurso" },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
+    { to: "/admin/archive", label: "Arquivo de perguntas", icon: Archive },
     { to: "/admin/enrollments", label: "Inscrições", icon: GraduationCap },
     { to: "/admin/forms", label: "Formulários", icon: FileText },
     { to: "/admin/payments", label: "Pagamentos", icon: CreditCard },

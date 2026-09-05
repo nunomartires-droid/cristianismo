@@ -87,6 +87,15 @@ export default function AdminEmails() {
       loadLogs();
     } catch (e) { toast.error("Erro ao eliminar"); }
   };
+  const resend = async (id) => {
+    if (!window.confirm("Reenviar este email com o mesmo conteúdo?")) return;
+    try {
+      const { data: r } = await api.post(`/admin/email-logs/${id}/resend`);
+      if (r.ok) toast.success("Email reenviado");
+      else toast.error("O reenvio falhou (ver registo)");
+      loadLogs();
+    } catch (e) { toast.error(e.response?.data?.detail || "Não foi possível reenviar"); }
+  };
   const deleteSelected = async () => {
     if (selected.size === 0) return;
     if (!window.confirm(`Eliminar ${selected.size} registo(s) selecionado(s)?`)) return;
@@ -271,7 +280,7 @@ export default function AdminEmails() {
               <th className="text-left px-4 py-3">Tipo</th>
               <th className="text-left px-4 py-3">Assunto</th>
               <th className="text-left px-4 py-3">Erro</th>
-              <th className="text-left px-4 py-3 w-12"></th>
+              <th className="text-left px-4 py-3 w-24">Ações</th>
             </tr>
           </thead>
           <tbody>
@@ -288,7 +297,12 @@ export default function AdminEmails() {
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{CONTEXT_LABELS[e.context] || e.context || "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{e.subject}</td>
                 <td className="px-4 py-3 text-[#E63946] text-xs max-w-xs truncate" title={e.error}>{e.error || ""}</td>
-                <td className="px-4 py-3"><button onClick={() => deleteOne(e.id)} className="text-[#E63946] hover:bg-red-50 p-1.5 rounded" title="Eliminar" data-testid={`email-delete-${i}`}><Trash2 size={15} /></button></td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-1">
+                    <button onClick={() => resend(e.id)} className="text-[#005F73] hover:bg-[#005F73]/10 p-1.5 rounded" title="Reenviar email" data-testid={`email-resend-${i}`}><Send size={15} /></button>
+                    <button onClick={() => deleteOne(e.id)} className="text-[#E63946] hover:bg-red-50 p-1.5 rounded" title="Eliminar" data-testid={`email-delete-${i}`}><Trash2 size={15} /></button>
+                  </div>
+                </td>
               </tr>
             ))}
             {visible.length === 0 && <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Mail size={24} className="mx-auto mb-2 opacity-40"/>Sem registos de email{filter === "ok" ? " enviados" : filter === "failed" ? " com falha" : ""}.</td></tr>}
