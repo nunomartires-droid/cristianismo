@@ -109,8 +109,16 @@ export default function AdminArchive() {
                       <span className="text-[#0B1D3A] line-clamp-2">{q.question_pt}</span>
                     </div>
                   </td>
-                  <td className="px-4 py-3 align-top text-xs text-[#0B1D3A]/70">
-                    {used.length === 0 ? <span className="text-[#0B1D3A]/35">—</span> : <span title={used.join(", ")}>{used.length} quiz{used.length > 1 ? "zes" : ""}</span>}
+                  <td className="px-4 py-3 align-top text-xs text-[#0B1D3A]/70" data-testid={`archive-usedin-${q.id}`}>
+                    {used.length === 0 ? (
+                      <span className="text-[#0B1D3A]/35">—</span>
+                    ) : (
+                      <div className="flex flex-wrap gap-1 max-w-[240px]">
+                        {used.map((name, k) => (
+                          <span key={k} className="inline-block px-2 py-0.5 rounded-full bg-[#005F73]/10 text-[#005F73] font-semibold whitespace-nowrap">{name}</span>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3 align-top">
                     <button onClick={() => toggleActive(q)} data-testid={`archive-toggle-${q.id}`}
