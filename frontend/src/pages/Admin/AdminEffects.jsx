@@ -270,6 +270,21 @@ export default function AdminEffects() {
           </div>
         )}
 
+        <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Botão de partilha / link externo (barra de navegação)</h2>
+        <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3" data-testid="share-button-controls">
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.share_button_enabled !== false} onChange={(e) => set("share_button_enabled", e.target.checked)} data-testid="share-button-enabled" />
+            Mostrar botão na barra de navegação
+          </label>
+          <label className="block text-sm">Etiqueta do botão
+            <input value={form.share_button_label ?? ""} onChange={(e) => set("share_button_label", e.target.value)} placeholder="Builder Fest" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="share-button-label" />
+          </label>
+          <label className="block text-sm">Link (URL) — abre em novo separador
+            <input value={form.share_button_url ?? ""} onChange={(e) => set("share_button_url", e.target.value)} placeholder="https://..." className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="share-button-url" />
+          </label>
+          <p className="text-xs text-[#0B1D3A]/45">Predefinido para a página do Builder Fest. Podes mudar o link para qualquer outro (ex.: redes sociais, imprensa).</p>
+        </div>
+
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Cabeçalho (Ticker / Texto)</h2>
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-3">
           <label className="flex items-center gap-2 text-sm">

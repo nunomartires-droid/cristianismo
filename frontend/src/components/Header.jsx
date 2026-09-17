@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
-import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X, ChevronDown } from "lucide-react";
+import { Home as HomeIcon, Sparkles, Mail, MessageCircle, UserCircle, Trophy, LogOut, Menu, X, ChevronDown, Share2 } from "lucide-react";
 import Countdown from "./Countdown";
 import HeaderLogoRing, { ringConfigFromSettings } from "./HeaderLogoRing";
 import { RoundFlag } from "./RoundFlag";
@@ -162,6 +162,13 @@ export default function Header() {
             <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A]">Ranking</span>
           </button>
 
+          {settings.share_button_enabled !== false && (settings.share_button_url || "").trim() && (
+            <a href={settings.share_button_url} target="_blank" rel="noreferrer" className="hidden sm:flex flex-col items-center justify-center gap-0.5 px-2.5 group" data-testid="header-share-btn" title={settings.share_button_label || "Partilhar"}>
+              <span className="h-9 w-9 rounded-full flex items-center justify-center bg-[#0B1D3A]/5 text-[#0B1D3A] group-hover:bg-[#7C3AED] group-hover:text-white transition-colors"><Share2 size={18} /></span>
+              <span className="text-[10px] font-bold uppercase tracking-wide text-[#0B1D3A]/70 group-hover:text-[#0B1D3A] max-w-[72px] truncate">{settings.share_button_label || "Partilhar"}</span>
+            </a>
+          )}
+
           {(account ||
             settings.account_email_enabled !== false ||
             (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) ||
@@ -247,6 +254,11 @@ export default function Header() {
           <button onClick={() => { setMenuOpen(false); navigate("/results"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-ranking">
             <Trophy size={18} /> Ranking
           </button>
+          {settings.share_button_enabled !== false && (settings.share_button_url || "").trim() && (
+            <a href={settings.share_button_url} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-share">
+              <Share2 size={18} /> {settings.share_button_label || "Partilhar"}
+            </a>
+          )}
           {(account || settings.account_email_enabled !== false || (!!process.env.REACT_APP_GOOGLE_CLIENT_ID && settings.account_google_enabled !== false) || (!!process.env.REACT_APP_FACEBOOK_APP_ID && settings.account_facebook_enabled !== false)) && (
             <button onClick={() => { setMenuOpen(false); navigate(account ? "/account/dashboard" : "/account"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-account">
               <UserCircle size={18} /> {lang !== "en" ? "Conta" : "Account"}
