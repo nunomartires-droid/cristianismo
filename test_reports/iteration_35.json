@@ -1,0 +1,24 @@
+{
+  "summary": "Frontend-only regression test for IntroSplash without configured image. Verified the fix in /app/frontend/src/components/IntroSplash.jsx (guard changed from `!enabled || !src` to `!enabled` + `!src && !languageSelect`, image only rendered when src present). All 4 scenarios pass on the public URL.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "IntroSplash.jsx fix is correct and minimal. Consider adding a unit test for the guard logic to prevent regressions."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "n/a (skipped)", "frontend": "100%"},
+  "test_credentials": "not used",
+  "seed_data_creation": "none (main agent pre-configured intro_image_path_pt/en = '')",
+  "retest_needed": false,
+  "main_agent_can_self_test": true,
+  "context_for_next_testing_agent": "Reproduction: clear sessionStorage+localStorage, visit '/', splash overlay appears within ~1s with buttons [data-testid=intro-lang-pt] and [data-testid=intro-lang-en] and NO [data-testid=intro-splash-image]. Deep links (e.g. /enroll) must NOT show the overlay. Main agent will restore original intro images after test.",
+  "test_scenarios_executed": [
+    {"scenario": "Homepage without image - overlay + PT/EN buttons visible, image absent", "result": "PASS (splash=True, pt=True, en=True, img=False)"},
+    {"scenario": "Click 'English' closes overlay", "result": "PASS"},
+    {"scenario": "Click 'Português' shows PT variants (EU/BR) + Back; EU click closes overlay", "result": "PASS"},
+    {"scenario": "Deep link /enroll does NOT show intro overlay", "result": "PASS"}
+  ],
+  "rca of the issue": "Previous IntroSplash effect returned early with `if (!enabled || !src) return`, so the language-selection buttons never appeared when intro was enabled but no image was configured. Fix separates the two conditions and gates the <img> render on `src` presence, allowing the overlay to render with just the language selection UI. Verified working on preview URL."
+}
