@@ -71,7 +71,10 @@ export default function IntroSplash() {
   // Decide when to show: on first load (respecting frequency) and, unless in
   // language-selection mode, whenever the language is switched.
   useEffect(() => {
-    if (!enabled || !src) { confirmLang(); return; }
+    if (!enabled) { confirmLang(); return; }
+    // With no image there is nothing to show UNLESS the language-selection buttons
+    // are enabled — in that case the selection screen must still appear.
+    if (!src && !languageSelect) { confirmLang(); return; }
     // The entry/language splash belongs to the site entry (homepage) only. On any
     // deep link (/enroll, /train, /results, /rules…) go straight to the content —
     // no full-screen overlay flashing before the page. Language stays as stored.
@@ -137,13 +140,15 @@ export default function IntroSplash() {
       )}
       {isRetro && !exiting && <span className="intro-flash intro-flash-in" aria-hidden />}
 
-      <img
-        src={src}
-        alt=""
-        style={{ animationDuration: `${animSpeed}s` }}
-        className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
-        data-testid="intro-splash-image"
-      />
+      {src && (
+        <img
+          src={src}
+          alt=""
+          style={{ animationDuration: `${animSpeed}s` }}
+          className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
+          data-testid="intro-splash-image"
+        />
+      )}
 
       {languageSelect && !exiting && (
         <div className="intro-lang-wrap">
