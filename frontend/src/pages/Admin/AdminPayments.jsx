@@ -206,13 +206,14 @@ export default function AdminPayments() {
               <th className="px-4 py-3">Professor</th>
               <th className="px-4 py-3">Turma / Escola</th>
               <th className="px-4 py-3">Concurso</th>
+              <th className="px-4 py-3">Código Insc.</th>
               <th className="px-4 py-3">Ref. / Código</th>
               <th className="px-4 py-3 text-center">Credenciais</th>
               <th className="px-4 py-3 text-center">Ações</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Loader2 className="animate-spin inline" size={20} /></td></tr>}
+            {loading && <tr><td colSpan="12" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Loader2 className="animate-spin inline" size={20} /></td></tr>}
             {!loading && displayed.map((t) => (
               <tr key={t.id} className="border-t border-[#0B1D3A]/5" data-testid={`payment-row-${t.id}`}>
                 <td className="px-4 py-3"><input type="checkbox" checked={selected.has(t.id)} onChange={() => toggleOne(t.id)} data-testid={`payment-select-${t.id}`} className="cursor-pointer" /></td>
@@ -227,6 +228,7 @@ export default function AdminPayments() {
                 <td className="px-4 py-3">{t.teacher_name}<br /><span className="text-xs text-[#0B1D3A]/50">{t.teacher_email}</span></td>
                 <td className="px-4 py-3">{t.class_name}<br /><span className="text-xs text-[#0B1D3A]/50">{t.school}</span></td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{t.quiz_name}</td>
+                <td className="px-4 py-3 font-mono text-[#005F73] font-semibold whitespace-nowrap" data-testid={`payment-enroll-code-${t.id}`}>{t.enrollment_code || "—"}</td>
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{t.entity ? `${t.entity} / ${t.reference}` : t.enrollment_code}</td>
                 <td className="px-4 py-3 text-center">{t.credentials_sent ? "✅" : "—"}</td>
                 <td className="px-4 py-3 text-center">
@@ -234,7 +236,7 @@ export default function AdminPayments() {
                 </td>
               </tr>
             ))}
-            {!loading && displayed.length === 0 && <tr><td colSpan="11" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem pagamentos.</td></tr>}
+            {!loading && displayed.length === 0 && <tr><td colSpan="12" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem pagamentos.</td></tr>}
           </tbody>
         </table>
       </div>
