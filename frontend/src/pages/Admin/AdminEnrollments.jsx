@@ -1,19 +1,34 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { FileSpreadsheet, CheckCircle2, Mail, Trash2 } from "lucide-react";
+import { FileSpreadsheet, CheckCircle2, Mail, Trash2, Search } from "lucide-react";
 
 export default function AdminEnrollments() {
   const [items, setItems] = useState([]);
   const [selected, setSelected] = useState(() => new Set());
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (terms.length === 0) return items;
+    return items.filter((e) => {
+      const hay = [
+        e.code, e.teacher_name, e.teacher_email, e.school, e.class_name,
+        e.quiz_name_pt, e.num_students, (e.created_at || "").slice(0, 10),
+        e.payment_confirmed ? "confirmado" : "pendente",
+        e.credentials_sent ? "enviado" : "",
+      ].map((v) => String(v ?? "").toLowerCase()).join(" ");
+      return terms.every((t) => hay.includes(t));
+    });
+  }, [items, query]);
 
   const toggleOne = (id) => setSelected((prev) => {
     const n = new Set(prev);
     n.has(id) ? n.delete(id) : n.add(id);
     return n;
   });
-  const allSelected = items.length > 0 && selected.size === items.length;
-  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(items.map((e) => e.id)));
+  const allSelected = filtered.length > 0 && filtered.every((e) => selected.has(e.id));
+  const toggleAll = () => setSelected(allSelected ? new Set() : new Set(filtered.map((e) => e.id)));
 
   const load = async () => {
     const { data: enr } = await api.get("/admin/enrollments");
@@ -95,6 +110,22 @@ export default function AdminEnrollments() {
         </div>
       </div>
 
+      <div className="relative mb-4 max-w-md">
+        <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0B1D3A]/40" />
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Pesquisar por código, professor, email, escola, turma, concurso..."
+          className="w-full pl-10 pr-10 py-2.5 rounded-lg border border-[#0B1D3A]/15 focus:border-[#005F73] outline-none text-sm"
+          data-testid="enroll-search-input"
+        />
+        {query && (
+          <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#0B1D3A]/40 hover:text-[#0B1D3A] text-lg leading-none" data-testid="enroll-search-clear">×</button>
+        )}
+      </div>
+      {query && <p className="text-xs text-[#0B1D3A]/50 mb-3" data-testid="enroll-search-count">{filtered.length} de {items.length} inscrição(ões)</p>}
+
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
@@ -108,13 +139,14 @@ export default function AdminEnrollments() {
               <th className="text-left px-4 py-3">Turma</th>
               <th className="text-right px-4 py-3">Alunos</th>
               <th className="text-left px-4 py-3">Concurso</th>
+              <th className="text-left px-4 py-3">Código</th>
               <th className="text-left px-4 py-3">Pagamento</th>
               <th className="text-left px-4 py-3">Envio</th>
               <th className="text-right px-4 py-3">Ações</th>
             </tr>
           </thead>
           <tbody>
-            {items.map((e) => (
+            {filtered.map((e) => (
               <tr key={e.id} className="border-t border-[#0B1D3A]/5" data-testid={`enroll-row-${e.id}`}>
                 <td className="px-4 py-3"><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleOne(e.id)} data-testid={`enroll-select-${e.id}`} className="cursor-pointer" /></td>
                 <td className="px-4 py-3 font-mono text-[#005F73] font-semibold whitespace-nowrap" data-testid={`enroll-code-${e.id}`}>{e.code || "—"}</td>
@@ -125,6 +157,7 @@ export default function AdminEnrollments() {
                 <td className="px-4 py-3">{e.class_name}</td>
                 <td className="px-4 py-3 text-right font-bold">{e.num_students}</td>
                 <td className="px-4 py-3">{e.quiz_name_pt}</td>
+                <td className="px-4 py-3 font-mono text-[#005F73] font-semibold whitespace-nowrap" data-testid={`enroll-code2-${e.id}`}>{e.code || "—"}</td>
                 <td className="px-4 py-3">
                   {e.payment_confirmed
                     ? <span className="text-xs px-2 py-1 rounded-full bg-[#2D9C5A]/15 text-[#2D9C5A] font-semibold">Confirmado</span>
@@ -146,7 +179,7 @@ export default function AdminEnrollments() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && <tr><td colSpan="12" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem inscrições ainda.</td></tr>}
+            {filtered.length === 0 && <tr><td colSpan="13" className="px-4 py-8 text-center text-[#0B1D3A]/50">{items.length === 0 ? "Sem inscrições ainda." : "Nenhuma inscrição corresponde à pesquisa."}</td></tr>}
           </tbody>
         </table>
       </div>
