@@ -4,7 +4,7 @@ import { useAccount } from "../contexts/AccountContext";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import api from "../lib/api";
 import { toast } from "sonner";
-import { Send, Users, LogIn, LogOut, CheckCircle2 } from "lucide-react";
+import { Send, Users, LogIn, LogOut, CheckCircle2, Pencil } from "lucide-react";
 import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 import SiteButton from "../components/SiteButton";
@@ -44,6 +44,7 @@ export default function EnrollTeacher() {
   const [accepted, setAccepted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
 
   useEffect(() => {
     const ck = `nm_enroll_cfg_${lang}`;
@@ -91,12 +92,19 @@ export default function EnrollTeacher() {
       toast.error(tr("Tem de aceitar os Termos e a Política de Privacidade.", "You must accept the Terms and Privacy Policy."));
       return;
     }
+    // Show a review summary before the actual submission.
+    setReviewing(true);
+    try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
+  };
+
+  const doSubmit = async () => {
     setSubmitting(true);
     try {
       const { teacher_email_confirm, ...payload } = form;
       await api.post("/enrollment/submit", { ...payload, num_students: parseInt(form.num_students) || 1, extra, lang });
       // Point 3: show a confirmation message and close the form — no inline payment
       // options. The teacher pays later via the link in the confirmation email.
+      setReviewing(false);
       setSubmitted(true);
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch {}
     } catch (err) {
@@ -128,6 +136,36 @@ export default function EnrollTeacher() {
   const successMsg = config?.success_message || tr("Inscrição enviada! Verifique a sua caixa de correio.", "Enrollment sent! Please check your inbox.");
   const formTitle = config?.title || tr("Inscrever a Minha Turma", "Enroll My Class");
   const formSubtitle = config?.subtitle || tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.");
+
+  const selectedQuiz = quizzes.find((q) => q.id === form.quiz_id);
+  const selectedQuizName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "—";
+
+  if (reviewing) {
+    return (
+      <div className="max-w-2xl mx-auto px-6 md:px-10 pt-12 pb-24" data-testid="enroll-review">
+        <h1 className="font-fredoka text-3xl md:text-4xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Confirmar inscrição", "Confirm enrollment")}</h1>
+        <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Reveja os dados antes de enviar.", "Review the details before sending.")}</p>
+        <div className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
+          <div className="flex items-center justify-between gap-4 py-3 border-b border-[#0B1D3A]/8">
+            <span className="font-fredoka font-semibold text-[#0B1D3A]/70">{tr("Concurso", "Contest")}</span>
+            <span className="font-nunito font-bold text-[#0B1D3A] text-right" data-testid="enroll-review-quiz">{selectedQuizName}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 py-3">
+            <span className="font-fredoka font-semibold text-[#0B1D3A]/70 flex items-center gap-1.5"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")}</span>
+            <span className="font-nunito font-bold text-[#0B1D3A] text-right" data-testid="enroll-review-students">{parseInt(form.num_students) || 1}</span>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <SiteButton onClick={doSubmit} disabled={submitting} color="#1B5E3A" icon={CheckCircle2} testId="enroll-confirm-btn">
+              {submitting ? tr("A enviar...", "Sending...") : tr("Confirmar", "Confirm")}
+            </SiteButton>
+            <SiteButton onClick={() => setReviewing(false)} disabled={submitting} color="#94A3B8" icon={Pencil} testId="enroll-edit-btn">
+              {tr("Alterar", "Edit")}
+            </SiteButton>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (
