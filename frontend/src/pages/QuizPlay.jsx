@@ -309,14 +309,14 @@ export default function QuizPlay() {
         style={{ "--quiz-cols": `${colL}fr ${colC}fr ${colR}fr` }}>
 
         {/* LEFT (area 1): timer + question counter + exit */}
-        <aside className={`flex flex-row lg:flex-col items-center lg:items-start justify-between gap-4 lg:gap-7 min-w-0 ${sideVCenter ? "lg:justify-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
-          <div className="flex flex-row lg:flex-col items-center lg:items-start gap-3 lg:gap-2">
-            <Clock size={34} strokeWidth={2} style={{ color: barColor }} className="shrink-0" />
-            <div className="text-center lg:text-left">
-              <div className="font-fredoka font-bold text-[#0B1D3A] leading-none text-3xl lg:text-4xl tabular-nums" data-testid="quiz-time-remaining">
-                {Math.max(0, Math.ceil(remaining))}<span className="text-lg lg:text-xl font-semibold"> s</span>
+        <aside className={`flex flex-row lg:flex-col items-stretch lg:items-start justify-between gap-2 lg:gap-7 min-w-0 w-full ${sideVCenter ? "lg:justify-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
+          <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-row items-center lg:items-center gap-0.5 lg:gap-2">
+            <Clock size={26} strokeWidth={2} style={{ color: barColor }} className="shrink-0 lg:!w-[34px] lg:!h-[34px]" />
+            <div className="text-center lg:text-left min-w-0">
+              <div className="font-fredoka font-bold text-[#0B1D3A] leading-none text-2xl lg:text-4xl tabular-nums" data-testid="quiz-time-remaining">
+                {Math.max(0, Math.ceil(remaining))}<span className="text-sm lg:text-xl font-semibold"> s</span>
               </div>
-              <div className="font-nunito text-[10px] lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-1">
+              <div className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-0.5 lg:mt-1">
                 {lang !== "en" ? "Tempo restante" : "Time left"}
               </div>
             </div>
@@ -327,13 +327,13 @@ export default function QuizPlay() {
           </div>
 
           {/* Penalties counter */}
-          <div className="relative flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full" data-testid="quiz-penalty-area">
-            <div className="flex items-center gap-1.5">
+          <div className="relative flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full" data-testid="quiz-penalty-area">
+            <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5">
               <AlertTriangle size={20} className="shrink-0" style={{ color: "#E63946" }} />
-              <span className="font-nunito text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang !== "en" ? "Penalizações" : "Penalties"}</span>
+              <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang !== "en" ? "Penalizações" : "Penalties"}</span>
             </div>
-            <div className="font-fredoka font-bold leading-none text-2xl lg:text-3xl tabular-nums" style={{ color: penaltyTotal > 0 ? "#E63946" : "#0B1D3A" }} data-testid="quiz-penalty-total">
-              +{penaltyTotal}<span className="text-sm lg:text-base font-semibold"> s</span>
+            <div className="font-fredoka font-bold leading-none text-xl lg:text-3xl tabular-nums" style={{ color: penaltyTotal > 0 ? "#E63946" : "#0B1D3A" }} data-testid="quiz-penalty-total">
+              +{penaltyTotal}<span className="text-xs lg:text-base font-semibold"> s</span>
             </div>
             {penaltyFlash && (
               <span key={penaltyFlash.key} className="quiz-penalty-flash absolute -top-1 left-1/2 lg:left-auto lg:right-2 -translate-x-1/2 lg:translate-x-0 font-fredoka font-extrabold text-xl" style={{ color: "#E63946" }} data-testid="quiz-penalty-flash">
@@ -342,10 +342,12 @@ export default function QuizPlay() {
             )}
           </div>
 
-          <div className="flex flex-row lg:flex-col items-center lg:items-start gap-2 lg:gap-1 lg:pt-2 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full">
-            <FileText size={22} className="text-[#2D9C5A] shrink-0 lg:mb-1" />
-            <span className="font-nunito text-xs font-bold text-[#0B1D3A]/50">{t("quiz_question", "Pergunta")}</span>
-            <span className="font-fredoka font-bold text-[#0B1D3A] text-lg" data-testid="quiz-counter">
+          <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-2 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full">
+            <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-2">
+              <FileText size={20} className="text-[#2D9C5A] shrink-0 lg:mb-1" />
+              <span className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/50 uppercase lg:normal-case tracking-wide">{t("quiz_question", "Pergunta")}</span>
+            </div>
+            <span className="font-fredoka font-bold text-[#0B1D3A] text-base lg:text-lg leading-none" data-testid="quiz-counter">
               {idx + 1} {t("quiz_of", "de")} {questions.length}
             </span>
           </div>
@@ -353,9 +355,10 @@ export default function QuizPlay() {
           <button
             onClick={() => setShowExit(true)}
             data-testid="quiz-exit-btn"
-            className="lg:mt-2 shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
+            title={L("quiz_exit_label") || (lang !== "en" ? "Sair" : "Exit")}
+            className="shrink-0 self-center lg:self-auto lg:mt-2 inline-flex items-center justify-center gap-1.5 h-10 w-10 lg:h-auto lg:w-auto lg:px-4 lg:py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
           >
-            <LogOut size={15} /> {L("quiz_exit_label") || (lang !== "en" ? "Sair" : "Exit")}
+            <LogOut size={16} /> <span className="hidden lg:inline">{L("quiz_exit_label") || (lang !== "en" ? "Sair" : "Exit")}</span>
           </button>
         </aside>
 
