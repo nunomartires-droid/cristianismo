@@ -133,11 +133,11 @@ export default function Header() {
             <Countdown />
           </div>
         )}
-        <div className="flex items-center gap-1 md:gap-2 ml-auto" data-testid="header-nav">
+        <div className="flex items-center gap-1 md:gap-2 ml-auto min-w-0" data-testid="header-nav">
           {settings.contact_email_enabled && (lang === "en" ? settings.contact_email_en : settings.contact_email) && (
             <a
               href={`mailto:${lang === "en" ? settings.contact_email_en : settings.contact_email}`}
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#C1121F] hover:text-[#C1121F] transition"
+              className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-white border-2 border-[#0B1D3A]/10 text-[#0B1D3A] hover:border-[#C1121F] hover:text-[#C1121F] transition"
               title={lang !== "en" ? "Enviar email" : "Send email"} data-testid="header-email-btn" aria-label="email">
               <Mail size={18} />
             </a>
@@ -146,7 +146,7 @@ export default function Header() {
             <a
               href={`https://wa.me/${(lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp).replace(/[^0-9]/g, "")}?text=${encodeURIComponent((lang === "en" ? settings.whatsapp_default_message_en : settings.whatsapp_default_message_pt) || "")}`}
               target="_blank" rel="noreferrer"
-              className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] text-white hover:bg-[#1FAE54] transition"
+              className="hidden sm:inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#25D366] text-white hover:bg-[#1FAE54] transition"
               title="WhatsApp" data-testid="header-whatsapp-btn" aria-label="whatsapp">
               <MessageCircle size={18} />
             </a>
@@ -179,7 +179,7 @@ export default function Header() {
             </button>
           )}
 
-          <span className="h-9 w-px bg-[#0B1D3A]/10 mx-1" />
+          <span className="hidden sm:block h-9 w-px bg-[#0B1D3A]/10 mx-1" />
 
           {/* Language pills (configurable) */}
           {(() => {
@@ -241,13 +241,23 @@ export default function Header() {
             </>
           )}
 
-          <button onClick={() => setMenuOpen((v) => !v)} className="sm:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#0B1D3A] text-white ml-1" data-testid="header-mobile-menu-btn" aria-label="menu">
+          <button onClick={() => setMenuOpen((v) => !v)} className="sm:hidden inline-flex shrink-0 items-center justify-center w-10 h-10 rounded-full bg-[#0B1D3A] text-white ml-1" data-testid="header-mobile-menu-btn" aria-label="menu">
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </header>
       {menuOpen && (
         <div className="sm:hidden bg-white/95 backdrop-blur-md border-t border-[#0B1D3A]/10 px-6 py-3 space-y-1" data-testid="header-mobile-menu">
+          {settings.contact_email_enabled && (lang === "en" ? settings.contact_email_en : settings.contact_email) && (
+            <a href={`mailto:${lang === "en" ? settings.contact_email_en : settings.contact_email}`} onClick={() => setMenuOpen(false)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-email">
+              <Mail size={18} /> {lang !== "en" ? "Enviar email" : "Send email"}
+            </a>
+          )}
+          {settings.contact_whatsapp_enabled && (lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp) && (
+            <a href={`https://wa.me/${(lang === "en" ? settings.contact_whatsapp_en : settings.contact_whatsapp).replace(/[^0-9]/g, "")}?text=${encodeURIComponent((lang === "en" ? settings.whatsapp_default_message_en : settings.whatsapp_default_message_pt) || "")}`} target="_blank" rel="noreferrer" onClick={() => setMenuOpen(false)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-whatsapp">
+              <MessageCircle size={18} /> WhatsApp
+            </a>
+          )}
           <button onClick={() => { setMenuOpen(false); navigate("/"); }} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0B1D3A] font-nunito font-semibold hover:bg-[#0B1D3A]/5" data-testid="m-home">
             <HomeIcon size={18} /> {lang !== "en" ? "Início" : "Home"}
           </button>
