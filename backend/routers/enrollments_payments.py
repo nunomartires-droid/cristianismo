@@ -1001,6 +1001,7 @@ async def admin_list_payments(request: Request):
             "created_at": t.get("created_at"),
             "reference": t.get("reference", ""),
             "entity": t.get("entity", ""),
+            "doc_ref": t.get("doc_ref", ""),
             "teacher_name": e.get("teacher_name", ""),
             "teacher_email": e.get("teacher_email", ""),
             "class_name": e.get("class_name", ""),
@@ -1029,6 +1030,21 @@ async def admin_delete_payments_bulk(body: IdsReq, request: Request):
         return {"ok": True, "deleted": 0}
     res = await db.payment_transactions.delete_many({"id": {"$in": body.ids}})
     return {"ok": True, "deleted": res.deleted_count}
+
+
+class DocRefReq(BaseModel):
+    doc_ref: str = ""
+
+
+@api.put("/admin/payments/{tx_id}/doc-ref")
+async def admin_set_payment_doc_ref(tx_id: str, body: DocRefReq, request: Request):
+    await _ensure_admin(request)
+    res = await db.payment_transactions.update_one(
+        {"id": tx_id}, {"$set": {"doc_ref": (body.doc_ref or "").strip()}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(404, "Transação não encontrada")
+    return {"ok": True, "doc_ref": (body.doc_ref or "").strip()}
 
 
 

@@ -69,8 +69,10 @@ export default function AdminPayments() {
 
   useEffect(() => { load(); }, [load]);
 
-  const removeOne = async (id) => {
-    if (!window.confirm("Eliminar este registo de pagamento?")) return;
+  const updateDocRef = (id, doc_ref) =>
+    setItems((prev) => prev.map((t) => (t.id === id ? { ...t, doc_ref } : t)));
+
+  const removeOne = async (id) => {    if (!window.confirm("Eliminar este registo de pagamento?")) return;
     try { await api.delete(`/admin/payments/${id}`); toast.success("Registo eliminado"); load(); }
     catch (_) { toast.error("Erro ao eliminar"); }
   };
@@ -202,6 +204,7 @@ export default function AdminPayments() {
               <th className="px-4 py-3">Data</th>
               <th className="px-4 py-3">Método</th>
               <th className="px-4 py-3">Estado</th>
+              <th className="px-4 py-3">Doc.</th>
               <th className="px-4 py-3 text-right">Montante</th>
               <th className="px-4 py-3">Professor</th>
               <th className="px-4 py-3">Turma / Escola</th>
@@ -213,7 +216,7 @@ export default function AdminPayments() {
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan="12" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Loader2 className="animate-spin inline" size={20} /></td></tr>}
+            {loading && <tr><td colSpan="13" className="px-4 py-8 text-center text-[#0B1D3A]/50"><Loader2 className="animate-spin inline" size={20} /></td></tr>}
             {!loading && displayed.map((t) => (
               <tr key={t.id} className="border-t border-[#0B1D3A]/5" data-testid={`payment-row-${t.id}`}>
                 <td className="px-4 py-3"><input type="checkbox" checked={selected.has(t.id)} onChange={() => toggleOne(t.id)} data-testid={`payment-select-${t.id}`} className="cursor-pointer" /></td>
@@ -223,6 +226,9 @@ export default function AdminPayments() {
                   <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${STATUS_STYLE[t.payment_status] || "bg-gray-100 text-gray-500"}`}>
                     {{ paid: "Pago", pending: "Pendente", failed: "Falhado" }[t.payment_status] || t.payment_status}
                   </span>
+                </td>
+                <td className="px-4 py-3">
+                  <DocRefCell tx={t} onSaved={updateDocRef} />
                 </td>
                 <td className="px-4 py-3 text-right font-bold text-[#0B1D3A]">{money(t)}</td>
                 <td className="px-4 py-3">{t.teacher_name}<br /><span className="text-xs text-[#0B1D3A]/50">{t.teacher_email}</span></td>
@@ -236,10 +242,45 @@ export default function AdminPayments() {
                 </td>
               </tr>
             ))}
-            {!loading && displayed.length === 0 && <tr><td colSpan="12" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem pagamentos.</td></tr>}
+            {!loading && displayed.length === 0 && <tr><td colSpan="13" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem pagamentos.</td></tr>}
           </tbody>
         </table>
       </div>
     </div>
+  );
+}
+
+function DocRefCell({ tx, onSaved }) {
+  const [value, setValue] = useState(tx.doc_ref || "");
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setValue(tx.doc_ref || ""); }, [tx.doc_ref]);
+
+  const save = async () => {
+    const v = value.trim();
+    if (v === (tx.doc_ref || "")) return;
+    setSaving(true);
+    try {
+      await api.put(`/admin/payments/${tx.id}/doc-ref`, { doc_ref: v });
+      onSaved(tx.id, v);
+      toast.success("Referência do documento guardada");
+    } catch (_) {
+      toast.error("Erro ao guardar referência");
+      setValue(tx.doc_ref || "");
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <input
+      type="text"
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      onBlur={save}
+      onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
+      disabled={saving}
+      placeholder="—"
+      title="Referência do documento contabilístico"
+      data-testid={`payment-doc-ref-${tx.id}`}
+      className="w-28 px-2 py-1.5 rounded-md border border-[#0B1D3A]/15 focus:border-[#005F73] outline-none text-xs disabled:opacity-50"
+    />
   );
 }
