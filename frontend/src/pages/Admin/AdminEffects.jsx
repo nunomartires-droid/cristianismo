@@ -20,6 +20,19 @@ function IntroPreview({ form, backendUrl, onClose }) {
   const isRetro = enter === "retro-explosion";
   const languageSelect = !!form.intro_language_select;
   const showBtn = form.intro_button_enabled !== false && !languageSelect;
+  const featherOn = form.intro_feather_enabled !== false;
+  const featherAmt = Math.min(45, Math.max(0, Number(form.intro_feather_amount ?? 10)));
+  const tiltOn = form.intro_tilt_enabled !== false;
+  const tiltX = Math.max(-30, Math.min(30, Number(form.intro_tilt_x ?? 4)));
+  const tiltY = Math.max(-30, Math.min(30, Number(form.intro_tilt_y ?? -7)));
+  const featherMask = `linear-gradient(to right, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%)`;
+  const imgStyle = {
+    animationDuration: `${animSpeed}s`,
+    ...(featherOn
+      ? { WebkitMaskImage: featherMask, maskImage: featherMask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }
+      : { WebkitMaskImage: "none", maskImage: "none" }),
+  };
+  const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none" };
   return (
     <div className="intro-splash" style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
       <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="intro-preview-close"
@@ -33,7 +46,7 @@ function IntroPreview({ form, backendUrl, onClose }) {
       )}
       {isRetro && <span className="intro-flash intro-flash-in" aria-hidden />}
       {src
-        ? <img src={src} alt="" style={{ animationDuration: `${animSpeed}s` }} className={`intro-img intro-enter-${enter}`} />
+        ? <div className="intro-img-frame" style={frameStyle}><img src={src} alt="" style={imgStyle} className={`intro-img intro-enter-${enter}`} /></div>
         : <div className="relative z-[1] text-white/80 font-bold text-lg">Carregue uma imagem da intro para pré-visualizar</div>}
       {languageSelect && (
         <div className="intro-lang-wrap">
