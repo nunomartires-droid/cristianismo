@@ -62,6 +62,21 @@ export default function IntroSplash() {
     ? (settings?.intro_back_label_en || "Back")
     : (settings?.intro_back_label_pt || "Voltar");
 
+  // Framing effects (configurable in Admin → Efeitos).
+  const featherOn = settings?.intro_feather_enabled !== false;
+  const featherAmt = Math.min(45, Math.max(0, Number(settings?.intro_feather_amount ?? 10)));
+  const tiltOn = settings?.intro_tilt_enabled !== false;
+  const tiltX = Math.max(-30, Math.min(30, Number(settings?.intro_tilt_x ?? 4)));
+  const tiltY = Math.max(-30, Math.min(30, Number(settings?.intro_tilt_y ?? -7)));
+  const featherMask = `linear-gradient(to right, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%)`;
+  const imgStyle = {
+    animationDuration: `${animSpeed}s`,
+    ...(featherOn
+      ? { WebkitMaskImage: featherMask, maskImage: featherMask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }
+      : { WebkitMaskImage: "none", maskImage: "none" }),
+  };
+  const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none" };
+
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [introStep, setIntroStep] = useState("main");
@@ -141,11 +156,11 @@ export default function IntroSplash() {
       {isRetro && !exiting && <span className="intro-flash intro-flash-in" aria-hidden />}
 
       {src && (
-        <div className="intro-img-frame">
+        <div className="intro-img-frame" style={frameStyle}>
           <img
             src={src}
             alt=""
-            style={{ animationDuration: `${animSpeed}s` }}
+            style={imgStyle}
             className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
             data-testid="intro-splash-image"
           />

@@ -101,7 +101,9 @@ export default function AdminEffects() {
     </div>
   );
 
-  const Toggle = ({ label, field, icon: Icon, color, testId }) => (
+  const Toggle = ({ label, field, icon: Icon, color, testId, defaultOn }) => {
+    const on = form[field] === undefined ? !!defaultOn : !!form[field];
+    return (
     <div className="flex items-center justify-between rounded-2xl bg-white p-5 border border-[#0B1D3A]/5">
       <div className="flex items-center gap-3">
         <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: color + "15", color }}>
@@ -109,12 +111,13 @@ export default function AdminEffects() {
         </span>
         <p className="font-outfit font-semibold text-[#0B1D3A]">{label}</p>
       </div>
-      <button onClick={() => set(field, !form[field])} data-testid={testId}
-        className={`w-14 h-8 rounded-full transition ${form[field] ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}>
-        <span className={`absolute top-1 ${form[field] ? "left-7" : "left-1"} w-6 h-6 rounded-full bg-white transition-all`} />
+      <button onClick={() => set(field, !on)} data-testid={testId}
+        className={`w-14 h-8 rounded-full transition ${on ? "bg-[#005F73]" : "bg-[#0B1D3A]/15"} relative`}>
+        <span className={`absolute top-1 ${on ? "left-7" : "left-1"} w-6 h-6 rounded-full bg-white transition-all`} />
       </button>
     </div>
-  );
+    );
+  };
 
   return (
     <div data-testid="admin-effects-page">
@@ -229,6 +232,28 @@ export default function AdminEffects() {
                 <input value={form.intro_button_text_en ?? "Enter"} onChange={(e) => set("intro_button_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-en" />
               </label>
             </div>
+            <Toggle label="Contornos suaves (desvanecer bordas)" field="intro_feather_enabled" icon={ImageIcon} color="#0EA5E9" testId="toggle-intro-feather" defaultOn />
+            {form.intro_feather_enabled !== false && (
+              <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block text-sm font-semibold md:col-span-2">Intensidade do desvanecer: <span className="text-[#0EA5E9]">{form.intro_feather_amount ?? 10}%</span>
+                  <input type="range" min="0" max="35" step="1" value={form.intro_feather_amount ?? 10} onChange={(e) => set("intro_feather_amount", parseInt(e.target.value))} className="w-full mt-2 accent-[#0EA5E9]" data-testid="intro-feather-amount" />
+                  <span className="text-xs text-[#0B1D3A]/50 font-normal">0% = bordas nítidas · mais alto = bordas mais esbatidas no fundo.</span>
+                </label>
+              </div>
+            )}
+            <Toggle label="Inclinação / perspetiva 3D da imagem" field="intro_tilt_enabled" icon={ImageIcon} color="#7C3AED" testId="toggle-intro-tilt" defaultOn />
+            {form.intro_tilt_enabled !== false && (
+              <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block text-sm font-semibold">Ângulo horizontal (Y): <span className="text-[#7C3AED]">{form.intro_tilt_y ?? -7}°</span>
+                  <input type="range" min="-25" max="25" step="1" value={form.intro_tilt_y ?? -7} onChange={(e) => set("intro_tilt_y", parseInt(e.target.value))} className="w-full mt-2 accent-[#7C3AED]" data-testid="intro-tilt-y" />
+                  <span className="text-xs text-[#0B1D3A]/50 font-normal">Roda para a esquerda/direita.</span>
+                </label>
+                <label className="block text-sm font-semibold">Ângulo vertical (X): <span className="text-[#7C3AED]">{form.intro_tilt_x ?? 4}°</span>
+                  <input type="range" min="-20" max="20" step="1" value={form.intro_tilt_x ?? 4} onChange={(e) => set("intro_tilt_x", parseInt(e.target.value))} className="w-full mt-2 accent-[#7C3AED]" data-testid="intro-tilt-x" />
+                  <span className="text-xs text-[#0B1D3A]/50 font-normal">Inclina para cima/baixo.</span>
+                </label>
+              </div>
+            )}
             <Toggle label="Mostrar botão Entrar (pulsante)" field="intro_button_enabled" icon={ImageIcon} color="#FFD93D" testId="toggle-intro-button" />
             <Toggle label="Aguardar clique (não desaparece sozinho)" field="intro_require_click" icon={ImageIcon} color="#C1121F" testId="toggle-intro-require-click" />
             <Toggle label="Seleção de idioma (2 botões PT/EN; a imagem só desaparece após escolher)" field="intro_language_select" icon={ImageIcon} color="#2D9C5A" testId="toggle-intro-language-select" />
