@@ -141,13 +141,15 @@ export default function IntroSplash() {
       {isRetro && !exiting && <span className="intro-flash intro-flash-in" aria-hidden />}
 
       {src && (
-        <img
-          src={src}
-          alt=""
-          style={{ animationDuration: `${animSpeed}s` }}
-          className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
-          data-testid="intro-splash-image"
-        />
+        <div className="intro-img-frame">
+          <img
+            src={src}
+            alt=""
+            style={{ animationDuration: `${animSpeed}s` }}
+            className={`intro-img intro-enter-${enter} ${exiting ? `intro-exit-${exit}` : ""}`}
+            data-testid="intro-splash-image"
+          />
+        </div>
       )}
 
       {languageSelect && !exiting && (

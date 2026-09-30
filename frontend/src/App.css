@@ -281,11 +281,37 @@ html { scroll-padding-top: 150px; }
 @keyframes intro-ov-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes intro-ov-out { from { opacity: 1; } to { opacity: 0; } }
 
+/* Perspective frame: gives the intro image a subtle 3D tilt for better framing,
+   without interfering with the image's own enter/exit animations. */
+.intro-img-frame {
+  transform: perspective(1400px) rotateX(4deg) rotateY(-7deg);
+  transform-style: preserve-3d;
+  transition: transform 0.4s ease;
+}
+@media (max-width: 640px) {
+  .intro-img-frame { transform: perspective(1100px) rotateX(3deg) rotateY(-4deg); }
+}
+
 .intro-img {
   max-width: min(86vw, 640px);
   max-height: 82vh;
   object-fit: contain;
-  filter: drop-shadow(0 22px 55px rgba(0, 0, 0, 0.55));
+  border-radius: 24px;
+  /* Feather all four edges so the photo melts softly into the dark overlay
+     instead of showing a hard rectangular border. */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent 0, #000 9%, #000 91%, transparent 100%),
+    linear-gradient(to bottom, transparent 0, #000 10%, #000 90%, transparent 100%);
+  mask-composite: intersect;
+  /* The drop-shadow follows the feathered alpha, giving a soft glow halo
+     (a subtle festive tint) rather than a boxed shadow. */
+  filter:
+    drop-shadow(0 0 34px rgba(255, 255, 255, 0.14))
+    drop-shadow(0 22px 60px rgba(0, 0, 0, 0.5));
   will-change: transform, opacity, filter;
 }
 
