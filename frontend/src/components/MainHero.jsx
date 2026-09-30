@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { X, ChevronRight, Star } from "lucide-react";
+import { X, ChevronRight, ChevronLeft, Star, Volume2, VolumeX, ExternalLink } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
 
 export const MAIN_HERO_DEFAULTS = {
@@ -85,18 +85,82 @@ const fxClass = (e) => (e && e !== "none" ? `promo-card-fx-${e}` : "");
 const translate = (x, y) => `translate(${Number(x) || 0}px, ${Number(y) || 0}px)`;
 const flexAlign = (a) => (a === "center" ? "center" : a === "right" ? "flex-end" : "flex-start");
 
-function VideoOrText({ video, content }) {
-  if (video) {
-    let src = video;
-    const yt = video.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]+)/);
-    if (yt) src = `https://www.youtube.com/embed/${yt[1]}`;
-    return (
-      <div className="relative w-full" style={{ paddingTop: "56.25%" }}>
-        <iframe title="video" src={src} className="absolute inset-0 w-full h-full rounded-xl" allow="autoplay; encrypted-media" allowFullScreen />
+function parseVideo(raw) {
+  const url = (raw || "").trim();
+  if (!url) return null;
+  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/);
+  if (yt) return { type: "youtube", id: yt[1], url };
+  if (/facebook\.com|fb\.watch/i.test(url)) return { type: "facebook", url };
+  return { type: "file", url };
+}
+
+function embedSrc(v, muted) {
+  if (v.type === "youtube")
+    return `https://www.youtube.com/embed/${v.id}?autoplay=1&mute=${muted ? 1 : 0}&loop=1&playlist=${v.id}&controls=1&modestbranding=1&playsinline=1&rel=0`;
+  if (v.type === "facebook")
+    return `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(v.url)}&show_text=false&autoplay=true&mute=${muted ? 1 : 0}`;
+  return null;
+}
+
+function VideoCarousel({ videos }) {
+  const list = (videos || []).map(parseVideo).filter(Boolean);
+  const [i, setI] = useState(0);
+  const [muted, setMuted] = useState(true);
+  const n = list.length;
+  useEffect(() => {
+    if (n <= 1) return undefined;
+    const t = setInterval(() => setI((x) => (x + 1) % n), 30000);
+    return () => clearInterval(t);
+  }, [n]);
+  if (n === 0) return null;
+  const idx = i % n;
+  const v = list[idx];
+  const platform = v.type === "youtube" ? "YouTube" : v.type === "facebook" ? "Facebook" : "vídeo";
+  return (
+    <div data-testid="popup-video-carousel">
+      <div className="relative w-full rounded-xl overflow-hidden bg-black" style={{ paddingTop: "56.25%" }}>
+        {v.type === "file" ? (
+          <video key={`${idx}-${muted}`} src={v.url} autoPlay muted={muted} loop controls playsInline
+            className="absolute inset-0 w-full h-full object-contain bg-black" />
+        ) : (
+          <iframe key={`${idx}-${muted}`} title={`video-${idx}`} src={embedSrc(v, muted)}
+            className="absolute inset-0 w-full h-full" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen />
+        )}
+        {n > 1 && (
+          <>
+            <button type="button" onClick={() => setI((x) => (x - 1 + n) % n)} data-testid="popup-video-prev"
+              className="absolute left-2 top-1/2 -translate-y-1/2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/70">
+              <ChevronLeft size={20} />
+            </button>
+            <button type="button" onClick={() => setI((x) => (x + 1) % n)} data-testid="popup-video-next"
+              className="absolute right-2 top-1/2 -translate-y-1/2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white hover:bg-black/70">
+              <ChevronRight size={20} />
+            </button>
+          </>
+        )}
       </div>
-    );
-  }
-  return <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{content}</p>;
+      <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setMuted((m) => !m)} data-testid="popup-video-sound"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] text-sm font-bold transition-colors">
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />} {muted ? "Ativar som" : "Silenciar"}
+          </button>
+          <a href={v.url} target="_blank" rel="noreferrer" data-testid="popup-video-link"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B1D3A]/5 hover:bg-[#7C3AED] hover:text-white text-[#0B1D3A] text-sm font-bold transition-colors">
+            <ExternalLink size={15} /> Ver no {platform}
+          </a>
+        </div>
+        {n > 1 && (
+          <div className="flex items-center gap-1.5" data-testid="popup-video-dots">
+            {list.map((_, k) => (
+              <button key={k} type="button" onClick={() => setI(k)} aria-label={`Vídeo ${k + 1}`}
+                className={`h-2.5 rounded-full transition-all ${k === idx ? "w-6 bg-[#0B1D3A]" : "w-2.5 bg-[#0B1D3A]/25 hover:bg-[#0B1D3A]/50"}`} />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function MainHero({ config, lang = "pt", preview = false, backendUrl = "", countdown = null, countdownPos = "" }) {
@@ -122,11 +186,11 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   const fileUrl = (p) => (p ? `${backendUrl}/api/files/${p}` : null);
   const mainImg = (lang === "en" && c.main_img_en) ? c.main_img_en : c.main_img;
 
-  const runAction = (action, route, link, popupTitle, popupContent, video) => {
+  const runAction = (action, route, link, popupTitle, popupContent, videos) => {
     if (preview) return;
     if (action === "route" && route) navigate(route);
     else if (action === "link" && link) window.open(link, /^https?:\/\//.test(link) ? "_blank" : "_self", "noopener");
-    else if (action === "popup") setPopup({ title: popupTitle, content: popupContent, video });
+    else if (action === "popup") setPopup({ title: popupTitle, content: popupContent, videos: (videos || []).filter(Boolean) });
   };
 
   const TextEl = ({ p, tag: Tag = "div", extra = "" }) => {
@@ -162,7 +226,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   };
 
   const onBtn = (p) => {
-    runAction(c[`${p}_action`], c[`${p}_route`], c[`${p}_link`], tx(c[`${p}_pt`], c[`${p}_en`]), tx(c[`${p}_popup_pt`], c[`${p}_popup_en`]), c[`${p}_video`]);
+    runAction(c[`${p}_action`], c[`${p}_route`], c[`${p}_link`], tx(c[`${p}_pt`], c[`${p}_en`]), tx(c[`${p}_popup_pt`], c[`${p}_popup_en`]), [c[`${p}_video`]]);
   };
 
   const Btn = ({ p }) => {
@@ -205,7 +269,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     const sz = Number(b.size) || 15;
     return (
       <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
-        onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), b.video)}
+        onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), (b.videos && b.videos.length ? b.videos : [b.video]))}
         className="mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
         style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y) }}>
         {Icon && (
@@ -256,7 +320,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     );
   };
 
-  const onAboutBtn = () => runAction(c.about_btn_action, c.about_btn_route, c.about_btn_link, tx(c.about_btn_pt, c.about_btn_en), tx(c.about_btn_popup_pt, c.about_btn_popup_en), c.about_btn_video);
+  const onAboutBtn = () => runAction(c.about_btn_action, c.about_btn_route, c.about_btn_link, tx(c.about_btn_pt, c.about_btn_en), tx(c.about_btn_popup_pt, c.about_btn_popup_en), [c.about_btn_video]);
   const aboutLabel = tx(c.about_label_pt, c.about_label_en);
   const aboutTitle = tx(c.about_title_pt, c.about_title_en);
   const aboutText = tx(c.about_text_pt, c.about_text_en);
@@ -292,7 +356,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   );
 
   const stripCols = Math.min(4, Math.max(1, Number(c.strip_cols) || 3));
-  const onStripCta = () => runAction(c.strip_cta_action, c.strip_cta_route, c.strip_cta_link, "", tx(c.strip_cta_popup_pt, c.strip_cta_popup_en), c.strip_cta_video);
+  const onStripCta = () => runAction(c.strip_cta_action, c.strip_cta_route, c.strip_cta_link, "", tx(c.strip_cta_popup_pt, c.strip_cta_popup_en), [c.strip_cta_video]);
   const StripItem = (it, i) => {
     if (it.show === false) return null;
     const title = tx(it.title_pt, it.title_en);
@@ -381,7 +445,12 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
           <div ref={popupScrollRef} className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full overflow-y-auto shadow-2xl relative" style={{ maxHeight: `calc(100vh - ${headerH}px - 2.5rem)` }} onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setPopup(null)} data-testid="main-hero-popup-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A]"><X size={18} /></button>
             {popup.title && <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-4 pr-10">{popup.title}</h2>}
-            <VideoOrText video={popup.video} content={popup.content} />
+            {popup.videos && popup.videos.length > 0 && <VideoCarousel videos={popup.videos} />}
+            {popup.content && (
+              <p className={`font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`} data-testid="popup-text">
+                {popup.content}
+              </p>
+            )}
           </div>
         </div>
       )}

@@ -516,12 +516,30 @@ export default function AdminMainSettings() {
               </div>
               {b.action === "route" && <label className={lbl}>Página de destino<select value={b.route} onChange={(e) => setBtn(i, "route", e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>}
               {b.action === "link" && <label className={lbl}>Link / URL<input value={b.link || ""} onChange={(e) => setBtn(i, "link", e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>}
-              {b.action === "popup" && (
-                <div className="grid grid-cols-1 gap-2">
-                  <label className={lbl}>URL de vídeo (opcional)<input value={b.video || ""} onChange={(e) => setBtn(i, "video", e.target.value)} placeholder="https://youtu.be/..." className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>
-                  {LTv({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup", multiline: true })}
-                </div>
-              )}
+              {b.action === "popup" && (() => {
+                const vids = Array.isArray(b.videos) ? b.videos : (b.video ? [b.video] : []);
+                const setVids = (arr) => setBtn(i, "videos", arr);
+                return (
+                  <div className="grid grid-cols-1 gap-2">
+                    <div className="space-y-1.5">
+                      <span className={lbl}>Vídeos (YouTube / Facebook) — passam em loop</span>
+                      {vids.map((u, k) => (
+                        <div key={k} className="flex items-center gap-1.5">
+                          <input value={u} onChange={(e) => setVids(vids.map((x, j) => (j === k ? e.target.value : x)))}
+                            placeholder="https://youtu.be/... ou https://facebook.com/..."
+                            className="flex-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid={`mh-btn-${i}-video-${k}`} />
+                          <button type="button" onClick={() => setVids(vids.filter((_, j) => j !== k))}
+                            className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C1121F]/10 text-[#C1121F] hover:bg-[#C1121F]/20" data-testid={`mh-btn-${i}-video-remove-${k}`}>✕</button>
+                        </div>
+                      ))}
+                      <button type="button" onClick={() => setVids([...vids, ""])}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#005F73]/10 text-[#005F73] font-bold text-xs hover:bg-[#005F73]/20" data-testid={`mh-btn-${i}-video-add`}>+ Adicionar vídeo</button>
+                      <p className="text-[10px] text-[#0B1D3A]/50">Vários vídeos passam em loop (troca a cada 30s ou com as setas). Começam sem som; o visitante pode ativar o som ou abrir na plataforma.</p>
+                    </div>
+                    {LTv({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup (aparece por baixo do vídeo)", multiline: true })}
+                  </div>
+                );
+              })()}
             </div>
           ))}
         </div>
