@@ -1095,6 +1095,50 @@ async def admin_set_payment_doc_ref(tx_id: str, body: DocRefReq, request: Reques
     return {"ok": True, "doc_ref": (body.doc_ref or "").strip()}
 
 
+@api.post("/admin/payments/{tx_id}/mark-paid")
+async def admin_mark_payment_paid(tx_id: str, request: Request):
+    """Manually mark a transaction as paid when the provider API doesn't reflect a
+    confirmed real payment (e.g. Stripe session reports unpaid, or Ifthenpay didn't
+    return an old reference). Triggers enrollment fulfilment (credentials email)."""
+    await _ensure_admin(request)
+    tx = await db.payment_transactions.find_one({"id": tx_id})
+    if not tx:
+        raise HTTPException(404, "Transação não encontrada")
+    already_paid = tx.get("payment_status") == "paid"
+    await db.payment_transactions.update_one(
+        {"id": tx_id},
+        {"$set": {"payment_status": "paid", "status": "complete",
+                  "manually_confirmed": True, "updated_at": _now_iso()}},
+    )
+    result = {"ok": True, "credentials_sent": False}
+    if not already_paid and tx.get("enrollment_id"):
+        try:
+            await _fulfil_enrollment_payment(
+                tx["enrollment_id"], tx.get("provider", "manual"),
+                (tx.get("metadata") or {}).get("lang", "pt"),
+            )
+            enr = await db.enrollments.find_one({"id": tx["enrollment_id"]})
+            result["credentials_sent"] = bool(enr and enr.get("credentials_sent"))
+        except Exception as e:
+            logger.error("Mark-paid: fulfilment failed for %s: %s", tx_id, e)
+            result["error"] = str(e)
+    return result
+
+
+@api.post("/admin/payments/{tx_id}/mark-pending")
+async def admin_mark_payment_pending(tx_id: str, request: Request):
+    """Revert a transaction back to pending (undo a wrong manual confirmation)."""
+    await _ensure_admin(request)
+    res = await db.payment_transactions.update_one(
+        {"id": tx_id},
+        {"$set": {"payment_status": "pending", "status": "pending",
+                  "manually_confirmed": False, "updated_at": _now_iso()}},
+    )
+    if res.matched_count == 0:
+        raise HTTPException(404, "Transação não encontrada")
+    return {"ok": True}
+
+
 
 
 

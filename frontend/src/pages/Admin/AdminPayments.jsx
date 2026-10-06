@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { RefreshCw, CreditCard, Loader2, Save, Trash2 } from "lucide-react";
+import { RefreshCw, CreditCard, Loader2, Save, Trash2, CheckCircle2, RotateCcw } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 
 const PROVIDER_LABEL = {
@@ -75,6 +75,19 @@ export default function AdminPayments() {
   const removeOne = async (id) => {    if (!window.confirm("Eliminar este registo de pagamento?")) return;
     try { await api.delete(`/admin/payments/${id}`); toast.success("Registo eliminado"); load(); }
     catch (_) { toast.error("Erro ao eliminar"); }
+  };
+  const markPaid = async (id) => {
+    if (!window.confirm("Marcar este pagamento como PAGO? As credenciais da turma serão enviadas por email.")) return;
+    try {
+      const { data } = await api.post(`/admin/payments/${id}/mark-paid`);
+      toast.success(data.credentials_sent ? "Marcado como pago · credenciais enviadas." : "Marcado como pago.");
+      load();
+    } catch (_) { toast.error("Erro ao marcar como pago"); }
+  };
+  const markPending = async (id) => {
+    if (!window.confirm("Reverter este pagamento para PENDENTE?")) return;
+    try { await api.post(`/admin/payments/${id}/mark-pending`); toast.success("Revertido para pendente"); load(); }
+    catch (_) { toast.error("Erro ao reverter"); }
   };
   const removeSelected = async () => {
     const ids = [...selected];
@@ -238,7 +251,14 @@ export default function AdminPayments() {
                 <td className="px-4 py-3 text-[#0B1D3A]/70">{t.entity ? `${t.entity} / ${t.reference}` : t.enrollment_code}</td>
                 <td className="px-4 py-3 text-center">{t.credentials_sent ? "✅" : "—"}</td>
                 <td className="px-4 py-3 text-center">
-                  <button onClick={() => removeOne(t.id)} className="text-red-600 hover:text-red-700" title="Eliminar registo" data-testid={`payment-delete-${t.id}`}><Trash2 size={15} /></button>
+                  <div className="inline-flex items-center gap-2">
+                    {t.payment_status !== "paid" ? (
+                      <button onClick={() => markPaid(t.id)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2D9C5A]/10 text-[#2D9C5A] hover:bg-[#2D9C5A]/20 text-xs font-bold" title="Marcar como pago e enviar credenciais" data-testid={`payment-mark-paid-${t.id}`}><CheckCircle2 size={14} /> Pago</button>
+                    ) : (
+                      <button onClick={() => markPending(t.id)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 text-xs font-bold" title="Reverter para pendente" data-testid={`payment-mark-pending-${t.id}`}><RotateCcw size={14} /> Reverter</button>
+                    )}
+                    <button onClick={() => removeOne(t.id)} className="text-red-600 hover:text-red-700" title="Eliminar registo" data-testid={`payment-delete-${t.id}`}><Trash2 size={15} /></button>
+                  </div>
                 </td>
               </tr>
             ))}
