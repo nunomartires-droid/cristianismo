@@ -9,6 +9,7 @@ import ColorField from "../../components/ColorField";
 import { BUTTON_ICONS } from "../../lib/buttonIcons";
 import AdminBackgroundSection from "../../components/admin/AdminBackgroundSection";
 import AdminMainExtraSection from "../../components/admin/AdminMainExtraSection";
+import RichTextEditor from "../../components/RichTextEditor";
 
 const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
 
@@ -96,6 +97,16 @@ export default function AdminMainSettings() {
         {multiline
           ? <textarea value={item[k] || ""} onChange={(e) => setter(i, k, e.target.value)} className={inp} rows={rows} data-testid={testid} />
           : <input value={item[k] || ""} onChange={(e) => setter(i, k, e.target.value)} className={inp} data-testid={testid} />}
+      </label>
+    );
+  };
+
+  // Localized RICH text editor for an array item (format/align/size). Stores HTML.
+  const LTrich = ({ base, item, i, setter, label, testid }) => {
+    const k = `${base}_${editLang}`;
+    return (
+      <label className={lbl}>{label} ({editLang.toUpperCase()})
+        <RichTextEditor value={item[k] || ""} onChange={(v) => setter(i, k, v)} testId={testid} />
       </label>
     );
   };
@@ -536,7 +547,7 @@ export default function AdminMainSettings() {
                         className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#005F73]/10 text-[#005F73] font-bold text-xs hover:bg-[#005F73]/20" data-testid={`mh-btn-${i}-video-add`}>+ Adicionar vídeo</button>
                       <p className="text-[10px] text-[#0B1D3A]/50">Vários vídeos passam em loop (troca a cada 30s ou com as setas). Começam sem som; o visitante pode ativar o som ou abrir na plataforma.</p>
                     </div>
-                    {LTv({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup (aparece por baixo do vídeo)", multiline: true })}
+                    {LTrich({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup (aparece por baixo do vídeo)", testid: `mh-btn-${i}-popup` })}
                   </div>
                 );
               })()}

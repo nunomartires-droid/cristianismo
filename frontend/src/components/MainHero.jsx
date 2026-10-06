@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { X, ChevronRight, ChevronLeft, Star, Volume2, VolumeX, ExternalLink } from "lucide-react";
 import { getButtonIcon } from "../lib/buttonIcons";
+import DOMPurify from "dompurify";
 
 export const MAIN_HERO_DEFAULTS = {
   enabled: false,
@@ -447,9 +448,14 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
             {popup.title && <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-4 pr-10">{popup.title}</h2>}
             {popup.videos && popup.videos.length > 0 && <VideoCarousel videos={popup.videos} />}
             {popup.content && (
-              <p className={`font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`} data-testid="popup-text">
-                {popup.content}
-              </p>
+              <div
+                className={`font-nunito text-[#0B1D3A]/80 leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline ${/<[a-z][\s\S]*>/i.test(popup.content) ? "" : "whitespace-pre-wrap"} ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`}
+                data-testid="popup-text"
+                dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(popup.content, {
+                  ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "s", "span", "font", "br", "p", "div", "ul", "ol", "li", "a", "h1", "h2", "h3"],
+                  ALLOWED_ATTR: ["style", "href", "target", "rel", "color", "size", "class", "align"],
+                }) }}
+              />
             )}
           </div>
         </div>
