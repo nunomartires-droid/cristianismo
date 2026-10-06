@@ -87,8 +87,8 @@ export default function AdminPayments() {
   const sync = async () => {
     setSyncing(true);
     try {
-      const { data } = await api.post("/admin/payments/ifthenpay/sync");
-      toast.success(`Sincronização concluída: ${data.confirmed} pagamento(s) confirmado(s).`);
+      const { data } = await api.post("/admin/payments/sync");
+      toast.success(`Sincronização concluída: ${data.confirmed} pagamento(s) confirmado(s) (Stripe: ${data.stripe ?? 0}, Multibanco/PIX: ${data.ifthenpay ?? 0}).`);
       load();
     } catch (_) { toast.error("Erro ao sincronizar"); }
     finally { setSyncing(false); }
@@ -123,7 +123,7 @@ export default function AdminPayments() {
         </div>
         <button onClick={sync} disabled={syncing} data-testid="payments-sync-btn"
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold text-sm disabled:opacity-60">
-          {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar Multibanco/PIX
+          {syncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} Sincronizar pagamentos
         </button>
       </div>
 

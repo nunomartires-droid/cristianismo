@@ -940,6 +940,43 @@ async def _ifthenpay_is_paid(tx: dict) -> bool:
     return False
 
 
+async def _sync_stripe_payments() -> int:
+    """Reconcile pending Stripe transactions against Stripe (safety net when the
+    webhook never arrives or the buyer doesn't return to the success page).
+    Returns count newly fulfilled."""
+    if not os.environ.get("STRIPE_API_KEY", ""):
+        return 0
+    try:
+        stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url="")
+    except Exception as e:
+        logger.error("Stripe sync: init failed: %s", e)
+        return 0
+    pending = await db.payment_transactions.find(
+        {"provider": "stripe", "payment_status": {"$ne": "paid"}}
+    ).to_list(1000)
+    fulfilled = 0
+    for tx in pending:
+        sid = tx.get("session_id")
+        if not sid:
+            continue
+        try:
+            cs = await stripe_checkout.get_checkout_status(sid)
+        except Exception as e:
+            logger.warning("Stripe sync: status fetch failed for %s: %s", sid, e)
+            continue
+        already_paid = tx.get("payment_status") == "paid"
+        await db.payment_transactions.update_one(
+            {"session_id": sid},
+            {"$set": {"status": cs.status, "payment_status": cs.payment_status, "updated_at": _now_iso()}},
+        )
+        if cs.payment_status == "paid" and not already_paid:
+            await _fulfil_enrollment_payment(
+                tx.get("enrollment_id"), "stripe", (tx.get("metadata") or {}).get("lang", "pt")
+            )
+            fulfilled += 1
+    return fulfilled
+
+
 async def _sync_ifthenpay_payments() -> int:
     """Mark pending Multibanco/PIX transactions as paid if Ifthenpay confirms them. Returns count fulfilled."""
     if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
@@ -960,17 +997,28 @@ async def _sync_ifthenpay_payments() -> int:
 
 
 async def _ifthenpay_poll_loop():
-    """Background loop: confirm Multibanco/PIX payments every few minutes."""
+    """Background loop: reconcile Stripe + Multibanco/PIX payments every few minutes."""
     while True:
         try:
             await asyncio.sleep(300)  # 5 minutes
+            s = await _sync_stripe_payments()
+            if s:
+                logger.info("Stripe poll: confirmed %d payment(s)", s)
             n = await _sync_ifthenpay_payments()
             if n:
                 logger.info("Ifthenpay poll: confirmed %d payment(s)", n)
         except asyncio.CancelledError:
             break
         except Exception as e:
-            logger.error("Ifthenpay poll loop error: %s", e)
+            logger.error("Payment poll loop error: %s", e)
+
+
+@api.post("/admin/payments/sync")
+async def admin_payments_sync(request: Request):
+    await _ensure_admin(request)
+    stripe_n = await _sync_stripe_payments()
+    ifthenpay_n = await _sync_ifthenpay_payments()
+    return {"confirmed": stripe_n + ifthenpay_n, "stripe": stripe_n, "ifthenpay": ifthenpay_n}
 
 
 @api.post("/admin/payments/ifthenpay/sync")
