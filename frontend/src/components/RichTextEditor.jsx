@@ -6,6 +6,7 @@ const exec = (cmd, val = null) => document.execCommand(cmd, false, val);
 // Dependency-free WYSIWYG editor (contentEditable + execCommand). Stores HTML.
 export default function RichTextEditor({ value, onChange, placeholder = "", testId }) {
   const ref = useRef(null);
+  const savedRange = useRef(null);
 
   useEffect(() => {
     if (ref.current && document.activeElement !== ref.current && ref.current.innerHTML !== (value || "")) {
@@ -15,6 +16,33 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
 
   const emit = () => onChange(ref.current ? ref.current.innerHTML : "");
   const run = (cmd, val) => { ref.current?.focus(); exec(cmd, val); emit(); };
+
+  const saveSel = () => {
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount && ref.current && ref.current.contains(sel.anchorNode)) {
+      savedRange.current = sel.getRangeAt(0);
+    }
+  };
+  const restoreSel = () => {
+    if (savedRange.current) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(savedRange.current);
+    }
+  };
+  // Apply an exact pixel font-size to the current selection (execCommand only
+  // supports presets 1-7, so we tag then convert to an inline style).
+  const applyPx = (px) => {
+    if (!ref.current || !px) return;
+    ref.current.focus();
+    restoreSel();
+    exec("fontSize", "7");
+    ref.current.querySelectorAll('font[size="7"]').forEach((f) => {
+      f.removeAttribute("size");
+      f.style.fontSize = `${px}px`;
+    });
+    emit();
+  };
 
   const Btn = ({ onClick, title, children }) => (
     <button type="button" title={title}
@@ -41,6 +69,11 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
           <option value="6">Muito grande</option>
           <option value="7">Enorme</option>
         </select>
+        <input type="number" min="8" max="120" placeholder="px" title="Tamanho exato em px (seleciona o texto primeiro, depois escreve o valor e Enter)"
+          onMouseDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); applyPx(parseInt(e.target.value, 10)); } }}
+          onBlur={(e) => { applyPx(parseInt(e.target.value, 10)); }}
+          className="h-7 w-14 text-xs rounded border border-[#0B1D3A]/10 bg-white px-1.5 text-[#0B1D3A]/70" />
         <label className="w-7 h-7 inline-flex items-center justify-center rounded hover:bg-[#0B1D3A]/10 cursor-pointer text-[#0B1D3A]/70 relative" title="Cor do texto">
           <Palette size={14} />
           <input type="color" onChange={(e) => run("foreColor", e.target.value)}
@@ -54,7 +87,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
         <Btn onClick={() => run("removeFormat")} title="Limpar formatação"><Eraser size={14} /></Btn>
       </div>
       <div ref={ref} contentEditable suppressContentEditableWarning data-testid={testId}
-        onInput={emit} onBlur={emit} data-ph={placeholder}
+        onInput={emit} onBlur={emit} onMouseUp={saveSel} onKeyUp={saveSel} data-ph={placeholder}
         className="min-h-[56px] px-3 py-2 text-sm outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline empty:before:content-[attr(data-ph)] empty:before:text-[#0B1D3A]/30" />
     </div>
   );

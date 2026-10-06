@@ -583,6 +583,7 @@ export default function AdminMainSettings() {
             {LT({ field: "about_text", label: "Parágrafo", multiline: true, rows: 3, testid: "mh-about-text-pt" })}
             <label className={lbl}>Cor do parágrafo<ColorField value={mh.about_text_color} onChange={(e) => set("about_text_color", e.target.value)} className={cf} /></label>
             <label className={lbl}>Tamanho do parágrafo: <b>{mh.about_text_size}px</b><input type="range" min="12" max="26" value={mh.about_text_size} onChange={(e) => set("about_text_size", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" /></label>
+            <label className={lbl}>Altura da linha (parágrafo): <b>{(mh.about_text_lh ?? 1.65).toFixed(2)}</b><input type="range" min="1" max="2.5" step="0.05" value={mh.about_text_lh ?? 1.65} onChange={(e) => set("about_text_lh", parseFloat(e.target.value))} className="w-full accent-[#005F73]" data-testid="mh-about-text-lh" /></label>
           </div>
           {/* button */}
           <div className="rounded-lg bg-[#F8FAFC] border border-[#0B1D3A]/10 p-3 space-y-2">
