@@ -54,7 +54,7 @@ export const MAIN_HERO_DEFAULTS = {
   about_title_color: "#1B5E3A", about_title_font: "anton", about_title_size: 44, about_title_lh: 1.05,
   about_text_pt: "O Natalmático é uma iniciativa que incentiva o gosto pela Matemática através de desafios criativos e estimulantes, promovendo o trabalho em equipa e o raciocínio lógico.",
   about_text_en: "Natalmático is an initiative that encourages a love for Maths through creative and stimulating challenges, promoting teamwork and logical reasoning.",
-  about_text_color: "#0B1D3A", about_text_font: "nunito", about_text_size: 17, about_text_align: "left",
+  about_text_color: "#0B1D3A", about_text_font: "nunito", about_text_size: 17, about_text_align: "left", about_text_lh: 1.65,
   about_align: "left",
   about_btn_show: true, about_btn_pt: "SAIBA MAIS", about_btn_en: "LEARN MORE",
   about_btn_bg: "#1B5E3A", about_btn_color: "#FFFFFF", about_btn_font: "outfit",
@@ -337,7 +337,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
               </span>
             )}
             <h2 className={`font-${c.about_title_font} font-extrabold whitespace-pre-line mb-5`} style={{ color: c.about_title_color, fontSize: `${c.about_title_size}px`, lineHeight: c.about_title_lh ?? 1.05 }} data-testid="main-hero-about-title">{aboutTitle}</h2>
-            {aboutText && <p className={`font-${c.about_text_font} leading-relaxed mb-6`} style={{ color: c.about_text_color, fontSize: `${c.about_text_size}px`, opacity: 0.9, textAlign: c.about_text_align || c.about_align }} data-testid="main-hero-about-text">{aboutText}</p>}
+            {aboutText && <p className={`font-${c.about_text_font} mb-6`} style={{ color: c.about_text_color, fontSize: `${c.about_text_size}px`, lineHeight: c.about_text_lh ?? 1.65, opacity: 0.9, textAlign: c.about_text_align || c.about_align }} data-testid="main-hero-about-text">{aboutText}</p>}
             {c.about_btn_show !== false && aboutBtn && (
               <button type="button" onClick={onAboutBtn} data-testid="main-hero-about-btn"
                 className={`inline-flex items-center gap-2 font-${c.about_btn_font} font-bold uppercase tracking-wide rounded-2xl px-7 py-3.5 text-sm shadow-[0_10px_24px_-8px_rgba(11,29,58,0.4)] transition-transform hover:-translate-y-0.5`}
