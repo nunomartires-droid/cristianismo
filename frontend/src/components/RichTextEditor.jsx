@@ -8,6 +8,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
   const ref = useRef(null);
   const savedRange = useRef(null);
   const lastEmitted = useRef("");
+  const emitTimer = useRef(null);
 
   // Only reset the DOM when `value` changes EXTERNALLY (e.g. language switch or
   // initial load), never from our own edits — otherwise a parent re-render on
@@ -21,12 +22,24 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
     }
   }, [value]);
 
-  const emit = () => {
+  useEffect(() => () => { if (emitTimer.current) clearTimeout(emitTimer.current); }, []);
+
+  // Push the current HTML to the parent NOW.
+  const flush = () => {
+    if (emitTimer.current) { clearTimeout(emitTimer.current); emitTimer.current = null; }
     const html = ref.current ? ref.current.innerHTML : "";
     lastEmitted.current = html;
     onChange(html);
   };
-  const run = (cmd, val) => { ref.current?.focus(); exec(cmd, val); emit(); };
+  // While typing, debounce the parent update so the heavy page (live preview)
+  // doesn't re-render on every keystroke and steal focus/caret from the editor.
+  const emit = () => {
+    const html = ref.current ? ref.current.innerHTML : "";
+    lastEmitted.current = html; // mark immediately so the external effect won't reset us
+    if (emitTimer.current) clearTimeout(emitTimer.current);
+    emitTimer.current = setTimeout(() => { emitTimer.current = null; onChange(html); }, 350);
+  };
+  const run = (cmd, val) => { ref.current?.focus(); exec(cmd, val); flush(); };
 
   const saveSel = () => {
     const sel = window.getSelection();
@@ -52,7 +65,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
       f.removeAttribute("size");
       f.style.fontSize = `${px}px`;
     });
-    emit();
+    flush();
   };
 
   const Btn = ({ onClick, title, children }) => (
@@ -98,7 +111,7 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
         <Btn onClick={() => run("removeFormat")} title="Limpar formatação"><Eraser size={14} /></Btn>
       </div>
       <div ref={ref} contentEditable suppressContentEditableWarning data-testid={testId}
-        onInput={emit} onBlur={emit} onMouseUp={saveSel} onKeyUp={saveSel} data-ph={placeholder}
+        onInput={emit} onBlur={flush} onMouseUp={saveSel} onKeyUp={saveSel} data-ph={placeholder}
         className="min-h-[56px] px-3 py-2 text-sm outline-none [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline empty:before:content-[attr(data-ph)] empty:before:text-[#0B1D3A]/30" />
     </div>
   );
