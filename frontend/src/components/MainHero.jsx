@@ -449,7 +449,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
             {popup.videos && popup.videos.length > 0 && <VideoCarousel videos={popup.videos} />}
             {popup.content && (
               <div
-                className={`font-nunito text-[#0B1D3A]/80 leading-relaxed [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline ${/<[a-z][\s\S]*>/i.test(popup.content) ? "" : "whitespace-pre-wrap"} ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`}
+                className={`font-nunito text-[#0B1D3A]/80 leading-relaxed text-left [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline ${/<[a-z][\s\S]*>/i.test(popup.content) ? "" : "whitespace-pre-wrap"} ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`}
                 data-testid="popup-text"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(popup.content, {
                   ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "s", "span", "font", "br", "p", "div", "ul", "ol", "li", "a", "h1", "h2", "h3"],
