@@ -9,7 +9,18 @@ export default function AdminTexts() {
   const [texts, setTexts] = useState({});
   const [filter, setFilter] = useState("");
   const [draft, setDraft] = useState({});
-  const { refreshTexts } = useApp();
+  const { refreshTexts, settingsRaw, refreshSettings } = useApp();
+  const [rulesWidth, setRulesWidth] = useState("");
+  useEffect(() => { if (settingsRaw) setRulesWidth(String(settingsRaw.rules_content_width || 1024)); }, [settingsRaw]);
+  const saveRulesWidth = async () => {
+    const v = Math.max(600, Math.min(1600, parseInt(rulesWidth, 10) || 1024));
+    try {
+      await api.put("/admin/settings", { rules_content_width: v });
+      await refreshSettings();
+      setRulesWidth(String(v));
+      toast.success(`Largura da página de Regras: ${v}px`);
+    } catch (_) { toast.error("Erro ao guardar largura"); }
+  };
 
   const load = async () => {
     const { data } = await api.get("/admin/texts");
@@ -80,6 +91,17 @@ export default function AdminTexts() {
         <p className="mt-1.5 text-xs text-[#0B1D3A]/50" data-testid="texts-result-count">
           {filtered.length} {filtered.length === 1 ? "mensagem" : "mensagens"}{filter ? ` (de ${Object.keys(draft).length})` : ""}
         </p>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-end gap-3 rounded-2xl bg-[#005F73]/[0.06] border border-[#005F73]/20 px-4 py-3">
+        <label className="text-sm font-semibold text-[#0B1D3A]">Largura da página de Regras (px)
+          <input type="number" min="600" max="1600" step="10" value={rulesWidth} onChange={(e) => setRulesWidth(e.target.value)}
+            className="mt-1 block w-32 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 bg-white text-sm" data-testid="rules-width-input" />
+        </label>
+        <button onClick={saveRulesWidth} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#005F73] text-white font-bold text-sm" data-testid="rules-width-save">
+          <Save size={15} /> Aplicar largura
+        </button>
+        <span className="text-xs text-[#0B1D3A]/50">Controla a largura do bloco de texto da página “Regras do Concurso”. (A4 ≈ 794px · ecrã largo ≈ 1100–1280px)</span>
       </div>
 
       <div className="space-y-3">

@@ -4,9 +4,10 @@ import { ScrollText } from "lucide-react";
 import RichText from "../components/RichText";
 
 export default function Rules() {
-  const { t } = useApp();
+  const { t, settings } = useApp();
+  const w = Number(settings?.rules_content_width) || 1024;
   return (
-    <div className="max-w-4xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="rules-page">
+    <div className="mx-auto px-6 md:px-10 pt-10 pb-20" style={{ maxWidth: `${w}px` }} data-testid="rules-page">
       <div className="flex items-center gap-3 mb-6">
         <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FFD93D] shadow-[0_6px_0_#B8860B]">
           <ScrollText className="text-[#0B1D3A]" strokeWidth={2.5} />
