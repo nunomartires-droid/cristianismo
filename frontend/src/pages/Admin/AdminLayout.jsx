@@ -38,13 +38,14 @@ export default function AdminLayout() {
   if (admin === null) return <div className="p-10">Loading...</div>;
   if (!admin) return <Navigate to="/admin/login" replace />;
 
-  const logout = async () => {
-    try {
-      await api.post("/auth/logout");
-    } catch {}
+  const logout = () => {
+    // Respond instantly: clear local auth and navigate first, then tell the
+    // server in the background. Awaiting the API could hang the button if the
+    // request is slow/unreachable.
     localStorage.removeItem("admin_token");
     setAdmin(false);
-    navigate("/admin/login");
+    navigate("/admin/login", { replace: true });
+    api.post("/auth/logout").catch(() => {});
   };
 
   const nav = [

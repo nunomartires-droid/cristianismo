@@ -7,14 +7,25 @@ const exec = (cmd, val = null) => document.execCommand(cmd, false, val);
 export default function RichTextEditor({ value, onChange, placeholder = "", testId }) {
   const ref = useRef(null);
   const savedRange = useRef(null);
+  const lastEmitted = useRef("");
 
+  // Only reset the DOM when `value` changes EXTERNALLY (e.g. language switch or
+  // initial load), never from our own edits — otherwise a parent re-render on
+  // every keystroke (heavy pages with live preview) would wipe what the user types.
   useEffect(() => {
-    if (ref.current && document.activeElement !== ref.current && ref.current.innerHTML !== (value || "")) {
-      ref.current.innerHTML = value || "";
+    if (!ref.current) return;
+    const v = value || "";
+    if (v !== lastEmitted.current) {
+      if (ref.current.innerHTML !== v) ref.current.innerHTML = v;
+      lastEmitted.current = v;
     }
   }, [value]);
 
-  const emit = () => onChange(ref.current ? ref.current.innerHTML : "");
+  const emit = () => {
+    const html = ref.current ? ref.current.innerHTML : "";
+    lastEmitted.current = html;
+    onChange(html);
+  };
   const run = (cmd, val) => { ref.current?.focus(); exec(cmd, val); emit(); };
 
   const saveSel = () => {
