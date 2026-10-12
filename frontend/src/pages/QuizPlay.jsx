@@ -31,7 +31,10 @@ export default function QuizPlay() {
   const [showExit, setShowExit] = useState(false);
   const [wrongIdx, setWrongIdx] = useState([]); // option indices chosen wrong this question
   const [correctIdx, setCorrectIdx] = useState(null); // chosen correct option (green flash)
-  const [phase, setPhase] = useState("intro"); // "intro" | "preparing" | "countdown" | "playing"
+  const [phase, setPhase] = useState("intro"); // "password" | "intro" | "preparing" | "countdown" | "playing"
+  const [quizType, setQuizType] = useState(null);
+  const [pwInput, setPwInput] = useState("");
+  const [pwChecking, setPwChecking] = useState(false);
   const [countdownNum, setCountdownNum] = useState(3);
   // Fairness: all question images are preloaded into the browser cache BEFORE the
   // timer starts, so every player sees each new image appear instantly (identical
@@ -47,6 +50,28 @@ export default function QuizPlay() {
   const correctRef = useRef(0);
 
   const L = (key) => settings[`${key}_${lang}`] || settings[`${key}_pt`] || "";
+
+  const pwPromptKey = quizType === "competition" ? "teacher_pw_prompt_competition" : "teacher_pw_prompt_training";
+  const pwPrompt = settings[`${pwPromptKey}_${lang}`] || settings[`${pwPromptKey}_pt`]
+    || (lang !== "en" ? "Introduza a senha de professor por favor!" : "Please enter the teacher password!");
+
+  const verifyTeacherPassword = async (e) => {
+    if (e) e.preventDefault();
+    setPwChecking(true);
+    try {
+      const { data } = await api.post("/quiz/verify-teacher-password", { type: quizType || "training", password: pwInput });
+      if (data.ok) {
+        setPhase(settings.quiz_intro_enabled === false ? "preparing" : "intro");
+      } else {
+        toast.error(lang !== "en" ? "Senha incorreta" : "Incorrect password");
+        setPwInput("");
+      }
+    } catch (_) {
+      toast.error(lang !== "en" ? "Erro ao verificar a senha" : "Error verifying password");
+    } finally {
+      setPwChecking(false);
+    }
+  };
   const fontSize = QUESTION_FONT[settings.quiz_question_font_size] || QUESTION_FONT.md;
   const imageMax = IMAGE_MAX[settings.quiz_image_size] || IMAGE_MAX.md;
   // Fine-grained sizing (configured in Admin → Aparência do Quiz)
@@ -113,9 +138,15 @@ export default function QuizPlay() {
         const qs = qRes.data || [];
         setQuestions(qs);
         preloadImages(qs);
-        // With or without the intro modal, we enter a short "preparing" gate that
-        // waits for all images before timing begins.
-        if (settings.quiz_intro_enabled === false) {
+        const qtype = quizRes.data?.type === "competition" ? "competition" : "training";
+        setQuizType(qtype);
+        const needPw = qtype === "competition"
+          ? settings.teacher_pw_competition_required
+          : settings.teacher_pw_training_required;
+        // A teacher-password gate (if set) comes BEFORE the "Antes de começares" intro.
+        if (needPw) {
+          setPhase("password");
+        } else if (settings.quiz_intro_enabled === false) {
           setPhase("preparing");
         }
         setLoading(false);
@@ -444,6 +475,40 @@ export default function QuizPlay() {
           <div className="absolute top-16 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-[#0B1D3A]/90 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg" data-testid="quiz-grace-banner">
             <Clock size={15} /> {lang !== "en" ? "Tempo extra — termina depressa!" : "Extra time — finish quickly!"}
           </div>
+        </div>
+      )}
+
+      {/* Teacher-password gate (shown BEFORE the intro when a password is set) */}
+      {phase === "password" && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/80 backdrop-blur-md px-5" data-testid="quiz-password-modal">
+          <form
+            onSubmit={verifyTeacherPassword}
+            className="bg-white rounded-[28px] p-7 sm:p-9 max-w-md w-full text-center shadow-2xl"
+          >
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#005F73] text-white mb-5 shadow-md">
+              <LogOut size={30} strokeWidth={2.2} style={{ transform: "rotate(180deg)" }} />
+            </span>
+            <h1 className="font-fredoka text-2xl font-extrabold text-[#0B1D3A] mb-4" data-testid="quiz-password-prompt">
+              {pwPrompt}
+            </h1>
+            <input
+              type="password"
+              value={pwInput}
+              onChange={(e) => setPwInput(e.target.value)}
+              autoFocus
+              autoComplete="off"
+              className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/15 focus:border-[#005F73] outline-none text-center text-lg mb-5"
+              data-testid="quiz-password-input"
+            />
+            <button
+              type="submit"
+              disabled={pwChecking}
+              className="w-full inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#005F73] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(0,95,115,0.6)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+              data-testid="quiz-password-submit"
+            >
+              {pwChecking ? (lang !== "en" ? "A verificar..." : "Checking...") : (lang !== "en" ? "Entrar" : "Enter")}
+            </button>
+          </form>
         </div>
       )}
 

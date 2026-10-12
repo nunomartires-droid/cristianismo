@@ -1,5 +1,10 @@
 """Effective site settings: base config overlaid with the 'Definições X' overlay."""
-from core import api, db, _clean
+from fastapi import Request
+from pydantic import BaseModel
+from core import api, db, _clean, _ensure_admin
+
+# Raw secret keys that must NEVER be exposed in the public /settings response.
+_TEACHER_PW_KEYS = ("teacher_pw_training", "teacher_pw_competition")
 
 
 @api.get("/settings")
@@ -14,7 +19,57 @@ async def get_settings():
             if v is None or v == "":
                 continue
             base[k] = v
+    # Never leak the raw teacher passwords; expose only whether one is required.
+    base["teacher_pw_training_required"] = bool((base.get("teacher_pw_training") or "").strip())
+    base["teacher_pw_competition_required"] = bool((base.get("teacher_pw_competition") or "").strip())
+    for k in _TEACHER_PW_KEYS:
+        base.pop(k, None)
     return _clean(base)
+
+
+class TeacherPwReq(BaseModel):
+    teacher_pw_training: str = ""
+    teacher_pw_competition: str = ""
+    teacher_pw_prompt_training_pt: str = ""
+    teacher_pw_prompt_training_br: str = ""
+    teacher_pw_prompt_training_en: str = ""
+    teacher_pw_prompt_competition_pt: str = ""
+    teacher_pw_prompt_competition_br: str = ""
+    teacher_pw_prompt_competition_en: str = ""
+
+
+@api.get("/admin/teacher-passwords")
+async def admin_get_teacher_passwords(request: Request):
+    await _ensure_admin(request)
+    s = await _base_settings()
+    keys = list(_TEACHER_PW_KEYS) + [
+        "teacher_pw_prompt_training_pt", "teacher_pw_prompt_training_br", "teacher_pw_prompt_training_en",
+        "teacher_pw_prompt_competition_pt", "teacher_pw_prompt_competition_br", "teacher_pw_prompt_competition_en",
+    ]
+    return {k: s.get(k, "") for k in keys}
+
+
+@api.put("/admin/teacher-passwords")
+async def admin_set_teacher_passwords(body: TeacherPwReq, request: Request):
+    await _ensure_admin(request)
+    upd = {k: (v or "").strip() if "prompt" not in k else (v or "") for k, v in body.model_dump().items()}
+    await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
+    return {"ok": True}
+
+
+class VerifyPwReq(BaseModel):
+    type: str  # "training" | "competition"
+    password: str = ""
+
+
+@api.post("/quiz/verify-teacher-password")
+async def verify_teacher_password(body: VerifyPwReq):
+    s = await _base_settings()
+    key = "teacher_pw_training" if body.type == "training" else "teacher_pw_competition"
+    stored = (s.get(key) or "").strip()
+    if not stored:
+        return {"ok": True}  # no password set → access allowed
+    return {"ok": (body.password or "").strip() == stored}
 
 
 async def _base_settings():
@@ -480,6 +535,14 @@ To exercise your rights or ask questions: natalmatico@eudactica.com""",
         "music_path_pt": "",
         "music_path_en": "",
         "music_path_br": "",
+        "teacher_pw_training": "",
+        "teacher_pw_competition": "",
+        "teacher_pw_prompt_training_pt": "Introduza a senha de professor por favor!",
+        "teacher_pw_prompt_training_br": "Introduza a senha de professor por favor!",
+        "teacher_pw_prompt_training_en": "Please enter the teacher password!",
+        "teacher_pw_prompt_competition_pt": "Introduza a senha de professor por favor!",
+        "teacher_pw_prompt_competition_br": "Introduza a senha de professor por favor!",
+        "teacher_pw_prompt_competition_en": "Please enter the teacher password!",
         "blizzard_enabled": False,
         "blizzard_interval": 30,
         "blizzard_duration": 8,
