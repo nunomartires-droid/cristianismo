@@ -107,3 +107,12 @@
 - Causa: o subcomponente `Section` estava declarado dentro de `AdminTeacherPassword`, pelo que cada tecla recriava o componente e remontava os `<input>`, forçando a perder foco.
 - Correção: `Section` extraído para o topo do ficheiro, recebendo `form` e `onChange` por props.
 - Verificado em preview: 8 campos (senha + 3 textos para treino e para concurso) aceitam escrita e apagamento contínuos sem necessidade de reclicar.
+
+## 2026-02-12 — Admin: separador unificado "Inscrições & Pagamentos" + credenciais só manuais
+- Fundidos os separadores "Inscrições" e "Pagamentos" num único "Inscrições & Pagamentos" (uma linha por inscrição com estado do pagamento mais recente, incluindo método, montante, doc., estado e credenciais).
+- `/admin/payments` passa a redirecionar para `/admin/enrollments`.
+- Backend `/admin/enrollments` agora devolve `latest_payment` por inscrição (provider, status, amount, currency, doc_ref, reference, entity, created_at).
+- Pagamentos online (Stripe webhook/sync, PayPal capture, MB WAY, Multibanco, PIX) continuam a **marcar automaticamente** a inscrição como "Pago", mas o envio das credenciais passou a ser **sempre manual** via botão "Enviar credenciais".
+- Ações manuais "Confirmar pagamento" e "Pago" (sobre a transação) também já não enviam credenciais.
+- Ao reverter uma transação para pendente, a flag `payment_confirmed` da inscrição é também removida se não houver outra tx paga.
+- Validado via script `_fulfil_enrollment_payment` com uma inscrição real: ficou `payment_confirmed=True` e `credentials_sent=False`.

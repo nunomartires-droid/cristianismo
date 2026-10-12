@@ -61,6 +61,7 @@ Ver `/app/memory/test_credentials.md`.
 - **Harmonização cromática do cabeçalho e rodapé** (2026-06-27): `Header.jsx` e `Footer.jsx` alinhados à paleta do bloco "Definições principal"/MainHero (verde #1B5E3A, vermelho #C1121F, dourado #C8A24B, navy #0B1D3A). Header: pills de idioma planas (`bg-[#1B5E3A]`, removida sombra 3D `shadow-[0_3px_0_...]`), ícones nav Início/Ranking ativos verdes, hovers verde/dourado/vermelho, logótipo fallback verde (antes coral #FF6B6B), ticker dourado (antes #FFD93D). Footer: títulos secções em dourado #C8A24B (antes #FFD93D amarelo e #FF4D8D rosa), bullets/hover/foco a dourado.
 
 ## Backlog (prioridade)
+- [DONE 2026-02-12] Admin: separador unificado "Inscrições & Pagamentos"; pagamentos online marcam automaticamente como pago, credenciais só são enviadas manualmente.
 - [DONE 2026-07-31] Textos do Site (i18n) formatáveis: editor WYSIWYG (bold/italic/sublinhado/tamanho/cor/listas/link/alinhamento) em Admin→Textos PT/BR/EN; render sanitizado (DOMPurify) via RichText/tHtml. Ver CHANGELOG.
 - [DONE 2026-07-08] PT-BR Fase 2: edição BR em todo o admin (hero/definições, quizzes, perguntas, emails, diplomas) + render no site com fallback PT. Ver CHANGELOG.
 - [P1] Emails SMTP/SendGrid: bloqueado por egress do servidor (aguarda ação do utilizador).

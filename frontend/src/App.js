@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect } from "react";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-router-dom";
 import { AppProvider, useApp } from "./contexts/AppContext";
 import { Toaster } from "sonner";
 import SnowEffect from "./components/SnowEffect";
@@ -42,7 +42,6 @@ import AdminForms from "./pages/Admin/AdminForms";
 import AdminArchive from "./pages/Admin/AdminArchive";
 import AdminTeacherPassword from "./pages/Admin/AdminTeacherPassword";
 import AdminRankings from "./pages/Admin/AdminRankings";
-import AdminPayments from "./pages/Admin/AdminPayments";
 import AdminSideButtons from "./pages/Admin/AdminSideButtons";
 import AdminEmails from "./pages/Admin/AdminEmails";
 import AdminDiplomas from "./pages/Admin/AdminDiplomas";
@@ -145,7 +144,7 @@ function AppRoutes() {
         <Route path="texts" element={<AdminTexts />} />
         <Route path="enrollments" element={<AdminEnrollments />} />
         <Route path="forms" element={<AdminForms />} />
-        <Route path="payments" element={<AdminPayments />} />
+        <Route path="payments" element={<Navigate to="/admin/enrollments" replace />} />
         <Route path="emails" element={<AdminEmails />} />
         <Route path="diplomas" element={<AdminDiplomas />} />
         <Route path="side-buttons" element={<AdminSideButtons />} />

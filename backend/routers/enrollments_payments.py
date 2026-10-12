@@ -7,7 +7,7 @@ import os
 import asyncio
 import re
 import uuid
-from typing import Optional
+from typing import Optional, Dict
 from fastapi import Request, HTTPException, Response
 from pydantic import BaseModel
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
@@ -209,7 +209,40 @@ async def admin_update_enrollment_config(body: EnrollmentConfigUpdate, request: 
 async def admin_list_enrollments(request: Request):
     await _ensure_admin(request)
     items = await db.enrollments.find({}, {"_id": 0}).sort("created_at", -1).to_list(5000)
-    return [_clean(d) for d in items]
+    cleaned = [_clean(d) for d in items]
+    # Attach latest payment transaction per enrollment (one row per enrollment)
+    enr_ids = [e.get("id") for e in cleaned if e.get("id")]
+    txs = await db.payment_transactions.find(
+        {"enrollment_id": {"$in": enr_ids}}, {"_id": 0}
+    ).sort("created_at", -1).to_list(5000)
+    latest_by_enr: Dict[str, dict] = {}
+    paid_by_enr: Dict[str, dict] = {}
+    for t in txs:
+        eid = t.get("enrollment_id")
+        if not eid:
+            continue
+        latest_by_enr.setdefault(eid, t)
+        if t.get("payment_status") == "paid":
+            paid_by_enr.setdefault(eid, t)
+    for e in cleaned:
+        eid = e.get("id")
+        # Prefer a paid tx so the admin sees the real amount/method/doc_ref
+        tx = paid_by_enr.get(eid) or latest_by_enr.get(eid)
+        if tx:
+            e["latest_payment"] = {
+                "id": tx.get("id"),
+                "provider": tx.get("provider"),
+                "payment_status": tx.get("payment_status"),
+                "amount": tx.get("amount"),
+                "currency": tx.get("currency"),
+                "doc_ref": tx.get("doc_ref", ""),
+                "reference": tx.get("reference", ""),
+                "entity": tx.get("entity", ""),
+                "created_at": tx.get("created_at"),
+            }
+        else:
+            e["latest_payment"] = None
+    return cleaned
 
 
 @api.post("/admin/enrollments/{enrollment_id}/confirm-payment")
@@ -226,19 +259,9 @@ async def admin_confirm_payment(enrollment_id: str, request: Request):
             "payment_method": enr.get("payment_method") or "manual",
         }},
     )
-    # Automatically email the class credentials on manual confirmation (idempotent),
-    # exactly like the automatic online-payment flow does.
-    result = {"ok": True, "credentials_sent": bool(enr.get("credentials_sent"))}
-    if not enr.get("credentials_sent"):
-        lang = (enr.get("lang") or "pt").lower()
-        try:
-            res = await _do_send_enrollment_credentials(enrollment_id, lang)
-            result["credentials_sent"] = bool(res.get("ok"))
-            result["credentials_count"] = res.get("count", 0)
-        except Exception as e:
-            logger.error("Manual confirm: send credentials failed for %s: %s", enrollment_id, e)
-            result["credentials_error"] = str(e)
-    return result
+    # Credentials are intentionally NOT sent automatically — the admin uses
+    # the "Enviar credenciais" action to deliver them manually.
+    return {"ok": True, "credentials_sent": bool(enr.get("credentials_sent"))}
 
 
 async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", site_url: Optional[str] = None) -> dict:
@@ -518,18 +541,15 @@ async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, requ
 
 
 async def _fulfil_enrollment_payment(enrollment_id: str, provider: str, lang: str = "pt"):
-    """Idempotently mark an enrollment paid and email credentials. Shared by all online providers."""
+    """Idempotently mark an enrollment paid. Credentials are NO LONGER sent automatically —
+    the admin must click "Enviar credenciais" after reviewing the payment."""
     enr = await db.enrollments.find_one({"id": enrollment_id})
-    if not enr or enr.get("credentials_sent"):
+    if not enr or enr.get("payment_confirmed"):
         return
     await db.enrollments.update_one(
         {"id": enrollment_id},
         {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso(), "payment_method": provider}},
     )
-    try:
-        await _do_send_enrollment_credentials(enrollment_id, lang)
-    except Exception as e:
-        logger.error("Auto-send credentials after payment failed: %s", e)
 
 
 async def _process_paid_session(session_id: str, payment_status: str, status: str):
@@ -1099,7 +1119,8 @@ async def admin_set_payment_doc_ref(tx_id: str, body: DocRefReq, request: Reques
 async def admin_mark_payment_paid(tx_id: str, request: Request):
     """Manually mark a transaction as paid when the provider API doesn't reflect a
     confirmed real payment (e.g. Stripe session reports unpaid, or Ifthenpay didn't
-    return an old reference). Triggers enrollment fulfilment (credentials email)."""
+    return an old reference). Credentials are NOT sent automatically — the admin
+    must click "Enviar credenciais"."""
     await _ensure_admin(request)
     tx = await db.payment_transactions.find_one({"id": tx_id})
     if not tx:
@@ -1110,32 +1131,41 @@ async def admin_mark_payment_paid(tx_id: str, request: Request):
         {"$set": {"payment_status": "paid", "status": "complete",
                   "manually_confirmed": True, "updated_at": _now_iso()}},
     )
-    result = {"ok": True, "credentials_sent": False}
     if not already_paid and tx.get("enrollment_id"):
         try:
             await _fulfil_enrollment_payment(
                 tx["enrollment_id"], tx.get("provider", "manual"),
                 (tx.get("metadata") or {}).get("lang", "pt"),
             )
-            enr = await db.enrollments.find_one({"id": tx["enrollment_id"]})
-            result["credentials_sent"] = bool(enr and enr.get("credentials_sent"))
         except Exception as e:
             logger.error("Mark-paid: fulfilment failed for %s: %s", tx_id, e)
-            result["error"] = str(e)
-    return result
+            return {"ok": True, "error": str(e)}
+    return {"ok": True}
 
 
 @api.post("/admin/payments/{tx_id}/mark-pending")
 async def admin_mark_payment_pending(tx_id: str, request: Request):
-    """Revert a transaction back to pending (undo a wrong manual confirmation)."""
+    """Revert a transaction back to pending (undo a wrong manual confirmation).
+    Also unsets `payment_confirmed` on the enrollment when no other paid tx remains."""
     await _ensure_admin(request)
-    res = await db.payment_transactions.update_one(
+    tx = await db.payment_transactions.find_one({"id": tx_id})
+    if not tx:
+        raise HTTPException(404, "Transação não encontrada")
+    await db.payment_transactions.update_one(
         {"id": tx_id},
         {"$set": {"payment_status": "pending", "status": "pending",
                   "manually_confirmed": False, "updated_at": _now_iso()}},
     )
-    if res.matched_count == 0:
-        raise HTTPException(404, "Transação não encontrada")
+    enrollment_id = tx.get("enrollment_id")
+    if enrollment_id:
+        other_paid = await db.payment_transactions.find_one({
+            "enrollment_id": enrollment_id, "id": {"$ne": tx_id}, "payment_status": "paid",
+        })
+        if not other_paid:
+            await db.enrollments.update_one(
+                {"id": enrollment_id},
+                {"$set": {"payment_confirmed": False, "payment_confirmed_at": None}},
+            )
     return {"ok": True}
 
 
