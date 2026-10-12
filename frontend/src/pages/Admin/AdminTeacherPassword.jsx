@@ -15,6 +15,34 @@ const EMPTY = {
   teacher_pw_prompt_competition_en: "",
 };
 
+function Section({ title, pwField, promptBase, accent, form, onChange }) {
+  return (
+    <div className="rounded-2xl bg-white p-6 border border-[#0B1D3A]/5 shadow-[0_8px_30px_-12px_rgba(11,29,58,0.12)] space-y-4">
+      <div className="flex items-center gap-3">
+        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: accent + "18", color: accent }}>
+          <Lock size={18} />
+        </span>
+        <h2 className="font-fredoka text-xl font-bold text-[#0B1D3A]">{title}</h2>
+      </div>
+      <label className="block text-sm font-semibold text-[#0B1D3A]">Senha (deixe em branco para não pedir)
+        <input type="text" value={form[pwField] || ""} onChange={(e) => onChange(pwField, e.target.value)}
+          placeholder="Sem senha" autoComplete="off"
+          className="mt-1 block w-full max-w-xs px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono"
+          data-testid={`tp-${pwField}`} />
+      </label>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {[["pt", "Texto (PT)"], ["br", "Texto (BR)"], ["en", "Texto (EN)"]].map(([lng, lbl]) => (
+          <label key={lng} className="block text-sm font-semibold text-[#0B1D3A]">{lbl}
+            <input type="text" value={form[`${promptBase}_${lng}`] || ""} onChange={(e) => onChange(`${promptBase}_${lng}`, e.target.value)}
+              className="mt-1 block w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal text-sm"
+              data-testid={`tp-${promptBase}-${lng}`} />
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function AdminTeacherPassword() {
   const { refreshSettings } = useApp();
   const [form, setForm] = useState(EMPTY);
@@ -36,32 +64,6 @@ export default function AdminTeacherPassword() {
     finally { setSaving(false); }
   };
 
-  const Section = ({ title, pwField, promptBase, accent }) => (
-    <div className="rounded-2xl bg-white p-6 border border-[#0B1D3A]/5 shadow-[0_8px_30px_-12px_rgba(11,29,58,0.12)] space-y-4">
-      <div className="flex items-center gap-3">
-        <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl" style={{ background: accent + "18", color: accent }}>
-          <Lock size={18} />
-        </span>
-        <h2 className="font-fredoka text-xl font-bold text-[#0B1D3A]">{title}</h2>
-      </div>
-      <label className="block text-sm font-semibold text-[#0B1D3A]">Senha (deixe em branco para não pedir)
-        <input type="text" value={form[pwField]} onChange={(e) => set(pwField, e.target.value)}
-          placeholder="Sem senha" autoComplete="off"
-          className="mt-1 block w-full max-w-xs px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-mono"
-          data-testid={`tp-${pwField}`} />
-      </label>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {[["pt", "Texto (PT)"], ["br", "Texto (BR)"], ["en", "Texto (EN)"]].map(([lng, lbl]) => (
-          <label key={lng} className="block text-sm font-semibold text-[#0B1D3A]">{lbl}
-            <input type="text" value={form[`${promptBase}_${lng}`]} onChange={(e) => set(`${promptBase}_${lng}`, e.target.value)}
-              className="mt-1 block w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal text-sm"
-              data-testid={`tp-${promptBase}-${lng}`} />
-          </label>
-        ))}
-      </div>
-    </div>
-  );
-
   return (
     <div data-testid="admin-teacher-password">
       <div className="flex items-center gap-3 mb-2">
@@ -74,8 +76,8 @@ export default function AdminTeacherPassword() {
       </p>
 
       <div className="space-y-6 max-w-3xl">
-        <Section title="Quizzes de treino" pwField="teacher_pw_training" promptBase="teacher_pw_prompt_training" accent="#2D9C5A" />
-        <Section title="Quizzes de concurso" pwField="teacher_pw_competition" promptBase="teacher_pw_prompt_competition" accent="#C1121F" />
+        <Section title="Quizzes de treino" pwField="teacher_pw_training" promptBase="teacher_pw_prompt_training" accent="#2D9C5A" form={form} onChange={set} />
+        <Section title="Quizzes de concurso" pwField="teacher_pw_competition" promptBase="teacher_pw_prompt_competition" accent="#C1121F" form={form} onChange={set} />
 
         <button onClick={save} disabled={saving}
           className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#005F73] text-white font-bold disabled:opacity-50"
