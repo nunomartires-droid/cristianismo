@@ -177,9 +177,17 @@ def generate_quiz_sheet_pdf(questions: list, quiz_name: str, lang: str = "pt",
         c.setFont("Helvetica-Bold", 16)
         c.drawString(margin, h - margin - 16, quiz_name or "")
 
-        opts_raw = (q.get("options_en") if lang == "en" else q.get("options_pt")) or []
+        opts_raw = (
+            q.get("options_en") if lang == "en"
+            else (q.get("options_br") or q.get("options_pt")) if lang == "br"
+            else q.get("options_pt")
+        ) or []
         options = [str(o) for o in opts_raw if o and str(o).strip()]
-        question_text = (q.get("question_en") if lang == "en" else q.get("question_pt")) or ""
+        question_text = (
+            q.get("question_en") if lang == "en"
+            else (q.get("question_br") or q.get("question_pt")) if lang == "br"
+            else q.get("question_pt")
+        ) or ""
         image_bytes = q.get("image_bytes")
 
         _draw_left_zone(c, left_x, left_w, content_top, content_bottom, n, len(questions), lang)

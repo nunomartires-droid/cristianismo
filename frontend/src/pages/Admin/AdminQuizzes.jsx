@@ -177,6 +177,9 @@ export default function AdminQuizzes() {
                     <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=pt`} download className="px-2 py-1.5 rounded-md bg-[#FF6B6B]/10 text-[#FF6B6B] hover:bg-[#FF6B6B]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-pt-${q.id}`}>
                       <FileText size={14} /> PT
                     </a>
+                    <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=br`} download className="px-2 py-1.5 rounded-md bg-[#2D9C5A]/10 text-[#2D9C5A] hover:bg-[#2D9C5A]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-br-${q.id}`}>
+                      <FileText size={14} /> BR
+                    </a>
                     <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=en`} download className="px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-en-${q.id}`}>
                       <FileText size={14} /> EN
                     </a>

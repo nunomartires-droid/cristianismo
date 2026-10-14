@@ -116,3 +116,8 @@
 - Ações manuais "Confirmar pagamento" e "Pago" (sobre a transação) também já não enviam credenciais.
 - Ao reverter uma transação para pendente, a flag `payment_confirmed` da inscrição é também removida se não houver outra tx paga.
 - Validado via script `_fulfil_enrollment_payment` com uma inscrição real: ficou `payment_confirmed=True` e `credentials_sent=False`.
+
+## 2026-02-12 — Admin Quizzes: coluna PDF ganha versão BR
+- Adicionado botão **BR** (verde) entre PT e EN na coluna PDF do separador Quizzes.
+- Backend `/api/admin/quizzes/{id}/questions-pdf?lang=br` passa a usar `name_br`/`question_br`/`options_br` com fallback para a versão PT quando não houver conteúdo BR específico.
+- Validado: HTTP 200 e PDF válido nos três idiomas.

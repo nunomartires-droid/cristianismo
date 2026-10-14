@@ -240,7 +240,12 @@ async def admin_questions_pdf(quiz_id: str, request: Request, lang: str = "pt"):
     for q, b in zip(items, results):
         q["image_bytes"] = b
     settings_doc = await get_settings()
-    quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) or ""
+    if lang == "en":
+        quiz_name = quiz.get("name_en") or ""
+    elif lang == "br":
+        quiz_name = quiz.get("name_br") or quiz.get("name_pt") or ""
+    else:
+        quiz_name = quiz.get("name_pt") or ""
     pdf = generate_quiz_sheet_pdf(
         items, quiz_name, lang,
         col_left=settings_doc.get("quiz_col_left", 2),
