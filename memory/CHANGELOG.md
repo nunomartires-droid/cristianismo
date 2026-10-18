@@ -121,3 +121,8 @@
 - Adicionado botão **BR** (verde) entre PT e EN na coluna PDF do separador Quizzes.
 - Backend `/api/admin/quizzes/{id}/questions-pdf?lang=br` passa a usar `name_br`/`question_br`/`options_br` com fallback para a versão PT quando não houver conteúdo BR específico.
 - Validado: HTTP 200 e PDF válido nos três idiomas.
+
+## 2026-02-12 — Admin Inscrições & Pagamentos: data+hora, referência MB e mudança de estado
+- Coluna "Data" passa a mostrar data e hora (`YYYY-MM-DD HH:mm`) em vez de só a data.
+- Coluna "Estado" passa a mostrar também a data/hora em que mudou de estado (`payment_confirmed_at` quando pago, `created_at` da transação quando pendente).
+- Para pagamentos Multibanco (e PIX quando aplicável), a coluna "Estado" exibe a **Entidade e Referência** geradas pela plataforma de pagamento (vindos de `latest_payment.entity`/`latest_payment.reference`).

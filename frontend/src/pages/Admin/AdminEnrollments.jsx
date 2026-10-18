@@ -199,6 +199,14 @@ export default function AdminEnrollments() {
         .join(" · ");
 
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-PT"); } catch { return iso; } };
+  const fmtDateShort = (iso) => {
+    if (!iso) return "";
+    try {
+      const d = new Date(iso);
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch { return iso; }
+  };
 
   return (
     <div data-testid="admin-enrollments-page">
@@ -320,7 +328,7 @@ export default function AdminEnrollments() {
                 <tr key={e.id} className="border-t border-[#0B1D3A]/5 align-top" data-testid={`enroll-row-${e.id}`}>
                   <td className="px-3 py-3"><input type="checkbox" checked={selected.has(e.id)} onChange={() => toggleOne(e.id)} data-testid={`enroll-select-${e.id}`} className="cursor-pointer" /></td>
                   <td className="px-3 py-3 font-mono text-[#005F73] font-semibold whitespace-nowrap" data-testid={`enroll-code-${e.id}`}>{e.code || "—"}</td>
-                  <td className="px-3 py-3 text-[#0B1D3A]/60 whitespace-nowrap">{(e.created_at || "").slice(0, 10)}</td>
+                  <td className="px-3 py-3 text-[#0B1D3A]/60 whitespace-nowrap text-xs">{fmtDateShort(e.created_at)}</td>
                   <td className="px-3 py-3"><div className="font-medium">{e.teacher_name}</div><div className="text-xs text-[#0B1D3A]/50">{e.teacher_email}</div></td>
                   <td className="px-3 py-3"><div>{e.school}</div><div className="text-xs text-[#0B1D3A]/50">{e.class_name}</div></td>
                   <td className="px-3 py-3 text-right font-bold">{e.num_students}</td>
@@ -329,9 +337,20 @@ export default function AdminEnrollments() {
                   <td className="px-3 py-3 text-right font-bold text-[#0B1D3A] whitespace-nowrap">{lp ? money(lp.amount, lp.currency) : <span className="text-[#0B1D3A]/40">—</span>}</td>
                   <td className="px-3 py-3">{lp ? <DocRefCell tx={lp} onSaved={updateDocRef} /> : <span className="text-[#0B1D3A]/40">—</span>}</td>
                   <td className="px-3 py-3">
-                    {isPaid
-                      ? <span className="text-xs px-2 py-1 rounded-full bg-[#2D9C5A]/15 text-[#2D9C5A] font-semibold">Pago</span>
-                      : <span className="text-xs px-2 py-1 rounded-full bg-[#FFC107]/20 text-[#856404] font-semibold">Pendente</span>}
+                    <div className="flex flex-col gap-1">
+                      {isPaid
+                        ? <span className="text-xs px-2 py-1 rounded-full bg-[#2D9C5A]/15 text-[#2D9C5A] font-semibold w-fit">Pago</span>
+                        : <span className="text-xs px-2 py-1 rounded-full bg-[#FFC107]/20 text-[#856404] font-semibold w-fit">Pendente</span>}
+                      {(() => {
+                        const ts = isPaid ? e.payment_confirmed_at : (lp?.created_at || e.created_at);
+                        return ts ? <span className="text-[10px] text-[#0B1D3A]/50 whitespace-nowrap">{fmtDateShort(ts)}</span> : null;
+                      })()}
+                      {lp && (lp.provider === "multibanco" || lp.provider === "pix") && (lp.reference || lp.entity) && (
+                        <span className="text-[10px] font-mono text-[#0B1D3A]/70 leading-tight">
+                          {lp.entity ? <>Ent. <b>{lp.entity}</b> · </> : null}Ref. <b>{lp.reference || "—"}</b>
+                        </span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-3 py-3">
                     {e.credentials_sent
