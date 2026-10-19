@@ -126,3 +126,8 @@
 - Coluna "Data" passa a mostrar data e hora (`YYYY-MM-DD HH:mm`) em vez de só a data.
 - Coluna "Estado" passa a mostrar também a data/hora em que mudou de estado (`payment_confirmed_at` quando pago, `created_at` da transação quando pendente).
 - Para pagamentos Multibanco (e PIX quando aplicável), a coluna "Estado" exibe a **Entidade e Referência** geradas pela plataforma de pagamento (vindos de `latest_payment.entity`/`latest_payment.reference`).
+
+## 2026-02-12 — Fix: sincronização Ifthenpay ignorava MB WAY
+- **Bug**: `_sync_ifthenpay_payments` filtrava apenas `provider ∈ {multibanco, pix}` e excluía `mbway`. Pagamentos MB WAY feitos sem o utilizador voltar à página de pagamento (push PIN confirmado após fecho do browser) ficavam para sempre em "Pendente".
+- **Fix**: adicionado `mbway` ao filtro de sincronização. A verificação usa a mesma API Backoffice `/v2/payments/read` (que lista MB WAY via `orderId`), e como salvaguarda consulta também em tempo real `/spg/payment/mbway/status` pelo `requestId` guardado no `session_id`.
+- A sincronização automática (ciclo ~5 min) e o botão "Sincronizar pagamentos" agora conciliam MB WAY corretamente. Para o pagamento MB WAY feito a 18-10-2026 21:26 em produção, após deploy basta clicar em "Sincronizar pagamentos" (ou aguardar o próximo ciclo) para passar a "Pago".

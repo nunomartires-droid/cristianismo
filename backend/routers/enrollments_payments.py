@@ -998,15 +998,30 @@ async def _sync_stripe_payments() -> int:
 
 
 async def _sync_ifthenpay_payments() -> int:
-    """Mark pending Multibanco/PIX transactions as paid if Ifthenpay confirms them. Returns count fulfilled."""
+    """Mark pending Multibanco/MB WAY/PIX transactions as paid if Ifthenpay confirms them. Returns count fulfilled."""
     if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
         return 0
     pending = await db.payment_transactions.find(
-        {"provider": {"$in": ["multibanco", "pix"]}, "payment_status": "pending"}
+        {"provider": {"$in": ["multibanco", "mbway", "pix"]}, "payment_status": "pending"}
     ).to_list(500)
     fulfilled = 0
     for tx in pending:
-        if await _ifthenpay_is_paid(tx):
+        paid = await _ifthenpay_is_paid(tx)
+        # MB WAY fallback: the Backoffice "read" endpoint sometimes needs more
+        # time to list MB WAY captures. Ask the live status endpoint by requestId.
+        if not paid and tx.get("provider") == "mbway" and tx.get("session_id"):
+            try:
+                async with httpx.AsyncClient(timeout=20) as client:
+                    r = await client.get(
+                        "https://api.ifthenpay.com/spg/payment/mbway/status",
+                        params={"mbWayKey": os.environ.get("IFTHENPAY_MBWAY_KEY", ""),
+                                "requestId": tx["session_id"]},
+                    )
+                data = r.json() if r.content else {}
+                paid = str(data.get("Status", "")) == "000"
+            except Exception as e:
+                logger.warning("MB WAY status fallback failed for %s: %s", tx.get("id"), e)
+        if paid:
             await db.payment_transactions.update_one(
                 {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
             )
