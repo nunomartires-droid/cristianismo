@@ -25,6 +25,9 @@ export default function AdminEnrollments() {
   const [selected, setSelected] = useState(() => new Set());
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all"); // all | paid | pending
+  const [studentsMin, setStudentsMin] = useState("");
+  const [studentsMax, setStudentsMax] = useState("");
+  const [studentsSort, setStudentsSort] = useState(null); // null | "asc" | "desc"
 
   // Pagamento & Resultados config (moved from standalone Payments tab)
   const { settingsRaw: settings, refreshSettings } = useApp();
@@ -70,10 +73,14 @@ export default function AdminEnrollments() {
 
   const filtered = useMemo(() => {
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return items.filter((e) => {
-      // status filter
+    const sMin = studentsMin.trim() === "" ? null : Number(studentsMin);
+    const sMax = studentsMax.trim() === "" ? null : Number(studentsMax);
+    const list = items.filter((e) => {
       if (filter === "paid" && !e.payment_confirmed) return false;
       if (filter === "pending" && e.payment_confirmed) return false;
+      const n = Number(e.num_students || 0);
+      if (sMin !== null && !Number.isNaN(sMin) && n < sMin) return false;
+      if (sMax !== null && !Number.isNaN(sMax) && n > sMax) return false;
       if (terms.length === 0) return true;
       const lp = e.latest_payment || {};
       const hay = [
@@ -86,7 +93,17 @@ export default function AdminEnrollments() {
       ].map((v) => String(v ?? "").toLowerCase()).join(" ");
       return terms.every((t) => hay.includes(t));
     });
-  }, [items, query, filter]);
+    if (studentsSort) {
+      list.sort((a, b) => {
+        const diff = Number(a.num_students || 0) - Number(b.num_students || 0);
+        return studentsSort === "asc" ? diff : -diff;
+      });
+    }
+    return list;
+  }, [items, query, filter, studentsMin, studentsMax, studentsSort]);
+
+  const cycleStudentsSort = () =>
+    setStudentsSort((s) => (s === null ? "asc" : s === "asc" ? "desc" : null));
 
   const toggleOne = (id) => setSelected((prev) => {
     const n = new Set(prev);
@@ -298,6 +315,23 @@ export default function AdminEnrollments() {
           <button onClick={removeAll} disabled={items.length === 0} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-red-600 text-white font-semibold text-sm disabled:opacity-40" data-testid="enroll-delete-all-btn"><Trash2 size={15} /> Todas</button>
         </div>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2 mb-4 text-sm">
+        <span className="text-[#0B1D3A]/60 font-semibold">Alunos:</span>
+        <input type="number" min="0" inputMode="numeric" value={studentsMin} onChange={(e) => setStudentsMin(e.target.value)}
+          placeholder="min" className="w-20 px-2 py-1.5 rounded-md border border-[#0B1D3A]/15 focus:border-[#005F73] outline-none"
+          data-testid="enroll-students-min" />
+        <span className="text-[#0B1D3A]/40">–</span>
+        <input type="number" min="0" inputMode="numeric" value={studentsMax} onChange={(e) => setStudentsMax(e.target.value)}
+          placeholder="max" className="w-20 px-2 py-1.5 rounded-md border border-[#0B1D3A]/15 focus:border-[#005F73] outline-none"
+          data-testid="enroll-students-max" />
+        {(studentsMin !== "" || studentsMax !== "" || studentsSort) && (
+          <button onClick={() => { setStudentsMin(""); setStudentsMax(""); setStudentsSort(null); }}
+            className="text-xs text-[#0B1D3A]/60 hover:text-[#0B1D3A] underline" data-testid="enroll-students-clear">
+            limpar
+          </button>
+        )}
+      </div>
       {query && <p className="text-xs text-[#0B1D3A]/50 mb-3" data-testid="enroll-search-count">{filtered.length} de {items.length} inscrição(ões)</p>}
 
       <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
@@ -309,7 +343,12 @@ export default function AdminEnrollments() {
               <th className="text-left px-3 py-3">Data</th>
               <th className="text-left px-3 py-3">Professor</th>
               <th className="text-left px-3 py-3">Escola / Turma</th>
-              <th className="text-right px-3 py-3">Alunos</th>
+              <th className="text-right px-3 py-3">
+                <button onClick={cycleStudentsSort} className="inline-flex items-center gap-1 font-semibold hover:text-[#0B1D3A]" data-testid="enroll-sort-students" title="Clicar para ordenar">
+                  Alunos
+                  <span className="text-[10px] opacity-70">{studentsSort === "asc" ? "▲" : studentsSort === "desc" ? "▼" : "↕"}</span>
+                </button>
+              </th>
               <th className="text-left px-3 py-3">Concurso</th>
               <th className="text-left px-3 py-3">Método</th>
               <th className="text-right px-3 py-3">Montante</th>
