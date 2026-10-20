@@ -238,6 +238,8 @@ async def admin_list_enrollments(request: Request):
                 "doc_ref": tx.get("doc_ref", ""),
                 "reference": tx.get("reference", ""),
                 "entity": tx.get("entity", ""),
+                "terminal": tx.get("terminal", ""),
+                "transaction_id": tx.get("transaction_id", ""),
                 "created_at": tx.get("created_at"),
             }
         else:
@@ -933,19 +935,20 @@ async def ifthenpay_callback(request: Request):
 
 # ----- Ifthenpay payment polling (no callback required) -----
 
-async def _ifthenpay_is_paid(tx: dict) -> bool:
-    """Query Ifthenpay 'List of Payments' (read-only) to check if a tx was paid.
-    Filtered strictly by our reference/orderId so it never depends on other sites."""
+async def _ifthenpay_lookup(tx: dict) -> Optional[dict]:
+    """Query Ifthenpay 'List of Payments' (read-only) and return the matching paid row
+    (dict with raw provider fields) or None if not yet paid / lookup failed. Replaces the
+    previous boolean helper so callers can also extract Terminal / TransactionId."""
     bo_key = os.environ.get("IFTHENPAY_BACKOFFICE_KEY", "")
     if not bo_key:
-        return False
+        return None
     payload = {"boKey": bo_key}
     if tx.get("reference"):
         payload["reference"] = tx["reference"]
     elif tx.get("ifthenpay_order_id"):
         payload["orderId"] = tx["ifthenpay_order_id"]
     else:
-        return False
+        return None
     try:
         async with httpx.AsyncClient(timeout=25) as client:
             r = await client.post("https://api.ifthenpay.com/v2/payments/read", json=payload)
@@ -954,10 +957,25 @@ async def _ifthenpay_is_paid(tx: dict) -> bool:
             rows = rows.get("payments") or rows.get("Data") or rows.get("data") or []
         for row in rows:
             if row.get("paymentDate") or row.get("PaymentDate"):
-                return True
+                return row
     except Exception as e:
         logger.error("Ifthenpay read error: %s", e)
-    return False
+    return None
+
+
+async def _ifthenpay_is_paid(tx: dict) -> bool:
+    """Backwards-compat boolean wrapper around _ifthenpay_lookup."""
+    return (await _ifthenpay_lookup(tx)) is not None
+
+
+def _row_terminal(row: dict) -> str:
+    return (row.get("terminal") or row.get("Terminal") or row.get("TerminalId")
+            or row.get("terminalId") or "")
+
+
+def _row_tx_id(row: dict) -> str:
+    return (row.get("transactionId") or row.get("TransactionId")
+            or row.get("transaction_id") or row.get("Id") or row.get("id") or "")
 
 
 async def _sync_stripe_payments() -> int:
@@ -998,18 +1016,23 @@ async def _sync_stripe_payments() -> int:
 
 
 async def _sync_ifthenpay_payments() -> int:
-    """Mark pending Multibanco/MB WAY/PIX transactions as paid if Ifthenpay confirms them. Returns count fulfilled."""
+    """Mark pending Multibanco/MB WAY/PIX transactions as paid if Ifthenpay confirms them.
+    Also enriches already-paid transactions missing Terminal / Transaction ID. Returns count newly fulfilled."""
     if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
         return 0
-    pending = await db.payment_transactions.find(
-        {"provider": {"$in": ["multibanco", "mbway", "pix"]}, "payment_status": "pending"}
-    ).to_list(500)
+    # Pending or paid-but-missing-terminal
+    pending = await db.payment_transactions.find({
+        "provider": {"$in": ["multibanco", "mbway", "pix"]},
+        "$or": [
+            {"payment_status": "pending"},
+            {"payment_status": "paid", "terminal": {"$in": [None, ""]}},
+        ],
+    }).to_list(500)
     fulfilled = 0
     for tx in pending:
-        paid = await _ifthenpay_is_paid(tx)
-        # MB WAY fallback: the Backoffice "read" endpoint sometimes needs more
-        # time to list MB WAY captures. Ask the live status endpoint by requestId.
-        if not paid and tx.get("provider") == "mbway" and tx.get("session_id"):
+        row = await _ifthenpay_lookup(tx)
+        # MB WAY fallback: live status endpoint by requestId
+        if row is None and tx.get("provider") == "mbway" and tx.get("session_id"):
             try:
                 async with httpx.AsyncClient(timeout=20) as client:
                     r = await client.get(
@@ -1018,13 +1041,22 @@ async def _sync_ifthenpay_payments() -> int:
                                 "requestId": tx["session_id"]},
                     )
                 data = r.json() if r.content else {}
-                paid = str(data.get("Status", "")) == "000"
+                if str(data.get("Status", "")) == "000":
+                    row = data  # live status; may or may not include terminal / tx id
             except Exception as e:
                 logger.warning("MB WAY status fallback failed for %s: %s", tx.get("id"), e)
-        if paid:
-            await db.payment_transactions.update_one(
-                {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
-            )
+        if row is None:
+            continue
+        update = {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}
+        term = _row_terminal(row)
+        txid = _row_tx_id(row)
+        if term:
+            update["terminal"] = term
+        if txid:
+            update["transaction_id"] = txid
+        was_pending = tx.get("payment_status") != "paid"
+        await db.payment_transactions.update_one({"id": tx["id"]}, {"$set": update})
+        if was_pending:
             await _fulfil_enrollment_payment(tx["enrollment_id"], tx.get("provider", "ifthenpay"),
                                              (tx.get("metadata") or {}).get("lang", "pt"))
             fulfilled += 1

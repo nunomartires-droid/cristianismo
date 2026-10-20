@@ -136,3 +136,10 @@
 - Nova barra com **min / max** para filtrar inscrições pelo nº de alunos.
 - Cabeçalho **"Alunos"** passa a ser clicável e cicla entre não ordenado → ascendente → descendente.
 - Botão "limpar" repõe filtros e ordenação. Validado em preview com 4 inscrições (min=10 → 2 resultados; min=10/max=20 → 1 resultado; sort asc/desc corretos).
+
+## 2026-02-12 — MB WAY: Terminal e ID da transação visíveis no admin
+- O sync Ifthenpay passou a extrair da resposta de `/v2/payments/read` o `Terminal` e o `TransactionId` e persisti-los em `payment_transactions.terminal` / `transaction_id`.
+- O filtro de sincronização também inclui agora transações **já pagas sem Terminal** para enriquecer registos antigos (ex.: pagamentos marcados manualmente como "Pago" antes desta alteração).
+- `_ifthenpay_is_paid` passou a ser um wrapper sobre `_ifthenpay_lookup`, que devolve a linha completa do pagamento.
+- Frontend: para pagamentos `mbway` a coluna "Estado" mostra agora `Term. 9-xxx-MBWAY · ID 201558252305`.
+- Em produção, após deploy, basta clicar em "Sincronizar pagamentos" para enriquecer a inscrição NATALMTICO2ANO-046 e futuras.

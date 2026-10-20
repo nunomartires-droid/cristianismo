@@ -389,6 +389,13 @@ export default function AdminEnrollments() {
                           {lp.entity ? <>Ent. <b>{lp.entity}</b> · </> : null}Ref. <b>{lp.reference || "—"}</b>
                         </span>
                       )}
+                      {lp && lp.provider === "mbway" && (lp.terminal || lp.transaction_id) && (
+                        <span className="text-[10px] font-mono text-[#0B1D3A]/70 leading-tight break-all">
+                          {lp.terminal ? <>Term. <b>{lp.terminal}</b></> : null}
+                          {lp.terminal && lp.transaction_id ? " · " : null}
+                          {lp.transaction_id ? <>ID <b>{lp.transaction_id}</b></> : null}
+                        </span>
+                      )}
                     </div>
                   </td>
                   <td className="px-3 py-3">
