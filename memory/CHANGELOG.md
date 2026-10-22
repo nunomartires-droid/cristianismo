@@ -143,3 +143,8 @@
 - `_ifthenpay_is_paid` passou a ser um wrapper sobre `_ifthenpay_lookup`, que devolve a linha completa do pagamento.
 - Frontend: para pagamentos `mbway` a coluna "Estado" mostra agora `Term. 9-xxx-MBWAY · ID 201558252305`.
 - Em produção, após deploy, basta clicar em "Sincronizar pagamentos" para enriquecer a inscrição NATALMTICO2ANO-046 e futuras.
+
+## 2026-02-12 — Header: botão EN sem bandeira (apenas "EN")
+- A bandeira UK deixou de ser exibida no botão de idioma inglês do header.
+- A verificação passou de `header_lang_en_flag !== false` (default on) para `=== true` (default off). Admin pode voltar a ativar a bandeira EN pelo painel Secções → Idiomas se quiser.
+- Botão PT mantém-se inalterado (bandeira EU/BR conforme variante escolhida).

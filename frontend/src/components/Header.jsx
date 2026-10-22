@@ -224,7 +224,7 @@ export default function Header() {
                 )}
                 {enOn && (
                   <button onClick={() => chooseLang("en")} data-testid="lang-en" className={cls(lang === "en")}>
-                    {hasFlag("en") && <RoundFlag code="gb" size={18} />} {showLabels && (settings.header_lang_en_label ?? "EN")}
+                    {settings.header_lang_en_flag === true && <RoundFlag code="gb" size={18} />} {showLabels && (settings.header_lang_en_label ?? "EN")}
                   </button>
                 )}
               </div>
