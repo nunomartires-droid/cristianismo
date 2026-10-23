@@ -1162,6 +1162,19 @@ async def admin_set_payment_doc_ref(tx_id: str, body: DocRefReq, request: Reques
     return {"ok": True, "doc_ref": (body.doc_ref or "").strip()}
 
 
+@api.put("/admin/enrollments/{enrollment_id}/doc-ref")
+async def admin_set_enrollment_doc_ref(enrollment_id: str, body: DocRefReq, request: Request):
+    """Store an accounting doc reference directly on the enrollment, for cases where
+    there is no payment_transaction (e.g. manually confirmed enrollments)."""
+    await _ensure_admin(request)
+    res = await db.enrollments.update_one(
+        {"id": enrollment_id}, {"$set": {"doc_ref": (body.doc_ref or "").strip()}}
+    )
+    if res.matched_count == 0:
+        raise HTTPException(404, "Inscrição não encontrada")
+    return {"ok": True, "doc_ref": (body.doc_ref or "").strip()}
+
+
 @api.post("/admin/payments/{tx_id}/mark-paid")
 async def admin_mark_payment_paid(tx_id: str, request: Request):
     """Manually mark a transaction as paid when the provider API doesn't reflect a

@@ -148,3 +148,8 @@
 - A bandeira UK deixou de ser exibida no botão de idioma inglês do header.
 - A verificação passou de `header_lang_en_flag !== false` (default on) para `=== true` (default off). Admin pode voltar a ativar a bandeira EN pelo painel Secções → Idiomas se quiser.
 - Botão PT mantém-se inalterado (bandeira EU/BR conforme variante escolhida).
+
+## 2026-02-12 — Doc. editável em todas as linhas (mesmo sem transação)
+- Novo endpoint `PUT /admin/enrollments/{id}/doc-ref` que persiste a referência contabilística diretamente na inscrição, para casos em que não existe transação associada (p.ex. inscrições marcadas manualmente como "Pago").
+- `DocRefCell` passou a receber `url` + `initial` + `onSaved`; a célula renderiza-se sempre, usando a tx quando existe e caindo para o campo da inscrição caso contrário.
+- Pesquisa inclui também `enrollment.doc_ref`. Validado em preview: 4/4 linhas com input; valor sobrevive a reload.

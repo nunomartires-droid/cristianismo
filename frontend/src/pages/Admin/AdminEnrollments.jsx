@@ -89,7 +89,7 @@ export default function AdminEnrollments() {
         e.payment_confirmed ? "pago confirmado" : "pendente",
         e.credentials_sent ? "credenciais enviadas" : "",
         PROVIDER_LABEL[lp.provider] || lp.provider || "",
-        lp.doc_ref || "", lp.reference || "", lp.entity || "",
+        lp.doc_ref || e.doc_ref || "", lp.reference || "", lp.entity || "",
       ].map((v) => String(v ?? "").toLowerCase()).join(" ");
       return terms.every((t) => hay.includes(t));
     });
@@ -198,6 +198,9 @@ export default function AdminEnrollments() {
 
   const updateDocRef = (txId, doc_ref) => setItems((prev) => prev.map((e) =>
     e.latest_payment?.id === txId ? { ...e, latest_payment: { ...e.latest_payment, doc_ref } } : e
+  ));
+  const updateEnrollmentDocRef = (enrId, doc_ref) => setItems((prev) => prev.map((e) =>
+    e.id === enrId ? { ...e, doc_ref } : e
   ));
 
   // Totals by currency (paid)
@@ -374,7 +377,10 @@ export default function AdminEnrollments() {
                   <td className="px-3 py-3">{e.quiz_name_pt}</td>
                   <td className="px-3 py-3 whitespace-nowrap">{lp ? (PROVIDER_LABEL[lp.provider] || lp.provider) : <span className="text-[#0B1D3A]/40">—</span>}</td>
                   <td className="px-3 py-3 text-right font-bold text-[#0B1D3A] whitespace-nowrap">{lp ? money(lp.amount, lp.currency) : <span className="text-[#0B1D3A]/40">—</span>}</td>
-                  <td className="px-3 py-3">{lp ? <DocRefCell tx={lp} onSaved={updateDocRef} /> : <span className="text-[#0B1D3A]/40">—</span>}</td>
+                  <td className="px-3 py-3">{lp
+                    ? <DocRefCell initial={lp.doc_ref || ""} url={`/admin/payments/${lp.id}/doc-ref`} testId={`payment-doc-ref-${lp.id}`} onSaved={(v) => updateDocRef(lp.id, v)} />
+                    : <DocRefCell initial={e.doc_ref || ""} url={`/admin/enrollments/${e.id}/doc-ref`} testId={`enrollment-doc-ref-${e.id}`} onSaved={(v) => updateEnrollmentDocRef(e.id, v)} />
+                  }</td>
                   <td className="px-3 py-3">
                     <div className="flex flex-col gap-1">
                       {isPaid
@@ -426,26 +432,26 @@ export default function AdminEnrollments() {
   );
 }
 
-function DocRefCell({ tx, onSaved }) {
-  const [value, setValue] = useState(tx.doc_ref || "");
+function DocRefCell({ initial, url, testId, onSaved }) {
+  const [value, setValue] = useState(initial || "");
   const [saving, setSaving] = useState(false);
-  useEffect(() => { setValue(tx.doc_ref || ""); }, [tx.doc_ref]);
+  useEffect(() => { setValue(initial || ""); }, [initial]);
   const save = async () => {
     const v = value.trim();
-    if (v === (tx.doc_ref || "")) return;
+    if (v === (initial || "")) return;
     setSaving(true);
     try {
-      await api.put(`/admin/payments/${tx.id}/doc-ref`, { doc_ref: v });
-      onSaved(tx.id, v);
+      await api.put(url, { doc_ref: v });
+      onSaved(v);
       toast.success("Doc. guardado");
-    } catch (_) { toast.error("Erro"); setValue(tx.doc_ref || ""); }
+    } catch (_) { toast.error("Erro"); setValue(initial || ""); }
     finally { setSaving(false); }
   };
   return (
     <input type="text" value={value} onChange={(e) => setValue(e.target.value)}
       onBlur={save} onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }}
       disabled={saving} placeholder="—" title="Doc. contabilístico"
-      data-testid={`payment-doc-ref-${tx.id}`}
+      data-testid={testId}
       className="w-24 px-2 py-1.5 rounded-md border border-[#0B1D3A]/15 focus:border-[#005F73] outline-none text-xs disabled:opacity-50" />
   );
 }
