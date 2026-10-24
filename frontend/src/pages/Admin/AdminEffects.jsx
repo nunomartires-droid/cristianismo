@@ -25,9 +25,26 @@ function IntroPreview({ form, backendUrl, onClose }) {
   const tiltOn = form.intro_tilt_enabled !== false;
   const tiltX = Math.max(-30, Math.min(30, Number(form.intro_tilt_x ?? 4)));
   const tiltY = Math.max(-30, Math.min(30, Number(form.intro_tilt_y ?? -7)));
+  const sizeW = Math.min(100, Math.max(20, Number(form.intro_image_size ?? 86)));
+  const sizeH = Math.min(100, Math.max(20, Number(form.intro_image_height ?? 82)));
+  const fit = form.intro_image_fit || "contain";
+  const imgOpacity = Math.min(1, Math.max(0.1, Number(form.intro_image_opacity ?? 1)));
+  const preset = form.intro_image_preset || "none";
+  const blur = Math.min(20, Math.max(0, Number(form.intro_image_blur ?? 0)));
+  const presetFilter = {
+    none: "", vibrante: "saturate(150%) contrast(110%)", suave: "saturate(85%) brightness(105%)",
+    bw: "grayscale(100%) contrast(105%)", sepia: "sepia(80%) saturate(120%)",
+    noite: "hue-rotate(180deg) saturate(140%) brightness(90%)",
+    sonho: "saturate(120%) brightness(108%) blur(1px)",
+  }[preset] || "";
   const featherMask = `linear-gradient(to right, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%)`;
   const imgStyle = {
     animationDuration: `${animSpeed}s`,
+    "--intro-img-max-w": `${sizeW}vw`,
+    "--intro-img-max-h": `${sizeH}vh`,
+    "--intro-img-fit": fit,
+    "--intro-img-opacity": imgOpacity,
+    filter: `${presetFilter} ${blur > 0 ? `blur(${blur}px)` : ""} drop-shadow(0 0 34px rgba(255,255,255,0.14)) drop-shadow(0 22px 60px rgba(0,0,0,0.5))`.trim(),
     ...(featherOn
       ? { WebkitMaskImage: featherMask, maskImage: featherMask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }
       : { WebkitMaskImage: "none", maskImage: "none" }),
@@ -244,6 +261,54 @@ export default function AdminEffects() {
               <label className="block text-sm font-semibold">Button text (EN)
                 <input value={form.intro_button_text_en ?? "Enter"} onChange={(e) => set("intro_button_text_en", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-button-en" />
               </label>
+            </div>
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4" data-testid="intro-image-controls">
+              <h3 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><ImageIcon size={18} /> Tamanho & efeitos da imagem</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <label className="block text-sm font-semibold">Largura (% do ecrã): <span className="text-[#005F73]">{form.intro_image_size ?? 86}%</span>
+                  <input type="range" min="20" max="100" step="1" value={form.intro_image_size ?? 86}
+                    onChange={(e) => set("intro_image_size", parseInt(e.target.value))}
+                    className="w-full mt-2 accent-[#005F73]" data-testid="intro-image-size" />
+                  <span className="text-xs text-[#0B1D3A]/50 font-normal">100% = ocupa toda a largura do ecrã.</span>
+                </label>
+                <label className="block text-sm font-semibold">Altura máxima (% do ecrã): <span className="text-[#005F73]">{form.intro_image_height ?? 82}%</span>
+                  <input type="range" min="20" max="100" step="1" value={form.intro_image_height ?? 82}
+                    onChange={(e) => set("intro_image_height", parseInt(e.target.value))}
+                    className="w-full mt-2 accent-[#005F73]" data-testid="intro-image-height" />
+                </label>
+                <label className="block text-sm font-semibold">Modo de ajuste
+                  <select value={form.intro_image_fit || "contain"} onChange={(e) => set("intro_image_fit", e.target.value)}
+                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 bg-white" data-testid="intro-image-fit">
+                    <option value="contain">Encaixar (mantém proporção)</option>
+                    <option value="cover">Preencher (corta se preciso)</option>
+                    <option value="fill">Esticar (distorce)</option>
+                  </select>
+                  <span className="text-xs text-[#0B1D3A]/50 font-normal">Para ocupar o ecrã todo escolhe 100% + "Preencher".</span>
+                </label>
+                <label className="block text-sm font-semibold">Opacidade: <span className="text-[#005F73]">{Math.round((form.intro_image_opacity ?? 1) * 100)}%</span>
+                  <input type="range" min="20" max="100" step="1"
+                    value={Math.round((form.intro_image_opacity ?? 1) * 100)}
+                    onChange={(e) => set("intro_image_opacity", parseInt(e.target.value) / 100)}
+                    className="w-full mt-2 accent-[#005F73]" data-testid="intro-image-opacity" />
+                </label>
+                <label className="block text-sm font-semibold">Preset de efeito
+                  <select value={form.intro_image_preset || "none"} onChange={(e) => set("intro_image_preset", e.target.value)}
+                    className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 bg-white" data-testid="intro-image-preset">
+                    <option value="none">Nenhum (original)</option>
+                    <option value="vibrante">Vibrante</option>
+                    <option value="suave">Suave</option>
+                    <option value="bw">Preto & Branco</option>
+                    <option value="sepia">Sépia</option>
+                    <option value="noite">Noite (azul/mágico)</option>
+                    <option value="sonho">Sonho (ligeiramente desfocado)</option>
+                  </select>
+                </label>
+                <label className="block text-sm font-semibold">Desfoque: <span className="text-[#005F73]">{form.intro_image_blur ?? 0}px</span>
+                  <input type="range" min="0" max="12" step="1" value={form.intro_image_blur ?? 0}
+                    onChange={(e) => set("intro_image_blur", parseInt(e.target.value))}
+                    className="w-full mt-2 accent-[#005F73]" data-testid="intro-image-blur" />
+                </label>
+              </div>
             </div>
             <Toggle label="Contornos suaves (desvanecer bordas)" field="intro_feather_enabled" icon={ImageIcon} color="#0EA5E9" testId="toggle-intro-feather" defaultOn />
             {form.intro_feather_enabled !== false && (

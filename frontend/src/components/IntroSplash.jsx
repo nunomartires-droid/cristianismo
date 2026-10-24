@@ -68,9 +68,30 @@ export default function IntroSplash() {
   const tiltOn = settings?.intro_tilt_enabled !== false;
   const tiltX = Math.max(-30, Math.min(30, Number(settings?.intro_tilt_x ?? 4)));
   const tiltY = Math.max(-30, Math.min(30, Number(settings?.intro_tilt_y ?? -7)));
+  // Image sizing + visual effects.
+  const sizeW = Math.min(100, Math.max(20, Number(settings?.intro_image_size ?? 86)));
+  const sizeH = Math.min(100, Math.max(20, Number(settings?.intro_image_height ?? 82)));
+  const fit = settings?.intro_image_fit || "contain";
+  const imgOpacity = Math.min(1, Math.max(0.1, Number(settings?.intro_image_opacity ?? 1)));
+  const preset = settings?.intro_image_preset || "none";
+  const blur = Math.min(20, Math.max(0, Number(settings?.intro_image_blur ?? 0)));
+  const presetFilter = {
+    none: "",
+    vibrante: "saturate(150%) contrast(110%)",
+    suave: "saturate(85%) brightness(105%)",
+    bw: "grayscale(100%) contrast(105%)",
+    sepia: "sepia(80%) saturate(120%)",
+    noite: "hue-rotate(180deg) saturate(140%) brightness(90%)",
+    sonho: "saturate(120%) brightness(108%) blur(1px)",
+  }[preset] || "";
   const featherMask = `linear-gradient(to right, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%)`;
   const imgStyle = {
     animationDuration: `${animSpeed}s`,
+    "--intro-img-max-w": `${sizeW}vw`,
+    "--intro-img-max-h": `${sizeH}vh`,
+    "--intro-img-fit": fit,
+    "--intro-img-opacity": imgOpacity,
+    filter: `${presetFilter} ${blur > 0 ? `blur(${blur}px)` : ""} drop-shadow(0 0 34px rgba(255,255,255,0.14)) drop-shadow(0 22px 60px rgba(0,0,0,0.5))`.trim(),
     ...(featherOn
       ? { WebkitMaskImage: featherMask, maskImage: featherMask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }
       : { WebkitMaskImage: "none", maskImage: "none" }),

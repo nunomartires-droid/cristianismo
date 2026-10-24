@@ -153,3 +153,13 @@
 - Novo endpoint `PUT /admin/enrollments/{id}/doc-ref` que persiste a referência contabilística diretamente na inscrição, para casos em que não existe transação associada (p.ex. inscrições marcadas manualmente como "Pago").
 - `DocRefCell` passou a receber `url` + `initial` + `onSaved`; a célula renderiza-se sempre, usando a tx quando existe e caindo para o campo da inscrição caso contrário.
 - Pesquisa inclui também `enrollment.doc_ref`. Validado em preview: 4/4 linhas com input; valor sobrevive a reload.
+
+## 2026-02-12 — Intro: tamanho, ajuste, opacidade e efeitos especiais da imagem
+- Admin → Efeitos → "Tamanho & efeitos da imagem": novos controlos.
+  - Largura (%) e Altura máxima (%) do ecrã (sliders 20–100).
+  - Modo de ajuste: Encaixar (contain) · Preencher (cover) · Esticar (fill). Para ocupar o ecrã inteiro usar 100% + Preencher.
+  - Opacidade (20–100%).
+  - Preset de efeito: Nenhum · Vibrante · Suave · Preto & Branco · Sépia · Noite · Sonho.
+  - Desfoque (0–12px) somável ao preset.
+- `.intro-img` em `App.css` passou a usar variáveis CSS (`--intro-img-max-w`, `--intro-img-max-h`, `--intro-img-fit`, `--intro-img-opacity`), com os defaults atuais mantidos quando os settings estiverem vazios.
+- Preview em Admin reflete os mesmos efeitos. Backend `/admin/settings` aceita e persiste os campos novos (`extra="allow"` já no modelo).

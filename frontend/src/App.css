@@ -293,9 +293,10 @@ html { scroll-padding-top: 150px; }
 }
 
 .intro-img {
-  max-width: min(86vw, 640px);
-  max-height: 82vh;
-  object-fit: contain;
+  max-width: var(--intro-img-max-w, min(86vw, 640px));
+  max-height: var(--intro-img-max-h, 82vh);
+  object-fit: var(--intro-img-fit, contain);
+  opacity: var(--intro-img-opacity, 1);
   border-radius: 24px;
   /* Feather all four edges so the photo melts softly into the dark overlay
      instead of showing a hard rectangular border. */
