@@ -163,3 +163,10 @@
   - Desfoque (0–12px) somável ao preset.
 - `.intro-img` em `App.css` passou a usar variáveis CSS (`--intro-img-max-w`, `--intro-img-max-h`, `--intro-img-fit`, `--intro-img-opacity`), com os defaults atuais mantidos quando os settings estiverem vazios.
 - Preview em Admin reflete os mesmos efeitos. Backend `/admin/settings` aceita e persiste os campos novos (`extra="allow"` já no modelo).
+
+## 2026-02-12 — Intro: modo "fundo em ecrã inteiro"
+- Novo toggle em Admin → Efeitos → "Tamanho & efeitos da imagem": "Usar imagem como fundo em ecrã inteiro".
+- Quando ligado: `.intro-splash` recebe `.intro-fullbg`; a imagem passa a `position:absolute; inset:0; 100% × 100%; sem border-radius; z-index:0`.
+- Os botões de idioma, a caption e o botão de entrada ficam com `position: relative; z-index: 3` (sobrepõem o fundo).
+- O preview no Admin aplica a mesma classe. Para evitar barras laterais, basta o utilizador escolher "Preencher" no modo de ajuste.
+- Testado em preview a 1920×800: fundo cobre o viewport e botões PT/EN sobrepostos a y=667.

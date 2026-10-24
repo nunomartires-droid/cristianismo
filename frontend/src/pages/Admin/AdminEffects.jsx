@@ -51,7 +51,7 @@ function IntroPreview({ form, backendUrl, onClose }) {
   };
   const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none" };
   return (
-    <div className="intro-splash" style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
+    <div className={`intro-splash ${form.intro_image_fullbg === true ? "intro-fullbg" : ""}`} style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
       <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="intro-preview-close"
         className="absolute top-5 right-5 z-[5] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 text-[#0B1D3A] font-bold shadow-lg">
         <X size={16} /> Fechar pré-visualização
@@ -264,6 +264,13 @@ export default function AdminEffects() {
             </div>
             <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4" data-testid="intro-image-controls">
               <h3 className="font-outfit font-bold text-[#0B1D3A] flex items-center gap-2"><ImageIcon size={18} /> Tamanho & efeitos da imagem</h3>
+              <label className="flex items-center gap-3 text-sm font-semibold cursor-pointer select-none">
+                <input type="checkbox" checked={form.intro_image_fullbg === true}
+                  onChange={(e) => set("intro_image_fullbg", e.target.checked)}
+                  className="h-5 w-5 accent-[#005F73]" data-testid="intro-image-fullbg" />
+                Usar imagem como fundo em ecrã inteiro
+                <span className="font-normal text-xs text-[#0B1D3A]/50">(ignora Largura/Altura; botões de idioma ficam por cima)</span>
+              </label>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <label className="block text-sm font-semibold">Largura (% do ecrã): <span className="text-[#005F73]">{form.intro_image_size ?? 86}%</span>
                   <input type="range" min="20" max="100" step="1" value={form.intro_image_size ?? 86}

@@ -154,6 +154,7 @@ export default function IntroSplash() {
     return () => clearTimeout(t);
   }, [exiting]);
 
+  const fullBg = settings?.intro_image_fullbg === true;
   if (!show) return null;
 
   const dismiss = () => setExiting(true);
@@ -164,7 +165,7 @@ export default function IntroSplash() {
 
   return (
     <div
-      className={`intro-splash ${exiting ? "intro-overlay-out" : ""}`}
+      className={`intro-splash ${fullBg ? "intro-fullbg" : ""} ${exiting ? "intro-overlay-out" : ""}`}
       style={{ background: hexToRgba(overlayColor, overlay) }}
       onClick={languageSelect ? undefined : dismiss}
       data-testid="intro-splash"

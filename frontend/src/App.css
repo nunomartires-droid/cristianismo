@@ -292,6 +292,30 @@ html { scroll-padding-top: 150px; }
   .intro-img-frame { transform: perspective(1100px) rotateX(3deg) rotateY(-4deg); }
 }
 
+/* Full-screen background mode: image becomes a backdrop and the language
+   buttons / caption are rendered on top of it. */
+.intro-splash.intro-fullbg .intro-img-frame {
+  position: absolute;
+  inset: 0;
+  transform: none;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+.intro-splash.intro-fullbg .intro-img {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: var(--intro-img-fit, cover);
+  border-radius: 0;
+}
+.intro-splash.intro-fullbg .intro-lang-wrap,
+.intro-splash.intro-fullbg .intro-rays,
+.intro-splash.intro-fullbg .intro-enter-btn,
+.intro-splash.intro-fullbg .intro-caption { position: relative; z-index: 3; }
+
 .intro-img {
   max-width: var(--intro-img-max-w, min(86vw, 640px));
   max-height: var(--intro-img-max-h, 82vh);
