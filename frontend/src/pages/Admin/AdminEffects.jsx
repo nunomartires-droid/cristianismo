@@ -31,25 +31,37 @@ function IntroPreview({ form, backendUrl, onClose }) {
   const imgOpacity = Math.min(1, Math.max(0.1, Number(form.intro_image_opacity ?? 1)));
   const preset = form.intro_image_preset || "none";
   const blur = Math.min(20, Math.max(0, Number(form.intro_image_blur ?? 0)));
-  const presetFilter = {
+  const fullBg = form.intro_image_fullbg === true;
+  const effSizeW = fullBg ? 100 : sizeW;
+  const effSizeH = fullBg ? 100 : sizeH;
+  const effFit = fullBg ? "cover" : fit;
+  const presetFilter = ({
     none: "", vibrante: "saturate(150%) contrast(110%)", suave: "saturate(85%) brightness(105%)",
     bw: "grayscale(100%) contrast(105%)", sepia: "sepia(80%) saturate(120%)",
     noite: "hue-rotate(180deg) saturate(140%) brightness(90%)",
     sonho: "saturate(120%) brightness(108%) blur(1px)",
-  }[preset] || "";
+    quente: "sepia(30%) saturate(140%) hue-rotate(-10deg) brightness(105%)",
+    frio: "hue-rotate(190deg) saturate(130%) brightness(95%)",
+    neon: "saturate(200%) contrast(130%) brightness(110%)",
+    retro: "sepia(60%) contrast(115%) saturate(130%) hue-rotate(-20deg)",
+    cinema: "contrast(125%) saturate(120%) brightness(92%)",
+    aurora: "hue-rotate(80deg) saturate(170%) brightness(105%)",
+    oculto: "brightness(60%) contrast(130%) saturate(130%)",
+    inverso: "invert(100%)",
+    pastel: "saturate(70%) brightness(110%) contrast(90%)",
+  })[preset] || "";
   const featherMask = `linear-gradient(to right, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%)`;
   const imgStyle = {
     animationDuration: `${animSpeed}s`,
-    "--intro-img-max-w": `${sizeW}vw`,
-    "--intro-img-max-h": `${sizeH}vh`,
-    "--intro-img-fit": fit,
-    "--intro-img-opacity": imgOpacity,
+    "--intro-img-max-w": `${effSizeW}vw`,
+    "--intro-img-max-h": `${effSizeH}vh`,
+    "--intro-img-fit": effFit,
     filter: `${presetFilter} ${blur > 0 ? `blur(${blur}px)` : ""} drop-shadow(0 0 34px rgba(255,255,255,0.14)) drop-shadow(0 22px 60px rgba(0,0,0,0.5))`.trim(),
     ...(featherOn
       ? { WebkitMaskImage: featherMask, maskImage: featherMask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }
       : { WebkitMaskImage: "none", maskImage: "none" }),
   };
-  const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none" };
+  const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none", opacity: imgOpacity };
   return (
     <div className={`intro-splash ${form.intro_image_fullbg === true ? "intro-fullbg" : ""}`} style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
       <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="intro-preview-close"
@@ -304,10 +316,19 @@ export default function AdminEffects() {
                     <option value="none">Nenhum (original)</option>
                     <option value="vibrante">Vibrante</option>
                     <option value="suave">Suave</option>
+                    <option value="pastel">Pastel</option>
+                    <option value="neon">Néon</option>
+                    <option value="cinema">Cinema</option>
+                    <option value="quente">Quente (dourado)</option>
+                    <option value="frio">Frio (gelado)</option>
+                    <option value="aurora">Aurora boreal</option>
+                    <option value="noite">Noite (azul mágico)</option>
+                    <option value="oculto">Oculto (escurecido)</option>
+                    <option value="sonho">Sonho (desfocado)</option>
+                    <option value="retro">Retro</option>
                     <option value="bw">Preto & Branco</option>
                     <option value="sepia">Sépia</option>
-                    <option value="noite">Noite (azul/mágico)</option>
-                    <option value="sonho">Sonho (ligeiramente desfocado)</option>
+                    <option value="inverso">Inverso</option>
                   </select>
                 </label>
                 <label className="block text-sm font-semibold">Desfoque: <span className="text-[#005F73]">{form.intro_image_blur ?? 0}px</span>

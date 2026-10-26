@@ -170,3 +170,9 @@
 - Os botões de idioma, a caption e o botão de entrada ficam com `position: relative; z-index: 3` (sobrepõem o fundo).
 - O preview no Admin aplica a mesma classe. Para evitar barras laterais, basta o utilizador escolher "Preencher" no modo de ajuste.
 - Testado em preview a 1920×800: fundo cobre o viewport e botões PT/EN sobrepostos a y=667.
+
+## 2026-02-12 — Intro: fundo auto-ajusta, opacidade funcional, mais efeitos
+- Em modo "fundo em ecrã inteiro" a imagem passa a forçar `width/height: 100%` + `object-fit: cover` automaticamente, ignorando Largura/Altura/Ajuste (eliminando o passo "escolher Preencher").
+- **Opacidade** passou a ser aplicada no wrapper `.intro-img-frame` em vez da `<img>` — as keyframes `intro-fade-in/zoom-in/drop` terminavam com `opacity:1` e anulavam o valor configurado. Validado em preview: `parentOp: 0.4` com `imgOp: 1`.
+- Adicionados presets de efeito: **Pastel, Néon, Cinema, Quente (dourado), Frio (gelado), Aurora boreal, Oculto, Retro, Inverso** (totalizando 15 presets).
+- Preview no Admin recebe a mesma classe `.intro-fullbg` e os novos presets.

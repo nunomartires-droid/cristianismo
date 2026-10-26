@@ -75,7 +75,12 @@ export default function IntroSplash() {
   const imgOpacity = Math.min(1, Math.max(0.1, Number(settings?.intro_image_opacity ?? 1)));
   const preset = settings?.intro_image_preset || "none";
   const blur = Math.min(20, Math.max(0, Number(settings?.intro_image_blur ?? 0)));
-  const presetFilter = {
+  const fullBg = settings?.intro_image_fullbg === true;
+  // In full-screen background mode, size/fit are forced for a true edge-to-edge fit.
+  const effSizeW = fullBg ? 100 : sizeW;
+  const effSizeH = fullBg ? 100 : sizeH;
+  const effFit = fullBg ? "cover" : fit;
+  const presetFilter = ({
     none: "",
     vibrante: "saturate(150%) contrast(110%)",
     suave: "saturate(85%) brightness(105%)",
@@ -83,20 +88,28 @@ export default function IntroSplash() {
     sepia: "sepia(80%) saturate(120%)",
     noite: "hue-rotate(180deg) saturate(140%) brightness(90%)",
     sonho: "saturate(120%) brightness(108%) blur(1px)",
-  }[preset] || "";
+    quente: "sepia(30%) saturate(140%) hue-rotate(-10deg) brightness(105%)",
+    frio: "hue-rotate(190deg) saturate(130%) brightness(95%)",
+    neon: "saturate(200%) contrast(130%) brightness(110%)",
+    retro: "sepia(60%) contrast(115%) saturate(130%) hue-rotate(-20deg)",
+    cinema: "contrast(125%) saturate(120%) brightness(92%)",
+    aurora: "hue-rotate(80deg) saturate(170%) brightness(105%)",
+    oculto: "brightness(60%) contrast(130%) saturate(130%)",
+    inverso: "invert(100%)",
+    pastel: "saturate(70%) brightness(110%) contrast(90%)",
+  })[preset] || "";
   const featherMask = `linear-gradient(to right, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 ${featherAmt}%, #000 ${100 - featherAmt}%, transparent 100%)`;
   const imgStyle = {
     animationDuration: `${animSpeed}s`,
-    "--intro-img-max-w": `${sizeW}vw`,
-    "--intro-img-max-h": `${sizeH}vh`,
-    "--intro-img-fit": fit,
-    "--intro-img-opacity": imgOpacity,
+    "--intro-img-max-w": `${effSizeW}vw`,
+    "--intro-img-max-h": `${effSizeH}vh`,
+    "--intro-img-fit": effFit,
     filter: `${presetFilter} ${blur > 0 ? `blur(${blur}px)` : ""} drop-shadow(0 0 34px rgba(255,255,255,0.14)) drop-shadow(0 22px 60px rgba(0,0,0,0.5))`.trim(),
     ...(featherOn
       ? { WebkitMaskImage: featherMask, maskImage: featherMask, WebkitMaskComposite: "source-in", maskComposite: "intersect" }
       : { WebkitMaskImage: "none", maskImage: "none" }),
   };
-  const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none" };
+  const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none", opacity: imgOpacity };
 
   const [show, setShow] = useState(false);
   const [exiting, setExiting] = useState(false);
@@ -154,7 +167,6 @@ export default function IntroSplash() {
     return () => clearTimeout(t);
   }, [exiting]);
 
-  const fullBg = settings?.intro_image_fullbg === true;
   if (!show) return null;
 
   const dismiss = () => setExiting(true);
