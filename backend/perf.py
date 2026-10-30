@@ -1,0 +1,203 @@
+"""Lightweight performance monitoring: per-worker sliding window of /api/* requests
++ system (CPU/mem) snapshot + rate-limit counter + sustained-overload email alerts.
+
+Kept in-process (per worker, per pod): under auto-scaling each worker reports
+its own slice; the admin UI aggregates visually.
+"""
+import asyncio
+import os
+import time
+from collections import deque
+from typing import Deque, Tuple, Optional
+
+import psutil
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp
+
+from core import logger, db, _now_iso
+
+# ---------- Request window --------------------------------------------------
+# Each entry: (monotonic_time, duration_ms, status_code)
+_WINDOW_SEC = 300  # 5 minutes
+_requests: Deque[Tuple[float, float, int]] = deque()
+_rate_limited: Deque[float] = deque()  # timestamps of 429 responses
+
+_process = psutil.Process(os.getpid())
+
+
+class PerfMiddleware(BaseHTTPMiddleware):
+    """Record every /api/* request latency and status into the sliding window."""
+
+    async def dispatch(self, request, call_next):
+        path = request.url.path
+        if not path.startswith("/api"):
+            return await call_next(request)
+        t0 = time.monotonic()
+        status = 500
+        try:
+            response = await call_next(request)
+            status = response.status_code
+            return response
+        finally:
+            dur = (time.monotonic() - t0) * 1000.0
+            now = time.monotonic()
+            _requests.append((now, dur, status))
+            if status == 429:
+                _rate_limited.append(now)
+            # Trim both windows
+            cutoff = now - _WINDOW_SEC
+            while _requests and _requests[0][0] < cutoff:
+                _requests.popleft()
+            while _rate_limited and _rate_limited[0] < cutoff:
+                _rate_limited.popleft()
+
+
+def _slice(secs: int) -> list:
+    """Return request entries from the last `secs` seconds."""
+    cutoff = time.monotonic() - secs
+    return [r for r in _requests if r[0] >= cutoff]
+
+
+def _percentile(values, p):
+    if not values:
+        return 0.0
+    values = sorted(values)
+    k = max(0, min(len(values) - 1, int(round((p / 100.0) * (len(values) - 1)))))
+    return values[k]
+
+
+def snapshot() -> dict:
+    """Compact perf snapshot for the admin UI (safe to serve many times/sec)."""
+    now = time.monotonic()
+
+    def stats_for(secs: int) -> dict:
+        rows = _slice(secs)
+        if not rows:
+            return {"count": 0, "rps": 0.0, "p50_ms": 0.0, "p95_ms": 0.0, "p99_ms": 0.0,
+                    "ok": 0, "client_err": 0, "server_err": 0, "rate_limited": 0}
+        durs = [r[1] for r in rows]
+        ok = sum(1 for r in rows if 200 <= r[2] < 400)
+        c4 = sum(1 for r in rows if 400 <= r[2] < 500 and r[2] != 429)
+        s5 = sum(1 for r in rows if r[2] >= 500)
+        rl = sum(1 for r in rows if r[2] == 429)
+        return {
+            "count": len(rows),
+            "rps": round(len(rows) / secs, 2),
+            "p50_ms": round(_percentile(durs, 50), 1),
+            "p95_ms": round(_percentile(durs, 95), 1),
+            "p99_ms": round(_percentile(durs, 99), 1),
+            "ok": ok, "client_err": c4, "server_err": s5, "rate_limited": rl,
+        }
+
+    cpu = _process.cpu_percent(interval=None)  # non-blocking since first warmup
+    mem_info = _process.memory_info()
+    vm = psutil.virtual_memory()
+    try:
+        load1, _, _ = os.getloadavg()
+    except Exception:
+        load1 = 0.0
+
+    return {
+        "pid": _process.pid,
+        "uptime_s": int(now),
+        "system": {
+            "cpu_percent": round(cpu, 1),
+            "mem_percent": round(vm.percent, 1),
+            "process_rss_mb": round(mem_info.rss / (1024 * 1024), 1),
+            "load_avg_1m": round(load1, 2),
+        },
+        "requests": {
+            "last_1m": stats_for(60),
+            "last_5m": stats_for(300),
+        },
+    }
+
+
+# ---------- Sustained overload alerts --------------------------------------
+# Monitor CPU and p95 latency; if sustained above threshold for ALERT_HOLD_SEC,
+# write a row into db.alerts and email the admin. One email per 30 min per rule.
+
+ALERT_CPU_PCT = 80.0
+ALERT_P95_MS = 500.0
+ALERT_HOLD_SEC = 120
+ALERT_COOLDOWN_SEC = 30 * 60
+
+_alert_first_hit = {}  # rule -> monotonic timestamp when first exceeded
+_alert_last_email = {}  # rule -> monotonic timestamp of last email sent
+
+
+async def _maybe_alert(rule: str, title: str, detail: str):
+    now = time.monotonic()
+    first = _alert_first_hit.setdefault(rule, now)
+    if now - first < ALERT_HOLD_SEC:
+        return  # not sustained yet
+    last_email = _alert_last_email.get(rule, 0)
+    if now - last_email < ALERT_COOLDOWN_SEC:
+        return
+    _alert_last_email[rule] = now
+    row = {
+        "id": f"perf-{int(time.time())}-{rule}",
+        "rule": rule,
+        "title": title,
+        "detail": detail,
+        "created_at": _now_iso(),
+    }
+    try:
+        await db.alerts.insert_one(row)
+    except Exception as e:
+        logger.warning("alerts insert failed: %s", e)
+    # Fire-and-forget email.
+    try:
+        from email_service import send_email  # local import to avoid import cycle at startup
+        to = os.environ.get("ALERT_EMAIL", "").strip() or "admin@natalmatico.pt"
+        subject = f"[NATALMÁTICO] {title}"
+        html = (
+            f"<p><strong>{title}</strong></p>"
+            f"<p>{detail}</p>"
+            f"<p>Verifica Admin → Health &amp; Métricas → <em>Performance ao vivo</em>.</p>"
+            f"<hr><p style='color:#888;font-size:12px'>Alerta automático · {row['created_at']}</p>"
+        )
+        send_email(to, subject, html, body_text=f"{title}\n\n{detail}", lang="pt")
+    except Exception as e:
+        logger.warning("alert email failed: %s", e)
+
+
+def _clear_alert(rule: str):
+    _alert_first_hit.pop(rule, None)
+
+
+async def alerts_loop():
+    """Check thresholds every 15s. Warm up psutil's cpu_percent once."""
+    _process.cpu_percent(interval=None)
+    await asyncio.sleep(2)
+    while True:
+        try:
+            snap = snapshot()
+            cpu = snap["system"]["cpu_percent"]
+            p95 = snap["requests"]["last_1m"]["p95_ms"]
+            if cpu >= ALERT_CPU_PCT:
+                await _maybe_alert("cpu", f"CPU elevado ({cpu}%)",
+                                   f"CPU acima de {ALERT_CPU_PCT}% durante mais de {ALERT_HOLD_SEC}s "
+                                   f"neste worker. Considera subir de tier ou aumentar réplicas.")
+            else:
+                _clear_alert("cpu")
+            if p95 >= ALERT_P95_MS:
+                await _maybe_alert("p95", f"Latência elevada (p95 {p95} ms)",
+                                   f"p95 do último minuto acima de {ALERT_P95_MS} ms durante mais de "
+                                   f"{ALERT_HOLD_SEC}s. Investiga queries lentas ou aumenta réplicas.")
+            else:
+                _clear_alert("p95")
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            logger.warning("alerts_loop error: %s", e)
+        await asyncio.sleep(15)
+
+
+async def recent_alerts(limit: int = 10) -> list:
+    docs = await db.alerts.find({}, {"_id": 0}).sort("created_at", -1).to_list(limit)
+    return docs
+
+
+__all__ = ["PerfMiddleware", "snapshot", "alerts_loop", "recent_alerts",
+           "ALERT_CPU_PCT", "ALERT_P95_MS"]

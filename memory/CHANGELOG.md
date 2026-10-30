@@ -188,3 +188,10 @@
 - `_sync_ifthenpay_payments` limitado a 30 pending + 15 "paid sem terminal" por ciclo (antes: até 500 em bloco).
 - Pool do MongoDB reduzido para `maxPoolSize=50` / `minPoolSize=5` por pod (antes: 200/10). Com 8 pods no pico passa de potenciais 1600 para 400 ligações, dentro do limite dos planos Atlas standard.
 - Motivo: deployer_agent reportou POSTs a /v2/payments/read a cada ~180 ms durante o ciclo, saturando o único worker/pod.
+
+## 2026-02-12 — Admin → Health & Métricas: Performance ao vivo + alertas sustentados
+- Novo `backend/perf.py`: middleware `PerfMiddleware` regista cada /api/* num janela deslizante de 5 min por worker (duração + status). Snapshot inclui CPU%, memória %, RSS, load average, pedidos/seg, p50/p95/p99, 2xx/4xx/5xx/429.
+- Novo endpoint `GET /api/admin/perf` com pool do Mongo (ligações ativas) e limites/alertas.
+- `alerts_loop`: verifica a cada 15 s se CPU ≥ 80% ou p95 ≥ 500 ms de forma **sustentada (≥ 2 min)**. Em caso afirmativo escreve em `db.alerts` e envia email para `ALERT_EMAIL` (ou `admin@natalmatico.pt`) com cooldown de 30 min por regra.
+- Frontend: nova secção "Performance ao vivo" em Admin → Health & Métricas com 4 cards (CPU/Memória/RPS/p95), 4 cards (2xx/4xx/5xx/429), banner de recomendação automática e tabela dos 10 alertas mais recentes. Testado em preview: CPU 23.8%, Memória 53.8%, p95 43.9 ms, status "Saudável".
+- `psutil==7.2.2` adicionado a `requirements.txt`.

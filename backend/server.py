@@ -41,7 +41,9 @@ from routers import email_templates as _r_email_templates  # noqa: E402,F401
 from routers import health as _r_health  # noqa: E402,F401
 from routers import test_zone as _r_test_zone  # noqa: E402,F401
 from routers import play as _r_play  # noqa: E402,F401
+from routers import perf_api as _r_perf  # noqa: E402,F401
 from routers.enrollments_payments import _ifthenpay_poll_loop  # noqa: E402
+from perf import PerfMiddleware, alerts_loop  # noqa: E402
 
 
 # ============= STARTUP =============
@@ -154,6 +156,8 @@ async def on_startup():
     init_storage()
     # Start Ifthenpay payment poller (Multibanco/PIX confirmation without callback)
     asyncio.create_task(_ifthenpay_poll_loop())
+    # Start sustained-overload alert checker (CPU/latency)
+    asyncio.create_task(alerts_loop())
     logger.info("Startup complete")
 
 
@@ -163,6 +167,9 @@ async def on_shutdown():
 
 
 app.include_router(api)
+
+# Perf monitoring middleware (adds <0.2ms/req; stores a 5-min sliding window per worker).
+app.add_middleware(PerfMiddleware)
 
 app.add_middleware(
     CORSMiddleware,

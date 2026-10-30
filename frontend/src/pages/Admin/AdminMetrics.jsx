@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import api from "../../lib/api";
-import { Activity, Database, Users, ListChecks, Clock, RefreshCw, AlertTriangle } from "lucide-react";
+import { Activity, Database, Users, ListChecks, Clock, RefreshCw, AlertTriangle, Cpu, HardDrive, Gauge, BellRing } from "lucide-react";
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
 
 const fmtSec = (s) => (s == null ? "—" : `${Number(s).toFixed(1)}s`);
@@ -39,14 +39,19 @@ const StatCard = ({ icon: Icon, label, value, sub, color, testid, level }) => {
 
 export default function AdminMetrics() {
   const [data, setData] = useState(null);
+  const [perf, setPerf] = useState(null);
   const [err, setErr] = useState("");
   const [auto, setAuto] = useState(true);
   const [updatedAt, setUpdatedAt] = useState(null);
 
   const load = useCallback(async () => {
     try {
-      const r = await api.get("/admin/metrics");
-      setData(r.data);
+      const [r1, r2] = await Promise.all([
+        api.get("/admin/metrics"),
+        api.get("/admin/perf").catch(() => ({ data: null })),
+      ]);
+      setData(r1.data);
+      setPerf(r2.data);
       setErr("");
       setUpdatedAt(new Date());
     } catch (e) {
@@ -139,6 +144,91 @@ export default function AdminMetrics() {
             <StatCard testid="metric-total-quizzes" icon={ListChecks} color="text-[#FFB703]"
               label="Quizzes" value={data.totals.quizzes} />
           </div>
+
+          {perf && (() => {
+            const cpu = perf.system?.cpu_percent ?? 0;
+            const mem = perf.system?.mem_percent ?? 0;
+            const p95 = perf.requests?.last_1m?.p95_ms ?? 0;
+            const rps = perf.requests?.last_1m?.rps ?? 0;
+            const err5m = (perf.requests?.last_5m?.server_err ?? 0);
+            const rl5m = (perf.requests?.last_5m?.rate_limited ?? 0);
+            const cpuLv = levelOf(cpu, 65, 80);
+            const memLv = levelOf(mem, 70, 85);
+            const p95Lv = levelOf(p95, 300, 500);
+            const alerts = perf.alerts?.recent || [];
+            const rec = (cpuLv === "crit" || p95Lv === "crit")
+              ? "⚠️ Sobrecarga sustentada — recomendo subir de tier ou aumentar réplicas (HPA) antes do pico."
+              : (cpuLv === "warn" || p95Lv === "warn")
+              ? "ℹ️ Carga a aproximar-se do limite do tier atual. Monitoriza nos próximos minutos."
+              : "✅ Dentro de margens saudáveis.";
+            return (
+              <>
+                <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                  <h2 className="font-outfit font-bold text-[#0B1D3A]">Performance ao vivo</h2>
+                  <span className="text-xs text-[#0B1D3A]/50">Processo pid {perf.pid} · janela 5 min</span>
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                  <StatCard testid="perf-cpu" icon={Cpu} color="text-[#005F73]" level={cpuLv}
+                    label="CPU" value={`${cpu}%`} sub="Carga do worker" />
+                  <StatCard testid="perf-mem" icon={HardDrive} color="text-[#7C3AED]" level={memLv}
+                    label="Memória" value={`${mem}%`} sub={`${perf.system?.process_rss_mb ?? 0} MB RSS`} />
+                  <StatCard testid="perf-rps" icon={Activity} color="text-[#FF6B6B]"
+                    label="Pedidos/seg (1 min)" value={rps.toFixed(2)} sub={`${perf.requests?.last_1m?.count ?? 0} req / 1 min`} />
+                  <StatCard testid="perf-p95" icon={Gauge} color="text-[#FFB703]" level={p95Lv}
+                    label="Latência p95 (1 min)" value={`${p95} ms`} sub={`p99 ${perf.requests?.last_1m?.p99_ms ?? 0} ms`} />
+                </div>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+                  <StatCard testid="perf-ok" icon={Activity} color="text-[#2D6A4F]"
+                    label="2xx (5 min)" value={perf.requests?.last_5m?.ok ?? 0} />
+                  <StatCard testid="perf-4xx" icon={AlertTriangle} color="text-[#FF9F1C]"
+                    label="4xx (5 min)" value={perf.requests?.last_5m?.client_err ?? 0} />
+                  <StatCard testid="perf-5xx" icon={AlertTriangle} color="text-[#E63946]" level={err5m > 0 ? "warn" : "ok"}
+                    label="5xx (5 min)" value={err5m} />
+                  <StatCard testid="perf-429" icon={BellRing} color="text-[#0B1D3A]"
+                    label="Bloqueios (429, 5 min)" value={rl5m} sub="Pedidos travados pelo rate-limit" />
+                </div>
+                <div className={`rounded-xl px-4 py-3 mb-6 text-sm font-medium ${
+                  cpuLv === "crit" || p95Lv === "crit" ? "bg-[#E63946]/10 text-[#E63946] border border-[#E63946]/30"
+                  : cpuLv === "warn" || p95Lv === "warn" ? "bg-[#FF9F1C]/12 text-[#B26A00] border border-[#FF9F1C]/30"
+                  : "bg-[#2D6A4F]/8 text-[#2D6A4F] border border-[#2D6A4F]/25"}`}
+                     data-testid="perf-recommendation">
+                  {rec}
+                </div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h2 className="font-outfit font-bold text-[#0B1D3A]">Alertas recentes</h2>
+                  <span className="text-xs text-[#0B1D3A]/50">
+                    Limites: CPU &gt; {perf.alerts?.cpu_threshold_pct}% · p95 &gt; {perf.alerts?.p95_threshold_ms} ms (sustentado &ge; 2 min)
+                  </span>
+                </div>
+                <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-hidden mb-8" data-testid="perf-alerts-list">
+                  {alerts.length === 0 ? (
+                    <p className="px-4 py-6 text-[#0B1D3A]/40 text-sm">Sem alertas registados.</p>
+                  ) : (
+                    <table className="w-full text-sm">
+                      <thead className="bg-[#0B1D3A]/[0.03] text-[#0B1D3A]/60 text-left">
+                        <tr>
+                          <th className="px-4 py-2 font-semibold">Data</th>
+                          <th className="px-4 py-2 font-semibold">Regra</th>
+                          <th className="px-4 py-2 font-semibold">Título</th>
+                          <th className="px-4 py-2 font-semibold">Detalhe</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {alerts.map((a) => (
+                          <tr key={a.id} className="border-t border-[#0B1D3A]/5" data-testid={`perf-alert-${a.id}`}>
+                            <td className="px-4 py-2 whitespace-nowrap text-[#0B1D3A]/70 text-xs tabular-nums">{(a.created_at || "").replace("T", " ").slice(0, 19)}</td>
+                            <td className="px-4 py-2 text-xs"><span className="px-2 py-0.5 rounded-full bg-[#0B1D3A]/5 text-[#0B1D3A]/70 uppercase">{a.rule}</span></td>
+                            <td className="px-4 py-2 font-semibold text-[#0B1D3A]">{a.title}</td>
+                            <td className="px-4 py-2 text-[#0B1D3A]/70">{a.detail}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              </>
+            );
+          })()}
 
           <h2 className="font-outfit font-bold text-[#0B1D3A] mb-3">Submissões nas últimas 24 h (por hora)</h2>
           <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-4 mb-8" data-testid="metrics-timeline-chart">
