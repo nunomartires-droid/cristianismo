@@ -176,3 +176,9 @@
 - **Opacidade** passou a ser aplicada no wrapper `.intro-img-frame` em vez da `<img>` — as keyframes `intro-fade-in/zoom-in/drop` terminavam com `opacity:1` e anulavam o valor configurado. Validado em preview: `parentOp: 0.4` com `imgOp: 1`.
 - Adicionados presets de efeito: **Pastel, Néon, Cinema, Quente (dourado), Frio (gelado), Aurora boreal, Oculto, Retro, Inverso** (totalizando 15 presets).
 - Preview no Admin recebe a mesma classe `.intro-fullbg` e os novos presets.
+
+## 2026-02-12 — Preparar para pico de jogos simultâneos
+- Novo `backend/rate_limit.py`: throttler em memória por IP (sliding window), seguro para múltiplos workers.
+- Aplicado a `/api/play/compete/login` (30/min), `/api/play/compete/start` (20/min) e `/api/play/submit` (60/min). Validado via curl: 30 passam / 5 bloqueados com HTTP 429.
+- `/api/settings` passa a devolver `Cache-Control: public, max-age=10, stale-while-revalidate=30`. Validado contra o backend direto (localhost:8001). No preview o Cloudflare sobrescreve para `no-store`; em produção depende da config CF do utilizador.
+- Confirmado que `/api/uploads/*` já serve com `Cache-Control: public, max-age=86400` e que 33 índices são criados no boot (participations, credentials, enrollments, payment_transactions, …) cobrindo todas as queries do hot path.

@@ -1,5 +1,5 @@
 """Effective site settings: base config overlaid with the 'Definições X' overlay."""
-from fastapi import Request
+from fastapi import Request, Response
 from pydantic import BaseModel
 from core import api, db, _clean, _ensure_admin
 
@@ -8,7 +8,7 @@ _TEACHER_PW_KEYS = ("teacher_pw_training", "teacher_pw_competition")
 
 
 @api.get("/settings")
-async def get_settings():
+async def get_settings(response: Response = None):
     """Public/effective settings: base overlaid with 'Definições X' (X wins per non-empty field)."""
     base = await _base_settings()
     overlay = await db.settings.find_one({"id": "x_overlay"})
@@ -24,6 +24,10 @@ async def get_settings():
     base["teacher_pw_competition_required"] = bool((base.get("teacher_pw_competition") or "").strip())
     for k in _TEACHER_PW_KEYS:
         base.pop(k, None)
+    # Short-lived public cache: absorbs peak load without impacting admin latency.
+    # 10 s means admin changes still show up fast while thousands of hits are served from the edge.
+    if response is not None:
+        response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=30"
     return _clean(base)
 
 

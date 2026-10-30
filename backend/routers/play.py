@@ -1,8 +1,9 @@
 """Competition play: login, start (timed) and submit results."""
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from core import api, db, _gen_id, _now_iso, _clean
 from routers.settings import get_settings
 from routers.diplomas import _ranking_and_score
+from rate_limit import rate_limit
 from models import CompeteLogin, StartCompetition, SubmitResult
 
 
@@ -28,7 +29,10 @@ async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
 
 
 @api.post("/play/compete/login")
-async def compete_login(body: CompeteLogin):
+async def compete_login(body: CompeteLogin, request: Request):
+    # Per-IP throttle: typical login takes <1s. 30/min is generous for a
+    # classroom NAT; abusers get a short 429.
+    await rate_limit(request, key="compete-login", limit=30, window=60)
     query = {"username": body.username, "password": body.password}
     if body.quiz_id:
         query["quiz_id"] = body.quiz_id
@@ -56,7 +60,8 @@ async def compete_login(body: CompeteLogin):
 
 
 @api.post("/play/compete/start")
-async def compete_start(body: StartCompetition):
+async def compete_start(body: StartCompetition, request: Request):
+    await rate_limit(request, key="compete-start", limit=20, window=60)
     query = {"quiz_id": body.quiz_id, "username": body.username}
     if body.password:
         query["password"] = body.password
@@ -114,7 +119,8 @@ async def compete_start(body: StartCompetition):
 
 
 @api.post("/play/submit")
-async def submit_result(body: SubmitResult):
+async def submit_result(body: SubmitResult, request: Request):
+    await rate_limit(request, key="play-submit", limit=60, window=60)
     final_time = float(body.resolution_seconds) + float(body.penalty_seconds)
     fields = {
         "resolution_seconds": body.resolution_seconds,
