@@ -182,3 +182,9 @@
 - Aplicado a `/api/play/compete/login` (30/min), `/api/play/compete/start` (20/min) e `/api/play/submit` (60/min). Validado via curl: 30 passam / 5 bloqueados com HTTP 429.
 - `/api/settings` passa a devolver `Cache-Control: public, max-age=10, stale-while-revalidate=30`. Validado contra o backend direto (localhost:8001). No preview o Cloudflare sobrescreve para `no-store`; em produção depende da config CF do utilizador.
 - Confirmado que `/api/uploads/*` já serve com `Cache-Control: public, max-age=86400` e que 33 índices são criados no boot (participations, credentials, enrollments, payment_transactions, …) cobrindo todas as queries do hot path.
+
+## 2026-02-12 — Carga: limitar ciclo de sync + reduzir Mongo pool
+- `_sync_stripe_payments` limitado a 30 tx mais recentes por ciclo (antes: até 1000).
+- `_sync_ifthenpay_payments` limitado a 30 pending + 15 "paid sem terminal" por ciclo (antes: até 500 em bloco).
+- Pool do MongoDB reduzido para `maxPoolSize=50` / `minPoolSize=5` por pod (antes: 200/10). Com 8 pods no pico passa de potenciais 1600 para 400 ligações, dentro do limite dos planos Atlas standard.
+- Motivo: deployer_agent reportou POSTs a /v2/payments/read a cada ~180 ms durante o ciclo, saturando o único worker/pod.

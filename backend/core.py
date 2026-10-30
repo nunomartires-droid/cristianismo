@@ -23,8 +23,8 @@ logger = logging.getLogger("natalmatico")
 mongo_url = os.environ['MONGO_URL']
 client = AsyncIOMotorClient(
     mongo_url,
-    maxPoolSize=int(os.environ.get('MONGO_MAX_POOL_SIZE', '200')),
-    minPoolSize=int(os.environ.get('MONGO_MIN_POOL_SIZE', '10')),
+    maxPoolSize=int(os.environ.get('MONGO_MAX_POOL_SIZE', '50')),
+    minPoolSize=int(os.environ.get('MONGO_MIN_POOL_SIZE', '5')),
     serverSelectionTimeoutMS=5000,
     connectTimeoutMS=5000,
     waitQueueTimeoutMS=10000,

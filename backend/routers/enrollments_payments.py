@@ -991,7 +991,7 @@ async def _sync_stripe_payments() -> int:
         return 0
     pending = await db.payment_transactions.find(
         {"provider": "stripe", "payment_status": {"$ne": "paid"}}
-    ).to_list(1000)
+    ).sort("created_at", -1).to_list(30)
     fulfilled = 0
     for tx in pending:
         sid = tx.get("session_id")
@@ -1020,14 +1020,19 @@ async def _sync_ifthenpay_payments() -> int:
     Also enriches already-paid transactions missing Terminal / Transaction ID. Returns count newly fulfilled."""
     if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
         return 0
-    # Pending or paid-but-missing-terminal
-    pending = await db.payment_transactions.find({
+    # Keep each cycle short: 30 recent-pending + 15 old paid-missing-terminal
+    # (so one sync tick never blocks a worker for seconds under peak load).
+    pending_cur = db.payment_transactions.find({
         "provider": {"$in": ["multibanco", "mbway", "pix"]},
-        "$or": [
-            {"payment_status": "pending"},
-            {"payment_status": "paid", "terminal": {"$in": [None, ""]}},
-        ],
-    }).to_list(500)
+        "payment_status": "pending",
+    }).sort("created_at", -1)
+    pending = await pending_cur.to_list(30)
+    enrich = await db.payment_transactions.find({
+        "provider": {"$in": ["multibanco", "mbway", "pix"]},
+        "payment_status": "paid",
+        "terminal": {"$in": [None, ""]},
+    }).sort("created_at", -1).to_list(15)
+    pending.extend(enrich)
     fulfilled = 0
     for tx in pending:
         row = await _ifthenpay_lookup(tx)
