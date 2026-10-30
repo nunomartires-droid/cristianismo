@@ -126,6 +126,25 @@ _alert_first_hit = {}  # rule -> monotonic timestamp when first exceeded
 _alert_last_email = {}  # rule -> monotonic timestamp of last email sent
 
 
+async def _alert_recipients() -> list:
+    """Resolve recipients from DB settings (alert_email_1, alert_email_2) with
+    ALERT_EMAIL/admin fallback."""
+    try:
+        s = await db.settings.find_one({"id": "global"}) or {}
+    except Exception:
+        s = {}
+    emails = []
+    for key in ("alert_email_1", "alert_email_2"):
+        v = (s.get(key) or "").strip()
+        if v and v not in emails:
+            emails.append(v)
+    if not emails:
+        v = (os.environ.get("ALERT_EMAIL", "") or "admin@natalmatico.pt").strip()
+        if v:
+            emails.append(v)
+    return emails
+
+
 async def _maybe_alert(rule: str, title: str, detail: str):
     now = time.monotonic()
     first = _alert_first_hit.setdefault(rule, now)
@@ -146,10 +165,10 @@ async def _maybe_alert(rule: str, title: str, detail: str):
         await db.alerts.insert_one(row)
     except Exception as e:
         logger.warning("alerts insert failed: %s", e)
-    # Fire-and-forget email.
+    # Fire-and-forget email to all configured recipients.
     try:
         from email_service import send_email  # local import to avoid import cycle at startup
-        to = os.environ.get("ALERT_EMAIL", "").strip() or "admin@natalmatico.pt"
+        recipients = await _alert_recipients()
         subject = f"[NATALMÁTICO] {title}"
         html = (
             f"<p><strong>{title}</strong></p>"
@@ -157,7 +176,11 @@ async def _maybe_alert(rule: str, title: str, detail: str):
             f"<p>Verifica Admin → Health &amp; Métricas → <em>Performance ao vivo</em>.</p>"
             f"<hr><p style='color:#888;font-size:12px'>Alerta automático · {row['created_at']}</p>"
         )
-        send_email(to, subject, html, body_text=f"{title}\n\n{detail}", lang="pt")
+        for to in recipients:
+            try:
+                send_email(to, subject, html, body_text=f"{title}\n\n{detail}", lang="pt")
+            except Exception as e:
+                logger.warning("alert email to %s failed: %s", to, e)
     except Exception as e:
         logger.warning("alert email failed: %s", e)
 

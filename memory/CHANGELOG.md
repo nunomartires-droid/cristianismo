@@ -195,3 +195,9 @@
 - `alerts_loop`: verifica a cada 15 s se CPU ≥ 80% ou p95 ≥ 500 ms de forma **sustentada (≥ 2 min)**. Em caso afirmativo escreve em `db.alerts` e envia email para `ALERT_EMAIL` (ou `admin@natalmatico.pt`) com cooldown de 30 min por regra.
 - Frontend: nova secção "Performance ao vivo" em Admin → Health & Métricas com 4 cards (CPU/Memória/RPS/p95), 4 cards (2xx/4xx/5xx/429), banner de recomendação automática e tabela dos 10 alertas mais recentes. Testado em preview: CPU 23.8%, Memória 53.8%, p95 43.9 ms, status "Saudável".
 - `psutil==7.2.2` adicionado a `requirements.txt`.
+
+## 2026-02-12 — Alertas de performance: 2 emails configuráveis no admin
+- Backend `perf.py` → novo `_alert_recipients()` lê `alert_email_1` e `alert_email_2` do documento de settings (`id: "global"`). Fallback: ALERT_EMAIL env var ou admin@natalmatico.pt.
+- `/api/admin/perf` passa a devolver `alerts.recipients` com a lista efetiva.
+- Admin → Health & Métricas → nova caixa "Destinatários dos alertas por email" com dois inputs e botão Guardar. Mostra em uso: lista atual (ou "nenhum").
+- Cada envio tenta ambos os endereços e regista falhas individualmente, sem bloquear o loop. Validado via curl: recipients → ['a@test.pt', 'b@test.pt'].

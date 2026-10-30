@@ -43,6 +43,10 @@ export default function AdminMetrics() {
   const [err, setErr] = useState("");
   const [auto, setAuto] = useState(true);
   const [updatedAt, setUpdatedAt] = useState(null);
+  const [email1, setEmail1] = useState("");
+  const [email2, setEmail2] = useState("");
+  const [emailsLoaded, setEmailsLoaded] = useState(false);
+  const [savingEmails, setSavingEmails] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -58,6 +62,31 @@ export default function AdminMetrics() {
       setErr("Não foi possível carregar as métricas.");
     }
   }, []);
+
+  // Load configured alert emails once.
+  useEffect(() => {
+    if (emailsLoaded) return;
+    api.get("/admin/settings/base").then((r) => {
+      setEmail1(r.data?.alert_email_1 || "");
+      setEmail2(r.data?.alert_email_2 || "");
+      setEmailsLoaded(true);
+    }).catch(() => setEmailsLoaded(true));
+  }, [emailsLoaded]);
+
+  const saveEmails = async () => {
+    setSavingEmails(true);
+    try {
+      await api.put("/admin/settings", {
+        alert_email_1: email1.trim(),
+        alert_email_2: email2.trim(),
+      });
+      await load();
+    } catch (_) {
+      setErr("Erro ao guardar os emails de alerta.");
+    } finally {
+      setSavingEmails(false);
+    }
+  };
 
   useEffect(() => {
     load();
@@ -194,6 +223,35 @@ export default function AdminMetrics() {
                      data-testid="perf-recommendation">
                   {rec}
                 </div>
+                <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-5 mb-6" data-testid="perf-alert-emails">
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h2 className="font-outfit font-bold text-[#0B1D3A]">Destinatários dos alertas por email</h2>
+                    <span className="text-xs text-[#0B1D3A]/50">
+                      Em uso: {(perf.alerts?.recipients || []).join(", ") || "nenhum"}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <label className="block text-sm font-semibold text-[#0B1D3A]">Email 1
+                      <input type="email" value={email1} onChange={(e) => setEmail1(e.target.value)}
+                        placeholder="alertas@empresa.pt" autoComplete="off"
+                        className="mt-1 w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal text-sm"
+                        data-testid="perf-alert-email-1" />
+                    </label>
+                    <label className="block text-sm font-semibold text-[#0B1D3A]">Email 2
+                      <input type="email" value={email2} onChange={(e) => setEmail2(e.target.value)}
+                        placeholder="opcional@empresa.pt" autoComplete="off"
+                        className="mt-1 w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal text-sm"
+                        data-testid="perf-alert-email-2" />
+                    </label>
+                  </div>
+                  <button onClick={saveEmails} disabled={savingEmails}
+                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#0B1D3A] text-white font-bold text-sm disabled:opacity-60"
+                    data-testid="perf-alert-emails-save">
+                    {savingEmails ? "A guardar..." : "Guardar emails"}
+                  </button>
+                  <p className="text-xs text-[#0B1D3A]/50 mt-2">Se os dois ficarem vazios, os alertas vão para o email padrão do admin.</p>
+                </div>
+
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <h2 className="font-outfit font-bold text-[#0B1D3A]">Alertas recentes</h2>
                   <span className="text-xs text-[#0B1D3A]/50">

@@ -31,9 +31,16 @@ async def admin_perf(request: Request):
     except Exception:
         pass
     snap["mongo_pool"] = pool
+    # Resolve current recipients so the UI can show them even in read-only.
+    try:
+        from perf import _alert_recipients
+        recipients = await _alert_recipients()
+    except Exception:
+        recipients = []
     snap["alerts"] = {
         "cpu_threshold_pct": ALERT_CPU_PCT,
         "p95_threshold_ms": ALERT_P95_MS,
+        "recipients": recipients,
         "recent": await recent_alerts(10),
     }
     return snap
