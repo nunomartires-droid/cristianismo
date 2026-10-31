@@ -8,7 +8,7 @@ import asyncio
 import re
 import uuid
 from typing import Optional, Dict
-from fastapi import Request, HTTPException, Response
+from fastapi import Request, HTTPException, Response, BackgroundTasks
 from pydantic import BaseModel
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import enrollment_confirmation_email_html, class_credentials_email_html
@@ -291,14 +291,23 @@ async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", 
 
 
 @api.post("/admin/enrollments/{enrollment_id}/send-credentials")
-async def admin_send_enrollment_credentials(enrollment_id: str, request: Request, lang: str = "pt", site_url: Optional[str] = None):
+async def admin_send_enrollment_credentials(
+    enrollment_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    lang: str = "pt",
+    site_url: Optional[str] = None,
+):
     await _ensure_admin(request)
     enr = await db.enrollments.find_one({"id": enrollment_id})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
     if not enr.get("payment_confirmed"):
         raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
-    return await _do_send_enrollment_credentials(enrollment_id, lang, site_url)
+    # Email sending is network-blocking; detach from the request path so the
+    # worker is freed immediately. The admin UI shows an optimistic "a enviar".
+    background_tasks.add_task(_do_send_enrollment_credentials, enrollment_id, lang, site_url)
+    return {"ok": True, "queued": True}
 
 
 @api.delete("/admin/enrollments")
@@ -978,6 +987,26 @@ def _row_tx_id(row: dict) -> str:
             or row.get("transaction_id") or row.get("Id") or row.get("id") or "")
 
 
+async def _expire_stuck_transactions() -> int:
+    """Terminate reconciliation of transactions older than STUCK_MAX_AGE_DAYS.
+    Prevents the sync loop from re-polling the same stale rows forever
+    (RCA from 2026-10-30: 28/57 txs stuck pending re-polled across 24 h)."""
+    from datetime import datetime, timedelta, timezone
+    max_age_days = int(os.environ.get("PAYMENT_STUCK_MAX_AGE_DAYS", "7"))
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=max_age_days)).isoformat()
+    res = await db.payment_transactions.update_many(
+        {
+            "payment_status": {"$in": ["pending", "initiated"]},
+            "created_at": {"$lt": cutoff},
+            "status": {"$ne": "expired"},
+        },
+        {"$set": {"status": "expired", "payment_status": "expired", "updated_at": _now_iso()}},
+    )
+    if res.modified_count:
+        logger.info("Expired %d stuck payment transactions older than %dd", res.modified_count, max_age_days)
+    return res.modified_count
+
+
 async def _sync_stripe_payments() -> int:
     """Reconcile pending Stripe transactions against Stripe (safety net when the
     webhook never arrives or the buyer doesn't return to the success page).
@@ -990,7 +1019,7 @@ async def _sync_stripe_payments() -> int:
         logger.error("Stripe sync: init failed: %s", e)
         return 0
     pending = await db.payment_transactions.find(
-        {"provider": "stripe", "payment_status": {"$ne": "paid"}}
+        {"provider": "stripe", "payment_status": {"$nin": ["paid", "expired"]}}
     ).sort("created_at", -1).to_list(30)
     fulfilled = 0
     for tx in pending:
@@ -1069,10 +1098,12 @@ async def _sync_ifthenpay_payments() -> int:
 
 
 async def _ifthenpay_poll_loop():
-    """Background loop: reconcile Stripe + Multibanco/PIX payments every few minutes."""
+    """Background loop: reconcile Stripe + Multibanco/PIX payments every few minutes.
+    First expires stuck transactions so they stop being polled forever (RCA 2026-10-30)."""
     while True:
         try:
             await asyncio.sleep(300)  # 5 minutes
+            await _expire_stuck_transactions()
             s = await _sync_stripe_payments()
             if s:
                 logger.info("Stripe poll: confirmed %d payment(s)", s)
@@ -1088,9 +1119,10 @@ async def _ifthenpay_poll_loop():
 @api.post("/admin/payments/sync")
 async def admin_payments_sync(request: Request):
     await _ensure_admin(request)
+    expired = await _expire_stuck_transactions()
     stripe_n = await _sync_stripe_payments()
     ifthenpay_n = await _sync_ifthenpay_payments()
-    return {"confirmed": stripe_n + ifthenpay_n, "stripe": stripe_n, "ifthenpay": ifthenpay_n}
+    return {"confirmed": stripe_n + ifthenpay_n, "stripe": stripe_n, "ifthenpay": ifthenpay_n, "expired": expired}
 
 
 @api.post("/admin/payments/ifthenpay/sync")

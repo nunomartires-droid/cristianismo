@@ -175,9 +175,9 @@ def test_top_n_zero_hard_cap(admin):
     completed = [d for d in data if not d["timed_out"]]
     timed = [d for d in data if d["timed_out"]]
     print("top_n=0 returned completed:", len(completed), "timed:", len(timed))
-    assert len(completed) <= 500, f"hard cap violated: {len(completed)} completed returned"
-    if timed:
-        assert timed[0]["position"] == 1201
+    assert len(completed) == 500, f"hard cap violated: {len(completed)} completed returned"
+    assert [d["position"] for d in completed[:3]] == [1, 2, 3] and completed[-1]["position"] == 500
+    assert len(timed) == 1 and timed[0]["position"] == 1201
 
 
 def test_timed_pos_beyond_window(admin):
@@ -229,3 +229,4 @@ def test_completed_null_final_seconds(admin):
     r = requests.get(f"{BASE_URL}/api/rankings/{qid}")
     print("null final_seconds status:", r.status_code, r.text[:200])
     assert r.status_code == 200
+    assert [d["name"] for d in r.json()] == ["TEST_ok"]
