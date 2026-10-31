@@ -1,0 +1,27 @@
+{
+  "summary": "Backend-only retest of the Stripe sync filter fix. 12/12 pytest passed: 5 new tests plus 7 from iteration 38. POST /api/admin/payments/sync returns 200 with an int 'expired' field. (a) Old Stripe tx with status=expired, payment_status=unpaid was not touched: updated_at sentinel unchanged and no Stripe API call for its session_id in the backend log. Same result for (d), old status=open, payment_status=unpaid. (c) Recent pending tx is still polled: Stripe GET seen, got a 404 for the fake sid, row unchanged, not expired. (b) Old status=open, payment_status=open tx is not expired and IS still polled on every sync. During the sync, only the TEST39B and TEST39C sessions hit the Stripe API, so the legacy expired/unpaid rows from iteration 38 are no longer polled. Iteration 38 regression is green: 10d and 9d expire, 2d is kept, expiry is idempotent, send-credentials still works.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "_sync_stripe_payments filter", "issue": "Possible functional regression. Excluding payment_status='unpaid' means any Stripe session polled once while the buyer is still on checkout (Stripe returns status=open, payment_status=unpaid) is never polled again. The same applies to async payment methods (status=complete, payment_status=unpaid until funds settle). Those payments would then depend only on the webhook or success-page return, which is exactly what this safety net exists to cover. Suggested filter: exclude status=expired, and status=complete only when paid. Alternatively, exclude 'unpaid' only when created_at is older than about 24h, since Stripe sessions expire within 24h."},
+      {"endpoint": "_expire_stuck_transactions", "issue": "Only pending/initiated get expired. An old Stripe row with a payment_status that is not 'paid', 'expired', 'unpaid' or 'pending'/'initiated' and status != expired (e.g. case b: open/open) is never expired and gets polled forever. The test reproduced this: TEST39B was polled while 10 days old. This is low impact, because Stripe never actually returns payment_status='open'. A safer expiry match would be payment_status $nin [paid, expired, no_payment_required] for txs older than 7d."},
+      {"endpoint": "_sync_stripe_payments filter", "issue": "payment_status='no_payment_required' is not excluded and would be re-polled forever (edge case)."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_stripe_sync_filter_iter39.py", "/app/backend/tests/test_payment_rca_iter38.py", "/app/test_reports/pytest/pytest_iter39.xml"],
+  "action_items": [
+    "Reconsider excluding 'unpaid' unconditionally: keep re-polling unpaid Stripe sessions younger than about 24h, or while status=open or status=complete.",
+    "Optionally broaden the _expire_stuck_transactions match to payment_status $nin [paid, expired, no_payment_required] so no old row can be polled forever."
+  ],
+  "critical_code_review_comments": [
+    "The requested goal (old unpaid/expired Stripe rows are no longer polled) is met. The unpaid exclusion is broader than necessary and may skip legitimate late payments when the webhook fails.",
+    "The cutoff still uses ISO string comparison (noted in iteration 38)."
+  ],
+  "updated_files": ["/app/backend/tests/test_stripe_sync_filter_iter39.py"],
+  "success_rate": {"backend": "100% (12/12)", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "4 TEST_s39* Stripe txs were inserted directly into Mongo and removed in teardown. Iteration 38 fixtures were also cleaned up.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Polling is detected by grepping /var/log/supervisor/backend.err.log for the unique fake session_id (cs_test_TEST39X_*). The live STRIPE_API_KEY returns 404 for fake sessions and the row stays unchanged. Server date is 2026-10-31."
+}

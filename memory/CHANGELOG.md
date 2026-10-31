@@ -201,3 +201,20 @@
 - `/api/admin/perf` passa a devolver `alerts.recipients` com a lista efetiva.
 - Admin → Health & Métricas → nova caixa "Destinatários dos alertas por email" com dois inputs e botão Guardar. Mostra em uso: lista atual (ou "nenhum").
 - Cada envio tenta ambos os endereços e regista falhas individualmente, sem bloquear o loop. Validado via curl: recipients → ['a@test.pt', 'b@test.pt'].
+
+## 2026-02-12 — RCA do incidente p95 2984 ms (30/10/2026 18:12) + prevenções
+RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvation**. Com 2 pods × 1 worker, o worker ficou bloqueado em chamadas síncronas externas:
+- 28/57 payment_transactions presas em `pending/initiated` eram re-poladas pelo loop a cada 5 min (polling eterno a Ifthenpay + Stripe).
+- `/admin/.../send-credentials` executava o envio SMTP no caminho do pedido (dezenas de segundos num worker).
+- Streaming de imagens via `GET /api/files/.../images/*` também amarra o worker (deployer sinalizou; servir via CDN é mitigação futura do painel).
+
+**Prevenções aplicadas (código, verificadas por testing_agent 13/13 → 7/7 → 12/12 PASS)**:
+- `admin_send_enrollment_credentials` passou a usar `BackgroundTasks`: devolve `{ok:true, queued:true}` em ~0.09 s; email corre fora do worker.
+- Novo `_expire_stuck_transactions()`: marca `pending/initiated` com `created_at < now-7 dias` como `status=expired, payment_status=expired`. Chamado no loop e no endpoint manual. Env var `PAYMENT_STUCK_MAX_AGE_DAYS` (default 7).
+- `/admin/payments/sync` passa a devolver também `expired` (nº de linhas expiradas no ciclo).
+- `_sync_stripe_payments` filtra agora `payment_status $nin [paid, expired, unpaid]` **AND** `status != expired` — Stripe sessions antigas (unpaid/expired) deixam de ser re-poladas.
+- `/api/rankings/{quiz_id}` deixou de fazer `.to_list(100000)`×2 — passou a `.limit(top_n)` + `count_documents()`. Admin results limitado a 5000+5000. Já era também identificado como hotspot sob carga.
+
+**Fica para o painel de Deploy / painel Emergent / Atlas**:
+- Ativar HPA (hpa_enabled=false; max_replicas 2 fixo). Pedido via suporte.
+- Considerar servir `/api/files/*` por CDN em vez de proxy FastAPI (quando possível subir imagens para Object Storage).
