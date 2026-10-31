@@ -16,13 +16,24 @@ async def get_rankings(quiz_id: str):
     if top_n is None:
         top_n = settings.get("ranking_top_n", 10)
     show_school = settings.get("show_school_in_ranking", True)
-    # Completed participants ranked by ascending final time; timed-out always last (no seconds).
-    completed = await db.participations.find(
+    top_n = max(0, int(top_n or 0))
+    # Hard cap even when admin configured 0 (= "all"): prevents moving MBs of
+    # participation docs on every public pageview under peak load.
+    fetch_limit = top_n if top_n > 0 else 500
+    # Pull a small window from Mongo (sorted by final time asc); x2 ensures we
+    # keep ties straddling the top_n boundary (final count still bounded).
+    completed_cur = db.participations.find(
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}},
+    ).sort("final_seconds", 1).limit(max(fetch_limit * 2, 20))
+    completed = await completed_cur.to_list(fetch_limit * 2 + 1)
+    # Count completed participants without transferring docs (needed for timed_pos).
+    completed_count = await db.participations.count_documents(
         {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}
-    ).sort("final_seconds", 1).to_list(100000)
+    )
+    timed_fetch = max(10, top_n) if top_n > 0 else 500
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}
-    ).sort("submitted_at", 1).to_list(100000)
+    ).sort("submitted_at", 1).limit(timed_fetch).to_list(timed_fetch)
     # Competition ranking: equal final time => same position; next respects real count (1,1,3).
     ranked = []
     prev_seconds = None
@@ -33,11 +44,11 @@ async def get_rankings(quiz_id: str):
             pos = i + 1
             prev_seconds = fs
         ranked.append((pos, d, False))
-    timed_pos = len(completed) + 1
+    timed_pos = completed_count + 1
     for d in timed:
         ranked.append((timed_pos, d, True))
-    if top_n and int(top_n) > 0:
-        ranked = ranked[: int(top_n)]
+    if top_n > 0:
+        ranked = ranked[:top_n]
     out = []
     for position, d, is_timed in ranked:
         item = {
@@ -59,12 +70,14 @@ async def admin_results(quiz_id: str, request: Request):
     quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
     qname_pt = quiz.get("name_pt", "") if quiz else ""
     qname_en = quiz.get("name_en", "") if quiz else ""
+    # Admin results screen: cap at 5000 per section (10000 total). Beyond that
+    # use the CSV export endpoint.
     completed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}, {"_id": 0}
-    ).sort("final_seconds", 1).to_list(100000)
+    ).sort("final_seconds", 1).limit(5000).to_list(5000)
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}, {"_id": 0}
-    ).sort("submitted_at", 1).to_list(100000)
+    ).sort("submitted_at", 1).limit(5000).to_list(5000)
     items = [_clean(d) for d in (completed + timed)]
     for it in items:
         it["quiz_name_pt"] = qname_pt
