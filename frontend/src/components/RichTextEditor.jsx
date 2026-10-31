@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from "react";
-import { Bold, Italic, Underline, List, ListOrdered, Link2, AlignLeft, AlignCenter, Palette, Eraser } from "lucide-react";
+import { Bold, Italic, Underline, List, ListOrdered, Link2, Link2Off, AlignLeft, AlignCenter, Palette, Eraser } from "lucide-react";
 
 const exec = (cmd, val = null) => document.execCommand(cmd, false, val);
 
@@ -105,7 +105,36 @@ export default function RichTextEditor({ value, onChange, placeholder = "", test
         </label>
         <Btn onClick={() => run("insertUnorderedList")} title="Lista com marcadores"><List size={14} /></Btn>
         <Btn onClick={() => run("insertOrderedList")} title="Lista numerada"><ListOrdered size={14} /></Btn>
-        <Btn onClick={() => { const u = window.prompt("URL do link:", "https://"); if (u) run("createLink", u); }} title="Inserir link"><Link2 size={14} /></Btn>
+        <Btn onClick={() => {
+          const sel = window.getSelection();
+          const existing = sel && sel.anchorNode?.parentElement?.closest("a");
+          const defaultUrl = existing?.getAttribute("href") || "https://";
+          const text = sel && sel.toString();
+          let url = window.prompt("URL do link (abre em nova janela):", defaultUrl);
+          if (!url) return;
+          url = url.trim();
+          if (!/^(https?:|mailto:|tel:|#|\/)/.test(url)) url = "https://" + url;
+          // The toolbar's onMouseDown already saved the selection; restore it
+          // before issuing the command (prompt() loses the active selection).
+          restoreSel();
+          if (!text && !existing) {
+            // No selection: insert the URL text as the link label.
+            document.execCommand("insertHTML", false,
+              `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+          } else {
+            document.execCommand("createLink", false, url);
+          }
+          // Force target=_blank on any newly-created or edited <a>.
+          const root = ref.current;
+          if (root) root.querySelectorAll("a[href]").forEach((a) => {
+            if (a.getAttribute("href") === url) {
+              a.setAttribute("target", "_blank");
+              a.setAttribute("rel", "noopener noreferrer");
+            }
+          });
+          emit();
+        }} title="Inserir / editar link"><Link2 size={14} /></Btn>
+        <Btn onClick={() => run("unlink")} title="Remover link"><Link2Off size={14} /></Btn>
         <Btn onClick={() => run("justifyLeft")} title="Alinhar à esquerda"><AlignLeft size={14} /></Btn>
         <Btn onClick={() => run("justifyCenter")} title="Centrar"><AlignCenter size={14} /></Btn>
         <Btn onClick={() => run("removeFormat")} title="Limpar formatação"><Eraser size={14} /></Btn>

@@ -218,3 +218,12 @@ RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvatio
 **Fica para o painel de Deploy / painel Emergent / Atlas**:
 - Ativar HPA (hpa_enabled=false; max_replicas 2 fixo). Pedido via suporte.
 - Considerar servir `/api/files/*` por CDN em vez de proxy FastAPI (quando possível subir imagens para Object Storage).
+
+## 2026-02-12 — RichTextEditor: links melhorados
+- Botão "Inserir / editar link" (sinaleiro `Link2`) agora:
+  - normaliza o URL (prefixa `https://` se o utilizador escrever só o domínio);
+  - cria `<a href="..." target="_blank" rel="noopener noreferrer">`;
+  - quando não há seleção, insere o próprio URL como texto do link.
+- Novo botão **"Remover link"** (`Link2Off`) ao lado, executa `unlink` no elemento selecionado.
+- Validado em preview em Admin → Textos: HTML gerado `<a href="https://exemplo.pt" target="_blank" rel="noopener noreferrer">https://exemplo.pt</a>`.
+- O renderer `tHtml`/`RichText` já aceitava `<a>`+`href`/`target`/`rel` no DOMPurify, logo os links aparecem como clicáveis em todas as páginas que usam RichText (incluindo `rules_body` da página Regras).
