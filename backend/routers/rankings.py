@@ -19,18 +19,18 @@ async def get_rankings(quiz_id: str):
     top_n = max(0, int(top_n or 0))
     # Hard cap even when admin configured 0 (= "all"): prevents moving MBs of
     # participation docs on every public pageview under peak load.
-    fetch_limit = top_n if top_n > 0 else 500
-    # Pull a small window from Mongo (sorted by final time asc); x2 ensures we
-    # keep ties straddling the top_n boundary (final count still bounded).
-    completed_cur = db.participations.find(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}},
-    ).sort("final_seconds", 1).limit(max(fetch_limit * 2, 20))
-    completed = await completed_cur.to_list(fetch_limit * 2 + 1)
+    hard_cap = 500
+    fetch_limit = top_n if top_n > 0 else hard_cap
+    completed = await db.participations.find({
+        "quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
+        "final_seconds": {"$ne": None},
+    }).sort("final_seconds", 1).limit(fetch_limit).to_list(fetch_limit)
     # Count completed participants without transferring docs (needed for timed_pos).
-    completed_count = await db.participations.count_documents(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}
-    )
-    timed_fetch = max(10, top_n) if top_n > 0 else 500
+    completed_count = await db.participations.count_documents({
+        "quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
+        "final_seconds": {"$ne": None},
+    })
+    timed_fetch = top_n if top_n > 0 else hard_cap
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}
     ).sort("submitted_at", 1).limit(timed_fetch).to_list(timed_fetch)
@@ -39,7 +39,7 @@ async def get_rankings(quiz_id: str):
     prev_seconds = None
     pos = 0
     for i, d in enumerate(completed):
-        fs = float(d.get("final_seconds", 0))
+        fs = float(d.get("final_seconds") or 0)
         if prev_seconds is None or fs != prev_seconds:
             pos = i + 1
             prev_seconds = fs
