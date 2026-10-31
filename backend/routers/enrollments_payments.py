@@ -1019,7 +1019,9 @@ async def _sync_stripe_payments() -> int:
         logger.error("Stripe sync: init failed: %s", e)
         return 0
     pending = await db.payment_transactions.find(
-        {"provider": "stripe", "payment_status": {"$nin": ["paid", "expired"]}}
+        {"provider": "stripe",
+         "payment_status": {"$nin": ["paid", "expired", "unpaid"]},
+         "status": {"$ne": "expired"}}
     ).sort("created_at", -1).to_list(30)
     fulfilled = 0
     for tx in pending:

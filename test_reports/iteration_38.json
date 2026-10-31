@@ -1,0 +1,26 @@
+{
+  "summary": "Backend-only test of 2 RCA preventions. 7/7 pytest passed: send-credentials returns {ok:true,queued:true} in ~0.09s (BackgroundTasks), 400 unpaid, 404 missing, 401/403 no auth; /api/admin/payments/sync returns int 'expired' plus confirmed/stripe/ifthenpay, expires pending (10d) and initiated (9d) txs to status=expired/payment_status=expired, keeps 2-day pending untouched, idempotent (second sync expired=0), 401/403 no auth. GAP FOUND: Stripe txs with payment_status='unpaid' (what Stripe returns after first poll) are never expired and are still re-polled every sync.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "_expire_stuck_transactions / _sync_stripe_payments", "issue": "Expiry only matches payment_status in [pending, initiated] AND status != expired. After the first Stripe poll, rows get Stripe's values (e.g. status='expired', payment_status='unpaid'). These never match the expiry filter (wrong payment_status, and status is already 'expired'), but they still match the Stripe sync filter payment_status $nin [paid, expired]. So they get re-polled forever. Reproduced live: 2 stripe txs from 2026-07-22 (status=expired, payment_status=unpaid) were left as they were and polled again on every sync (Stripe API GET calls seen in backend log, twice per test run)."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_payment_rca_iter38.py", "/app/test_reports/pytest/pytest_iter38.xml"],
+  "action_items": [
+    "In _expire_stuck_transactions, add 'unpaid' and 'open' to the payment_status match, e.g. payment_status $nin [paid, expired, no_payment_required], and drop the status != expired condition (or match on payment_status != expired instead). This lets old Stripe rows with status=expired/payment_status=unpaid stop being polled. Alternatively, in _sync_stripe_payments, also exclude rows where status == 'expired' (a Stripe session marked expired is final)."
+  ],
+  "critical_code_review_comments": [
+    "send-credentials now returns ok:true even if the background email later fails. The admin UI should check credentials_sent / credentials_sent_at afterwards, because failures are silent (only logged in _send_email).",
+    "Older log lines show 'NameError: BackgroundTasks is not defined'. These are from before the import was added; the current code works.",
+    "The expiry cutoff compares ISO strings ($lt). This works because every created_at is a UTC isoformat string from _now_iso(), but it breaks if any writer stores a datetime object or a different offset format."
+  ],
+  "updated_files": ["/app/backend/tests/test_payment_rca_iter38.py"],
+  "success_rate": {"backend": "100% (7/7) of requested checks; 1 design gap found", "frontend": "not tested (backend only)"},
+  "seed_data_creation": "Test enrollments and transactions with TEST_ prefix were inserted directly into Mongo and removed in teardown. Side effect: the real seeded multibanco tx 28109ecc (pending since 2026-07-22) was legitimately expired by sync.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Server date is 2026-10-31. Run tests/test_payment_rca_iter38.py (uses pymongo plus MONGO_URL/DB_NAME). To check the Stripe 'unpaid' gap: count the Stripe GET calls in the backend log after POST /api/admin/payments/sync. There are 2 legacy stripe txs with status=expired, payment_status=unpaid.",
+  "rca of the issue": "Stripe sync overwrites payment_status with Stripe's value ('unpaid' for open or expired sessions), so after one poll it is no longer 'pending' or 'initiated'. The expiry helper only targets pending/initiated, while the stripe filter $nin [paid, expired] still matches 'unpaid'. Result: old abandoned Stripe sessions stay in the polling set permanently (up to 30 Stripe calls per cycle)."
+}
