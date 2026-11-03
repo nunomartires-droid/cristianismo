@@ -203,20 +203,39 @@ export default function AdminEnrollments() {
     e.id === enrId ? { ...e, doc_ref } : e
   ));
 
-  // Totals by currency (paid)
-  const paidByCurrency = items.reduce((acc, e) => {
+  // Totals by currency (paid vs unpaid)
+  const fallbackAmount = (e) => {
+    const lang = (e.quiz_language || "pt").toLowerCase();
+    const key = ["pt", "br", "en"].includes(lang) ? lang : "pt";
+    const price = Number(cfg[`enrollment_price_${key}`] || 0);
+    const cur = cfg[`enrollment_currency_${key}`] || "eur";
+    return { amount: price * Number(e.num_students || 0), currency: cur };
+  };
+  const paidByCurrency = {};
+  const unpaidByCurrency = {};
+  items.forEach((e) => {
     const lp = e.latest_payment;
-    if (lp && lp.payment_status === "paid") {
-      const c = (lp.currency || "eur").toLowerCase();
-      acc[c] = (acc[c] || 0) + (lp.amount || 0);
+    const isPaid = !!e.payment_confirmed;
+    let amount, currency;
+    if (lp && lp.amount != null) {
+      amount = lp.amount || 0;
+      currency = (lp.currency || "eur").toLowerCase();
+    } else {
+      const f = fallbackAmount(e);
+      amount = f.amount;
+      currency = (f.currency || "eur").toLowerCase();
     }
-    return acc;
-  }, {});
-  const totalPaidLabel = Object.keys(paidByCurrency).length === 0
-    ? "0.00 €"
-    : Object.entries(paidByCurrency)
-        .map(([c, v]) => (c === "eur" ? `${v.toFixed(2)} €` : `${CUR_SYM[c] || c.toUpperCase()}${v.toFixed(2)}`))
-        .join(" · ");
+    const bucket = isPaid ? paidByCurrency : unpaidByCurrency;
+    bucket[currency] = (bucket[currency] || 0) + amount;
+  });
+  const fmtByCurrency = (map) => {
+    if (Object.keys(map).length === 0) return "0.00 €";
+    return Object.entries(map)
+      .map(([c, v]) => (c === "eur" ? `${v.toFixed(2)} €` : `${CUR_SYM[c] || c.toUpperCase()}${v.toFixed(2)}`))
+      .join(" · ");
+  };
+  const totalPaidLabel = fmtByCurrency(paidByCurrency);
+  const totalUnpaidLabel = fmtByCurrency(unpaidByCurrency);
 
   // Paid / unpaid counts
   const paidCount = items.reduce((n, e) => n + (e.payment_confirmed ? 1 : 0), 0);
@@ -240,7 +259,7 @@ export default function AdminEnrollments() {
             <CreditCard size={22} /> Inscrições & Pagamentos
           </h1>
           <p className="text-sm text-[#0B1D3A]/60" data-testid="enroll-totals">
-            <strong>{items.length}</strong> total · <strong className="text-[#2D9C5A]">{paidCount}</strong> pagas · <strong className="text-[#D4572A]">{unpaidCount}</strong> não pagas · Recebido: <strong className="text-[#2D9C5A]">{totalPaidLabel}</strong>
+            <strong>{items.length}</strong> total · <strong className="text-[#2D9C5A]">{paidCount}</strong> pagas (<strong className="text-[#2D9C5A]">{totalPaidLabel}</strong>) · <strong className="text-[#D4572A]">{unpaidCount}</strong> não pagas (<strong className="text-[#D4572A]">{totalUnpaidLabel}</strong>)
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
