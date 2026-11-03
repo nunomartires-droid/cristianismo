@@ -37,6 +37,65 @@ const StatCard = ({ icon: Icon, label, value, sub, color, testid, level }) => {
   );
 };
 
+const ThresholdEditor = ({ perf, onSaved }) => {
+  const [cpu, setCpu] = useState(perf.alerts?.cpu_threshold_pct ?? 90);
+  const [mem, setMem] = useState(perf.alerts?.mem_threshold_pct ?? 92);
+  const [p95, setP95] = useState(perf.alerts?.p95_threshold_ms ?? 1200);
+  const [hold, setHold] = useState(perf.alerts?.hold_sec ?? 120);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState("");
+  const save = async () => {
+    setSaving(true);
+    setMsg("");
+    try {
+      await api.put("/admin/perf/thresholds", {
+        alert_cpu_pct: Number(cpu),
+        alert_mem_pct: Number(mem),
+        alert_p95_ms: Number(p95),
+        alert_hold_sec: Number(hold),
+      });
+      setMsg("Guardado.");
+      if (onSaved) await onSaved();
+    } catch (_) {
+      setMsg("Erro ao guardar.");
+    } finally {
+      setSaving(false);
+      setTimeout(() => setMsg(""), 3000);
+    }
+  };
+  const Field = ({ label, value, onChange, suffix, testid }) => (
+    <label className="block text-sm font-semibold text-[#0B1D3A]">{label}
+      <div className="mt-1 flex items-center gap-2">
+        <input type="number" min="1" value={value} onChange={(e) => onChange(e.target.value)}
+          className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal text-sm tabular-nums"
+          data-testid={testid} />
+        <span className="text-xs text-[#0B1D3A]/50">{suffix}</span>
+      </div>
+    </label>
+  );
+  return (
+    <div>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
+        <Field label="CPU crítico" value={cpu} onChange={setCpu} suffix="%" testid="th-cpu" />
+        <Field label="Memória crítica" value={mem} onChange={setMem} suffix="%" testid="th-mem" />
+        <Field label="Latência p95 crítica" value={p95} onChange={setP95} suffix="ms" testid="th-p95" />
+        <Field label="Duração mínima" value={hold} onChange={setHold} suffix="s" testid="th-hold" />
+      </div>
+      <div className="flex items-center gap-3 flex-wrap">
+        <button onClick={save} disabled={saving}
+          className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#0B1D3A] text-white font-bold text-sm disabled:opacity-60"
+          data-testid="th-save">
+          {saving ? "A guardar..." : "Guardar limites"}
+        </button>
+        {msg && <span className="text-xs text-[#0B1D3A]/60">{msg}</span>}
+        <span className="text-xs text-[#0B1D3A]/50">
+          Os níveis <em>Atenção</em> no painel aparecem antes destes valores (85% / 60% / 87% do crítico).
+        </span>
+      </div>
+    </div>
+  );
+};
+
 export default function AdminMetrics() {
   const [data, setData] = useState(null);
   const [perf, setPerf] = useState(null);
@@ -181,9 +240,17 @@ export default function AdminMetrics() {
             const rps = perf.requests?.last_1m?.rps ?? 0;
             const err5m = (perf.requests?.last_5m?.server_err ?? 0);
             const rl5m = (perf.requests?.last_5m?.rate_limited ?? 0);
-            const cpuLv = levelOf(cpu, 65, 80);
-            const memLv = levelOf(mem, 70, 85);
-            const p95Lv = levelOf(p95, 300, 500);
+            // Thresholds come from backend (DB settings → defaults). SCALE tier
+            // tolerates higher CPU and p95 before signalling warn/crit.
+            const cpuCrit = perf.alerts?.cpu_threshold_pct ?? 90;
+            const cpuWarn = Math.max(60, Math.round(cpuCrit * 0.85));
+            const p95Crit = perf.alerts?.p95_threshold_ms ?? 1200;
+            const p95Warn = Math.max(400, Math.round(p95Crit * 0.6));
+            const memCrit = perf.alerts?.mem_threshold_pct ?? 92;
+            const memWarn = Math.max(70, Math.round(memCrit * 0.87));
+            const cpuLv = levelOf(cpu, cpuWarn, cpuCrit);
+            const memLv = levelOf(mem, memWarn, memCrit);
+            const p95Lv = levelOf(p95, p95Warn, p95Crit);
             const alerts = perf.alerts?.recent || [];
             const rec = (cpuLv === "crit" || p95Lv === "crit")
               ? "⚠️ Sobrecarga sustentada — recomendo subir de tier ou aumentar réplicas (HPA) antes do pico."
@@ -250,6 +317,16 @@ export default function AdminMetrics() {
                     {savingEmails ? "A guardar..." : "Guardar emails"}
                   </button>
                   <p className="text-xs text-[#0B1D3A]/50 mt-2">Se os dois ficarem vazios, os alertas vão para o email padrão do admin.</p>
+                </div>
+
+                <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 p-5 mb-6" data-testid="perf-thresholds">
+                  <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                    <h2 className="font-outfit font-bold text-[#0B1D3A]">Limites de alerta (tier atual)</h2>
+                    <span className="text-xs text-[#0B1D3A]/50">
+                      Alerta apenas se sustentado ≥ {perf.alerts?.hold_sec ?? 120}s
+                    </span>
+                  </div>
+                  <ThresholdEditor perf={perf} onSaved={load} />
                 </div>
 
                 <div className="flex items-center justify-between gap-2 mb-3">

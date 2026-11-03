@@ -116,14 +116,38 @@ def snapshot() -> dict:
 # ---------- Sustained overload alerts --------------------------------------
 # Monitor CPU and p95 latency; if sustained above threshold for ALERT_HOLD_SEC,
 # write a row into db.alerts and email the admin. One email per 30 min per rule.
+#
+# These are *defaults* for the SCALE tier. The admin UI can override them per
+# site via db.settings.{alert_cpu_pct, alert_p95_ms, alert_hold_sec}.
 
-ALERT_CPU_PCT = 80.0
-ALERT_P95_MS = 500.0
+ALERT_CPU_PCT = 90.0
+ALERT_P95_MS = 1200.0
 ALERT_HOLD_SEC = 120
 ALERT_COOLDOWN_SEC = 30 * 60
 
 _alert_first_hit = {}  # rule -> monotonic timestamp when first exceeded
 _alert_last_email = {}  # rule -> monotonic timestamp of last email sent
+
+
+async def _thresholds() -> tuple[float, float, int]:
+    """Resolve current thresholds from DB settings with env/code defaults."""
+    try:
+        s = await db.settings.find_one({"id": "global"}) or {}
+    except Exception:
+        s = {}
+    try:
+        cpu = float(s.get("alert_cpu_pct") or ALERT_CPU_PCT)
+    except (TypeError, ValueError):
+        cpu = ALERT_CPU_PCT
+    try:
+        p95 = float(s.get("alert_p95_ms") or ALERT_P95_MS)
+    except (TypeError, ValueError):
+        p95 = ALERT_P95_MS
+    try:
+        hold = int(s.get("alert_hold_sec") or ALERT_HOLD_SEC)
+    except (TypeError, ValueError):
+        hold = ALERT_HOLD_SEC
+    return cpu, p95, hold
 
 
 async def _alert_recipients() -> list:
@@ -145,10 +169,10 @@ async def _alert_recipients() -> list:
     return emails
 
 
-async def _maybe_alert(rule: str, title: str, detail: str):
+async def _maybe_alert(rule: str, title: str, detail: str, hold_sec: int = ALERT_HOLD_SEC):
     now = time.monotonic()
     first = _alert_first_hit.setdefault(rule, now)
-    if now - first < ALERT_HOLD_SEC:
+    if now - first < hold_sec:
         return  # not sustained yet
     last_email = _alert_last_email.get(rule, 0)
     if now - last_email < ALERT_COOLDOWN_SEC:
@@ -199,16 +223,19 @@ async def alerts_loop():
             snap = snapshot()
             cpu = snap["system"]["cpu_percent"]
             p95 = snap["requests"]["last_1m"]["p95_ms"]
-            if cpu >= ALERT_CPU_PCT:
+            cpu_th, p95_th, hold = await _thresholds()
+            if cpu >= cpu_th:
                 await _maybe_alert("cpu", f"CPU elevado ({cpu}%)",
-                                   f"CPU acima de {ALERT_CPU_PCT}% durante mais de {ALERT_HOLD_SEC}s "
-                                   f"neste worker. Considera subir de tier ou aumentar réplicas.")
+                                   f"CPU acima de {cpu_th}% durante mais de {hold}s "
+                                   f"neste worker. Considera subir de tier ou aumentar réplicas.",
+                                   hold)
             else:
                 _clear_alert("cpu")
-            if p95 >= ALERT_P95_MS:
+            if p95 >= p95_th:
                 await _maybe_alert("p95", f"Latência elevada (p95 {p95} ms)",
-                                   f"p95 do último minuto acima de {ALERT_P95_MS} ms durante mais de "
-                                   f"{ALERT_HOLD_SEC}s. Investiga queries lentas ou aumenta réplicas.")
+                                   f"p95 do último minuto acima de {p95_th} ms durante mais de "
+                                   f"{hold}s. Investiga queries lentas ou aumenta réplicas.",
+                                   hold)
             else:
                 _clear_alert("p95")
         except asyncio.CancelledError:
