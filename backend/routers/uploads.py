@@ -1,8 +1,44 @@
 """File upload + serving (object storage)."""
+import asyncio
+import time
 import uuid
+from collections import OrderedDict
 from fastapi import UploadFile, File, Request, Response, HTTPException
 from core import api, db, logger, _ensure_admin, _gen_id, _now_iso
 from storage import put_object, get_object, APP_NAME, MIME_TYPES
+
+
+# In-process LRU cache for served assets. The remote object storage is a sync
+# HTTP call (blocks a thread-pool worker); caching eliminates it for repeated
+# requests of the same immutable UUID-named asset. Cap total bytes so the pod
+# memory stays bounded even with many distinct images.
+_CACHE_MAX_BYTES = 48 * 1024 * 1024   # 48 MB
+_CACHE_MAX_ITEM = 2 * 1024 * 1024     # don't cache files > 2 MB
+_cache: "OrderedDict[str, tuple[bytes, str, float]]" = OrderedDict()
+_cache_bytes = 0
+
+
+def _cache_get(path: str):
+    item = _cache.get(path)
+    if not item:
+        return None
+    _cache.move_to_end(path)
+    return item[0], item[1]
+
+
+def _cache_put(path: str, data: bytes, ct: str) -> None:
+    global _cache_bytes
+    size = len(data)
+    if size > _CACHE_MAX_ITEM:
+        return
+    if path in _cache:
+        old = _cache.pop(path)
+        _cache_bytes -= len(old[0])
+    while _cache and _cache_bytes + size > _CACHE_MAX_BYTES:
+        _, (old_data, _, _) = _cache.popitem(last=False)
+        _cache_bytes -= len(old_data)
+    _cache[path] = (data, ct, time.time())
+    _cache_bytes += size
 
 
 @api.post("/admin/upload")
@@ -15,7 +51,7 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
     data = await file.read()
     ct = file.content_type or MIME_TYPES.get(ext, "application/octet-stream")
     try:
-        result = put_object(path, data, ct)
+        result = await asyncio.to_thread(put_object, path, data, ct)
     except Exception as e:
         logger.error(f"Upload failed: {e}")
         raise HTTPException(500, "Upload failed")
@@ -36,16 +72,25 @@ async def serve_file(path: str, request: Request):
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
     if not rec:
         raise HTTPException(404, "Not found")
-    try:
-        data, ct = get_object(path)
-    except Exception as e:
-        logger.error(f"Fetch failed: {e}")
-        raise HTTPException(500, "Fetch failed")
+    cached = _cache_get(path)
+    if cached is not None:
+        data, ct = cached
+    else:
+        try:
+            # Blocking HTTP call -> offload to the thread pool so it never
+            # starves the FastAPI event loop (otherwise one page's many images
+            # serialize behind one another and p95 spikes).
+            data, ct = await asyncio.to_thread(get_object, path)
+        except Exception as e:
+            logger.error(f"Fetch failed: {e}")
+            raise HTTPException(500, "Fetch failed")
+        _cache_put(path, data, ct)
     media = rec.get("content_type", ct)
     total = len(data)
     # Honour HTTP Range requests (browsers require 206 for <audio>/<video> playback,
     # otherwise media requests get aborted and audio fails to start reliably).
-    headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=86400"}
+    # Objects are named with immutable UUIDs so we can safely cache for a long time.
+    headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=604800, immutable"}
     range_header = request.headers.get("range")
     if range_header and range_header.strip().lower().startswith("bytes="):
         try:

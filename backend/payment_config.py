@@ -40,7 +40,31 @@ FLAG_FIELDS = {
 
 
 async def _doc() -> dict:
-    return await db.payment_credentials.find_one({"id": "main"}, {"_id": 0}) or {}
+    """Fetch (and briefly cache) the payment-credentials settings document.
+
+    Hot checkout paths call ``pc()`` and ``flag()`` several times per request;
+    without a cache that burns one Mongo roundtrip per call. A 5-second TTL
+    is short enough to pick up admin edits almost immediately while cutting
+    DB calls to one every few seconds under load.
+    """
+    import time as _t
+    now = _t.time()
+    doc = _doc_cache.get("doc")
+    exp = _doc_cache.get("exp", 0)
+    if doc is not None and now < exp:
+        return doc
+    fresh = await db.payment_credentials.find_one({"id": "main"}, {"_id": 0}) or {}
+    _doc_cache["doc"] = fresh
+    _doc_cache["exp"] = now + 5
+    return fresh
+
+
+_doc_cache: dict = {}
+
+
+def _invalidate_cache() -> None:
+    _doc_cache.pop("doc", None)
+    _doc_cache.pop("exp", None)
 
 
 async def pc(name: str) -> str:
@@ -69,12 +93,14 @@ async def set_credential(name: str, value: str) -> None:
         {"$set": {name: (value or "").strip()}},
         upsert=True,
     )
+    _invalidate_cache()
 
 
 async def set_flag(name: str, value) -> None:
     await db.payment_credentials.update_one(
         {"id": "main"}, {"$set": {name: value}}, upsert=True,
     )
+    _invalidate_cache()
 
 
 def _mask(v: str) -> str:
