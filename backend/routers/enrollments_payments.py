@@ -9,6 +9,7 @@ import re
 import uuid
 from typing import Optional, Dict
 from fastapi import Request, HTTPException, Response, BackgroundTasks
+from payment_config import pc, flag
 from pydantic import BaseModel
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import enrollment_confirmation_email_html, class_credentials_email_html
@@ -525,7 +526,7 @@ async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, requ
         raise HTTPException(400, "Este concurso não tem preço definido para este idioma.")
     host_url = str(request.base_url)
     webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
+    stripe_checkout = StripeCheckout(api_key=await pc("stripe_api_key"), webhook_url=webhook_url)
     origin = _safe_origin(body.origin_url)
     success_url = f"{origin}/enroll/payment/{enrollment_id}?session_id={{CHECKOUT_SESSION_ID}}"
     cancel_url = f"{origin}/enroll/payment/{enrollment_id}"
@@ -582,7 +583,7 @@ async def _process_paid_session(session_id: str, payment_status: str, status: st
 async def payment_status(session_id: str, request: Request):
     host_url = str(request.base_url)
     webhook_url = f"{host_url.rstrip('/')}/api/webhook/stripe"
-    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url=webhook_url)
+    stripe_checkout = StripeCheckout(api_key=await pc("stripe_api_key"), webhook_url=webhook_url)
     cs = await stripe_checkout.get_checkout_status(session_id)
     await _process_paid_session(session_id, cs.payment_status, cs.status)
     return {"status": cs.status, "payment_status": cs.payment_status,
@@ -593,7 +594,7 @@ async def payment_status(session_id: str, request: Request):
 async def stripe_webhook(request: Request):
     body = await request.body()
     sig = request.headers.get("Stripe-Signature")
-    stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url="")
+    stripe_checkout = StripeCheckout(api_key=await pc("stripe_api_key"), webhook_url="")
     try:
         event = await stripe_checkout.handle_webhook(body, sig)
     except Exception as e:
@@ -609,15 +610,15 @@ async def stripe_webhook(request: Request):
 import httpx
 
 
-def _paypal_base() -> str:
-    return "https://api-m.paypal.com" if os.environ.get("PAYPAL_MODE", "live") == "live" else "https://api-m.sandbox.paypal.com"
+async def _paypal_base() -> str:
+    return "https://api-m.paypal.com" if await flag("paypal_mode") == "live" else "https://api-m.sandbox.paypal.com"
 
 
 async def _paypal_token() -> str:
     async with httpx.AsyncClient(timeout=20) as client:
         r = await client.post(
-            f"{_paypal_base()}/v1/oauth2/token",
-            auth=(os.environ["PAYPAL_CLIENT_ID"], os.environ["PAYPAL_SECRET"]),
+            f"{await _paypal_base()}/v1/oauth2/token",
+            auth=(await pc("paypal_client_id"), await pc("paypal_secret")),
             data={"grant_type": "client_credentials"},
             headers={"Accept": "application/json"},
         )
@@ -647,7 +648,7 @@ async def paypal_create_order(enrollment_id: str, body: PaypalCreateReq):
     token = await _paypal_token()
     async with httpx.AsyncClient(timeout=20) as client:
         r = await client.post(
-            f"{_paypal_base()}/v2/checkout/orders",
+            f"{await _paypal_base()}/v2/checkout/orders",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
             json={
                 "intent": "CAPTURE",
@@ -686,7 +687,7 @@ async def paypal_capture(enrollment_id: str, order_id: str):
     token = await _paypal_token()
     async with httpx.AsyncClient(timeout=20) as client:
         r = await client.post(
-            f"{_paypal_base()}/v2/checkout/orders/{order_id}/capture",
+            f"{await _paypal_base()}/v2/checkout/orders/{order_id}/capture",
             headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         )
     data = r.json() if r.content else {}
@@ -733,7 +734,7 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
         r = await client.post(
             "https://api.ifthenpay.com/spg/payment/mbway",
             json={
-                "mbWayKey": os.environ["IFTHENPAY_MBWAY_KEY"],
+                "mbWayKey": await pc("ifthenpay_mbway_key"),
                 "orderId": order_id,
                 "amount": f"{amount:.2f}",
                 "mobileNumber": body.mobile.strip(),
@@ -764,7 +765,7 @@ async def ifthenpay_mbway_status(request_id: str):
     async with httpx.AsyncClient(timeout=25) as client:
         r = await client.get(
             "https://api.ifthenpay.com/spg/payment/mbway/status",
-            params={"mbWayKey": os.environ["IFTHENPAY_MBWAY_KEY"], "requestId": request_id},
+            params={"mbWayKey": await pc("ifthenpay_mbway_key"), "requestId": request_id},
         )
     data = r.json() if r.content else {}
     status_code = str(data.get("Status", ""))
@@ -797,7 +798,7 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
         r = await client.post(
             "https://ifthenpay.com/api/multibanco/reference/init",
             json={
-                "mbKey": os.environ["IFTHENPAY_MB_KEY"],
+                "mbKey": await pc("ifthenpay_mb_key"),
                 "orderId": order_id,
                 "amount": f"{amount:.2f}",
                 "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
@@ -845,7 +846,7 @@ async def ifthenpay_pix_create(enrollment_id: str, body: PixReq):
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em BRL.")
     order_id = _ifthenpay_order_id()
-    key = os.environ["IFTHENPAY_PIX_KEY"]
+    key = await pc("ifthenpay_pix_key")
     site = os.environ.get("SITE_URL", "").rstrip("/")
     redirect = f"{site}/enroll/payment/{enrollment_id}" if site else "https://natalmatico.pt/status"
     payload = {
@@ -893,7 +894,7 @@ async def ifthenpay_pix_status(order_id: str):
     paid = await _ifthenpay_is_paid(tx)
     if not paid:
         try:
-            key = os.environ["IFTHENPAY_PIX_KEY"]
+            key = await pc("ifthenpay_pix_key")
             async with httpx.AsyncClient(timeout=25) as client:
                 r = await client.get(
                     "https://api.ifthenpay.com/pix/payment/status/",
@@ -917,7 +918,7 @@ async def ifthenpay_pix_status(order_id: str):
 @api.get("/webhook/ifthenpay")
 async def ifthenpay_callback(request: Request):
     params = dict(request.query_params)
-    anti = os.environ.get("IFTHENPAY_ANTIPHISHING_KEY", "")
+    anti = await pc("ifthenpay_antiphishing_key")
     key = params.get("key") or params.get("chave")
     if not anti or key != anti:
         logger.warning("Ifthenpay callback rejected (anti-phishing mismatch). params=%s", list(params.keys()))
@@ -948,7 +949,7 @@ async def _ifthenpay_lookup(tx: dict) -> Optional[dict]:
     """Query Ifthenpay 'List of Payments' (read-only) and return the matching paid row
     (dict with raw provider fields) or None if not yet paid / lookup failed. Replaces the
     previous boolean helper so callers can also extract Terminal / TransactionId."""
-    bo_key = os.environ.get("IFTHENPAY_BACKOFFICE_KEY", "")
+    bo_key = await pc("ifthenpay_backoffice_key")
     if not bo_key:
         return None
     payload = {"boKey": bo_key}
@@ -1011,10 +1012,10 @@ async def _sync_stripe_payments() -> int:
     """Reconcile pending Stripe transactions against Stripe (safety net when the
     webhook never arrives or the buyer doesn't return to the success page).
     Returns count newly fulfilled."""
-    if not os.environ.get("STRIPE_API_KEY", ""):
+    if not await pc("stripe_api_key"):
         return 0
     try:
-        stripe_checkout = StripeCheckout(api_key=os.environ["STRIPE_API_KEY"], webhook_url="")
+        stripe_checkout = StripeCheckout(api_key=await pc("stripe_api_key"), webhook_url="")
     except Exception as e:
         logger.error("Stripe sync: init failed: %s", e)
         return 0
@@ -1061,7 +1062,7 @@ async def _sync_stripe_payments() -> int:
 async def _sync_ifthenpay_payments() -> int:
     """Mark pending Multibanco/MB WAY/PIX transactions as paid if Ifthenpay confirms them.
     Also enriches already-paid transactions missing Terminal / Transaction ID. Returns count newly fulfilled."""
-    if not os.environ.get("IFTHENPAY_BACKOFFICE_KEY", ""):
+    if not await pc("ifthenpay_backoffice_key"):
         return 0
     # Keep each cycle short: 30 recent-pending + 15 old paid-missing-terminal
     # (so one sync tick never blocks a worker for seconds under peak load).
@@ -1085,7 +1086,7 @@ async def _sync_ifthenpay_payments() -> int:
                 async with httpx.AsyncClient(timeout=20) as client:
                     r = await client.get(
                         "https://api.ifthenpay.com/spg/payment/mbway/status",
-                        params={"mbWayKey": os.environ.get("IFTHENPAY_MBWAY_KEY", ""),
+                        params={"mbWayKey": await pc("ifthenpay_mbway_key"),
                                 "requestId": tx["session_id"]},
                     )
                 data = r.json() if r.content else {}

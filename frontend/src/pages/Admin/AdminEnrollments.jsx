@@ -248,6 +248,9 @@ export default function AdminEnrollments() {
           <button onClick={() => setShowCfg((v) => !v)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-[#0B1D3A]/15 text-[#0B1D3A] font-semibold text-sm" data-testid="toggle-pay-config">
             {showCfg ? "Ocultar configuração" : "Configuração de pagamentos"}
           </button>
+          <a href="/admin/payment-credentials" className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-[#0B1D3A]/15 text-[#0B1D3A] font-semibold text-sm hover:bg-[#0B1D3A]/5" data-testid="pc-link">
+            Credenciais Stripe / PayPal / ifthenpay
+          </a>
         </div>
       </div>
 

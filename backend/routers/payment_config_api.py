@@ -1,0 +1,96 @@
+"""Admin endpoints to view/replace payment-gateway credentials safely.
+GET  /admin/payment-config → masked snapshot (never raw)
+PUT  /admin/payment-config → store/replace a single secret or flag
+POST /admin/payment-config/test → smoke-test a provider connection
+"""
+import httpx
+from fastapi import Request, HTTPException
+from pydantic import BaseModel
+from core import api, _ensure_admin
+import payment_config as PC
+
+
+class SetField(BaseModel):
+    name: str
+    value: object  # string or bool
+
+
+@api.get("/admin/payment-config")
+async def admin_payment_config(request: Request):
+    await _ensure_admin(request)
+    return await PC.admin_view()
+
+
+@api.put("/admin/payment-config")
+async def admin_payment_config_set(body: SetField, request: Request):
+    await _ensure_admin(request)
+    name = body.name
+    if name in PC.SECRET_FIELDS:
+        await PC.set_credential(name, str(body.value or ""))
+    elif name in PC.FLAG_FIELDS:
+        v = body.value
+        if name.endswith("_enabled"):
+            v = bool(v)
+        await PC.set_flag(name, v)
+    else:
+        raise HTTPException(400, f"Campo desconhecido: {name}")
+    return {"ok": True}
+
+
+@api.post("/admin/payment-config/test")
+async def admin_payment_config_test(request: Request):
+    """Smoke test each provider; returns per-provider ok/error without leaking keys."""
+    await _ensure_admin(request)
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+    provider = (body or {}).get("provider", "")
+    out = {}
+
+    if provider in ("stripe", ""):
+        try:
+            key = await PC.pc("stripe_api_key")
+            if not key:
+                raise RuntimeError("Sem chave")
+            async with httpx.AsyncClient(timeout=10) as client:
+                r = await client.get("https://api.stripe.com/v1/account", auth=(key, ""))
+            out["stripe"] = {"ok": r.status_code == 200,
+                             "mode": "live" if key.startswith("sk_live_") else "test",
+                             "error": "" if r.status_code == 200 else f"HTTP {r.status_code}"}
+        except Exception as e:
+            out["stripe"] = {"ok": False, "error": str(e)[:160]}
+
+    if provider in ("paypal", ""):
+        try:
+            cid = await PC.pc("paypal_client_id")
+            sec = await PC.pc("paypal_secret")
+            mode = await PC.flag("paypal_mode")
+            if not (cid and sec):
+                raise RuntimeError("Faltam credenciais")
+            base = "https://api-m.paypal.com" if mode == "live" else "https://api-m.sandbox.paypal.com"
+            async with httpx.AsyncClient(timeout=15) as client:
+                r = await client.post(f"{base}/v1/oauth2/token", auth=(cid, sec),
+                                      data={"grant_type": "client_credentials"})
+            out["paypal"] = {"ok": r.status_code == 200, "mode": mode,
+                             "error": "" if r.status_code == 200 else f"HTTP {r.status_code}"}
+        except Exception as e:
+            out["paypal"] = {"ok": False, "error": str(e)[:160]}
+
+    if provider in ("ifthenpay", ""):
+        try:
+            bo = await PC.pc("ifthenpay_backoffice_key")
+            if not bo:
+                raise RuntimeError("Sem Backoffice Key")
+            async with httpx.AsyncClient(timeout=10) as client:
+                # Reachability check (payload intentionally bogus; just measures reachability+auth).
+                r = await client.post("https://api.ifthenpay.com/v2/payments/read",
+                                      json={"boKey": bo, "orderId": "__ping__"})
+            # 200 or 4xx both prove the API responded; only timeouts/5xx are "down".
+            out["ifthenpay"] = {"ok": r.status_code < 500,
+                                "error": "" if r.status_code < 500 else f"HTTP {r.status_code}"}
+        except Exception as e:
+            out["ifthenpay"] = {"ok": False, "error": str(e)[:160]}
+
+    return out
