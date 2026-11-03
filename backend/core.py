@@ -102,8 +102,13 @@ async def _send_email(to: str, subject: str, body_html: str, body_text: str = ""
         idx = body_html.rfind("</div>")
         body_html = (body_html[:idx] + block + body_html[idx:]) if idx != -1 else (body_html + block)
         body_text = (body_text or "") + "\n\n----\n" + re.sub(r"<[^>]+>", "", footer)
-    ok, error = send_email(to, subject, body_html, body_text, lang=lang, cc=cc,
-                           attachments=attachments, config=smtp_cfg)
+    # SMTP (smtplib) is synchronous: run it off the event loop so the worker
+    # keeps serving other requests during the handshake + send. Otherwise the
+    # whole async worker blocks for the duration of each email (500ms-5s).
+    import asyncio
+    ok, error = await asyncio.to_thread(
+        send_email, to, subject, body_html, body_text, lang, cc, attachments, smtp_cfg,
+    )
     try:
         MAX = 200_000  # cap stored body size to keep logs light
         await db.email_logs.insert_one({

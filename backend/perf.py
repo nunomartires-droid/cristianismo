@@ -178,7 +178,8 @@ async def _maybe_alert(rule: str, title: str, detail: str):
         )
         for to in recipients:
             try:
-                send_email(to, subject, html, body_text=f"{title}\n\n{detail}", lang="pt")
+                # SMTP is synchronous: run off the event loop.
+                await asyncio.to_thread(send_email, to, subject, html, f"{title}\n\n{detail}", "pt")
             except Exception as e:
                 logger.warning("alert email to %s failed: %s", to, e)
     except Exception as e:

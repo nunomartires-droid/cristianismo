@@ -1031,7 +1031,19 @@ async def _sync_stripe_payments() -> int:
         try:
             cs = await stripe_checkout.get_checkout_status(sid)
         except Exception as e:
-            logger.warning("Stripe sync: status fetch failed for %s: %s", sid, e)
+            msg = str(e)
+            # 404 / resource_missing: the session no longer exists at Stripe
+            # (test id, deleted, or expired beyond their retention). Mark the tx
+            # as expired so the sync loop stops re-fetching it every 5 minutes.
+            if "No such checkout" in msg or "resource_missing" in msg or "404" in msg:
+                await db.payment_transactions.update_one(
+                    {"id": tx["id"]},
+                    {"$set": {"status": "expired", "payment_status": "expired",
+                              "updated_at": _now_iso()}},
+                )
+                logger.info("Stripe sync: expired tx %s (session gone at Stripe)", tx["id"])
+            else:
+                logger.warning("Stripe sync: status fetch failed for %s: %s", sid, e)
             continue
         already_paid = tx.get("payment_status") == "paid"
         await db.payment_transactions.update_one(
