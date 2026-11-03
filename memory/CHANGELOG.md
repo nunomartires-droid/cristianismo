@@ -234,3 +234,15 @@ RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvatio
 - Fix A: `core._send_email` passou a chamar `email_service.send_email` via `asyncio.to_thread(...)` — SMTP corre fora do event loop. O mesmo em `perf._maybe_alert` para emails de alerta.
 - Fix B: `_sync_stripe_payments` marca a transação como `status=expired, payment_status=expired` quando o Stripe devolve `404 / resource_missing / No such checkout`, parando o re-polling eterno.
 - Testing_agent iteração 40: 100% backend PASS. Validado que `/api/admin/enrollments/{id}/send-credentials` responde em ~46 ms e que `/api/settings` continua a responder 99-140 ms *durante* o envio do email em background.
+
+## 2026-02-12 — Admin: credenciais de pagamento configuráveis em UI (Stripe / PayPal / Ifthenpay)
+- Novo `backend/payment_config.py`: resolver async `pc(name)` + `flag(name)` (DB vence sobre ENV); armazenamento em `db.payment_credentials` com id="main". Nunca devolve valores completos — só máscara (últimos 4 chars).
+- Novo router `backend/routers/payment_config_api.py` com:
+  - `GET /api/admin/payment-config` → snapshot mascarado por campo + origem (`db`/`env`/`none`).
+  - `PUT /api/admin/payment-config` → grava uma secret ou flag. Validações: `*_enabled` aceita bool e strings robustas ("false"/"0"/"off" → False); `stripe_mode` ∈ {test, live}; `paypal_mode` ∈ {sandbox, live}; campo desconhecido 400.
+  - `POST /api/admin/payment-config/test` → smoke test por provider. Provider desconhecido 400.
+- Todos os call-sites em `enrollments_payments.py` passaram a usar `await pc("…")` / `await flag("…")` — Stripe/PayPal/ifthenpay deixam de depender de `os.environ[...]` diretamente. `_paypal_base()` agora é async.
+- Nova página admin `/admin/payment-credentials` com cards por provider: toggle Ativo, modo Test/Live ou Sandbox/Live, substituição de cada chave (password input, nunca mostra), "Testar ligação" por provider, bloco "Origem das credenciais ativas" (DB/ENV por campo).
+- Atalho no separador "Inscrições & Pagamentos" → botão "Credenciais Stripe / PayPal / ifthenpay".
+- Testing_agent iteração 41: **18/18 PASS**. Confirmado: GET nunca devolve chaves raw, DB sobrepõe ENV, limpar reverte para ENV, Stripe/PayPal/ifthenpay smoke tests reais passam, zero regressões em `/admin/payments/sync` e `/ifthenpay/sync`.
+- Follow-ups menores: flags `*_enabled` ainda não são lidas nos endpoints de checkout; teste ifthenpay devolve ok se API responder <500 (não valida auth; apenas reachability + palavras-chave em PT no body).

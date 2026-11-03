@@ -30,7 +30,15 @@ async def admin_payment_config_set(body: SetField, request: Request):
     elif name in PC.FLAG_FIELDS:
         v = body.value
         if name.endswith("_enabled"):
-            v = bool(v)
+            # Robust bool coercion: strings "false"/"0"/"off"/"" => False.
+            if isinstance(v, str):
+                v = v.strip().lower() not in ("", "false", "0", "off", "no")
+            else:
+                v = bool(v)
+        elif name == "stripe_mode" and v not in ("test", "live"):
+            raise HTTPException(400, "stripe_mode deve ser 'test' ou 'live'")
+        elif name == "paypal_mode" and v not in ("sandbox", "live"):
+            raise HTTPException(400, "paypal_mode deve ser 'sandbox' ou 'live'")
         await PC.set_flag(name, v)
     else:
         raise HTTPException(400, f"Campo desconhecido: {name}")
@@ -47,6 +55,8 @@ async def admin_payment_config_test(request: Request):
     except Exception:
         pass
     provider = (body or {}).get("provider", "")
+    if provider and provider not in ("stripe", "paypal", "ifthenpay"):
+        raise HTTPException(400, f"Provider desconhecido: {provider}")
     out = {}
 
     if provider in ("stripe", ""):
@@ -84,12 +94,16 @@ async def admin_payment_config_test(request: Request):
             if not bo:
                 raise RuntimeError("Sem Backoffice Key")
             async with httpx.AsyncClient(timeout=10) as client:
-                # Reachability check (payload intentionally bogus; just measures reachability+auth).
                 r = await client.post("https://api.ifthenpay.com/v2/payments/read",
                                       json={"boKey": bo, "orderId": "__ping__"})
-            # 200 or 4xx both prove the API responded; only timeouts/5xx are "down".
-            out["ifthenpay"] = {"ok": r.status_code < 500,
-                                "error": "" if r.status_code < 500 else f"HTTP {r.status_code}"}
+            text = (r.text or "")[:200].lower()
+            # ifthenpay replies 200 even for auth errors; detect them in body.
+            looks_auth_err = any(w in text for w in ("invalid", "unauthorized", "forbidden",
+                                                     "chave", "key invalid", "key não"))
+            ok = r.status_code < 500 and not looks_auth_err
+            out["ifthenpay"] = {"ok": ok,
+                                "error": "" if ok else (f"HTTP {r.status_code}: {text[:120]}"
+                                                        if not looks_auth_err else "Chave inválida")}
         except Exception as e:
             out["ifthenpay"] = {"ok": False, "error": str(e)[:160]}
 

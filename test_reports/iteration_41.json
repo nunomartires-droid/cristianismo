@@ -1,0 +1,34 @@
+{
+  "summary": "Backend-only test of admin payment credentials config (GET/PUT/POST test) + pc()/flag() resolver + payment regression. 18/18 pytest passed. Masking is safe (raw env secrets never in GET body), DB overrides env and clearing reverts to env, only doc id='main' in payment_credentials touched, payment_transactions count unchanged (3). Live smoke test: stripe ok (mode live), paypal ok (live), ifthenpay ok. /api/admin/payments/sync and /ifthenpay/sync return 200. Several logic gaps found in edge cases (see minor issues).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/admin/payment-config (stripe_enabled/paypal_enabled/ifthenpay_enabled)", "issue": "Flags are stored but NEVER read anywhere: grep of enrollments_payments.py shows only flag('paypal_mode') used. Disabling a provider in admin has no effect on /enrollment/config or checkout endpoints."},
+      {"endpoint": "PUT /api/admin/payment-config (stripe_mode)", "issue": "stripe_mode flag is not used anywhere (stripe mode derived only from key prefix). Also no validation on mode values: stripe_mode='garbage' accepted (200); paypal_mode accepts any value (non-'live' silently = sandbox)."},
+      {"endpoint": "PUT /api/admin/payment-config (*_enabled)", "issue": "bool(v) coercion: value 'false' (string) is stored as True. Verified: PUT paypal_enabled='false' -> GET value=True. Parse strings ('false','0','off') explicitly or require strict bool via Pydantic."},
+      {"endpoint": "POST /api/admin/payment-config/test {provider:'ifthenpay'}", "issue": "Smoke test returns ok:true even with a bogus backoffice key (verified with '0000-0000-0000-0000') since any <500 counts as OK. It only proves reachability, not credential validity; UI label should say so, or inspect response body for auth error."},
+      {"endpoint": "POST /api/admin/payment-config/test {provider:'xyz'}", "issue": "Unknown provider returns 200 {} instead of 400."},
+      {"endpoint": "payment_config.flag()", "issue": "When a flag comes from ENV (e.g. STRIPE_ENABLED=false), it returns the raw string 'false' (truthy) rather than bool. Also admin_view: env flags returned as strings. Low impact today since only PAYPAL_MODE is in env."},
+      {"endpoint": "PUT secret with empty value", "issue": "Clearing stores '' in the doc instead of $unset (functionally fine, resolver treats '' as absent). Also each pc() call does a Mongo find_one; checkout paths call pc() multiple times per request (minor perf; consider single fetch or short cache)."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_payment_config_iter41.py", "/app/test_reports/pytest/pytest_iter41.xml"],
+  "action_items": [
+    "Enforce stripe_enabled/paypal_enabled/ifthenpay_enabled in /api/enrollment/config and payment creation endpoints (or remove the flags)",
+    "Use stripe_mode flag or remove it; validate stripe_mode in {test,live} and paypal_mode in {sandbox,live} (400 otherwise)",
+    "Strict boolean parsing for *_enabled (string 'false' currently becomes True)",
+    "Return 400 for unknown provider in /payment-config/test; consider making ifthenpay smoke test detect invalid key"
+  ],
+  "critical_code_review_comments": [
+    "SetField.value typed as object -> no validation; use Union[str,bool] with per-field validation",
+    "flag() returns ENV strings un-coerced",
+    "Enabled flags are dead config at the moment"
+  ],
+  "updated_files": ["/app/backend/tests/test_payment_config_iter41.py"],
+  "success_rate": {"backend": "100% (18/18) of requested scenarios; 7 minor logic gaps", "frontend": "not tested"},
+  "seed_data_creation": "None persistent. Overrides set during tests were cleared; payment_credentials main doc now contains only empty strings for stripe_webhook_secret, ifthenpay_backoffice_key, ifthenpay_mbway_key (resolve to env). Test flags unset via mongo.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run tests/test_payment_config_iter41.py with REACT_APP_BACKEND_URL exported. Resolver test runs python subprocess in /app/backend loading .env. Real live credentials in env (Stripe live, PayPal live) - smoke tests hit real providers read-only. MB WAY create endpoint not called directly to avoid real payment requests; DB-wins verified via pc() directly."
+}
