@@ -1,0 +1,35 @@
+{
+  "summary": "Backend-only test of the 2 latency fixes. (A) _send_email now runs SMTP through asyncio.to_thread. POST /api/admin/enrollments/{id}/send-credentials returns 400 when the enrollment is unpaid. After the payment is marked paid it returns 200 {ok:true,queued:true} in about 46ms. The background send wrote one db.email_logs row (context=enrollment_credentials, ok=True, error='', body_html stored) and set credentials_sent=True. While the send ran, /api/settings answered in 99-140ms, so the worker did not block. (B) A Stripe tx with fake session_id cs_test_FOO_bar123_* and payment_status=pending became status=expired and payment_status=expired after the first POST /api/admin/payments/sync. The backend log shows 'expired tx ... (session gone at Stripe)'. A second sync left updated_at unchanged, so the tx is not polled again. Stripe txs with session_id None or '' were not touched (sentinel updated_at kept). The real Stripe exception is CheckoutError 'Failed to retrieve session status: Request req_...: No such checkout.session: ...', which the 'No such checkout' check catches. Sync without auth returns 401/403. The iter38 and iter39 regression tests still pass. Two iter39 assertions expected fake session ids to stay pending/open; that behaviour changed on purpose with this fix, so I updated those assertions to expect expired. Result: 19/19 tests pass.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "_sync_stripe_payments (POST /api/admin/payments/sync + 5-min loop)", "issue": "The check `\"404\" in msg` is too broad. Stripe error messages include a request id such as 'req_8vpzAFql6Vl3g3'. A transient error (network, 5xx, rate limit) whose request id or text happens to contain '404' would wrongly mark a real pending payment as expired, and the sync would then never reconcile it. Better options: check the exception's http_status/code, or match only 'No such checkout' / 'resource_missing'."},
+      {"endpoint": "_sync_stripe_payments", "issue": "Pending Stripe txs without a session_id are never touched, which is correct. But they still count toward the .to_list(30) window until the 7-day expiry. Adding `session_id: {$nin:[None, '']}` to the query would keep them from taking slots."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": [
+    "/app/backend/tests/test_email_thread_stripe404_iter40.py",
+    "/app/backend/tests/test_stripe_sync_filter_iter39.py",
+    "/app/test_reports/pytest/pytest_iter40.xml"
+  ],
+  "action_items": [
+    "Optional hardening: replace the bare '404' substring match in _sync_stripe_payments with a status-code check or the more specific 'No such checkout'/'resource_missing' strings.",
+    "Optional: exclude sid-less Stripe txs from the pending query."
+  ],
+  "critical_code_review_comments": [
+    "core._send_email: the to_thread call passes positional args in the order send_email(to, subject, body_html, body_text, lang, cc, attachments, config), which matches the signature. Verified by a live send and the log row.",
+    "perf._maybe_alert: reviewed the code only. The to_thread call omits config (so it falls back to env/default SMTP) and sits inside try/except. Not exercised live.",
+    "enrollments_payments.py is 1324 lines, which is over the 700-line guideline. Consider splitting the sync/reconciliation code into its own module."
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_email_thread_stripe404_iter40.py",
+    "/app/backend/tests/test_stripe_sync_filter_iter39.py (cases b and c now expect expired, matching the new 404 behaviour)"
+  ],
+  "success_rate": {"backend": "100%", "frontend": "N/A (skipped)"},
+  "test_credentials": "Admin admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "seed_data_creation": "TEST_-prefixed enrollment, credential, email_logs and payment_transactions inserted directly in Mongo; removed in fixture teardown.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "iter40 confirms that SMTP runs via to_thread and still logs to email_logs, and that a Stripe 404 expires the tx on the first sync. Fake cs_test_* sids now expire on the first sync, so any future test that expects a fake-sid row to stay pending is outdated."
+}

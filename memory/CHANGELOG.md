@@ -227,3 +227,10 @@ RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvatio
 - Novo botão **"Remover link"** (`Link2Off`) ao lado, executa `unlink` no elemento selecionado.
 - Validado em preview em Admin → Textos: HTML gerado `<a href="https://exemplo.pt" target="_blank" rel="noopener noreferrer">https://exemplo.pt</a>`.
 - O renderer `tHtml`/`RichText` já aceitava `<a>`+`href`/`target`/`rel` no DOMPurify, logo os links aparecem como clicáveis em todas as páginas que usam RichText (incluindo `rules_body` da página Regras).
+
+## 2026-02-12 — Incidente p95 950 ms (31/10 17:32): SMTP + Stripe 404 bloqueavam o worker
+- Causa 1: `send_email` do `email_service.py` é síncrono (smtplib). Mesmo chamado dentro de `BackgroundTasks`, prendia o único worker asyncio durante o handshake + envio (500 ms – 5 s). Encontrado também "SMTP send failed: Connection unexpectedly closed: timed out" nos logs.
+- Causa 2: 30+ transações Stripe com `session_id` inválido (sessions de teste apagadas no Stripe) devolviam 404 em cada ciclo de 5 min → ~2 s de I/O por ciclo + log noise.
+- Fix A: `core._send_email` passou a chamar `email_service.send_email` via `asyncio.to_thread(...)` — SMTP corre fora do event loop. O mesmo em `perf._maybe_alert` para emails de alerta.
+- Fix B: `_sync_stripe_payments` marca a transação como `status=expired, payment_status=expired` quando o Stripe devolve `404 / resource_missing / No such checkout`, parando o re-polling eterno.
+- Testing_agent iteração 40: 100% backend PASS. Validado que `/api/admin/enrollments/{id}/send-credentials` responde em ~46 ms e que `/api/settings` continua a responder 99-140 ms *durante* o envio do email em background.

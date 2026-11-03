@@ -86,13 +86,14 @@ class TestStripeFilter:
 
     def test_c_recent_pending_polled_not_expired(self, stripe_txs):
         c = mdb.payment_transactions.find_one({"id": stripe_txs["c"]["id"]})
-        assert c["payment_status"] == "pending"  # fake sid -> fetch fails, row unchanged
-        assert stripe_txs["c"]["session_id"] in _log_text(), "recent pending stripe tx should be polled"
+        # iter40: fake sid -> Stripe 404 "No such checkout" -> row marked expired (not re-polled)
+        assert c["payment_status"] == "expired" and c["status"] == "expired"
+        assert c["updated_at"] != "TEST_SENTINEL_C", "recent pending stripe tx should be polled"
 
     def test_b_old_open_open_behaviour(self, stripe_txs):
         b = mdb.payment_transactions.find_one({"id": stripe_txs["b"]["id"]})
         polled = stripe_txs["b"]["session_id"] in _log_text()
         print(f"(b) after sync: status={b['status']} payment_status={b['payment_status']} "
               f"updated_at={b['updated_at']} polled={polled}")
-        # Documented behaviour: not expired (only pending/initiated expire) and still polled
-        assert b["payment_status"] == "open"
+        # iter40: not 7d-expired by age rule, but polled -> Stripe 404 -> expired by 404 branch
+        assert b["payment_status"] == "expired" and b["updated_at"] != "TEST_SENTINEL_B"
