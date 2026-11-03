@@ -218,6 +218,10 @@ export default function AdminEnrollments() {
         .map(([c, v]) => (c === "eur" ? `${v.toFixed(2)} €` : `${CUR_SYM[c] || c.toUpperCase()}${v.toFixed(2)}`))
         .join(" · ");
 
+  // Paid / unpaid counts
+  const paidCount = items.reduce((n, e) => n + (e.payment_confirmed ? 1 : 0), 0);
+  const unpaidCount = items.length - paidCount;
+
   const fmtDate = (iso) => { try { return new Date(iso).toLocaleString("pt-PT"); } catch { return iso; } };
   const fmtDateShort = (iso) => {
     if (!iso) return "";
@@ -235,8 +239,8 @@ export default function AdminEnrollments() {
           <h1 className="font-outfit text-2xl font-bold text-[#0B1D3A] flex items-center gap-2">
             <CreditCard size={22} /> Inscrições & Pagamentos
           </h1>
-          <p className="text-sm text-[#0B1D3A]/60">
-            {items.length} inscrição(ões) · Recebido: <strong className="text-[#2D9C5A]">{totalPaidLabel}</strong>
+          <p className="text-sm text-[#0B1D3A]/60" data-testid="enroll-totals">
+            <strong>{items.length}</strong> total · <strong className="text-[#2D9C5A]">{paidCount}</strong> pagas · <strong className="text-[#D4572A]">{unpaidCount}</strong> não pagas · Recebido: <strong className="text-[#2D9C5A]">{totalPaidLabel}</strong>
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
