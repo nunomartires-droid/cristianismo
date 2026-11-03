@@ -10,6 +10,29 @@ from email.utils import formatdate, make_msgid, parseaddr
 logger = logging.getLogger(__name__)
 
 
+def _instructions_to_html(text: str) -> str:
+    """Render user-authored payment instructions as safe HTML, preserving the
+    paragraph structure the admin typed in the textarea (blank line → new <p>,
+    single newline → <br>)."""
+    if not text:
+        return ""
+    norm = str(text).replace("\r\n", "\n").replace("\r", "\n")
+    paragraphs = [p for p in (part.strip("\n") for part in norm.split("\n\n")) if p.strip()]
+    if not paragraphs:
+        return ""
+    blocks = []
+    for p in paragraphs:
+        safe = _html_escape(p).replace("\n", "<br>")
+        blocks.append(
+            f'<p style="margin:0 0 8px;font-size:13px;color:#555;line-height:1.55">{safe}</p>'
+        )
+    return (
+        '<div style="margin:12px 0 0" data-pm="instructions">'
+        + "".join(blocks)
+        + '</div>'
+    )
+
+
 def _resolve_smtp(lang: str, config: dict = None) -> dict:
     """Resolve SMTP settings: DB config (admin) takes precedence, env vars are the fallback."""
     config = config or {}
@@ -314,18 +337,71 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
         unit = "student(s)" if lang == "en" else "aluno(s)"
         per_lbl = "per student" if lang == "en" else "por aluno"
         methods_lbl = "Payment methods available" if lang == "en" else "Métodos de pagamento disponíveis"
+        # Payment-method logo set per currency. We render each as a locally-hosted PNG
+        # (served from the frontend's /payment-logos/) wrapped in a white pill so the
+        # badges stay visible against any email background. The "alt" text works as a
+        # universal fallback when a client blocks remote images.
+        LOGO_BASE = (site_url or "").rstrip("/") + "/payment-logos"
+        def _img(name: str, alt: str) -> str:
+            return (
+                f'<span style="display:inline-block;background:#fff;border:1px solid #e5e7eb;'
+                f'border-radius:8px;padding:6px 10px;margin:4px 6px 0 0;vertical-align:middle;'
+                f'line-height:0">'
+                f'<img src="{LOGO_BASE}/{name}.png" alt="{alt}" height="22" '
+                f'style="height:22px;width:auto;max-width:120px;display:inline-block;border:0;'
+                f'vertical-align:middle" />'
+                f'</span>'
+            )
+        def _txt(label_text: str, bg: str = "#0B1D3A", fg: str = "#FFFFFF") -> str:
+            return (
+                f'<span style="display:inline-block;background:{bg};color:{fg};'
+                f'border-radius:8px;padding:7px 12px;margin:4px 6px 0 0;vertical-align:middle;'
+                f'font-weight:bold;font-size:12px;line-height:1;letter-spacing:0.3px">'
+                f'{label_text}</span>'
+            )
         if cur == "eur":
-            methods = ["Visa / Mastercard", "MB WAY", "Multibanco", "PayPal",
-                       ("Bank transfer" if lang == "en" else "Transferência bancária")]
+            methods_html_parts = [
+                _img("visa", "Visa"),
+                _img("mastercard", "Mastercard"),
+                _img("mbway", "MB WAY"),
+                _img("multibanco", "Multibanco"),
+                _img("paypal", "PayPal"),
+                _img("applepay", "Apple Pay"),
+                _img("googlepay", "Google Pay"),
+                _txt("Link"),
+                _txt("Bank transfer" if lang == "en" else "Transferência"),
+            ]
+            methods = ["Visa", "Mastercard", "MB WAY", "Multibanco", "PayPal", "Apple Pay",
+                       "Google Pay", "Link", ("Bank transfer" if lang == "en" else "Transferência bancária")]
         elif cur == "brl":
-            methods = ["Visa / Mastercard", "PayPal", "PIX"]
+            methods_html_parts = [
+                _img("visa", "Visa"),
+                _img("mastercard", "Mastercard"),
+                _img("pix", "PIX"),
+                _img("paypal", "PayPal"),
+                _img("applepay", "Apple Pay"),
+                _img("googlepay", "Google Pay"),
+                _txt("Link"),
+            ]
+            methods = ["Visa", "Mastercard", "PIX", "PayPal", "Apple Pay", "Google Pay", "Link"]
         else:
-            methods = ["Visa / Mastercard", "PayPal",
+            methods_html_parts = [
+                _img("visa", "Visa"),
+                _img("mastercard", "Mastercard"),
+                _img("paypal", "PayPal"),
+                _img("applepay", "Apple Pay"),
+                _img("googlepay", "Google Pay"),
+                _txt("Link"),
+                _txt("Bank transfer" if lang == "en" else "Transferência"),
+            ]
+            methods = ["Visa", "Mastercard", "PayPal", "Apple Pay", "Google Pay", "Link",
                        ("Bank transfer" if lang == "en" else "Transferência bancária")]
+        methods_html = "".join(methods_html_parts)
         pay_html = (
             f'<div style="background:#FFF6E5;border:1px solid #FFD93D;padding:16px;border-radius:12px;margin:14px 0">'
             f'<p style="margin:0"><b>{label}:</b> {amount_str} ({num_students} {unit} × {unit_price_str} {per_lbl})</p>'
-            f'<p style="margin:10px 0 0"><b>{methods_lbl}:</b> {", ".join(methods)}</p>'
+            f'<p style="margin:12px 0 4px"><b>{methods_lbl}:</b></p>'
+            f'<div style="margin:0;line-height:1.6">{methods_html}</div>'
         )
         pay_text = (
             f"{label}: {amount_str} ({num_students} {unit} x {unit_price_str} {per_lbl})\n"
@@ -340,8 +416,7 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
             )
             pay_text += f"{btn_lbl}: {payment_url}\n"
         if payment_instructions:
-            safe = payment_instructions.replace("\n", "<br>")
-            pay_html += f'<p style="margin:12px 0 0;white-space:pre-wrap;font-size:13px;color:#555">{safe}</p>'
+            pay_html += _instructions_to_html(payment_instructions)
             pay_text += payment_instructions + "\n"
         pay_html += "</div>"
     if tmpl and (tmpl.get("subject") or tmpl.get("body")):
@@ -370,7 +445,9 @@ def enrollment_confirmation_email_html(lang: str, teacher_name: str, class_name:
                    "amount": amount_str, "payment_methods": (methods_str if has_price else ""),
                    "payment_instructions": payment_instructions or ""}
         subject = render_subject(tmpl.get("subject", ""), scalars)
-        html = render_html(tmpl.get("body", ""), scalars, {"payment_button": btn_html}, brand)
+        html = render_html(tmpl.get("body", ""), scalars,
+                           {"payment_button": btn_html,
+                            "payment_instructions": _instructions_to_html(payment_instructions)}, brand)
         text = render_text(tmpl.get("body", ""), scalars, {"payment_button": btn_text})
         return subject, html, text
     if lang == "en":
