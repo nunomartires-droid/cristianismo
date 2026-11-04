@@ -208,6 +208,32 @@ async def delete_all_credentials(quiz_id: str, request: Request):
     return {"ok": True}
 
 
+@api.post("/admin/credentials/{cred_id}/reset")
+async def reset_credential(cred_id: str, request: Request):
+    """Reset a credential's attempt: deletes the participation record(s) and
+    marks the credential as unused so the student can log in and retry.
+    Useful when a student entered name/school but never actually began the
+    quiz (shows up as 'Desistência' in older records)."""
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"id": cred_id})
+    if not cred:
+        raise HTTPException(404, "Credencial não encontrada")
+    # Drop every participation record tied to this credential (by username+quiz).
+    del_res = await db.participations.delete_many(
+        {"quiz_id": cred["quiz_id"], "username": cred["username"]},
+    )
+    # Also drop the participant row(s) so a fresh start is possible.
+    await db.participants.delete_many(
+        {"quiz_id": cred["quiz_id"], "username": cred["username"]},
+    )
+    await db.credentials.update_one(
+        {"id": cred_id},
+        {"$set": {"used": False}, "$unset": {"nationality": ""}},
+    )
+    return {"ok": True, "cleared_participations": del_res.deleted_count}
+
+
+
 @api.post("/admin/participations/repair-non-started")
 async def repair_non_started(request: Request):
     """One-shot fix for the legacy behaviour where entering name+school in the

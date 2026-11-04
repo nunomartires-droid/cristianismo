@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown, Pencil, Save, X } from "lucide-react";
+import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown, Pencil, Save, X, RotateCcw } from "lucide-react";
 import Flag from "../../components/Flag";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
@@ -92,6 +92,21 @@ export default function AdminCredentials() {
     if (!window.confirm("Eliminar TODAS as credenciais deste quiz?")) return;
     await api.delete(`/admin/quizzes/${quizId}/credentials`);
     load();
+  };
+
+  const resetAttempt = async (c) => {
+    const who = c.result_name ? `"${c.result_name}" (${c.username})` : `credencial ${c.username}`;
+    if (!window.confirm(
+      `Reset de ${who}?\n\nIsto apaga o registo de participação atual e liberta a credencial para o aluno voltar a entrar e tentar outra vez.`
+    )) return;
+    try {
+      const { data } = await api.post(`/admin/credentials/${c.id}/reset`);
+      toast.success(data.cleared_participations > 0
+        ? `Credencial reposta — ${data.cleared_participations} registo(s) de participação apagado(s).`
+        : "Credencial reposta.");
+      setEditId(null);
+      load();
+    } catch (e) { toast.error(e.response?.data?.detail || "Erro ao fazer reset"); }
   };
 
   const toggleSort = (key) => {
@@ -230,10 +245,14 @@ export default function AdminCredentials() {
                       <>
                         <button onClick={() => saveEdit(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#2D9C5A] text-white" title="Guardar" data-testid={`cred-save-${c.id}`}><Save size={14}/></button>
                         <button onClick={cancelEdit} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 text-[#0B1D3A]" title="Cancelar" data-testid={`cred-cancel-${c.id}`}><X size={14}/></button>
+                        <button onClick={() => resetAttempt(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#FF9F1C]/15 text-[#B26A00] hover:bg-[#FF9F1C]/25" title="Fazer reset da conta (apaga participação e liberta a credencial)" data-testid={`cred-reset-${c.id}`}><RotateCcw size={14}/> Reset</button>
                       </>
                     ) : (
                       <>
                         <button onClick={() => startEdit(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 text-[#0B1D3A] hover:bg-[#0B1D3A]/10" title="Editar nome/escola" data-testid={`cred-edit-${c.id}`}><Pencil size={14}/></button>
+                        {(c.used || c.result_name) && (
+                          <button onClick={() => resetAttempt(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#FF9F1C]/10 text-[#B26A00] hover:bg-[#FF9F1C]/20" title="Fazer reset da conta (apaga participação e liberta a credencial)" data-testid={`cred-reset-${c.id}`}><RotateCcw size={14}/></button>
+                        )}
                         <button onClick={() => sendEmail(c)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#005F73]/10 text-[#005F73] hover:bg-[#005F73]/20" title="Enviar por email"><Mail size={14}/></button>
                         <button onClick={() => remove(c.id)} className="text-red-600"><Trash2 size={14}/></button>
                       </>
