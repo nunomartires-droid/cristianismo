@@ -208,3 +208,25 @@ async def delete_all_credentials(quiz_id: str, request: Request):
     return {"ok": True}
 
 
+@api.post("/admin/participations/repair-non-started")
+async def repair_non_started(request: Request):
+    """One-shot fix for the legacy behaviour where entering name+school in the
+    competition login screen immediately recorded a provisional 'abandoned=True'
+    row. Flips those rows back to 'abandoned=False, quiz_started=False' when
+    they have no submission data, so they show as '—' in the Admin instead of
+    'Desistência'. Safe to run multiple times."""
+    await _ensure_admin(request)
+    r = await db.participations.update_many(
+        {
+            "abandoned": True,
+            "quiz_started": {"$exists": False},
+            "final_seconds": None,
+            "correct_count": 0,
+            "wrong_attempts": 0,
+        },
+        {"$set": {"abandoned": False, "quiz_started": False}},
+    )
+    return {"ok": True, "fixed": r.modified_count}
+
+
+

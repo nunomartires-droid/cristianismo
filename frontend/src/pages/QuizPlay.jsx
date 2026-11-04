@@ -246,11 +246,37 @@ export default function QuizPlay() {
     if (countdownNum <= 0) {
       setPhase("playing");
       setStartTime(Date.now());
+      // Mark the participation as actually started (competition mode only). From
+      // this point onwards, leaving without submitting counts as desistência.
+      if (mode === "competition") {
+        const pid = sessionStorage.getItem("participant_id");
+        if (pid) {
+          api.post("/play/compete/begin", { participant_id: pid }).catch(() => {});
+        }
+      }
       return;
     }
     const tmo = setTimeout(() => setCountdownNum((n) => n - 1), 1000);
     return () => clearTimeout(tmo);
-  }, [phase, countdownNum]);
+  }, [phase, countdownNum, mode]);
+
+  // Warn the student that closing the tab / navigating away mid-quiz will be
+  // registered as a withdrawal ("Desistência"). Only active once the test is
+  // actually running (phase==="playing") in competition mode.
+  useEffect(() => {
+    if (mode !== "competition" || phase !== "playing" || finishedRef.current) return;
+    const handler = (e) => {
+      e.preventDefault();
+      // Modern browsers ignore custom text and always show their own message,
+      // but setting returnValue is required to actually trigger the prompt.
+      e.returnValue = lang !== "en"
+        ? "Se sair agora, a prova será registada como desistência. Tem a certeza?"
+        : "If you leave now, this attempt will be recorded as a withdrawal. Are you sure?";
+      return e.returnValue;
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [mode, phase, lang]);
 
   const onAnswer = (optIdx) => {
     if (phase !== "playing" || timeUp || correctIdx !== null) return;

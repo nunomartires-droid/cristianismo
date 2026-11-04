@@ -1,5 +1,6 @@
 """Competition play: login, start (timed) and submit results."""
 from fastapi import HTTPException, Request
+from pydantic import BaseModel
 from core import api, db, _gen_id, _now_iso, _clean
 from routers.settings import get_settings
 from routers.diplomas import _ranking_and_score
@@ -89,9 +90,12 @@ async def compete_start(body: StartCompetition, request: Request):
         "username": body.username,
         "started_at": now,
     })
-    # Immediately record a provisional "withdrawal" (desistência) result so that, if
-    # the student leaves without finishing, the abandonment is registered and the
-    # credential can never be reused. On submit this record is updated with the real result.
+    # Record the participation up-front with `abandoned=False, quiz_started=False`.
+    # The record locks the credential (can't be reused). The `abandoned` flag only
+    # flips to True once the student actually begins the quiz (POST /play/compete/begin
+    # after countdown), so students who log in and register their name but never
+    # start aren't wrongly shown as "Desistência". On submit this record is
+    # updated with the real result.
     await db.participations.insert_one({
         "id": _gen_id(),
         "quiz_id": body.quiz_id,
@@ -107,7 +111,8 @@ async def compete_start(body: StartCompetition, request: Request):
         "correct_count": 0,
         "final_seconds": None,
         "timed_out": False,
-        "abandoned": True,
+        "abandoned": False,
+        "quiz_started": False,
         "started_at": now,
         "submitted_at": now,
     })
@@ -116,6 +121,26 @@ async def compete_start(body: StartCompetition, request: Request):
         {"$set": {"nationality": nationality, "used": True}},
     )
     return {"participant_id": participant_id}
+
+
+class CompeteBegin(BaseModel):
+    participant_id: str
+
+
+@api.post("/play/compete/begin")
+async def compete_begin(body: CompeteBegin, request: Request):
+    """Mark the participation as actually started: from now on, leaving without
+    submitting counts as a withdrawal ("Desistência"). Called by the frontend
+    the moment the countdown ends and the timer starts ticking."""
+    await rate_limit(request, key="play-begin", limit=30, window=60)
+    now = _now_iso()
+    r = await db.participations.update_one(
+        {"participant_id": body.participant_id, "quiz_started": {"$ne": True}},
+        {"$set": {"abandoned": True, "quiz_started": True, "quiz_started_at": now}},
+    )
+    return {"ok": True, "updated": r.modified_count}
+
+
 
 
 @api.post("/play/submit")
