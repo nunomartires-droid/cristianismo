@@ -1,18 +1,25 @@
 """Home buttons (custom + fixed) and side buttons ('Botões X')."""
-from fastapi import Request, HTTPException
+from fastapi import Request, HTTPException, Response
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean
+from cache_util import ttl_cache, invalidate
 from models import (
     HomeButtonCreate, HomeButtonUpdate, FixedButtonUpdate,
     SideButtonCreate, SideButtonUpdate,
 )
 
 
-@api.get("/home-buttons")
-async def list_home_buttons():
+async def _load_home_buttons():
     items = await db.home_buttons.find(
         {"active": {"$ne": False}, "visible": {"$ne": False}}, {"_id": 0}
     ).sort("order", 1).to_list(200)
     return [_clean(d) for d in items]
+
+
+@api.get("/home-buttons")
+async def list_home_buttons(response: Response = None):
+    if response is not None:
+        response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=30"
+    return await ttl_cache("home-buttons", 5, _load_home_buttons)
 
 
 # ----- Fixed (built-in) main-screen buttons -----
@@ -28,9 +35,15 @@ FIXED_BUTTON_DEFS = [
 
 
 async def _fixed_buttons_list():
+    # Single bulk fetch instead of N+1 find_one calls — saves 6 Mongo round-trips
+    # per request on the home page's hottest endpoint.
+    keys = [d["key"] for d in FIXED_BUTTON_DEFS]
+    cfg_by_key = {}
+    async for doc in db.home_fixed_buttons.find({"id": {"$in": keys}}, {"_id": 0}):
+        cfg_by_key[doc.get("id")] = doc
     out = []
     for i, d in enumerate(FIXED_BUTTON_DEFS):
-        cfg = await db.home_fixed_buttons.find_one({"id": d["key"]}, {"_id": 0}) or {}
+        cfg = cfg_by_key.get(d["key"], {})
         out.append({
             "key": d["key"],
             "label_pt": cfg.get("label_pt") or d["label_pt"],
@@ -50,8 +63,10 @@ async def _fixed_buttons_list():
 
 
 @api.get("/home-fixed-buttons")
-async def list_home_fixed_buttons():
-    return await _fixed_buttons_list()
+async def list_home_fixed_buttons(response: Response = None):
+    if response is not None:
+        response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=30"
+    return await ttl_cache("home-fixed-buttons", 5, _fixed_buttons_list)
 
 
 @api.put("/admin/home-fixed-buttons/{key}")
@@ -62,6 +77,7 @@ async def admin_update_fixed_button(key: str, body: FixedButtonUpdate, request: 
     upd = {k: v for k, v in body.model_dump().items() if v is not None}
     upd["id"] = key
     await db.home_fixed_buttons.update_one({"id": key}, {"$set": upd}, upsert=True)
+    invalidate("home-fixed-buttons")
     return {"ok": True}
 
 
@@ -79,6 +95,7 @@ async def admin_create_home_button(body: HomeButtonCreate, request: Request):
     doc["id"] = _gen_id()
     doc["created_at"] = _now_iso()
     await db.home_buttons.insert_one(doc)
+    invalidate("home-buttons")
     return _clean(doc)
 
 
@@ -91,6 +108,7 @@ async def admin_update_home_button(btn_id: str, body: HomeButtonUpdate, request:
     doc = await db.home_buttons.find_one({"id": btn_id}, {"_id": 0})
     if not doc:
         raise HTTPException(404, "Not found")
+    invalidate("home-buttons")
     return _clean(doc)
 
 
@@ -98,16 +116,23 @@ async def admin_update_home_button(btn_id: str, body: HomeButtonUpdate, request:
 async def admin_delete_home_button(btn_id: str, request: Request):
     await _ensure_admin(request)
     await db.home_buttons.delete_one({"id": btn_id})
+    invalidate("home-buttons")
     return {"ok": True}
 
 
 # ----- Side buttons ("Botões X") — corner columns on the home page -----
-@api.get("/side-buttons")
-async def list_side_buttons():
+async def _load_side_buttons():
     items = await db.side_buttons.find(
         {"active": {"$ne": False}}, {"_id": 0}
     ).sort("order", 1).to_list(200)
     return [_clean(d) for d in items]
+
+
+@api.get("/side-buttons")
+async def list_side_buttons(response: Response = None):
+    if response is not None:
+        response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=30"
+    return await ttl_cache("side-buttons", 5, _load_side_buttons)
 
 
 @api.get("/admin/side-buttons")
@@ -124,6 +149,7 @@ async def admin_create_side_button(body: SideButtonCreate, request: Request):
     doc["id"] = _gen_id()
     doc["created_at"] = _now_iso()
     await db.side_buttons.insert_one(doc)
+    invalidate("side-buttons")
     return _clean(doc)
 
 
@@ -136,6 +162,7 @@ async def admin_update_side_button(btn_id: str, body: SideButtonUpdate, request:
     doc = await db.side_buttons.find_one({"id": btn_id}, {"_id": 0})
     if not doc:
         raise HTTPException(404, "Not found")
+    invalidate("side-buttons")
     return _clean(doc)
 
 
@@ -152,6 +179,7 @@ async def admin_duplicate_side_button(btn_id: str, request: Request):
     src["label_pt"] = (src.get("label_pt") or "") + " (cópia)"
     src["label_en"] = (src.get("label_en") or "") + " (copy)"
     await db.side_buttons.insert_one(src)
+    invalidate("side-buttons")
     return _clean(src)
 
 
@@ -159,5 +187,6 @@ async def admin_duplicate_side_button(btn_id: str, request: Request):
 async def admin_delete_side_button(btn_id: str, request: Request):
     await _ensure_admin(request)
     await db.side_buttons.delete_one({"id": btn_id})
+    invalidate("side-buttons")
     return {"ok": True}
 

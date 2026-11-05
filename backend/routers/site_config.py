@@ -2,6 +2,7 @@
 from fastapi import Request, HTTPException, UploadFile, File, Response
 from core import api, db, _ensure_admin, _gen_id, _now_iso, logger
 from storage import put_object, get_object, APP_NAME
+from cache_util import invalidate
 from models import SettingsUpdate
 from routers.settings import get_settings, _base_settings
 
@@ -13,6 +14,7 @@ async def admin_update_settings(body: SettingsUpdate, request: Request):
     upd = {k: v for k, v in body.model_dump().items() if v is not None}
     if upd:
         await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
+    invalidate("settings-effective")
     return await get_settings()
 
 
@@ -44,6 +46,7 @@ async def admin_update_settings_x(request: Request):
     upd = {k: v for k, v in body.items() if k not in ("id", "_id")}
     if upd:
         await db.settings.update_one({"id": "x_overlay"}, {"$set": upd}, upsert=True)
+    invalidate("settings-effective")
     return await admin_get_settings_x(request)
 
 

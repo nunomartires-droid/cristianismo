@@ -2,14 +2,14 @@
 from fastapi import Request, Response
 from pydantic import BaseModel
 from core import api, db, _clean, _ensure_admin
+from cache_util import ttl_cache, invalidate
 
 # Raw secret keys that must NEVER be exposed in the public /settings response.
 _TEACHER_PW_KEYS = ("teacher_pw_training", "teacher_pw_competition")
 
 
-@api.get("/settings")
-async def get_settings(response: Response = None):
-    """Public/effective settings: base overlaid with 'Definições X' (X wins per non-empty field)."""
+async def _load_effective_settings():
+    """Fetch base + overlay and return the sanitized public payload."""
     base = await _base_settings()
     overlay = await db.settings.find_one({"id": "x_overlay"})
     if overlay:
@@ -24,11 +24,22 @@ async def get_settings(response: Response = None):
     base["teacher_pw_competition_required"] = bool((base.get("teacher_pw_competition") or "").strip())
     for k in _TEACHER_PW_KEYS:
         base.pop(k, None)
-    # Short-lived public cache: absorbs peak load without impacting admin latency.
-    # 10 s means admin changes still show up fast while thousands of hits are served from the edge.
+    return _clean(base)
+
+
+@api.get("/settings")
+async def get_settings(response: Response = None):
+    """Public/effective settings: base overlaid with 'Definições X' (X wins per non-empty field).
+
+    A 5 s in-process TTL cache absorbs traffic spikes (thousands of concurrent
+    page loads only hit Mongo once every 5 s per worker). CDN layer on top adds
+    a 10 s edge cache with stale-while-revalidate, so a single admin change
+    propagates within ~5–15 s.
+    """
+    payload = await ttl_cache("settings-effective", 5, _load_effective_settings)
     if response is not None:
         response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=30"
-    return _clean(base)
+    return payload
 
 
 class TeacherPwReq(BaseModel):
@@ -58,6 +69,7 @@ async def admin_set_teacher_passwords(body: TeacherPwReq, request: Request):
     await _ensure_admin(request)
     upd = {k: (v or "").strip() if "prompt" not in k else (v or "") for k, v in body.model_dump().items()}
     await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
+    invalidate("settings-effective")
     return {"ok": True}
 
 

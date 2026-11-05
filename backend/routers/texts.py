@@ -1,11 +1,11 @@
 """Site i18n texts (PT/EN)."""
-from fastapi import Request
+from fastapi import Request, Response
 from core import api, db, _ensure_admin, _now_iso
+from cache_util import ttl_cache, invalidate
 from models import SiteTextUpdate
 
 
-@api.get("/texts")
-async def get_texts():
+async def _load_texts():
     items = await db.site_texts.find({}, {"_id": 0}).to_list(500)
     out = {}
     for d in items:
@@ -13,10 +13,17 @@ async def get_texts():
     return out
 
 
+@api.get("/texts")
+async def get_texts(response: Response = None):
+    if response is not None:
+        response.headers["Cache-Control"] = "public, max-age=10, stale-while-revalidate=30"
+    return await ttl_cache("texts", 5, _load_texts)
+
+
 @api.get("/admin/texts")
 async def admin_get_texts(request: Request):
     await _ensure_admin(request)
-    return await get_texts()
+    return await _load_texts()
 
 
 @api.put("/admin/texts")
@@ -27,5 +34,6 @@ async def admin_update_text(body: SiteTextUpdate, request: Request):
         {"$set": {"key": body.key, "pt": body.pt, "en": body.en, "br": body.br or "", "updated_at": _now_iso()}},
         upsert=True,
     )
+    invalidate("texts")
     return {"ok": True}
 
