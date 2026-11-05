@@ -79,9 +79,14 @@ async def ensure_indexes():
         await db.participations.create_index([("quiz_id", 1), ("timed_out", 1), ("final_seconds", 1)])
         await db.participations.create_index([("quiz_id", 1), ("submitted_at", 1)])
         await db.participations.create_index([("username", 1), ("submitted_at", -1)])
+        await db.participations.create_index("participant_id")
         await db.participations.create_index("id")
-        # participants — looked up by id on submit
+        # participants — looked up by id on submit, and by (quiz_id, username) on reset
         await db.participants.create_index("id")
+        await db.participants.create_index([("quiz_id", 1), ("username", 1)])
+        # files — served on every image request; without this, each /api/files/*
+        # call scans the entire collection even on cache hits
+        await db.files.create_index([("storage_path", 1), ("is_deleted", 1)])
         # enrollments
         await db.enrollments.create_index("quiz_id")
         await db.enrollments.create_index("id")

@@ -69,27 +69,33 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
 
 @api.get("/files/{path:path}")
 async def serve_file(path: str, request: Request):
-    rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
-    if not rec:
-        raise HTTPException(404, "Not found")
+    # Check the in-process cache FIRST so hot paths do zero Mongo work.
+    # On the home page dozens of images are requested; each one was previously
+    # hitting `db.files.find_one` even on cache hits.
     cached = _cache_get(path)
     if cached is not None:
         data, ct = cached
-    else:
-        try:
-            # Blocking HTTP call -> offload to the thread pool so it never
-            # starves the FastAPI event loop (otherwise one page's many images
-            # serialize behind one another and p95 spikes).
-            data, ct = await asyncio.to_thread(get_object, path)
-        except Exception as e:
-            logger.error(f"Fetch failed: {e}")
-            raise HTTPException(500, "Fetch failed")
-        _cache_put(path, data, ct)
-    media = rec.get("content_type", ct)
+        return _range_response(request, data, ct, ct)
+    rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
+    if not rec:
+        raise HTTPException(404, "Not found")
+    try:
+        # Blocking HTTP call -> offload to the thread pool so it never
+        # starves the FastAPI event loop (otherwise one page's many images
+        # serialize behind one another and p95 spikes).
+        data, ct = await asyncio.to_thread(get_object, path)
+    except Exception as e:
+        logger.error(f"Fetch failed: {e}")
+        raise HTTPException(500, "Fetch failed")
+    _cache_put(path, data, ct)
+    return _range_response(request, data, ct, rec.get("content_type", ct))
+
+
+def _range_response(request: Request, data: bytes, ct: str, media: str) -> Response:
+    """Build a 200 or 206 response honouring HTTP Range (<audio>/<video> need
+    206 or playback breaks). Objects are UUID-named and immutable so we can
+    cache aggressively."""
     total = len(data)
-    # Honour HTTP Range requests (browsers require 206 for <audio>/<video> playback,
-    # otherwise media requests get aborted and audio fails to start reliably).
-    # Objects are named with immutable UUIDs so we can safely cache for a long time.
     headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=604800, immutable"}
     range_header = request.headers.get("range")
     if range_header and range_header.strip().lower().startswith("bytes="):
