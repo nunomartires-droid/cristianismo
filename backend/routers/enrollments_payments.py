@@ -288,6 +288,14 @@ async def _do_send_enrollment_credentials(enrollment_id: str, lang: str = "pt", 
             {"id": enrollment_id},
             {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}},
         )
+    else:
+        # Rollback the optimistic flag set by the admin endpoint so the UI
+        # shows the enrollment as NOT sent again (and can be retried).
+        await db.enrollments.update_one(
+            {"id": enrollment_id},
+            {"$set": {"credentials_sent": False},
+             "$unset": {"credentials_sent_at": ""}},
+        )
     return {"ok": ok, "count": len(creds)}
 
 
@@ -305,10 +313,18 @@ async def admin_send_enrollment_credentials(
         raise HTTPException(404, "Inscrição não encontrada")
     if not enr.get("payment_confirmed"):
         raise HTTPException(400, "Confirme o pagamento antes de enviar as credenciais")
-    # Email sending is network-blocking; detach from the request path so the
-    # worker is freed immediately. The admin UI shows an optimistic "a enviar".
+    cred_count = await db.credentials.count_documents({"enrollment_id": enrollment_id})
+    if cred_count == 0:
+        raise HTTPException(400, "Sem credenciais associadas a esta inscrição")
+    # Optimistically mark as sent BEFORE scheduling the background task so the
+    # admin UI reflects the action immediately. If the SMTP delivery later
+    # fails completely, the background handler flips the flag back to False.
+    await db.enrollments.update_one(
+        {"id": enrollment_id},
+        {"$set": {"credentials_sent": True, "credentials_sent_at": _now_iso()}},
+    )
     background_tasks.add_task(_do_send_enrollment_credentials, enrollment_id, lang, site_url)
-    return {"ok": True, "queued": True}
+    return {"ok": True, "queued": True, "count": cred_count}
 
 
 @api.delete("/admin/enrollments")
