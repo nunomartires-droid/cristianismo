@@ -60,11 +60,13 @@ export default function QuizPlay() {
     setPwChecking(true);
     try {
       const { data } = await api.post("/quiz/verify-teacher-password", { type: quizType || "training", password: pwInput });
+      // Always clear the input state; the password lives only for the duration
+      // of this verify call — never re-use it on a second visit.
+      setPwInput("");
       if (data.ok) {
         setPhase(settings.quiz_intro_enabled === false ? "preparing" : "intro");
       } else {
         toast.error(lang !== "en" ? "Senha incorreta" : "Incorrect password");
-        setPwInput("");
       }
     } catch (_) {
       toast.error(lang !== "en" ? "Erro ao verificar a senha" : "Error verifying password");
@@ -510,6 +512,7 @@ export default function QuizPlay() {
           <form
             onSubmit={verifyTeacherPassword}
             className="bg-white rounded-[28px] p-7 sm:p-9 max-w-md w-full text-center shadow-2xl"
+            autoComplete="off"
           >
             <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#005F73] text-white mb-5 shadow-md">
               <LogOut size={30} strokeWidth={2.2} style={{ transform: "rotate(180deg)" }} />
@@ -517,12 +520,20 @@ export default function QuizPlay() {
             <h1 className="font-fredoka text-2xl font-extrabold text-[#0B1D3A] mb-4" data-testid="quiz-password-prompt">
               {pwPrompt}
             </h1>
+            {/* Honeypot field: browsers that ignore autocomplete="off" on the real
+                field will autofill THIS one instead, leaving the real input empty. */}
+            <input type="password" name="fake-password-hp" tabIndex={-1} aria-hidden="true"
+                   autoComplete="new-password" style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
             <input
               type="password"
+              name="teacher-otc"
               value={pwInput}
               onChange={(e) => setPwInput(e.target.value)}
               autoFocus
-              autoComplete="off"
+              autoComplete="one-time-code"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
               className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/15 focus:border-[#005F73] outline-none text-center text-lg mb-5"
               data-testid="quiz-password-input"
             />
