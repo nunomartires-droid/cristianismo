@@ -364,7 +364,9 @@ class SettingsUpdate(BaseModel):
     header_brand_title_en: Optional[str] = None
     header_brand_subtitle_pt: Optional[str] = None
     header_brand_subtitle_en: Optional[str] = None
-    header_brand_url: Optional[str] = None
+    header_brand_subtitle_link: Optional[str] = None
+    header_extra_text_link: Optional[str] = None
+    header_brand_url: Optional[str] = None  # legacy; kept for backwards compatibility, no longer surfaced in admin UI
     terms_content_pt: Optional[str] = None
     terms_content_en: Optional[str] = None
     privacy_content_pt: Optional[str] = None

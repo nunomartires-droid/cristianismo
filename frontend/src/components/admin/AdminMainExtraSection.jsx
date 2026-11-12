@@ -55,14 +55,21 @@ export default function AdminMainExtraSection({ form, set, uploadField, backendU
 
       <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 grid grid-cols-1 md:grid-cols-2 gap-4">
         <LT base="header_brand_title" label="Texto do logo" testid="logo-text-pt" />
-        <LT base="header_brand_subtitle" label="Subtítulo junto ao logo" testid="logo-subtitle-pt" />
-        <LT base="header_extra_text" label="Texto extra junto ao logo" testid="logo-extra-pt" />
         <label className="block text-sm md:col-span-2">Link do logo (URL ou âncora)
           <input value={form.header_logo_link || ""} onChange={(e) => set("header_logo_link", e.target.value)} placeholder="/ (predefinido = topo da página)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-link-input" />
           <span className="block text-xs text-[#0B1D3A]/50 mt-1">Para onde o logo aponta quando clicado. Vazio = início (/). Ex.: /, https://eudactica.com, #hero.</span>
         </label>
-        <label className="block text-sm md:col-span-2">Link da marca (abre em novo separador) — opcional
-          <input value={form.header_brand_url || ""} onChange={(e) => set("header_brand_url", e.target.value)} placeholder="https://eudactica.com" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-brand-url" />
+
+        <LT base="header_brand_subtitle" label="Subtítulo junto ao logo" testid="logo-subtitle-pt" />
+        <label className="block text-sm">Link do subtítulo (opcional)
+          <input value={form.header_brand_subtitle_link || ""} onChange={(e) => set("header_brand_subtitle_link", e.target.value)} placeholder="https://… ou /caminho (vazio = sem link)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-subtitle-link" />
+          <span className="block text-xs text-[#0B1D3A]/50 mt-1">URL externo abre em novo separador; âncora/path interno navega na app.</span>
+        </label>
+
+        <LT base="header_extra_text" label="Texto extra junto ao logo" testid="logo-extra-pt" />
+        <label className="block text-sm">Link do texto extra (opcional)
+          <input value={form.header_extra_text_link || ""} onChange={(e) => set("header_extra_text_link", e.target.value)} placeholder="https://… ou /caminho (vazio = sem link)" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="logo-extra-link" />
+          <span className="block text-xs text-[#0B1D3A]/50 mt-1">URL externo abre em novo separador; âncora/path interno navega na app.</span>
         </label>
       </div>
 

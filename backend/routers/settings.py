@@ -202,6 +202,8 @@ async def _base_settings():
         "header_brand_title_en": "",
         "header_brand_subtitle_pt": "",
         "header_brand_subtitle_en": "",
+        "header_brand_subtitle_link": "",
+        "header_extra_text_link": "",
         "header_brand_url": "",
         "terms_content_pt": """TERMOS E CONDIÇÕES — NATALMÁTICO
 

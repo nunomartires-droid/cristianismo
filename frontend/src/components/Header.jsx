@@ -50,9 +50,10 @@ export default function Header() {
   const headerLogoPath = lang === "en" ? settings.header_logo_path_en : settings.header_logo_path_pt;
   const headerLogoUrl = headerLogoPath && settings.show_logo_image !== false ? `${backendUrl}/api/files/${headerLogoPath}` : null;
   const extraText = lang === "en" ? settings.header_extra_text_en : settings.header_extra_text_pt;
+  const extraTextLink = (settings.header_extra_text_link || "").trim();
   const brandTitle = lang === "en" ? settings.header_brand_title_en : settings.header_brand_title_pt;
   const brandSubtitle = lang === "en" ? settings.header_brand_subtitle_en : settings.header_brand_subtitle_pt;
-  const brandUrl = settings.header_brand_url || "";
+  const subtitleLink = (settings.header_brand_subtitle_link || "").trim();
   const ticker = lang === "en" ? settings.header_ticker_en : settings.header_ticker_pt;
   const tickerOn = !!settings.header_ticker_enabled && !!ticker;
 
@@ -92,28 +93,31 @@ export default function Header() {
             return <Link to={link || "/"} className="flex items-center group shrink-0" data-testid="header-logo">{logoInner}</Link>;
           })()}
           {(brandTitle || brandSubtitle) && (() => {
-            const inner = (
-              <>
-                {brandTitle && (
-                  <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide group-hover/brand:text-[#C1121F] transition-colors">
-                    {brandTitle}
-                  </span>
-                )}
-                {brandSubtitle && (
-                  <span className="font-nunito text-[10px] md:text-xs font-semibold text-[#0B1D3A]/60 tracking-[0.22em] mt-0.5">
-                    {brandSubtitle}
-                  </span>
-                )}
-              </>
-            );
-            const cls = "hidden sm:flex flex-col justify-center leading-none";
-            return brandUrl ? (
-              <a href={brandUrl} target="_blank" rel="noreferrer" className={`group/brand ${cls} hover:opacity-90`} data-testid="header-brand" title={brandTitle || ""}>
-                {inner}
-              </a>
-            ) : (
-              <span className={`group/brand ${cls}`} data-testid="header-brand">
-                {inner}
+            // Helper to wrap a node in the appropriate link element based on
+            // the admin-configured link (external URL opens in new tab, internal
+            // path/anchor stays in the SPA). Returns the node as-is if no link.
+            const linkWrap = (node, href, testid) => {
+              if (!href) return node;
+              const isExternal = /^https?:\/\//i.test(href);
+              if (isExternal) {
+                return <a href={href} target="_blank" rel="noreferrer" className="hover:opacity-80 transition-opacity" data-testid={testid}>{node}</a>;
+              }
+              return <Link to={href} className="hover:opacity-80 transition-opacity" data-testid={testid}>{node}</Link>;
+            };
+            const titleNode = brandTitle ? (
+              <span className="font-fredoka text-base md:text-xl font-bold text-[#0B1D3A] tracking-wide transition-colors">
+                {brandTitle}
+              </span>
+            ) : null;
+            const subtitleNode = brandSubtitle ? (
+              <span className="font-nunito text-[10px] md:text-xs font-semibold text-[#0B1D3A]/60 tracking-[0.22em] mt-0.5">
+                {brandSubtitle}
+              </span>
+            ) : null;
+            return (
+              <span className="hidden sm:flex flex-col justify-center leading-none" data-testid="header-brand" title={brandTitle || ""}>
+                {titleNode}
+                {linkWrap(subtitleNode, subtitleLink, "header-brand-subtitle-link")}
               </span>
             );
           })()}
@@ -122,11 +126,19 @@ export default function Header() {
               <RichText k="app_name" fallback={lang !== "en" ? "NATALMÁTICO" : "X-MATHS Challenge"} />
             </Link>
           )}
-          {extraText && (
-            <span className="hidden md:inline-block font-nunito text-sm font-semibold text-[#0B1D3A]/70 ml-2 max-w-xs truncate">
-              {extraText}
-            </span>
-          )}
+          {extraText && (() => {
+            const node = (
+              <span className="hidden md:inline-block font-nunito text-sm font-semibold text-[#0B1D3A]/70 ml-2 max-w-xs truncate">
+                {extraText}
+              </span>
+            );
+            if (!extraTextLink) return node;
+            const isExternal = /^https?:\/\//i.test(extraTextLink);
+            if (isExternal) {
+              return <a href={extraTextLink} target="_blank" rel="noreferrer" className="hover:opacity-80 transition-opacity" data-testid="header-extra-text-link">{node}</a>;
+            }
+            return <Link to={extraTextLink} className="hover:opacity-80 transition-opacity" data-testid="header-extra-text-link">{node}</Link>;
+          })()}
         </div>
         {settings.countdown_position === "right_of_logo" && (
           <div className="hidden md:block flex-shrink-0" data-testid="countdown-right-of-logo">
