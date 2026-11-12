@@ -18,8 +18,6 @@ export const EMPTY_QUESTION = {
   options_en: ["", "", "", "", ""],
   options_br: ["", "", "", "", ""],
   correct_index: 0,
-  max_time_seconds: 60,
-  penalty_seconds: 10,
   active: true,
 };
 
@@ -130,11 +128,6 @@ export default function QuestionForm({ initial, onSubmit, submitLabel = "Adicion
               <input key={i} value={(form[`options_${transLang}`] || [])[i] || ""} onChange={(e) => setOpt(transLang, i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-en-${i}`} />
             ))}
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm">Tempo máximo (s)<input type="number" value={form.max_time_seconds} onChange={(e) => setForm({ ...form, max_time_seconds: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" data-testid="question-maxtime-input" /></label>
-          <label className="text-sm">Penalização por erro (s)<input type="number" value={form.penalty_seconds} onChange={(e) => setForm({ ...form, penalty_seconds: parseInt(e.target.value) || 0 })} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 mt-1" data-testid="question-penalty-input" /></label>
         </div>
 
         <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A] cursor-pointer select-none" data-testid="question-active-toggle">

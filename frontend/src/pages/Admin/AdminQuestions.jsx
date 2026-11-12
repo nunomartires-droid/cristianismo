@@ -122,7 +122,7 @@ export default function AdminQuestions() {
             <div className="flex-1 min-w-0">
               {q.identification && <p className="text-[11px] font-bold text-[#005F73] uppercase tracking-wide truncate">{q.identification}</p>}
               <p className="font-semibold text-[#0B1D3A] truncate">{idx + 1}. {q.question_pt}</p>
-              <p className="text-xs text-[#0B1D3A]/60">Correta: {String.fromCharCode(65 + q.correct_index)} • Penalização {q.penalty_seconds}s</p>
+              <p className="text-xs text-[#0B1D3A]/60">Correta: {String.fromCharCode(65 + q.correct_index)}</p>
             </div>
             <button onClick={() => toggleActive(q)} data-testid={`question-toggle-active-${q.id}`}
               className={`text-xs px-3 py-1.5 rounded-md inline-flex items-center gap-1.5 font-bold transition-colors ${isActive ? "bg-[#2D9C5A]/10 text-[#2D9C5A] hover:bg-[#2D9C5A]/20" : "bg-[#0B1D3A]/5 text-[#0B1D3A]/50 hover:bg-[#0B1D3A]/10"}`}>

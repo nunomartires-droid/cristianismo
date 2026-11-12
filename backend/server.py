@@ -101,6 +101,13 @@ async def ensure_indexes():
         await db.side_buttons.create_index([("group", 1), ("order", 1)])
         await db.site_texts.create_index("key")
         await db.newsletter_subscribers.create_index("email")
+        # Back-fill quiz-level penalty on legacy quizzes that still relied on the
+        # now-removed per-question penalty_seconds. Default to 90 s so the admin
+        # can tune it afterwards. Idempotent — only touches docs missing the key.
+        await db.quizzes.update_many(
+            {"penalty_seconds": {"$exists": False}},
+            {"$set": {"penalty_seconds": 90}},
+        )
         logger.info("Indexes ensured")
     except Exception as e:
         logger.warning(f"ensure_indexes failed (non-fatal): {e}")

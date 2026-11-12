@@ -6,7 +6,7 @@ import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText } from "l
 import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
-const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0, ranking_enabled: true, ranking_top_n: 10 };
+const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, penalty_seconds: 90, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0, ranking_enabled: true, ranking_top_n: 10 };
 
 export default function AdminQuizzes() {
   const [quizzes, setQuizzes] = useState([]);
@@ -79,6 +79,9 @@ export default function AdminQuizzes() {
           </label>
           <label className="text-xs font-semibold text-[#0B1D3A]/70">Tempo total (s)
             <input type="number" min="10" value={form.global_time_seconds} onChange={(e) => setForm({ ...form, global_time_seconds: parseInt(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-global-time-input" />
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">Penalização por erro (s)
+            <input type="number" min="0" value={form.penalty_seconds ?? 90} onChange={(e) => setForm({ ...form, penalty_seconds: parseInt(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-penalty-input" />
           </label>
           <label className="text-xs font-semibold text-[#0B1D3A]/70">Ordem das perguntas
             <select value={form.question_order} onChange={(e) => setForm({ ...form, question_order: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-question-order-select">
@@ -158,6 +161,7 @@ export default function AdminQuizzes() {
               <th className="text-left px-4 py-3 font-semibold">Nome</th>
               <th className="text-left px-4 py-3 font-semibold">Tipo</th>
               <th className="text-left px-4 py-3 font-semibold">Tempo</th>
+              <th className="text-left px-4 py-3 font-semibold">Penalização</th>
               <th className="text-left px-4 py-3 font-semibold">Ativo</th>
               <th className="text-left px-4 py-3 font-semibold">Ordem</th>
               <th className="text-left px-4 py-3 font-semibold">PDF</th>
@@ -170,6 +174,7 @@ export default function AdminQuizzes() {
                 <td className="px-4 py-3 font-medium text-[#0B1D3A]">{q.name_pt} <span className="text-[#0B1D3A]/40">/ {q.name_en}</span></td>
                 <td className="px-4 py-3">{q.type === "training" ? "Treino" : "Concurso"}</td>
                 <td className="px-4 py-3">{q.global_time_seconds ?? 300}s</td>
+                <td className="px-4 py-3">{q.penalty_seconds ?? 90}s</td>
                 <td className="px-4 py-3">{q.active ? "✓" : "✗"}</td>
                 <td className="px-4 py-3">{q.order || 0}</td>
                 <td className="px-4 py-3">

@@ -26,6 +26,9 @@ export default function QuizPlay() {
   const [loading, setLoading] = useState(true);
   const [totalTime, setTotalTime] = useState(300);
   const [remaining, setRemaining] = useState(300);
+  // Penalty per wrong answer is now defined at the quiz level (admin → edit quiz)
+  // and applied to every question. 90 s is the platform-wide default fallback.
+  const [quizPenalty, setQuizPenalty] = useState(90);
   const [timeUp, setTimeUp] = useState(false);
   const [grace, setGrace] = useState(false);
   const [showExit, setShowExit] = useState(false);
@@ -137,6 +140,8 @@ export default function QuizPlay() {
         const gt = parseInt(quizRes.data?.global_time_seconds, 10) || 300;
         setTotalTime(gt);
         setRemaining(gt);
+        const pen = parseInt(quizRes.data?.penalty_seconds, 10);
+        setQuizPenalty(Number.isFinite(pen) && pen >= 0 ? pen : 90);
         const qs = qRes.data || [];
         setQuestions(qs);
         preloadImages(qs);
@@ -297,7 +302,7 @@ export default function QuizPlay() {
         }
       }, 650);
     } else {
-      const pen = q.penalty_seconds || 10;
+      const pen = quizPenalty;
       penaltyRef.current += pen;
       wrongRef.current += 1;
       setPenaltyTotal((p) => p + pen);

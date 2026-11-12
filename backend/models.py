@@ -30,6 +30,7 @@ class QuizCreate(BaseModel):
     active: bool = True
     order: int = 0
     global_time_seconds: int = 300  # total time for the whole quiz
+    penalty_seconds: int = 90        # penalty per wrong answer (applies to every question in this quiz)
     question_order: str = "created"  # "created" | "random"
     pdf_path: str = ""               # downloadable quiz PDF
     icon: str = ""                   # lucide icon name for the card
@@ -47,6 +48,7 @@ class QuizUpdate(BaseModel):
     active: Optional[bool] = None
     order: Optional[int] = None
     global_time_seconds: Optional[int] = None
+    penalty_seconds: Optional[int] = None
     question_order: Optional[str] = None
     pdf_path: Optional[str] = None
     icon: Optional[str] = None
@@ -65,8 +67,6 @@ class QuestionCreate(BaseModel):
     options_pt: List[str]  # 5
     options_en: List[str]
     correct_index: int
-    max_time_seconds: int = 60
-    penalty_seconds: int = 10
     order: int = 0
     active: bool = True
     identification: str = ""
@@ -80,8 +80,6 @@ class QuestionUpdate(BaseModel):
     options_pt: Optional[List[str]] = None
     options_en: Optional[List[str]] = None
     correct_index: Optional[int] = None
-    max_time_seconds: Optional[int] = None
-    penalty_seconds: Optional[int] = None
     order: Optional[int] = None
     active: Optional[bool] = None
     identification: Optional[str] = None
