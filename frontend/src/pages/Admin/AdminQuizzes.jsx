@@ -154,8 +154,8 @@ export default function AdminQuizzes() {
         </button>
       </form>
 
-      <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
+        <table className="w-full text-sm min-w-[920px]">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
               <th className="text-left px-4 py-3 font-semibold">Nome</th>
@@ -205,14 +205,14 @@ export default function AdminQuizzes() {
                         </Link>
                       </>
                     )}
-                    <button onClick={() => edit(q)} className="px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 inline-flex items-center gap-1 text-xs"><Edit size={14} /></button>
-                    <button onClick={() => remove(q.id)} className="px-2 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 inline-flex items-center gap-1 text-xs"><Trash2 size={14} /></button>
+                    <button onClick={() => edit(q)} data-testid={`quiz-edit-${q.id}`} className="px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 inline-flex items-center gap-1 text-xs font-semibold"><Edit size={14} /> Editar</button>
+                    <button onClick={() => remove(q.id)} data-testid={`quiz-delete-${q.id}`} className="px-2 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 inline-flex items-center gap-1 text-xs font-semibold"><Trash2 size={14} /> Eliminar</button>
                   </div>
                 </td>
               </tr>
             ))}
             {quizzes.length === 0 && (
-              <tr><td colSpan="7" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
+              <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
             )}
           </tbody>
         </table>
