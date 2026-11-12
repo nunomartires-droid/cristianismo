@@ -35,7 +35,13 @@ function SecretRow({ name, info, onReplaced }) {
       toast.success(meta.label + " atualizada");
       setVal(""); setEditing(false);
       onReplaced();
-    } catch (_) { toast.error("Erro ao gravar"); }
+    } catch (e) {
+      // The backend validates Ifthenpay keys against the real API and returns
+      // a 400 with a clear reason — surface that to the admin instead of a
+      // generic "Erro ao gravar" so they know *why* it was rejected.
+      const detail = e?.response?.data?.detail;
+      toast.error(detail || "Erro ao gravar");
+    }
     finally { setSaving(false); }
   };
   return (
