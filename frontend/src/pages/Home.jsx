@@ -222,30 +222,58 @@ export default function Home() {
         {position === "center" && <div className="flex justify-center mt-4" data-testid="countdown-center">{cd}</div>}
       </div>
 
-      <div className="flex flex-wrap justify-center gap-5 md:gap-7">
-        {visibleFixed.map((b) => {
-          const m = FIXED_META[b.key];
-          return (
-            <div key={b.key} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-              <ClayCard color={b.color} format={b.format} effect={b.effect} icon={getButtonIcon(b.icon, m.icon)} title={lang !== "en" ? b.label_pt : b.label_en} subtitle={lang !== "en" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
-            </div>
-          );
-        })}
-        {customButtons.map((b, i) => (
-          <div key={b.id} className="w-full sm:w-[calc(50%-1rem)] lg:w-[calc(33.333%-1.2rem)]">
-            <ClayCard
-              color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
-              format={b.format}
-              effect={b.effect}
-              icon={getButtonIcon(b.icon, FileText)}
-              title={lang !== "en" ? b.label_pt : b.label_en}
-              subtitle={(lang !== "en" ? b.subtitle_pt : b.subtitle_en) || (b.content_type === "pdf" ? (lang !== "en" ? "Abrir documento PDF" : "Open PDF document") : (lang !== "en" ? "Ver informação" : "View information"))}
-              onClick={() => onCustomClick(b)}
-              testId={`home-custom-btn-${b.id}`}
-            />
+      {(() => {
+        // Centre every row automatically — including the last partial one.
+        // flex-wrap + justify-content:center is the only approach that gives
+        // a half-column offset where needed (e.g. 2 buttons on a 3-slot row
+        // sit symmetrically around the middle), which plain CSS Grid can't
+        // produce without knowing the item count.
+        //
+        // Using a fixed per-breakpoint `basis` keeps every row deterministic
+        // — items never flex-grow to fill empty slots, so centering works
+        // consistently in every browser.
+        const items = [
+          ...visibleFixed.map((b) => {
+            const m = FIXED_META[b.key];
+            return {
+              key: `f-${b.key}`,
+              node: (
+                <ClayCard color={b.color} format={b.format} effect={b.effect} icon={getButtonIcon(b.icon, m.icon)} title={lang !== "en" ? b.label_pt : b.label_en} subtitle={lang !== "en" ? (b.subtitle_pt ?? m.sub_pt) : (b.subtitle_en ?? m.sub_en)} onClick={m.run} testId={m.testId} />
+              ),
+            };
+          }),
+          ...customButtons.map((b, i) => ({
+            key: `c-${b.id}`,
+            node: (
+              <ClayCard
+                color={b.color || EXTRA_COLORS[i % EXTRA_COLORS.length]}
+                format={b.format}
+                effect={b.effect}
+                icon={getButtonIcon(b.icon, FileText)}
+                title={lang !== "en" ? b.label_pt : b.label_en}
+                subtitle={(lang !== "en" ? b.subtitle_pt : b.subtitle_en) || (b.content_type === "pdf" ? (lang !== "en" ? "Abrir documento PDF" : "Open PDF document") : (lang !== "en" ? "Ver informação" : "View information"))}
+                onClick={() => onCustomClick(b)}
+                testId={`home-custom-btn-${b.id}`}
+              />
+            ),
+          })),
+        ];
+        return (
+          <div
+            className="max-w-6xl mx-auto flex flex-wrap gap-5 md:gap-7"
+            style={{ justifyContent: "center" }}
+          >
+            {items.map((it) => (
+              <div
+                key={it.key}
+                className="basis-full sm:basis-[20rem] lg:basis-[22rem] shrink-0 grow-0"
+              >
+                {it.node}
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
 
       {position === "below_buttons" && <div className="mt-10 text-center">{cd}</div>}
