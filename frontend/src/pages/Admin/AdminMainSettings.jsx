@@ -528,25 +528,40 @@ export default function AdminMainSettings() {
               {b.action === "route" && <label className={lbl}>Página de destino<select value={b.route} onChange={(e) => setBtn(i, "route", e.target.value)} className={inp}>{ROUTES.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}</select></label>}
               {b.action === "link" && <label className={lbl}>Link / URL<input value={b.link || ""} onChange={(e) => setBtn(i, "link", e.target.value)} placeholder="https://... ou /pagina" className="w-full mt-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" /></label>}
               {b.action === "popup" && (() => {
-                const vids = Array.isArray(b.videos) ? b.videos : (b.video ? [b.video] : []);
-                const setVids = (arr) => setBtn(i, "videos", arr);
+                // Separate video lists per language: PT and EN get their own
+                // playlist. Legacy `videos` (single list) is kept as a fallback
+                // for buttons created before language-split so nothing breaks.
+                const vidsPt = Array.isArray(b.videos_pt) ? b.videos_pt
+                  : (Array.isArray(b.videos) ? b.videos : (b.video ? [b.video] : []));
+                const vidsEn = Array.isArray(b.videos_en) ? b.videos_en : [];
+                const setVidsPt = (arr) => setBtn(i, "videos_pt", arr);
+                const setVidsEn = (arr) => setBtn(i, "videos_en", arr);
+                const VideoList = ({ langLabel, vids, setVids, flag }) => (
+                  <div className="space-y-1.5">
+                    <span className={lbl}>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="text-base leading-none">{flag}</span>
+                        Vídeos {langLabel} (YouTube / Facebook) — passam em loop
+                      </span>
+                    </span>
+                    {vids.map((u, k) => (
+                      <div key={k} className="flex items-center gap-1.5">
+                        <input value={u} onChange={(e) => setVids(vids.map((x, j) => (j === k ? e.target.value : x)))}
+                          placeholder="https://youtu.be/... ou https://facebook.com/..."
+                          className="flex-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid={`mh-btn-${i}-video-${langLabel.toLowerCase()}-${k}`} />
+                        <button type="button" onClick={() => setVids(vids.filter((_, j) => j !== k))}
+                          className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C1121F]/10 text-[#C1121F] hover:bg-[#C1121F]/20" data-testid={`mh-btn-${i}-video-${langLabel.toLowerCase()}-remove-${k}`}>✕</button>
+                      </div>
+                    ))}
+                    <button type="button" onClick={() => setVids([...vids, ""])}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#005F73]/10 text-[#005F73] font-bold text-xs hover:bg-[#005F73]/20" data-testid={`mh-btn-${i}-video-${langLabel.toLowerCase()}-add`}>+ Adicionar vídeo {langLabel}</button>
+                  </div>
+                );
                 return (
-                  <div className="grid grid-cols-1 gap-2">
-                    <div className="space-y-1.5">
-                      <span className={lbl}>Vídeos (YouTube / Facebook) — passam em loop</span>
-                      {vids.map((u, k) => (
-                        <div key={k} className="flex items-center gap-1.5">
-                          <input value={u} onChange={(e) => setVids(vids.map((x, j) => (j === k ? e.target.value : x)))}
-                            placeholder="https://youtu.be/... ou https://facebook.com/..."
-                            className="flex-1 px-2 py-1.5 rounded-lg border border-[#0B1D3A]/15 font-mono text-xs" data-testid={`mh-btn-${i}-video-${k}`} />
-                          <button type="button" onClick={() => setVids(vids.filter((_, j) => j !== k))}
-                            className="shrink-0 inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#C1121F]/10 text-[#C1121F] hover:bg-[#C1121F]/20" data-testid={`mh-btn-${i}-video-remove-${k}`}>✕</button>
-                        </div>
-                      ))}
-                      <button type="button" onClick={() => setVids([...vids, ""])}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#005F73]/10 text-[#005F73] font-bold text-xs hover:bg-[#005F73]/20" data-testid={`mh-btn-${i}-video-add`}>+ Adicionar vídeo</button>
-                      <p className="text-[10px] text-[#0B1D3A]/50">Vários vídeos passam em loop (troca a cada 30s ou com as setas). Começam sem som; o visitante pode ativar o som ou abrir na plataforma.</p>
-                    </div>
+                  <div className="grid grid-cols-1 gap-3">
+                    <VideoList langLabel="PT" vids={vidsPt} setVids={setVidsPt} flag="🇵🇹" />
+                    <VideoList langLabel="EN" vids={vidsEn} setVids={setVidsEn} flag="🇬🇧" />
+                    <p className="text-[10px] text-[#0B1D3A]/50">Cada idioma tem a sua própria lista. Vários vídeos passam em loop (troca a cada 30s ou com as setas). Começam sem som; o visitante pode ativar o som ou abrir na plataforma. Se a lista do idioma do visitante estiver vazia, usa a lista do outro idioma.</p>
                     {LTrich({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup (aparece por baixo do vídeo)", testid: `mh-btn-${i}-popup` })}
                   </div>
                 );

@@ -270,7 +270,18 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     const sz = Number(b.size) || 15;
     return (
       <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
-        onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), (b.videos && b.videos.length ? b.videos : [b.video]))}
+        onClick={() => {
+          // Pick videos for the current language; fall back to the other
+          // language's list if empty; fall back to the legacy single `videos`
+          // list (or `video` field) so pre-migration buttons keep working.
+          const perLangPt = Array.isArray(b.videos_pt) ? b.videos_pt.filter(Boolean) : [];
+          const perLangEn = Array.isArray(b.videos_en) ? b.videos_en.filter(Boolean) : [];
+          const legacy = Array.isArray(b.videos) && b.videos.length ? b.videos : (b.video ? [b.video] : []);
+          const primary = lang === "en" ? perLangEn : perLangPt;
+          const alt = lang === "en" ? perLangPt : perLangEn;
+          const chosen = primary.length ? primary : (alt.length ? alt : legacy);
+          runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), chosen);
+        }}
         className="mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
         style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y),
                  ...(startCol ? { gridColumnStart: startCol } : {}) }}>
