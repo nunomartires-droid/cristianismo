@@ -191,9 +191,10 @@ class TeacherDiplomaReq(BaseModel):
 
 @api.get("/diploma/{participation_id}")
 async def get_diploma(participation_id: str, lang: str = "pt"):
-    pdf, name, _ = await _build_diploma(participation_id, lang)
-    return Response(content=pdf, media_type="application/pdf",
-                    headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
+    # Legacy URL kept alive so shared / emailed links continue to work.
+    # The old diploma engine was retired — always serve the v2 diploma.
+    from routers.diplomas_v2 import user_download  # local import to avoid cycle
+    return await user_download(participation_id, lang=lang)
 
 
 def _pdf_first_page_to_png(pdf_bytes: bytes, zoom: float = 2.0) -> bytes:

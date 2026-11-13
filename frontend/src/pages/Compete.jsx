@@ -201,7 +201,7 @@ export default function Compete() {
               </div>
             ) : result.diplomas_available ? (
               <SiteButton
-                href={`${backendUrl}/api/diploma/${result.participation_id}?lang=${lang}`}
+                href={`${backendUrl}/api/diploma-v2/${result.participation_id}?lang=${lang}`}
                 target="_blank"
                 rel="noreferrer"
                 color="#FF6B6B"
