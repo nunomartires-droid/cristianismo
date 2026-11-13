@@ -35,6 +35,7 @@ from routers import buttons as _r_buttons  # noqa: E402,F401
 from routers import site_config as _r_site_config  # noqa: E402,F401
 from routers import email as _r_email  # noqa: E402,F401
 from routers import diplomas as _r_diplomas  # noqa: E402,F401
+from routers import diplomas_v2 as _r_diplomas_v2  # noqa: E402,F401
 from routers import enrollments_payments as _r_enroll_pay  # noqa: E402,F401
 from routers import smtp_config as _r_smtp  # noqa: E402,F401
 from routers import email_templates as _r_email_templates  # noqa: E402,F401
