@@ -262,7 +262,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     );
   };
 
-  const BtnCard = (b, i) => {
+  const BtnCard = (b, i, startCol) => {
     if (b.show === false) return null;
     const label = tx(b.label_pt, b.label_en);
     const sub = tx(b.sub_pt, b.sub_en);
@@ -272,7 +272,8 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
         onClick={() => runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), (b.videos && b.videos.length ? b.videos : [b.video]))}
         className="mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
-        style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y) }}>
+        style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y),
+                 ...(startCol ? { gridColumnStart: startCol } : {}) }}>
         {Icon && (
           <span className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ background: "rgba(255,255,255,0.18)", height: `${Math.round(sz * 2.4)}px`, width: `${Math.round(sz * 2.4)}px` }}>
             <Icon size={Math.round(sz * 1.35)} strokeWidth={2.2} />
@@ -289,12 +290,28 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
 
   const cols = Math.min(4, Math.max(1, Number(c.btn_columns) || 3));
   const bandJustify = c.band_align === "left" ? "md:justify-start" : c.band_align === "right" ? "md:justify-end" : "md:justify-center";
+  // Centre the last partial row by offsetting its first item with `grid-column-start`.
+  // CSS Grid can only offset by whole columns, so a perfect centre (e.g. 2 items
+  // on a 3-col row = 0.5 col offset) isn't achievable — we take the closest
+  // integer offset which keeps the row visually balanced.
+  const visibleBtns = (c.buttons || []).filter(b => b && b.show !== false);
+  const total = visibleBtns.length;
+  const lastRowCount = total > 0 ? (total % cols || cols) : 0;
+  const incompleteLastRow = lastRowCount !== cols && total > cols;
+  const emptySlots = incompleteLastRow ? cols - lastRowCount : 0;
+  const lastRowOffset = Math.floor(emptySlots / 2); // 0 for full rows; 1 for 3-col/1-item; 1 for 4-col/2-items
+  // Index (within `visibleBtns`) of the first item on the incomplete last row.
+  const firstOnLastRow = incompleteLastRow ? total - lastRowCount : -1;
   const Band = () => (
     <div className={`w-full flex flex-col md:flex-row items-center md:items-stretch justify-center ${bandJustify} gap-4 md:gap-6`}
       style={{ marginTop: `${c.band_gap ?? 32}px`, transform: translate(c.band_offset_x, c.band_offset_y) }} data-testid="main-hero-band">
       <SideImg side="left" />
       <div className="mh-band-grid w-full flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-        {(c.buttons || []).map((b, i) => BtnCard(b, i))}
+        {visibleBtns.map((b, idx) => {
+          const originalIdx = (c.buttons || []).indexOf(b);
+          const startCol = idx === firstOnLastRow && lastRowOffset > 0 ? lastRowOffset + 1 : null;
+          return BtnCard(b, originalIdx, startCol);
+        })}
       </div>
       <SideImg side="right" />
     </div>
