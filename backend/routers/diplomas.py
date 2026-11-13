@@ -23,9 +23,10 @@ async def _ranking_and_score(part: dict) -> tuple[int, int, int]:
         return int(part.get("correct_count", 0)), 0, total
     if part.get("timed_out"):
         return int(part.get("correct_count", 0)), completed_total + 1, total
-    final = float(part.get("final_seconds", 0))
+    final = float(part.get("final_seconds") or 0)
     better = await db.participations.count_documents(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}, "final_seconds": {"$lt": final}}
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
+         "final_seconds": {"$lt": final, "$ne": None}}
     )
     return int(part.get("correct_count", 0)), better + 1, total
 
@@ -53,7 +54,7 @@ def _diploma_category(part: dict, ranking: int, avg: Optional[float]) -> str:
         return "top20"
     if ranking <= 50:
         return "top50"
-    final = float(part.get("final_seconds", 0))
+    final = float(part.get("final_seconds") or 0)
     if avg is not None and final < avg:
         return "above_avg"
     return "below_avg"
@@ -318,7 +319,12 @@ async def _teacher_entries(email: str, lang: str):
         return bytes_cache[path]
 
     entries = []
-    completed = sorted([p for p in latest.values() if not p.get("timed_out")], key=lambda x: float(x.get("final_seconds", 0)))
+    # Exclude not-yet-started records (final_seconds is None) from the sorted list
+    # to avoid TypeError on float(None) when a student logged in but never began.
+    completed = sorted(
+        [p for p in latest.values() if not p.get("timed_out") and p.get("final_seconds") is not None],
+        key=lambda x: float(x.get("final_seconds") or 0),
+    )
     timed = [p for p in latest.values() if p.get("timed_out")]
     for p in completed + timed:
         qid = p.get("quiz_id")

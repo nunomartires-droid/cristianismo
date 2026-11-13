@@ -76,9 +76,15 @@ async def list_credentials(quiz_id: str, request: Request):
         u = p.get("username")
         if u:
             by_username[u] = p  # keep latest because sorted ascending
-    # Ranking map: completed first by ascending final time; timed-out last; withdrawals excluded
-    completed = sorted([p for p in parts if not p.get("timed_out") and not p.get("abandoned")], key=lambda x: float(x.get("final_seconds", 0)))
-    timed = sorted([p for p in parts if p.get("timed_out") and not p.get("abandoned")], key=lambda x: x.get("submitted_at", ""))
+    # Ranking map: completed first by ascending final time; timed-out last; withdrawals and
+    # not-yet-started records (final_seconds=None) excluded so the sort never crashes.
+    completed = sorted(
+        [p for p in parts
+         if not p.get("timed_out") and not p.get("abandoned") and p.get("final_seconds") is not None],
+        key=lambda x: float(x.get("final_seconds") or 0),
+    )
+    timed = sorted([p for p in parts if p.get("timed_out") and not p.get("abandoned")],
+                   key=lambda x: x.get("submitted_at", ""))
     ranked = completed + timed
     rank_by_pid = {p.get("id"): i + 1 for i, p in enumerate(ranked)}
     out = []
