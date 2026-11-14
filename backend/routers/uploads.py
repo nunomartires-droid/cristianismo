@@ -1,11 +1,23 @@
 """File upload + serving (object storage)."""
 import asyncio
+import hashlib
 import time
 import uuid
 from collections import OrderedDict
 from fastapi import UploadFile, File, Request, Response, HTTPException
 from core import api, db, logger, _ensure_admin, _gen_id, _now_iso
 from storage import put_object, get_object, APP_NAME, MIME_TYPES
+
+
+# Fixed origin for Last-Modified: files are UUID-named and immutable, so any
+# stable date in the past makes CDNs/browsers treat them as "never modified".
+_LAST_MODIFIED = "Mon, 01 Jan 2024 00:00:00 GMT"
+
+
+def _etag_for(path: str) -> str:
+    """Stable, weak ETag derived from the (immutable) storage path.
+    Weak ETag is appropriate for Range responses and still enables 304s."""
+    return 'W/"' + hashlib.sha1(path.encode("utf-8")).hexdigest()[:20] + '"'
 
 
 # In-process LRU cache for served assets. The remote object storage is a sync
@@ -69,13 +81,31 @@ async def upload_file(request: Request, file: UploadFile = File(...)):
 
 @api.get("/files/{path:path}")
 async def serve_file(path: str, request: Request):
+    # Shortcut: if the browser / Cloudflare already has the file, answer 304
+    # with ZERO Mongo and ZERO object-store work. Paths are UUID-named and
+    # immutable so the ETag never changes for a given path.
+    etag = _etag_for(path)
+    inm = request.headers.get("if-none-match")
+    if inm and etag in inm:
+        return Response(status_code=304, headers={
+            "ETag": etag,
+            "Last-Modified": _LAST_MODIFIED,
+            "Cache-Control": "public, max-age=31536000, immutable",
+        })
+    ims = request.headers.get("if-modified-since")
+    if ims and ims.strip() == _LAST_MODIFIED:
+        return Response(status_code=304, headers={
+            "ETag": etag,
+            "Last-Modified": _LAST_MODIFIED,
+            "Cache-Control": "public, max-age=31536000, immutable",
+        })
     # Check the in-process cache FIRST so hot paths do zero Mongo work.
     # On the home page dozens of images are requested; each one was previously
     # hitting `db.files.find_one` even on cache hits.
     cached = _cache_get(path)
     if cached is not None:
         data, ct = cached
-        return _range_response(request, data, ct, ct)
+        return _range_response(request, data, ct, ct, etag)
     rec = await db.files.find_one({"storage_path": path, "is_deleted": False})
     if not rec:
         raise HTTPException(404, "Not found")
@@ -88,15 +118,29 @@ async def serve_file(path: str, request: Request):
         logger.error(f"Fetch failed: {e}")
         raise HTTPException(500, "Fetch failed")
     _cache_put(path, data, ct)
-    return _range_response(request, data, ct, rec.get("content_type", ct))
+    return _range_response(request, data, ct, rec.get("content_type", ct), etag)
 
 
-def _range_response(request: Request, data: bytes, ct: str, media: str) -> Response:
+def _range_response(request: Request, data: bytes, ct: str, media: str, etag: str) -> Response:
     """Build a 200 or 206 response honouring HTTP Range (<audio>/<video> need
     206 or playback breaks). Objects are UUID-named and immutable so we can
-    cache aggressively."""
+    cache aggressively — 1 year immutable + ETag + Last-Modified so Cloudflare
+    and every browser serve subsequent hits from their own cache, taking the
+    load off the backend entirely."""
     total = len(data)
-    headers = {"Accept-Ranges": "bytes", "Cache-Control": "public, max-age=604800, immutable"}
+    headers = {
+        "Accept-Ranges": "bytes",
+        # 1 year public immutable: browsers reuse without revalidation; CDNs
+        # treat it as long-term cacheable. `s-maxage` is a belt-and-braces
+        # hint for shared caches (Cloudflare).
+        "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+        "ETag": etag,
+        "Last-Modified": _LAST_MODIFIED,
+        # Prevent accidental Vary-based cache partitioning on Accept-Encoding
+        # for already-compressed media (images/audio are not re-compressed by
+        # Cloudflare anyway, but we make it explicit).
+        "Vary": "Accept-Encoding",
+    }
     range_header = request.headers.get("range")
     if range_header and range_header.strip().lower().startswith("bytes="):
         try:
