@@ -152,6 +152,28 @@ export default function AdminDiplomas() {
     } finally { ev.target.value = ""; }
   };
 
+  const uploadOverlay = async (ev) => {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append("tier", activeTier);
+    fd.append("lang", activeLang);
+    fd.append("file", file);
+    try {
+      const { data } = await api.post("/admin/diplomas-v2/upload-overlay", fd, { headers: { "Content-Type": "multipart/form-data" } });
+      const current = tierLang.overlay || { x: 0, y: -30, width: 25, opacity: 1, brightness: 1, contrast: 1, saturation: 1, grayscale: false };
+      setTierLang({ overlay: { ...current, path: data.path } });
+      toast.success("Imagem de assinatura carregada");
+    } catch (e) {
+      toast.error(e?.response?.data?.detail || "Erro ao carregar");
+    } finally { ev.target.value = ""; }
+  };
+
+  const setOverlay = (patch) => {
+    const current = tierLang.overlay || { path: "", x: 0, y: -30, width: 25, opacity: 1, brightness: 1, contrast: 1, saturation: 1, grayscale: false };
+    setTierLang({ overlay: { ...current, ...patch } });
+  };
+
   const preview = () => {
     const base = process.env.REACT_APP_BACKEND_URL;
     window.open(`${base}/api/admin/diplomas-v2/preview?tier=${activeTier}&lang=${activeLang}`, "_blank");
@@ -234,6 +256,69 @@ export default function AdminDiplomas() {
           </div>
         )}
       </div>
+
+      {/* Overlay image (coordinator signature / seal) */}
+      {(() => {
+        const ov = tierLang?.overlay || { path: "", x: 0, y: -30, width: 25, opacity: 1, brightness: 1, contrast: 1, saturation: 1, grayscale: false };
+        const backendUrl = process.env.REACT_APP_BACKEND_URL;
+        return (
+          <div className="rounded-xl border border-[#0B1D3A]/10 bg-white p-4 mb-4" data-testid="dv2-overlay-panel">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 className="font-semibold text-sm text-[#0B1D3A]">Imagem de assinatura / selo</h3>
+                <p className="text-xs text-[#0B1D3A]/50 mt-0.5">PNG (ideal com fundo transparente) para se colocar sobre o diploma — ex.: na zona de "X-Maths Coordinator" / "Coordenação NATALMÁTICO".</p>
+              </div>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#7C3AED] text-white text-sm font-bold cursor-pointer hover:bg-[#7C3AED]/90" data-testid="dv2-upload-overlay">
+                <Upload size={14} /> Carregar imagem
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={uploadOverlay} className="hidden" />
+              </label>
+            </div>
+            {ov.path && (
+              <div className="mt-3 flex items-center gap-3">
+                <img src={`${backendUrl}/api/files/${ov.path}`} alt="overlay" className="h-16 max-w-[160px] object-contain rounded-md border border-[#0B1D3A]/10 bg-[repeating-conic-gradient(#e5e7eb_0_90deg,#fff_0_180deg)_0_0/16px_16px]" data-testid="dv2-overlay-preview-img" />
+                <div className="flex-1 text-xs text-[#0B1D3A]/60 font-mono truncate">{ov.path}</div>
+                <button onClick={() => setOverlay({ path: "" })} className="text-xs text-[#C1121F] hover:underline" data-testid="dv2-overlay-clear">remover</button>
+              </div>
+            )}
+            {ov.path && (
+              <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Posição X (–100 … 100) <span className="text-[#0B1D3A]/50 font-normal">{ov.x}</span></span>
+                  <input type="range" min="-100" max="100" step="1" value={ov.x} onChange={(e) => setOverlay({ x: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-x" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Posição Y (–100 … 100) <span className="text-[#0B1D3A]/50 font-normal">{ov.y}</span></span>
+                  <input type="range" min="-100" max="100" step="1" value={ov.y} onChange={(e) => setOverlay({ y: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-y" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Largura (% da página) <span className="text-[#0B1D3A]/50 font-normal">{ov.width}%</span></span>
+                  <input type="range" min="1" max="100" step="1" value={ov.width} onChange={(e) => setOverlay({ width: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-width" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Opacidade <span className="text-[#0B1D3A]/50 font-normal">{Math.round((ov.opacity ?? 1) * 100)}%</span></span>
+                  <input type="range" min="0" max="1" step="0.05" value={ov.opacity ?? 1} onChange={(e) => setOverlay({ opacity: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-opacity" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Brilho <span className="text-[#0B1D3A]/50 font-normal">{(ov.brightness ?? 1).toFixed(2)}×</span></span>
+                  <input type="range" min="0" max="3" step="0.05" value={ov.brightness ?? 1} onChange={(e) => setOverlay({ brightness: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-brightness" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Contraste <span className="text-[#0B1D3A]/50 font-normal">{(ov.contrast ?? 1).toFixed(2)}×</span></span>
+                  <input type="range" min="0" max="3" step="0.05" value={ov.contrast ?? 1} onChange={(e) => setOverlay({ contrast: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-contrast" />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold text-[#0B1D3A]">Saturação <span className="text-[#0B1D3A]/50 font-normal">{(ov.saturation ?? 1).toFixed(2)}×</span> <span className="text-[10px] text-[#0B1D3A]/40">(0 = cinzentos)</span></span>
+                  <input type="range" min="0" max="3" step="0.05" value={ov.saturation ?? 1} onChange={(e) => setOverlay({ saturation: parseFloat(e.target.value) })} className="accent-[#7C3AED]" data-testid="dv2-overlay-saturation" />
+                </label>
+                <label className="flex items-center gap-2 mt-2">
+                  <input type="checkbox" checked={!!ov.grayscale} onChange={(e) => setOverlay({ grayscale: e.target.checked })} className="h-4 w-4 accent-[#7C3AED]" data-testid="dv2-overlay-grayscale" />
+                  <span className="font-semibold text-[#0B1D3A]">Converter a preto-e-branco</span>
+                </label>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Copy from Diamond */}
       {activeTier !== "diamond" && (

@@ -19,6 +19,7 @@ import io
 import os
 from typing import Any, Optional
 
+from PIL import Image, ImageEnhance
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.utils import ImageReader
 from reportlab.lib.colors import HexColor
@@ -98,11 +99,29 @@ def default_field() -> dict:
     return {"text": "", "font": "helvetica", "size": 20, "color": "#0B1D3A", "x": 0, "y": 0, "align": "center"}
 
 
+def default_overlay() -> dict:
+    """Optional PNG overlay (e.g. coordinator signature / seal) positioned
+    freely on top of the diploma. `path` empty means 'not rendered'.
+    width is a percentage of page width (1-100). x/y offsets in -100..100
+    (same scheme as text fields). Effects are Pillow enhancement factors."""
+    return {
+        "path": "",
+        "x": 0, "y": -30,       # default: slightly below centre (coordinator strip area)
+        "width": 25,            # 25% of page width
+        "opacity": 1.0,         # 0.0–1.0
+        "brightness": 1.0,      # 0.5–1.5 typical
+        "contrast": 1.0,        # 0.5–2.0 typical
+        "saturation": 1.0,      # 0.0–2.0 (0 = greyscale)
+        "grayscale": False,     # convert to pure B/W
+    }
+
+
 def default_tier_lang() -> dict:
     """Default config for one tier × one language."""
     return {
         "template_path": "",      # storage path of the background image (empty = blank page)
         "fields": [default_field() for _ in range(FIELD_COUNT)],
+        "overlay": default_overlay(),
     }
 
 
@@ -216,12 +235,106 @@ def _draw_text_line(c: canvas.Canvas, field: dict, ctx: dict, w: float, h: float
     draw(x_anchor + dx, (h * 0.5) + dy, text)
 
 
-def build_pdf(tier: str, lang: str, ctx: dict, tier_cfg: dict, template_bytes: Optional[bytes]) -> bytes:
+def _apply_image_effects(img_bytes: bytes, overlay: dict) -> bytes:
+    """Apply Pillow brightness/contrast/saturation/grayscale/opacity to an
+    uploaded PNG. Returns PNG bytes ready for ReportLab (RGBA preserved so
+    transparent backgrounds stay transparent and partial opacity is honoured).
+    """
+    try:
+        im = Image.open(io.BytesIO(img_bytes))
+    except Exception:
+        return img_bytes
+    im = im.convert("RGBA")
+    # Grayscale first so the saturation slider works independently afterwards
+    if overlay.get("grayscale"):
+        rgb = im.convert("L").convert("RGB")
+        r, g, b = rgb.split()
+        _, _, _, a = im.split()
+        im = Image.merge("RGBA", (r, g, b, a))
+    # Order: saturation → contrast → brightness → opacity
+    sat = float(overlay.get("saturation", 1.0) or 1.0)
+    if abs(sat - 1.0) > 1e-3:
+        rgb = im.convert("RGB")
+        _, _, _, a = im.split()
+        rgb = ImageEnhance.Color(rgb).enhance(max(0.0, sat))
+        r, g, b = rgb.split()
+        im = Image.merge("RGBA", (r, g, b, a))
+    con = float(overlay.get("contrast", 1.0) or 1.0)
+    if abs(con - 1.0) > 1e-3:
+        rgb = im.convert("RGB")
+        _, _, _, a = im.split()
+        rgb = ImageEnhance.Contrast(rgb).enhance(max(0.0, con))
+        r, g, b = rgb.split()
+        im = Image.merge("RGBA", (r, g, b, a))
+    bri = float(overlay.get("brightness", 1.0) or 1.0)
+    if abs(bri - 1.0) > 1e-3:
+        rgb = im.convert("RGB")
+        _, _, _, a = im.split()
+        rgb = ImageEnhance.Brightness(rgb).enhance(max(0.0, bri))
+        r, g, b = rgb.split()
+        im = Image.merge("RGBA", (r, g, b, a))
+    # Opacity: scale alpha channel. 0.0 = invisible, 1.0 = unchanged.
+    op = float(overlay.get("opacity", 1.0) or 1.0)
+    op = max(0.0, min(1.0, op))
+    if op < 0.999:
+        r, g, b, a = im.split()
+        a = a.point(lambda v: int(v * op))
+        im = Image.merge("RGBA", (r, g, b, a))
+    out = io.BytesIO()
+    im.save(out, format="PNG")
+    return out.getvalue()
+
+
+def _draw_overlay(c: canvas.Canvas, overlay: dict, overlay_bytes: Optional[bytes], w: float, h: float) -> None:
+    """Draw the processed overlay image on top of the diploma. Position +
+    size driven by the overlay config; falls back to a sensible centre spot."""
+    if not overlay or not overlay_bytes:
+        return
+    try:
+        processed = _apply_image_effects(overlay_bytes, overlay)
+        img = ImageReader(io.BytesIO(processed))
+    except Exception:
+        return
+    # width is % of page width (1-100). Keep aspect ratio from the image itself.
+    try:
+        wpct = float(overlay.get("width", 25) or 25)
+    except (TypeError, ValueError):
+        wpct = 25
+    wpct = max(1.0, min(100.0, wpct))
+    try:
+        iw, ih = img.getSize()
+    except Exception:
+        iw, ih = 300, 100
+    target_w = w * (wpct / 100.0)
+    target_h = target_w * (ih / iw) if iw else 0
+    # Position: same -100..100 scheme as text fields, centred around page centre.
+    try:
+        ox = float(overlay.get("x", 0) or 0)
+        oy = float(overlay.get("y", 0) or 0)
+    except (TypeError, ValueError):
+        ox, oy = 0, 0
+    ox = max(-100, min(100, ox))
+    oy = max(-100, min(100, oy))
+    cx = (w * 0.5) + (ox / 100.0) * (w * 0.4)
+    cy = (h * 0.5) + (oy / 100.0) * (h * 0.4)
+    x = cx - target_w / 2
+    y = cy - target_h / 2
+    try:
+        c.drawImage(img, x, y, width=target_w, height=target_h,
+                    preserveAspectRatio=True, mask="auto")
+    except Exception:
+        pass
+
+
+def build_pdf(tier: str, lang: str, ctx: dict, tier_cfg: dict,
+              template_bytes: Optional[bytes],
+              overlay_bytes: Optional[bytes] = None) -> bytes:
     """Render the PDF for one participant.
 
     `ctx` holds the substitution variables. `tier_cfg` is the resolved
     config for this specific tier × lang. `template_bytes` is the optional
-    background image already fetched from object storage.
+    background image already fetched from object storage. `overlay_bytes`
+    is the optional PNG stamp (coordinator signature / seal) layered on top.
     """
     buf = io.BytesIO()
     w, h = _page_size()
@@ -235,6 +348,8 @@ def build_pdf(tier: str, lang: str, ctx: dict, tier_cfg: dict, template_bytes: O
             pass
     for field in (tier_cfg.get("fields") or [])[:FIELD_COUNT]:
         _draw_text_line(c, field, ctx, w, h)
+    # Overlay last so signature / seal sits on top of everything else.
+    _draw_overlay(c, tier_cfg.get("overlay") or {}, overlay_bytes, w, h)
     c.showPage()
     c.save()
     return buf.getvalue()

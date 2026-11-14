@@ -22,7 +22,7 @@ from storage import put_object, get_object
 from cache_util import ttl_cache, invalidate
 from diploma_v2 import (
     TIERS, LANGS, FIELD_COUNT, AVAILABLE_FONTS,
-    default_config, default_tier_lang, default_field,
+    default_config, default_tier_lang, default_field, default_overlay,
     assign_tier, build_pdf, build_context,
 )
 
@@ -69,6 +69,22 @@ def _sanitize(cfg: dict) -> dict:
                 d["align"] = align if align in ("left", "center", "right") else "center"
                 cleaned.append(d)
             base["tiers"][t][lang]["fields"] = cleaned
+            # Overlay image (optional coordinator signature / seal).
+            ov_in = lang_cfg.get("overlay") or {}
+            ov = default_overlay()
+            ov["path"] = str(ov_in.get("path") or "")
+            for num_key, lo, hi in (
+                ("x", -100.0, 100.0), ("y", -100.0, 100.0),
+                ("width", 1.0, 100.0),
+                ("opacity", 0.0, 1.0),
+                ("brightness", 0.0, 3.0), ("contrast", 0.0, 3.0), ("saturation", 0.0, 3.0),
+            ):
+                try:
+                    ov[num_key] = max(lo, min(hi, float(ov_in.get(num_key, ov[num_key]))))
+                except (TypeError, ValueError):
+                    pass
+            ov["grayscale"] = bool(ov_in.get("grayscale", False))
+            base["tiers"][t][lang]["overlay"] = ov
     return base
 
 
@@ -137,6 +153,43 @@ async def admin_upload_template(
     return {"ok": True, "path": path}
 
 
+@api.post("/admin/diplomas-v2/upload-overlay")
+async def admin_upload_overlay(
+    request: Request,
+    tier: str = Form(...),
+    lang: str = Form(...),
+    file: UploadFile = File(...),
+):
+    """Upload an overlay PNG (coordinator signature / seal / stamp) for a
+    specific tier × language. Persists under a predictable path and writes
+    it into the config's `overlay.path` field."""
+    await _ensure_admin(request)
+    if tier not in TIERS:
+        raise HTTPException(400, "Tier inválido")
+    if lang not in LANGS:
+        raise HTTPException(400, "Idioma inválido")
+    data = await file.read()
+    if not data:
+        raise HTTPException(400, "Ficheiro vazio")
+    ext = (file.filename or "").rsplit(".", 1)[-1].lower()
+    if ext not in ("png", "jpg", "jpeg", "webp"):
+        raise HTTPException(400, "Formato não suportado (usa PNG, JPG ou WEBP)")
+    # UUID-ish suffix so the CDN/browser cache invalidates when re-uploaded.
+    import time as _t
+    path = f"natalmatico/diploma-v2/overlay-{tier}-{lang}-{int(_t.time())}.{ext}"
+    ct = {"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}[ext]
+    try:
+        await asyncio.to_thread(put_object, path, data, ct)
+    except Exception as e:
+        raise HTTPException(500, f"Falha a guardar imagem: {e}")
+    cfg = await _load_config()
+    cfg["tiers"][tier][lang].setdefault("overlay", default_overlay())
+    cfg["tiers"][tier][lang]["overlay"]["path"] = path
+    await db.site_config.replace_one({"_id": _CONFIG_DOC_ID}, {**cfg, "_id": _CONFIG_DOC_ID}, upsert=True)
+    invalidate("diploma_v2_config")
+    return {"ok": True, "path": path}
+
+
 @api.get("/diploma-v2/fonts")
 async def list_fonts():
     """Public — the admin UI reads this to populate its font dropdown."""
@@ -159,6 +212,13 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
             template_bytes, _ = await asyncio.to_thread(get_object, tier_cfg["template_path"])
         except Exception:
             template_bytes = None
+    overlay_bytes = None
+    ov = tier_cfg.get("overlay") or {}
+    if ov.get("path"):
+        try:
+            overlay_bytes, _ = await asyncio.to_thread(get_object, ov["path"])
+        except Exception:
+            overlay_bytes = None
     ctx = {
         "nome": "Maria Silva",
         "escola": "Escola Básica Exemplo",
@@ -168,7 +228,7 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
         "tempo_medio_dos_partipantes": "3m 12s",
         "total_participantes": "312",
     }
-    pdf = build_pdf(tier, lang, ctx, tier_cfg, template_bytes)
+    pdf = build_pdf(tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="preview-{tier}-{lang}.pdf"'})
 
@@ -214,8 +274,15 @@ async def user_download(participation_id: str, lang: str = "pt"):
             template_bytes, _ = await asyncio.to_thread(get_object, tier_cfg["template_path"])
         except Exception:
             template_bytes = None
+    overlay_bytes = None
+    ov = tier_cfg.get("overlay") or {}
+    if ov.get("path"):
+        try:
+            overlay_bytes, _ = await asyncio.to_thread(get_object, ov["path"])
+        except Exception:
+            overlay_bytes = None
     ctx = build_context(part, quiz, ranking, total, avg, lang)
-    pdf = build_pdf(tier, lang, ctx, tier_cfg, template_bytes)
+    pdf = build_pdf(tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
     safe_name = (part.get("participant_name") or "diploma").replace(" ", "_")[:40]
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{safe_name}-{tier}.pdf"'})
