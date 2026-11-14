@@ -70,7 +70,7 @@ export const MAIN_HERO_DEFAULTS = {
   ],
   // info strip (green horizontal band below the about section)
   strip_show: false,
-  strip_bg: "#1B5E3A", strip_max_width: 1180, strip_gap: 32, strip_radius: 24,
+  strip_bg: "#1B5E3A", strip_max_width: 1180, strip_gap: 32, strip_radius: 5,
   strip_icon_color: "#C8A24B", strip_title_color: "#C8A24B", strip_title_font: "outfit", strip_text_color: "#FFFFFF",
   strip_cols: 3,
   strip_cta_show: true, strip_cta_action: "route", strip_cta_route: "/enroll", strip_cta_link: "", strip_cta_popup_pt: "", strip_cta_popup_en: "", strip_cta_video: "",
@@ -317,7 +317,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     <div className={`w-full flex flex-col md:flex-row items-center md:items-stretch justify-center ${bandJustify} gap-4 md:gap-6`}
       style={{ marginTop: `${c.band_gap ?? 32}px`, transform: translate(c.band_offset_x, c.band_offset_y) }} data-testid="main-hero-band">
       <SideImg side="left" />
-      <div className="mh-band-grid w-full flex-1 grid gap-3 md:gap-4 content-center" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+      <div className="mh-band-grid w-full flex-1 grid gap-3 md:gap-4 content-center" style={{ "--mh-cols": cols }}>
         {visibleBtns.map((b, idx) => {
           const originalIdx = (c.buttons || []).indexOf(b);
           const startCol = idx === firstOnLastRow && lastRowOffset > 0 ? lastRowOffset + 1 : null;
@@ -407,7 +407,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   };
   const InfoStrip = () => (
     <div className="w-full" style={{ marginTop: `${c.strip_gap ?? 32}px` }} data-testid="main-hero-strip">
-      <div className="px-6 py-7 sm:px-10 sm:py-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto", borderRadius: `${c.strip_radius ?? 24}px` }}>
+      <div className="px-6 py-7 sm:px-10 sm:py-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto", borderRadius: `${c.strip_radius ?? 5}px` }}>
         <div className="mh-strip-grid flex-1 grid gap-5 md:gap-2 items-center" style={{ gridTemplateColumns: `repeat(${stripCols}, minmax(0, 1fr))` }}>
           {(c.strip_items || []).map((it, i) => StripItem(it, i))}
         </div>

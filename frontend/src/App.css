@@ -59,6 +59,10 @@ html { scroll-padding-top: 150px; }
 
 
 /* MainHero responsive grids (mobile iOS/Android) */
+.mh-band-grid { grid-template-columns: 1fr; }
+@media (min-width: 768px) {
+  .mh-band-grid { grid-template-columns: repeat(var(--mh-cols, 3), minmax(0, 1fr)); }
+}
 @media (max-width: 768px) {
   .mh-about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .mh-strip-grid { grid-template-columns: 1fr !important; }
