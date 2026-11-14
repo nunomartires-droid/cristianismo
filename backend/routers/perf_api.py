@@ -2,7 +2,7 @@
 and recent sustained-overload alerts. Backed by in-process state in `perf.py`."""
 from fastapi import Request
 from core import api, _ensure_admin, client, db
-from perf import snapshot, recent_alerts, ALERT_CPU_PCT, ALERT_P95_MS, _thresholds
+from perf import snapshot, recent_alerts, recent_slow, ALERT_CPU_PCT, ALERT_P95_MS, _thresholds
 
 
 @api.get("/admin/perf")
@@ -51,6 +51,7 @@ async def admin_perf(request: Request):
         "recipients": recipients,
         "recent": await recent_alerts(10),
     }
+    snap["slow_requests"] = recent_slow(50)
     return snap
 
 

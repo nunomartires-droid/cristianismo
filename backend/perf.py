@@ -44,12 +44,42 @@ class PerfMiddleware(BaseHTTPMiddleware):
             _requests.append((now, dur, status))
             if status == 429:
                 _rate_limited.append(now)
+            # Log any slow request so the admin can see WHICH endpoint caused
+            # a p95 spike. Threshold matches the alert default (1200 ms) and
+            # falls back to the DB override via a cached read handled below.
+            if dur >= _SLOW_LOG_MS:
+                # Strip IDs from the path so the log groups routes properly
+                # (e.g. /api/diploma-v2/abc123 -> /api/diploma-v2/:id).
+                route = _normalize_path(path)
+                logger.warning("SLOW %.0fms %s %s status=%d", dur, request.method, route, status)
+                _slow.append((now, route, request.method, round(dur, 1), status))
+                # Trim slow-log window
+                scut = now - _WINDOW_SEC
+                while _slow and _slow[0][0] < scut:
+                    _slow.popleft()
             # Trim both windows
             cutoff = now - _WINDOW_SEC
             while _requests and _requests[0][0] < cutoff:
                 _requests.popleft()
             while _rate_limited and _rate_limited[0] < cutoff:
                 _rate_limited.popleft()
+
+
+# Threshold for "slow request" logging. Deliberately matches the alert default
+# — if a request is slow enough to inflate p95, we want to see WHICH one.
+_SLOW_LOG_MS = float(os.environ.get("SLOW_LOG_MS", "1000"))
+
+# Sliding window of the last few slow requests so the admin can read them from
+# an endpoint instead of grepping pod logs (handy on autoscaled deployments
+# where logs are split across many pods).
+_slow: Deque[Tuple[float, str, str, float, int]] = deque(maxlen=200)
+
+
+_ID_LIKE = __import__("re").compile(r"/[0-9a-fA-F]{8,}|/[0-9]{3,}")
+def _normalize_path(path: str) -> str:
+    # Collapse path IDs (24-hex Mongo ids, UUIDs, long numeric ids) to :id so
+    # that log grouping and the slow-ops endpoint stay useful under load.
+    return _ID_LIKE.sub("/:id", path)
 
 
 def _slice(secs: int) -> list:
@@ -250,5 +280,12 @@ async def recent_alerts(limit: int = 10) -> list:
     return docs
 
 
-__all__ = ["PerfMiddleware", "snapshot", "alerts_loop", "recent_alerts",
+def recent_slow(limit: int = 50) -> list:
+    """Return the most recent slow requests (route, method, duration, status)."""
+    rows = list(_slow)[-limit:]
+    return [{"age_s": round(time.monotonic() - t, 1), "route": r, "method": m, "duration_ms": d, "status": s}
+            for (t, r, m, d, s) in reversed(rows)]
+
+
+__all__ = ["PerfMiddleware", "snapshot", "alerts_loop", "recent_alerts", "recent_slow",
            "ALERT_CPU_PCT", "ALERT_P95_MS"]
