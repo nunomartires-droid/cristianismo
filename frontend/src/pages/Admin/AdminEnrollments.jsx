@@ -438,7 +438,7 @@ export default function AdminEnrollments() {
                   <td className="px-3 py-3 text-right">
                     <div className="inline-flex gap-1.5 items-center flex-wrap justify-end">
                       {!isPaid && (
-                        <button onClick={() => confirmPayment(e)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#2D9C5A]/10 text-[#2D9C5A] hover:bg-[#2D9C5A]/20 font-semibold" data-testid={`enroll-confirm-${e.id}`} title="Marcar como pago"><CheckCircle2 size={14} /> Pago</button>
+                        <button onClick={() => confirmPayment(e)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-[#2D9C5A]/10 text-[#2D9C5A] hover:bg-[#2D9C5A]/20 font-semibold" data-testid={`enroll-confirm-${e.id}`} title="Marcar pagamento como pago"><CheckCircle2 size={14} /> Marcar pago</button>
                       )}
                       {isPaid && lp && (
                         <button onClick={() => revertPayment(e)} className="inline-flex items-center gap-1 text-xs px-2 py-1.5 rounded-md bg-amber-100 text-amber-700 hover:bg-amber-200 font-semibold" data-testid={`enroll-revert-${e.id}`} title="Reverter para pendente"><RotateCcw size={14} /> Reverter</button>
