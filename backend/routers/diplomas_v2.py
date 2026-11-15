@@ -228,7 +228,10 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
         "tempo_medio_dos_partipantes": "3m 12s",
         "total_participantes": "312",
     }
-    pdf = build_pdf(tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
+    # Offload the CPU-bound ReportLab render (embeds a full-page background
+    # + overlay, can take 1–4s) so it doesn't block the event loop and
+    # starve every other request on this worker.
+    pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="preview-{tier}-{lang}.pdf"'})
 
@@ -282,7 +285,9 @@ async def user_download(participation_id: str, lang: str = "pt"):
         except Exception:
             overlay_bytes = None
     ctx = build_context(part, quiz, ranking, total, avg, lang)
-    pdf = build_pdf(tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
+    # CPU-bound render — thread-pool it so one slow render doesn't freeze
+    # every other request on this worker.
+    pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
     safe_name = (part.get("participant_name") or "diploma").replace(" ", "_")[:40]
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{safe_name}-{tier}.pdf"'})
