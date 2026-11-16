@@ -126,12 +126,15 @@ async def enrollment_submit(body: EnrollmentSubmit):
     base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
     code = f"{base}-{seq:03d}"
     teacher_email = body.teacher_email.strip().lower()
-    # Generate N unique credentials for the active competition quiz, tagged with this enrollment
+    # Generate N unique credentials for the active competition quiz, tagged
+    # with this enrollment. Previously we `insert_one`-ed inside the loop,
+    # which for 300 students became 300 serialised round-trips and pushed
+    # this endpoint over 4s. Build the batch first then `insert_many` once.
     taken: set = set()
-    cred_ids = []
+    cred_docs = []
     for _ in range(n):
         u, p = await _gen_unique_credential(quiz["id"], taken)
-        cdoc = {
+        cred_docs.append({
             "id": _gen_id(),
             "quiz_id": quiz["id"],
             "email": teacher_email,
@@ -140,9 +143,10 @@ async def enrollment_submit(body: EnrollmentSubmit):
             "used": False,
             "enrollment_id": enrollment_id,
             "created_at": _now_iso(),
-        }
-        await db.credentials.insert_one(cdoc)
-        cred_ids.append(cdoc["id"])
+        })
+    if cred_docs:
+        await db.credentials.insert_many(cred_docs, ordered=False)
+    cred_ids = [c["id"] for c in cred_docs]
     doc = {
         "id": enrollment_id,
         "code": code,
@@ -166,26 +170,31 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "created_at": _now_iso(),
     }
     await db.enrollments.insert_one(doc)
-    # Automatic confirmation email to teacher + copy to NATALMATICO inbox
-    try:
-        lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
-        pay_lang = (body.lang or "pt").lower()  # pt|br|en — drives currency/amount/instructions/methods
-        quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
-        site_url = os.environ.get("SITE_URL", "")
-        settings_doc = await get_settings()
-        eff_price, eff_currency = _effective_price(quiz, pay_lang, settings_doc)
-        payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
-        from routers.email_templates import get_template
-        tmpl = await get_template("enrollment_confirmation", lang)
-        subject, html, text = enrollment_confirmation_email_html(
-            lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
-            price=eff_price, currency=eff_currency,
-            payment_instructions=settings_doc.get(f"payment_instructions_{pay_lang}", "") or settings_doc.get("payment_instructions_pt", ""),
-            payment_url=payment_url, tmpl=tmpl,
-        )
-        await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
-    except Exception as e:
-        logger.error("Enrollment confirmation email failed: %s", e)
+    # Automatic confirmation email to teacher + copy to NATALMATICO inbox.
+    # Fire-and-forget: the teacher doesn't need to block on SMTP (0.5-5s).
+    # The email call itself is already off the event loop (asyncio.to_thread
+    # inside _send_email) and records success/failure to db.email_logs.
+    async def _bg_send_confirmation():
+        try:
+            lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
+            pay_lang = (body.lang or "pt").lower()
+            quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
+            site_url = os.environ.get("SITE_URL", "")
+            settings_doc = await get_settings()
+            eff_price, eff_currency = _effective_price(quiz, pay_lang, settings_doc)
+            payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
+            from routers.email_templates import get_template
+            tmpl = await get_template("enrollment_confirmation", lang)
+            subject, html, text = enrollment_confirmation_email_html(
+                lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
+                price=eff_price, currency=eff_currency,
+                payment_instructions=settings_doc.get(f"payment_instructions_{pay_lang}", "") or settings_doc.get("payment_instructions_pt", ""),
+                payment_url=payment_url, tmpl=tmpl,
+            )
+            await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
+        except Exception as e:
+            logger.error("Enrollment confirmation email failed: %s", e)
+    asyncio.create_task(_bg_send_confirmation())
     return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}
 
 

@@ -26,7 +26,14 @@ _process = psutil.Process(os.getpid())
 
 
 class PerfMiddleware(BaseHTTPMiddleware):
-    """Record every /api/* request latency and status into the sliding window."""
+    """Record every /api/* request latency and status into the sliding window.
+
+    Admin-only paths (/api/admin/*) are tagged so we can exclude them from the
+    public p95 — a sysadmin doing a heavy export or clicking the diploma
+    Preview 6× should not wake the alert; only participant-facing latency
+    does. Admin traffic is still recorded separately so the admin dashboard
+    can show it if needed.
+    """
 
     async def dispatch(self, request, call_next):
         path = request.url.path
@@ -41,7 +48,8 @@ class PerfMiddleware(BaseHTTPMiddleware):
         finally:
             dur = (time.monotonic() - t0) * 1000.0
             now = time.monotonic()
-            _requests.append((now, dur, status))
+            is_admin = path.startswith("/api/admin")
+            _requests.append((now, dur, status, is_admin))
             if status == 429:
                 _rate_limited.append(now)
             # Log any slow request so the admin can see WHICH endpoint caused
@@ -82,9 +90,19 @@ def _normalize_path(path: str) -> str:
     return _ID_LIKE.sub("/:id", path)
 
 
-def _slice(secs: int) -> list:
-    """Return request entries from the last `secs` seconds."""
+def _slice(secs: int, exclude_admin: bool = False) -> list:
+    """Return request entries from the last `secs` seconds.
+
+    Set `exclude_admin=True` to drop `/api/admin/*` rows. We use that for
+    the public p95 metric that feeds the latency alert, so an admin running
+    heavy exports or clicking Preview 6× doesn't trip the alert — only
+    participant-facing latency should.
+    """
     cutoff = time.monotonic() - secs
+    if exclude_admin:
+        # Row layout: (t, dur, status, is_admin). Backward-compatible with
+        # rows recorded before the is_admin column existed (tuple length 3).
+        return [r for r in _requests if r[0] >= cutoff and not (len(r) > 3 and r[3])]
     return [r for r in _requests if r[0] >= cutoff]
 
 
@@ -97,11 +115,15 @@ def _percentile(values, p):
 
 
 def snapshot() -> dict:
-    """Compact perf snapshot for the admin UI (safe to serve many times/sec)."""
+    """Compact perf snapshot for the admin UI (safe to serve many times/sec).
+
+    `public_*` keys exclude /api/admin/* and are what the latency alert
+    reads. `requests.*` keeps the all-traffic view for the admin dashboard.
+    """
     now = time.monotonic()
 
-    def stats_for(secs: int) -> dict:
-        rows = _slice(secs)
+    def stats_for(secs: int, exclude_admin: bool = False) -> dict:
+        rows = _slice(secs, exclude_admin=exclude_admin)
         if not rows:
             return {"count": 0, "rps": 0.0, "p50_ms": 0.0, "p95_ms": 0.0, "p99_ms": 0.0,
                     "ok": 0, "client_err": 0, "server_err": 0, "rate_limited": 0}
@@ -137,8 +159,13 @@ def snapshot() -> dict:
             "load_avg_1m": round(load1, 2),
         },
         "requests": {
-            "last_1m": stats_for(60),
-            "last_5m": stats_for(300),
+            # "public_*" excludes /api/admin/*. This is the metric the alert
+            # reads — admin-only latency never pages the owner.
+            "last_1m": stats_for(60, exclude_admin=True),
+            "last_5m": stats_for(300, exclude_admin=True),
+            # "all_*" keeps the full view for the admin dashboard.
+            "all_last_1m": stats_for(60, exclude_admin=False),
+            "all_last_5m": stats_for(300, exclude_admin=False),
         },
     }
 

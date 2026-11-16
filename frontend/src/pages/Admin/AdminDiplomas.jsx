@@ -174,7 +174,17 @@ export default function AdminDiplomas() {
     setTierLang({ overlay: { ...current, ...patch } });
   };
 
+  // Last-click timestamp so we rate-limit the Preview button. The PDF
+  // render is CPU-bound (~2s); allowing bursts of clicks just wastes server
+  // CPU and inflates p95. Collapse to one render per 3s.
+  const previewClickRef = React.useRef(0);
   const preview = () => {
+    const now = Date.now();
+    if (now - previewClickRef.current < 3000) {
+      toast.info("Aguarde alguns segundos entre pré-visualizações");
+      return;
+    }
+    previewClickRef.current = now;
     const base = process.env.REACT_APP_BACKEND_URL;
     window.open(`${base}/api/admin/diplomas-v2/preview?tier=${activeTier}&lang=${activeLang}`, "_blank");
   };
