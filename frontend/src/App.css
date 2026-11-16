@@ -67,6 +67,9 @@ html { scroll-padding-top: 150px; }
   .mh-about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .mh-strip-grid { grid-template-columns: 1fr !important; }
   .mh-band-grid { grid-template-columns: 1fr !important; }
+  /* Admin-configurable strip radius can be large on desktop but on phones
+     users explicitly asked for tight 5px corners. */
+  .mh-strip-wrap { border-radius: 5px !important; }
   /* Center the hero logo on mobile: ignore desktop X/Y fine-tuning offsets */
   .mh-main-img-el { transform: none !important; margin-left: auto !important; margin-right: auto !important; }
   /* Center all buttons on mobile and ignore desktop X/Y offsets */

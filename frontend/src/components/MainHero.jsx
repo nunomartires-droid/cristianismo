@@ -407,7 +407,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   };
   const InfoStrip = () => (
     <div className="w-full" style={{ marginTop: `${c.strip_gap ?? 32}px` }} data-testid="main-hero-strip">
-      <div className="px-6 py-7 sm:px-10 sm:py-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto", borderRadius: `${c.strip_radius ?? 5}px` }}>
+      <div className="mh-strip-wrap px-6 py-7 sm:px-10 sm:py-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-5 sm:gap-6" style={{ background: c.strip_bg, maxWidth: `${c.strip_max_width}px`, margin: "0 auto", borderRadius: `${c.strip_radius ?? 5}px` }}>
         <div className="mh-strip-grid flex-1 grid gap-5 md:gap-2 items-center" style={{ gridTemplateColumns: `repeat(${stripCols}, minmax(0, 1fr))` }}>
           {(c.strip_items || []).map((it, i) => StripItem(it, i))}
         </div>
