@@ -755,7 +755,7 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()
-    async with httpx.AsyncClient(timeout=25) as client:
+    async with httpx.AsyncClient(timeout=6.0) as client:
         r = await client.post(
             "https://api.ifthenpay.com/spg/payment/mbway",
             json={
@@ -782,17 +782,38 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
     return {"request_id": request_id, "message": data.get("Message", "Pending")}
 
 
+_MBWAY_STATUS_CACHE: dict = {}   # request_id -> (ts, {paid, status, message})
+_MBWAY_STATUS_TTL = 2.0           # seconds — frontend polls every ~2s; cache halves outbound calls
+_PIX_STATUS_CACHE: dict = {}
+_PIX_STATUS_TTL = 2.0
+
+
 @api.get("/payments/ifthenpay/mbway/status/{request_id}")
 async def ifthenpay_mbway_status(request_id: str):
     tx = await db.payment_transactions.find_one({"session_id": request_id, "provider": "mbway"})
     if not tx:
         raise HTTPException(404, "Transação não encontrada")
-    async with httpx.AsyncClient(timeout=25) as client:
-        r = await client.get(
-            "https://api.ifthenpay.com/spg/payment/mbway/status",
-            params={"mbWayKey": await pc("ifthenpay_mbway_key"), "requestId": request_id},
-        )
-    data = r.json() if r.content else {}
+    # Short-TTL cache so the frontend's aggressive polling (every ~2s) does
+    # not hit the external ifthenpay API more than once per TTL window.
+    # Once we've seen `paid=True` we cache it forever (payment is final).
+    import time as _t
+    hit = _MBWAY_STATUS_CACHE.get(request_id)
+    if hit and (hit[1].get("paid") or (_t.monotonic() - hit[0] < _MBWAY_STATUS_TTL)):
+        return hit[1]
+    # Tight timeout: ifthenpay normally answers in <500ms. 4s is enough to
+    # tolerate a one-off hiccup without blocking our worker for 25s.
+    try:
+        async with httpx.AsyncClient(timeout=4.0) as client:
+            r = await client.get(
+                "https://api.ifthenpay.com/spg/payment/mbway/status",
+                params={"mbWayKey": await pc("ifthenpay_mbway_key"), "requestId": request_id},
+            )
+        data = r.json() if r.content else {}
+    except (httpx.TimeoutException, httpx.HTTPError) as e:
+        # If ifthenpay is slow, degrade gracefully: tell the frontend "still
+        # pending" without raising, so its poll loop simply tries again.
+        logger.warning("ifthenpay mbway status upstream slow/error (%s): %s", request_id, e)
+        return {"paid": False, "status": "", "message": "pending"}
     status_code = str(data.get("Status", ""))
     paid = status_code == "000"
     await db.payment_transactions.update_one(
@@ -800,7 +821,9 @@ async def ifthenpay_mbway_status(request_id: str):
     )
     if paid and tx.get("payment_status") != "paid":
         await _fulfil_enrollment_payment(tx["enrollment_id"], "mbway", (tx.get("metadata") or {}).get("lang", "pt"))
-    return {"paid": paid, "status": status_code, "message": data.get("Message", "")}
+    result = {"paid": paid, "status": status_code, "message": data.get("Message", "")}
+    _MBWAY_STATUS_CACHE[request_id] = (_t.monotonic(), result)
+    return result
 
 
 @api.post("/payments/enrollment/{enrollment_id}/ifthenpay/multibanco")
@@ -819,7 +842,7 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()
-    async with httpx.AsyncClient(timeout=25) as client:
+    async with httpx.AsyncClient(timeout=6.0) as client:
         r = await client.post(
             "https://ifthenpay.com/api/multibanco/reference/init",
             json={
@@ -884,7 +907,7 @@ async def ifthenpay_pix_create(enrollment_id: str, body: PixReq):
         "customerEmail": (body.email or enr.get("teacher_email", "") or "sem@email.com")[:250],
         "customerPhone": (body.mobile or "").strip()[:20],
     }
-    async with httpx.AsyncClient(timeout=30) as client:
+    async with httpx.AsyncClient(timeout=6.0) as client:
         r = await client.post(
             f"https://api.ifthenpay.com/pix/init/{key}",
             json=payload, headers={"accept": "application/json"},
@@ -914,13 +937,18 @@ async def ifthenpay_pix_status(order_id: str):
     tx = await db.payment_transactions.find_one({"ifthenpay_order_id": order_id, "provider": "pix"})
     if not tx:
         raise HTTPException(404, "Transação não encontrada")
+    # Short-TTL cache so aggressive polling doesn't hammer ifthenpay.
+    import time as _t
+    hit = _PIX_STATUS_CACHE.get(order_id)
+    if hit and (hit[1].get("paid") or (_t.monotonic() - hit[0] < _PIX_STATUS_TTL)):
+        return hit[1]
     # Primary confirmation: the read-only 'List of Payments' (backoffice) used for all
     # Ifthenpay methods. Also try the dedicated PIX status endpoint as a best-effort.
     paid = await _ifthenpay_is_paid(tx)
     if not paid:
         try:
             key = await pc("ifthenpay_pix_key")
-            async with httpx.AsyncClient(timeout=25) as client:
+            async with httpx.AsyncClient(timeout=4.0) as client:
                 r = await client.get(
                     "https://api.ifthenpay.com/pix/payment/status/",
                     params={"pix_key": key, "order_id": order_id}, headers={"accept": "application/json"},
@@ -929,14 +957,17 @@ async def ifthenpay_pix_status(order_id: str):
             msg = str(data.get("Message", data.get("message", ""))).lower()
             if (data.get("PaymentDate") or data.get("paymentDate")) or ("paid" in msg) or ("success" in msg):
                 paid = True
-        except Exception as e:
-            logger.error("PIX status error: %s", e)
+        except (httpx.TimeoutException, httpx.HTTPError) as e:
+            # Treat upstream slowness as "still pending"; the frontend will poll again.
+            logger.warning("ifthenpay pix status upstream slow/error (%s): %s", order_id, e)
     if paid and tx.get("payment_status") != "paid":
         await db.payment_transactions.update_one(
             {"id": tx["id"]}, {"$set": {"payment_status": "paid", "status": "complete", "updated_at": _now_iso()}}
         )
         await _fulfil_enrollment_payment(tx["enrollment_id"], "pix", (tx.get("metadata") or {}).get("lang", "br"))
-    return {"paid": paid}
+    result = {"paid": paid}
+    _PIX_STATUS_CACHE[order_id] = (_t.monotonic(), result)
+    return result
 
 
 
@@ -985,7 +1016,7 @@ async def _ifthenpay_lookup(tx: dict) -> Optional[dict]:
     else:
         return None
     try:
-        async with httpx.AsyncClient(timeout=25) as client:
+        async with httpx.AsyncClient(timeout=6.0) as client:
             r = await client.post("https://api.ifthenpay.com/v2/payments/read", json=payload)
         rows = r.json() if r.content else []
         if not isinstance(rows, list):
@@ -1108,7 +1139,7 @@ async def _sync_ifthenpay_payments() -> int:
         # MB WAY fallback: live status endpoint by requestId
         if row is None and tx.get("provider") == "mbway" and tx.get("session_id"):
             try:
-                async with httpx.AsyncClient(timeout=20) as client:
+                async with httpx.AsyncClient(timeout=4.0) as client:
                     r = await client.get(
                         "https://api.ifthenpay.com/spg/payment/mbway/status",
                         params={"mbWayKey": await pc("ifthenpay_mbway_key"),
