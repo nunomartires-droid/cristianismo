@@ -284,7 +284,10 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
         }}
         className="mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
         style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y),
-                 ...(startCol ? { gridColumnStart: startCol } : {}) }}>
+                 // The "centre last partial row" offset must NOT apply on mobile
+                 // (grid collapses to 1 column via media query). Expose it as a
+                 // CSS variable and let CSS gate it on `min-width: 768px` only.
+                 ...(startCol ? { "--mh-start-col": startCol } : {}) }}>
         {Icon && (
           <span className="inline-flex items-center justify-center rounded-xl shrink-0" style={{ background: "rgba(255,255,255,0.18)", height: `${Math.round(sz * 2.4)}px`, width: `${Math.round(sz * 2.4)}px` }}>
             <Icon size={Math.round(sz * 1.35)} strokeWidth={2.2} />

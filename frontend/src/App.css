@@ -62,6 +62,11 @@ html { scroll-padding-top: 150px; }
 .mh-band-grid { grid-template-columns: 1fr; }
 @media (min-width: 768px) {
   .mh-band-grid { grid-template-columns: repeat(var(--mh-cols, 3), minmax(0, 1fr)); }
+  /* Centre the last partial row by shifting its first item (set via
+     inline `--mh-start-col`). Only applied on desktop — on mobile the band
+     is always 1 column so no shift is needed and `grid-column-start: 2`
+     would create a bogus implicit column. */
+  .mh-band-btn-el { grid-column-start: var(--mh-start-col, auto); }
 }
 @media (max-width: 768px) {
   .mh-about-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
