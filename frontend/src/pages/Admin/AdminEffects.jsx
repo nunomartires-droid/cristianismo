@@ -15,7 +15,7 @@ function IntroPreview({ form, backendUrl, onClose }) {
   const src = img ? `${backendUrl}/api/files/${img}` : "";
   const enter = form.intro_enter_effect || "zoom-in";
   const overlay = Math.min(100, Math.max(0, Number(form.intro_overlay ?? 80))) / 100;
-  const overlayColor = form.intro_overlay_color || "#050a19";
+  const overlayColor = form.intro_overlay_color || "#ffffff";
   const animSpeed = Math.max(0.3, Number(form.intro_anim_speed ?? 0.9));
   const isRetro = enter === "retro-explosion";
   const languageSelect = !!form.intro_language_select;
@@ -235,7 +235,7 @@ export default function AdminEffects() {
                 <input type="number" min="0" max="100" value={form.intro_overlay ?? 80} onChange={(e) => set("intro_overlay", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay" />
               </label>
               <label className="block text-sm font-semibold">Cor de fundo do overlay
-                <input type="color" value={form.intro_overlay_color || "#050a19"} onChange={(e) => set("intro_overlay_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay-color" />
+                <input type="color" value={form.intro_overlay_color || "#ffffff"} onChange={(e) => set("intro_overlay_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay-color" />
                 <span className="text-xs text-[#0B1D3A]/50 font-normal">A opacidade vem do escurecimento acima.</span>
               </label>
               <label className="block text-sm font-semibold">Velocidade da animação (segundos)

@@ -4,7 +4,7 @@ import { useApp } from "../contexts/AppContext";
 import { RoundFlag } from "./RoundFlag";
 
 const hexToRgba = (hex, a) => {
-  const h = (hex || "#050a19").replace("#", "");
+  const h = (hex || "#ffffff").replace("#", "");
   const n = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
   const r = parseInt(n.slice(0, 2), 16) || 0;
   const g = parseInt(n.slice(2, 4), 16) || 0;
@@ -37,7 +37,7 @@ export default function IntroSplash() {
   const enter = settings?.intro_enter_effect || "zoom-in";
   const exit = settings?.intro_exit_effect || "explosion";
   const overlay = Math.min(100, Math.max(0, Number(settings?.intro_overlay ?? 80))) / 100;
-  const overlayColor = settings?.intro_overlay_color || "#050a19";
+  const overlayColor = settings?.intro_overlay_color || "#ffffff";
   const animSpeed = Math.max(0.3, Number(settings?.intro_anim_speed ?? 0.9));
   const frequency = settings?.intro_frequency || "session";
   const languageSelect = !!settings?.intro_language_select;
