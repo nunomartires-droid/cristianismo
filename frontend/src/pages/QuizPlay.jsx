@@ -378,7 +378,10 @@ export default function QuizPlay() {
             <Clock size={26} strokeWidth={2} style={{ color: barColor }} className="shrink-0 lg:!w-[34px] lg:!h-[34px]" />
             <div className="text-center lg:text-left min-w-0">
               <div className="font-fredoka font-bold text-[#0B1D3A] leading-none text-2xl lg:text-4xl tabular-nums" data-testid="quiz-time-remaining">
-                {Math.max(0, Math.ceil(remaining))}<span className="text-sm lg:text-xl font-semibold"> s</span>
+                {/* Fixed-width digits box so going 2380 → 999 → 99 → 9
+                    doesn't bounce the "s" around. tabular-nums alone isn't
+                    enough because Fredoka Google font ships without tnum. */}
+                <span className="inline-block text-right align-baseline" style={{ minWidth: "4ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{Math.max(0, Math.ceil(remaining))}</span><span className="text-sm lg:text-xl font-semibold"> s</span>
               </div>
               <div className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-0.5 lg:mt-1">
                 {lang !== "en" ? "Tempo restante" : "Time left"}
@@ -397,7 +400,7 @@ export default function QuizPlay() {
               <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang !== "en" ? "Penalizações" : "Penalties"}</span>
             </div>
             <div className="font-fredoka font-bold leading-none text-xl lg:text-3xl tabular-nums" style={{ color: penaltyTotal > 0 ? "#E63946" : "#0B1D3A" }} data-testid="quiz-penalty-total">
-              +{penaltyTotal}<span className="text-xs lg:text-base font-semibold"> s</span>
+              +<span className="inline-block text-right align-baseline" style={{ minWidth: "3ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{penaltyTotal}</span><span className="text-xs lg:text-base font-semibold"> s</span>
             </div>
             {penaltyFlash && (
               <span key={penaltyFlash.key} className="quiz-penalty-flash absolute -top-1 left-1/2 lg:left-auto lg:right-2 -translate-x-1/2 lg:translate-x-0 font-fredoka font-extrabold text-xl" style={{ color: "#E63946" }} data-testid="quiz-penalty-flash">
