@@ -41,17 +41,13 @@ async def compete_login(body: CompeteLogin, request: Request):
     if not cred:
         raise HTTPException(401, "Credenciais inválidas")
     quiz = await db.quizzes.find_one({"id": cred["quiz_id"]}, {"_id": 0})
-    # Single-use: if this credential already has a REAL result, return it (no replay).
-    # We intentionally ignore stale pre-start records (filled name/school but
-    # never actually started the quiz) — those are cleaned up on next
-    # /play/compete/start so interrupted sessions can retry.
+    # Single-use: ANY existing participation for this credential locks it
+    # (even the pre-start "filled name/school but didn't begin" state).
+    # Recovery only via admin "Reset Account". This closes the hard-reload
+    # replay loophole: once the student has committed to the attempt, the
+    # credential is burned.
     existing = await db.participations.find_one(
-        {"quiz_id": cred["quiz_id"], "username": body.username,
-         "$or": [
-             {"quiz_started": True},
-             {"final_seconds": {"$ne": None}},
-             {"timed_out": True},
-         ]},
+        {"quiz_id": cred["quiz_id"], "username": body.username},
         sort=[("submitted_at", -1)]
     )
     resp = {
@@ -78,30 +74,15 @@ async def compete_start(body: StartCompetition, request: Request):
     cred = await db.credentials.find_one(query)
     if not cred:
         raise HTTPException(401, "Credenciais inválidas")
-    # Single-use: block replay if the credential was already started OR has a result.
-    # BUT: if the previous attempt never actually started the quiz
-    # (quiz_started=False, no final_seconds) — i.e. the student filled their
-    # name/school but closed the tab, lost connection, or hit "back" before the
-    # countdown finished — we clear those stale pre-start records and let them
-    # proceed. This avoids locking out paying users on an interrupted session
-    # while still preventing a genuine replay (quiz_started=True, or a
-    # submitted result).
+    # Single-use: ANY existing participation record for this credential
+    # locks it, even if the quiz hasn't actually started. Rationale: the
+    # moment the student submits their name/school and clicks "Começar
+    # Quiz", they committed to this attempt. Any interruption after that
+    # (hard reload, tab closed, network drop) burns the credential — only
+    # an admin "Reset Account" clears it. This prevents the Ctrl+Shift+R
+    # replay cheat.
     existing = await db.participations.find_one({"quiz_id": body.quiz_id, "username": body.username})
     started = await db.participants.find_one({"quiz_id": body.quiz_id, "username": body.username})
-    stale = (
-        existing is not None
-        and not existing.get("quiz_started")
-        and existing.get("final_seconds") is None
-        and not existing.get("timed_out")
-    )
-    if stale:
-        await db.participations.delete_many({
-            "quiz_id": body.quiz_id, "username": body.username,
-            "quiz_started": {"$ne": True}, "final_seconds": None, "timed_out": {"$ne": True},
-        })
-        await db.participants.delete_many({"quiz_id": body.quiz_id, "username": body.username})
-        existing = None
-        started = None
     if existing or started:
         raise HTTPException(409, "Estas credenciais já foram utilizadas")
     participant_id = _gen_id()
