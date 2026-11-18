@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useApp } from "../contexts/AppContext";
 import { useAccount } from "../contexts/AccountContext";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
@@ -8,22 +8,26 @@ import { Send, Users, LogIn, LogOut, CheckCircle2, Pencil } from "lucide-react";
 import TermsAcceptance from "../components/TermsAcceptance";
 import SocialAuthButtons from "../components/SocialAuthButtons";
 import SiteButton from "../components/SiteButton";
+import { COUNTRIES as ALL_COUNTRIES } from "../lib/countries";
 
-const COUNTRIES = [
-  { v: "Portugal", pt: "Portugal", en: "Portugal" },
-  { v: "Brazil", pt: "Brasil", en: "Brazil" },
-  { v: "Spain", pt: "Espanha", en: "Spain" },
-  { v: "France", pt: "França", en: "France" },
-  { v: "United Kingdom", pt: "Reino Unido", en: "United Kingdom" },
-  { v: "Angola", pt: "Angola", en: "Angola" },
-  { v: "Mozambique", pt: "Moçambique", en: "Mozambique" },
-  { v: "Cape Verde", pt: "Cabo Verde", en: "Cape Verde" },
-  { v: "United States", pt: "Estados Unidos", en: "United States" },
-  { v: "Other", pt: "Outro país", en: "Other country" },
-];
+// Lusophone + a handful of other common markets pinned at the top so
+// Portuguese teachers (the majority) don't have to scroll. Followed by the
+// full ISO-3166 list, alphabetised in the active language.
+const _TOP = ["pt", "br", "es", "fr", "gb", "ao", "mz", "cv", "us"];
+const _FULL_COUNTRIES_SORTED = (lang) => {
+  const top = _TOP.map((c) => ALL_COUNTRIES.find((x) => x.code === c)).filter(Boolean);
+  const topSet = new Set(_TOP);
+  const rest = ALL_COUNTRIES.filter((c) => !topSet.has(c.code))
+    .sort((a, b) => (a[lang] || a.pt).localeCompare(b[lang] || b.pt, lang || "pt"));
+  // Build options compatible with the existing form value shape: `v` is the
+  // English display name (backend accepts free text), label switches with lang.
+  const toOpt = (c) => ({ v: c.en, pt: c.pt, en: c.en });
+  return [...top.map(toOpt), ...rest.map(toOpt), { v: "Other", pt: "Outro país", en: "Other country" }];
+};
 
 export default function EnrollTeacher() {
   const { lang, settings } = useApp();
+  const COUNTRIES = useMemo(() => _FULL_COUNTRIES_SORTED(lang), [lang]);
   const { account, logout } = useAccount();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
