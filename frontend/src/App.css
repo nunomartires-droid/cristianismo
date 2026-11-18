@@ -283,7 +283,10 @@ html { scroll-padding-top: 150px; }
   justify-content: center;
   gap: 6px;
   padding: 4vw;
-  background: rgba(5, 10, 25, var(--ov, 0.8));
+  /* The background is driven exclusively by the inline style set in
+     IntroSplash.jsx (user-configurable overlay color + opacity). No hard-
+     coded fallback — a dark navy fallback used to flash here before the
+     React style was applied. */
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
   cursor: pointer;
