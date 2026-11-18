@@ -37,11 +37,13 @@ export default function IntroSplash() {
   const enter = settings?.intro_enter_effect || "zoom-in";
   const exit = settings?.intro_exit_effect || "explosion";
   const overlay = Math.min(100, Math.max(0, Number(settings?.intro_overlay ?? 80))) / 100;
-  // Historical default was the navy "#050a19" which is what the user
-  // complained about. Treat it as "unset" so the new white default kicks in
-  // on every production install without requiring an admin to touch the UI.
+  // Historical defaults were dark navy ("#050a19" and "#0B1D3A") which is
+  // exactly the blue the user complained about. Treat ANY of them as "unset"
+  // so the new neutral white default kicks in without needing an admin to
+  // touch the UI.
   const savedOverlayColor = (settings?.intro_overlay_color || "").toLowerCase();
-  const overlayColor = (!savedOverlayColor || savedOverlayColor === "#050a19") ? "#ffffff" : savedOverlayColor;
+  const _NAVY_LEGACY = new Set(["#050a19", "#0b1d3a", "#050A19", "#0B1D3A"].map((s) => s.toLowerCase()));
+  const overlayColor = (!savedOverlayColor || _NAVY_LEGACY.has(savedOverlayColor)) ? "#ffffff" : savedOverlayColor;
   const animSpeed = Math.max(0.3, Number(settings?.intro_anim_speed ?? 0.9));
   const frequency = settings?.intro_frequency || "session";
   const languageSelect = !!settings?.intro_language_select;
