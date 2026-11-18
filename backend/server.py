@@ -50,6 +50,26 @@ from perf import PerfMiddleware, alerts_loop  # noqa: E402
 
 # ============= STARTUP =============
 
+
+async def _migrate_english_texts():
+    """One-shot (idempotent): clear any English text that still contains
+    'NATALMÁTICO' so the new X-MATHS CHALLENGE default kicks in. Safe to
+    run on every boot — only touches rows that actually need fixing."""
+    try:
+        doc = await db.site_config.find_one({"_id": "texts"}) or {}
+        to_clear = [
+            key for key, val in doc.items()
+            if isinstance(val, str) and key.endswith("_en") and "NATALM" in val.upper()
+        ]
+        if to_clear:
+            await db.site_config.update_one(
+                {"_id": "texts"}, {"$unset": {k: "" for k in to_clear}}
+            )
+            logger.info("Migrated %d English text(s) off NATALMÁTICO brand", len(to_clear))
+    except Exception as e:
+        logger.warning("_migrate_english_texts failed (non-fatal): %s", e)
+
+
 async def ensure_indexes():
     """Create indexes for hot-path queries (idempotent). Critical for the December
     peak (~2000 concurrent users taking timed quizzes)."""
@@ -162,6 +182,9 @@ async def on_startup():
 
     # Seed settings
     await get_settings()
+
+    # One-shot migrations
+    await _migrate_english_texts()
 
     # Ensure DB indexes (critical for high-concurrency December peak)
     await ensure_indexes()
