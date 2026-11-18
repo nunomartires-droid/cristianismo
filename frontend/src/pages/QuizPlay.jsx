@@ -173,37 +173,81 @@ export default function QuizPlay() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      api.get(`/quizzes/${quizId}`),
-      api.get(`/quizzes/${quizId}/questions?active_only=true`),
-    ])
-      .then(([quizRes, qRes]) => {
-        if (!active) return;
-        const gt = parseInt(quizRes.data?.global_time_seconds, 10) || 300;
-        setTotalTime(gt);
-        setRemaining(gt);
-        const pen = parseInt(quizRes.data?.penalty_seconds, 10);
-        setQuizPenalty(Number.isFinite(pen) && pen >= 0 ? pen : 90);
-        const qs = qRes.data || [];
-        setQuestions(qs);
-        preloadImages(qs);
-        const qtype = quizRes.data?.type === "competition" ? "competition" : "training";
-        setQuizType(qtype);
-        const needPw = qtype === "competition"
-          ? settings.teacher_pw_competition_required
-          : settings.teacher_pw_training_required;
-        // A teacher-password gate (if set) comes BEFORE the "Antes de começares" intro.
-        if (needPw) {
-          setPhase("password");
-        } else if (settings.quiz_intro_enabled === false) {
-          setPhase("preparing");
+    // Competition mode: close the Ctrl+Shift+R replay loophole. If the
+    // student already began the quiz (quiz_started=True on the server)
+    // we MUST NOT let them restart from the first question. Bounce them
+    // to /enroll which will then respond with "credenciais já utilizadas"
+    // via /compete/login. If they already have a final result, bounce them
+    // to /complete to see it.
+    const checkLoadFresh = async () => {
+      if (mode === "competition") {
+        const pid = sessionStorage.getItem("participant_id");
+        if (!pid) {
+          // No participant context (fresh tab / cleared storage). The user
+          // can't be in a legitimate quiz without having gone through /enroll.
+          navigate("/enroll");
+          return;
         }
-        setLoading(false);
-      })
-      .catch(() => {
-        toast.error(lang !== "en" ? "Quiz não encontrado" : "Quiz not found");
-        navigate("/");
-      });
+        try {
+          const { data: st } = await api.get(`/play/compete/status/${pid}`);
+          if (!active) return;
+          if (!st?.exists) {
+            navigate("/enroll");
+            return;
+          }
+          if (st.has_result || st.timed_out) {
+            // Already submitted — show them /complete instead of replaying.
+            navigate("/complete");
+            return;
+          }
+          if (st.quiz_started) {
+            // Mid-quiz hard reload: credential is burned for this attempt.
+            toast.error(lang !== "en"
+              ? "Não é possível recomeçar. As credenciais já foram utilizadas."
+              : "You cannot restart. These credentials have already been used.");
+            sessionStorage.removeItem("participant_id");
+            sessionStorage.removeItem("participant_name");
+            navigate("/enroll");
+            return;
+          }
+        } catch {
+          // On transient errors let the normal flow continue — the single-use
+          // guard on /play/compete/start still protects us server-side.
+        }
+      }
+      Promise.all([
+        api.get(`/quizzes/${quizId}`),
+        api.get(`/quizzes/${quizId}/questions?active_only=true`),
+      ])
+        .then(([quizRes, qRes]) => {
+          if (!active) return;
+          const gt = parseInt(quizRes.data?.global_time_seconds, 10) || 300;
+          setTotalTime(gt);
+          setRemaining(gt);
+          const pen = parseInt(quizRes.data?.penalty_seconds, 10);
+          setQuizPenalty(Number.isFinite(pen) && pen >= 0 ? pen : 90);
+          const qs = qRes.data || [];
+          setQuestions(qs);
+          preloadImages(qs);
+          const qtype = quizRes.data?.type === "competition" ? "competition" : "training";
+          setQuizType(qtype);
+          const needPw = qtype === "competition"
+            ? settings.teacher_pw_competition_required
+            : settings.teacher_pw_training_required;
+          // A teacher-password gate (if set) comes BEFORE the "Antes de começares" intro.
+          if (needPw) {
+            setPhase("password");
+          } else if (settings.quiz_intro_enabled === false) {
+            setPhase("preparing");
+          }
+          setLoading(false);
+        })
+        .catch(() => {
+          toast.error(lang !== "en" ? "Quiz não encontrado" : "Quiz not found");
+          navigate("/");
+        });
+    };
+    checkLoadFresh();
     return () => { active = false; };
   }, [quizId, mode, navigate, lang, preloadImages]);
 
@@ -293,16 +337,24 @@ export default function QuizPlay() {
   useEffect(() => {
     if (phase !== "countdown") return;
     if (countdownNum <= 0) {
-      setPhase("playing");
-      setStartTime(Date.now());
-      // Mark the participation as actually started (competition mode only). From
-      // this point onwards, leaving without submitting counts as desistência.
+      // Mark the participation as actually started (competition mode only).
+      // AWAIT this before switching to "playing" so a Ctrl+Shift+R between
+      // "countdown ends" and "quiz_started=True written" can't bypass the
+      // replay guard. We hold the countdown on "0" during the tiny RTT.
       if (mode === "competition") {
         const pid = sessionStorage.getItem("participant_id");
         if (pid) {
-          api.post("/play/compete/begin", { participant_id: pid }).catch(() => {});
+          api.post("/play/compete/begin", { participant_id: pid })
+            .catch(() => {})
+            .finally(() => {
+              setPhase("playing");
+              setStartTime(Date.now());
+            });
+          return;
         }
       }
+      setPhase("playing");
+      setStartTime(Date.now());
       return;
     }
     const tmo = setTimeout(() => setCountdownNum((n) => n - 1), 1000);

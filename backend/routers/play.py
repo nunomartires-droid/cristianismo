@@ -152,6 +152,29 @@ async def compete_begin(body: CompeteBegin, request: Request):
     return {"ok": True, "updated": r.modified_count}
 
 
+@api.get("/play/compete/status/{participant_id}")
+async def compete_status(participant_id: str):
+    """Return the lifecycle state of a competition participation.
+
+    Used by QuizPlay on mount: if the user hits Ctrl+Shift+R mid-quiz and
+    lands back on /play/competition/:id, we check here. If the quiz has
+    already started (quiz_started=True) they are NOT allowed to replay from
+    the first question — the frontend bounces them to /enroll which then
+    shows "credenciais já utilizadas". If a result exists, we bounce them
+    to /complete to see their result instead of starting over.
+    """
+    p = await db.participations.find_one({"participant_id": participant_id})
+    if not p:
+        return {"exists": False}
+    return {
+        "exists": True,
+        "quiz_started": bool(p.get("quiz_started")),
+        "has_result": p.get("final_seconds") is not None,
+        "timed_out": bool(p.get("timed_out")),
+        "abandoned": bool(p.get("abandoned")),
+    }
+
+
 
 
 @api.post("/play/submit")
