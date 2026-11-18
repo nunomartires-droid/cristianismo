@@ -96,6 +96,48 @@ export default function QuizPlay() {
   const colR = clampNum(settings.quiz_col_right, 1, 16, 5);
   const sideVCenter = settings.quiz_side_vcenter === true || settings.quiz_side_vcenter === "true";
 
+  // --- Timer/Penalty typography (configured in Admin → Aparência do Quiz) ---
+  // Everything is optional and falls back to the current look so nothing
+  // visually regresses if the admin never touches these fields.
+  const _fontFamilies = {
+    fredoka: '"Fredoka", "Fredoka One", system-ui, sans-serif',
+    nunito: '"Nunito", system-ui, sans-serif',
+    inter: '"Inter", system-ui, sans-serif',
+    poppins: '"Poppins", system-ui, sans-serif',
+    serif: '"Merriweather", "Times New Roman", serif',
+    mono: '"JetBrains Mono", "Consolas", monospace',
+  };
+  const _shadowStyles = {
+    none: "none",
+    soft: "0 2px 6px rgba(0,0,0,0.12)",
+    medium: "0 3px 10px rgba(0,0,0,0.25)",
+    strong: "0 4px 14px rgba(0,0,0,0.45)",
+    glow: "0 0 18px rgba(255,217,61,0.75)",
+    outline: "-1px 0 #FFFFFF, 1px 0 #FFFFFF, 0 -1px #FFFFFF, 0 1px #FFFFFF",
+  };
+  const timerFontFamily = _fontFamilies[settings.timer_font_family] || _fontFamilies.fredoka;
+  const timerMobilePx = clampNum(settings.timer_font_size_mobile, 14, 64, 22);
+  const timerDesktopPx = clampNum(settings.timer_font_size_desktop, 18, 96, 36);
+  const timerColor = settings.timer_color || "#0B1D3A";
+  const timerItalic = settings.timer_italic === true || settings.timer_italic === "true";
+  const timerShadow = _shadowStyles[settings.timer_shadow] || "none";
+  const timerUppercase = settings.timer_uppercase === true || settings.timer_uppercase === "true";
+  // Desktop size kicks in at lg (≥1024px) via CSS media query inside the style object.
+  const isLg = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(min-width: 1024px)").matches;
+  const timerStyle = {
+    fontFamily: timerFontFamily,
+    fontSize: `${isLg ? timerDesktopPx : timerMobilePx}px`,
+    color: timerColor,
+    fontStyle: timerItalic ? "italic" : "normal",
+    textShadow: timerShadow,
+    textTransform: timerUppercase ? "uppercase" : "none",
+  };
+  // Penalty uses the same family + effects but a slightly smaller size.
+  const timerPenaltyStyle = {
+    ...timerStyle,
+    fontSize: `${Math.round((isLg ? timerDesktopPx : timerMobilePx) * 0.8)}px`,
+  };
+
   // Preload every question image into the browser cache. Resolves once all images
   // are fetched (or on a safety timeout) so the timer never starts before they are
   // ready — guaranteeing an identical "next image appears" moment for all players.
@@ -377,11 +419,16 @@ export default function QuizPlay() {
           <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-row items-center lg:items-center gap-0.5 lg:gap-2">
             <Clock size={26} strokeWidth={2} style={{ color: barColor }} className="shrink-0 lg:!w-[34px] lg:!h-[34px]" />
             <div className="text-center lg:text-left min-w-0">
-              <div className="font-fredoka font-bold text-[#0B1D3A] leading-none text-2xl lg:text-4xl tabular-nums" data-testid="quiz-time-remaining">
-                {/* Fixed-width digits box so going 2380 → 999 → 99 → 9
-                    doesn't bounce the "s" around. tabular-nums alone isn't
-                    enough because Fredoka Google font ships without tnum. */}
-                <span className="inline-block text-right align-baseline" style={{ minWidth: "4ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{Math.max(0, Math.ceil(remaining))}</span><span className="text-sm lg:text-xl font-semibold"> s</span>
+              <div
+                className="font-bold text-[#0B1D3A] leading-none tabular-nums whitespace-nowrap"
+                data-testid="quiz-time-remaining"
+                style={timerStyle}
+              >
+                {/* whitespace-nowrap prevents the " s" wrapping below the
+                    digits on narrow mobile sidebars. tabular-nums alone isn't
+                    enough because Fredoka ships without tnum, so we keep the
+                    fixed-width right-aligned span to stop the digits bouncing. */}
+                <span className="inline-block text-right align-baseline" style={{ minWidth: "4ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{Math.max(0, Math.ceil(remaining))}</span><span className="font-semibold" style={{ fontSize: "0.5em", marginLeft: "0.2em" }}>s</span>
               </div>
               <div className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-0.5 lg:mt-1">
                 {lang !== "en" ? "Tempo restante" : "Time left"}
@@ -399,8 +446,12 @@ export default function QuizPlay() {
               <AlertTriangle size={20} className="shrink-0" style={{ color: "#E63946" }} />
               <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang !== "en" ? "Penalizações" : "Penalties"}</span>
             </div>
-            <div className="font-fredoka font-bold leading-none text-xl lg:text-3xl tabular-nums" style={{ color: penaltyTotal > 0 ? "#E63946" : "#0B1D3A" }} data-testid="quiz-penalty-total">
-              +<span className="inline-block text-right align-baseline" style={{ minWidth: "3ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{penaltyTotal}</span><span className="text-xs lg:text-base font-semibold"> s</span>
+            <div
+              className="font-bold leading-none tabular-nums whitespace-nowrap"
+              style={{ ...timerPenaltyStyle, color: penaltyTotal > 0 ? "#E63946" : (timerStyle.color || "#0B1D3A") }}
+              data-testid="quiz-penalty-total"
+            >
+              +<span className="inline-block text-right align-baseline" style={{ minWidth: "3ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{penaltyTotal}</span><span className="font-semibold" style={{ fontSize: "0.5em", marginLeft: "0.2em" }}>s</span>
             </div>
             {penaltyFlash && (
               <span key={penaltyFlash.key} className="quiz-penalty-flash absolute -top-1 left-1/2 lg:left-auto lg:right-2 -translate-x-1/2 lg:translate-x-0 font-fredoka font-extrabold text-xl" style={{ color: "#E63946" }} data-testid="quiz-penalty-flash">

@@ -58,6 +58,14 @@ export default function AdminQuizAppearance() {
   const [introMsgEn, setIntroMsgEn] = useState("");
   const [introBtnPt, setIntroBtnPt] = useState("");
   const [introBtnEn, setIntroBtnEn] = useState("");
+  // Timer/Penalty typography (configured here, applied in QuizPlay.jsx)
+  const [timerFontFamily, setTimerFontFamily] = useState("fredoka");
+  const [timerSizeMobile, setTimerSizeMobile] = useState(22);
+  const [timerSizeDesktop, setTimerSizeDesktop] = useState(36);
+  const [timerColor, setTimerColor] = useState("#0B1D3A");
+  const [timerItalic, setTimerItalic] = useState(false);
+  const [timerUppercase, setTimerUppercase] = useState(false);
+  const [timerShadow, setTimerShadow] = useState("none");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -82,6 +90,13 @@ export default function AdminQuizAppearance() {
     setIntroMsgEn(settings.quiz_intro_message_en || "");
     setIntroBtnPt(settings.quiz_intro_button_pt || "");
     setIntroBtnEn(settings.quiz_intro_button_en || "");
+    setTimerFontFamily(settings.timer_font_family || "fredoka");
+    setTimerSizeMobile(clamp(settings.timer_font_size_mobile ?? 22, 14, 64));
+    setTimerSizeDesktop(clamp(settings.timer_font_size_desktop ?? 36, 18, 96));
+    setTimerColor(settings.timer_color || "#0B1D3A");
+    setTimerItalic(settings.timer_italic === true || settings.timer_italic === "true");
+    setTimerUppercase(settings.timer_uppercase === true || settings.timer_uppercase === "true");
+    setTimerShadow(settings.timer_shadow || "none");
   }, [settings]);
 
   const save = async () => {
@@ -108,6 +123,13 @@ export default function AdminQuizAppearance() {
         quiz_intro_message_en: introMsgEn,
         quiz_intro_button_pt: introBtnPt,
         quiz_intro_button_en: introBtnEn,
+        timer_font_family: timerFontFamily,
+        timer_font_size_mobile: timerSizeMobile,
+        timer_font_size_desktop: timerSizeDesktop,
+        timer_color: timerColor,
+        timer_italic: timerItalic,
+        timer_uppercase: timerUppercase,
+        timer_shadow: timerShadow,
       });
       await refreshSettings();
       toast.success("Aparência do quiz guardada");
@@ -259,6 +281,94 @@ export default function AdminQuizAppearance() {
               <input type="checkbox" checked={sideVCenter} onChange={(e) => setSideVCenter(e.target.checked)} className="h-4 w-4 accent-[#005F73]" />
               Centrar verticalmente as áreas 1 e 3
             </label>
+          </div>
+
+          {/* Timer / Penalty typography */}
+          <div className="pt-4 border-t border-[#0B1D3A]/10 space-y-3" data-testid="timer-typography-controls">
+            <p className="text-sm font-bold text-[#0B1D3A]">Cronómetro e Penalizações — formatação</p>
+            <p className="text-xs text-[#0B1D3A]/50 -mt-1">Tipo de letra, tamanho e efeitos. O "s" (segundos) acompanha automaticamente.</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-xs font-semibold text-[#0B1D3A] block">
+                Tipo de letra
+                <select value={timerFontFamily} onChange={(e) => setTimerFontFamily(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="timer-font-family">
+                  <option value="fredoka">Fredoka (padrão)</option>
+                  <option value="nunito">Nunito</option>
+                  <option value="inter">Inter</option>
+                  <option value="poppins">Poppins</option>
+                  <option value="serif">Serifa (Merriweather)</option>
+                  <option value="mono">Monoespaçada</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-[#0B1D3A] block">
+                Cor
+                <div className="mt-1 flex items-center gap-2">
+                  <input type="color" value={timerColor} onChange={(e) => setTimerColor(e.target.value)} className="h-9 w-14 rounded-lg border border-[#0B1D3A]/15" data-testid="timer-color" />
+                  <input type="text" value={timerColor} onChange={(e) => setTimerColor(e.target.value)} className="flex-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm font-mono" maxLength={9} />
+                </div>
+              </label>
+              <Slider label="Tamanho (mobile)" value={timerSizeMobile} min={14} max={64} suffix="px"
+                onChange={(v) => setTimerSizeMobile(clamp(v, 14, 64))} testId="timer-size-mobile" />
+              <Slider label="Tamanho (desktop)" value={timerSizeDesktop} min={18} max={96} suffix="px"
+                onChange={(v) => setTimerSizeDesktop(clamp(v, 18, 96))} testId="timer-size-desktop" />
+              <label className="text-xs font-semibold text-[#0B1D3A] block">
+                Sombra / efeito
+                <select value={timerShadow} onChange={(e) => setTimerShadow(e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="timer-shadow">
+                  <option value="none">Sem efeito</option>
+                  <option value="soft">Sombra suave</option>
+                  <option value="medium">Sombra média</option>
+                  <option value="strong">Sombra forte</option>
+                  <option value="glow">Brilho dourado</option>
+                  <option value="outline">Contorno branco</option>
+                </select>
+              </label>
+              <div className="flex flex-col gap-2 justify-end">
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A] cursor-pointer select-none" data-testid="timer-italic-toggle">
+                  <input type="checkbox" checked={timerItalic} onChange={(e) => setTimerItalic(e.target.checked)} className="h-4 w-4 accent-[#005F73]" />
+                  Itálico
+                </label>
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A] cursor-pointer select-none" data-testid="timer-uppercase-toggle">
+                  <input type="checkbox" checked={timerUppercase} onChange={(e) => setTimerUppercase(e.target.checked)} className="h-4 w-4 accent-[#005F73]" />
+                  Maiúsculas
+                </label>
+              </div>
+            </div>
+            {/* Live preview */}
+            <div className="mt-2 rounded-xl border border-dashed border-[#0B1D3A]/20 bg-white px-4 py-5 flex items-center justify-center gap-5" data-testid="timer-preview">
+              <span className="text-[10px] font-bold text-[#0B1D3A]/40 uppercase tracking-wide">Pré-visualização</span>
+              <div
+                className="font-bold leading-none tabular-nums whitespace-nowrap"
+                style={{
+                  fontFamily: ({
+                    fredoka: '"Fredoka", system-ui, sans-serif',
+                    nunito: '"Nunito", system-ui, sans-serif',
+                    inter: '"Inter", system-ui, sans-serif',
+                    poppins: '"Poppins", system-ui, sans-serif',
+                    serif: '"Merriweather", "Times New Roman", serif',
+                    mono: '"JetBrains Mono", "Consolas", monospace',
+                  })[timerFontFamily],
+                  fontSize: `${timerSizeDesktop}px`,
+                  color: timerColor,
+                  fontStyle: timerItalic ? "italic" : "normal",
+                  textTransform: timerUppercase ? "uppercase" : "none",
+                  textShadow: ({
+                    none: "none",
+                    soft: "0 2px 6px rgba(0,0,0,0.12)",
+                    medium: "0 3px 10px rgba(0,0,0,0.25)",
+                    strong: "0 4px 14px rgba(0,0,0,0.45)",
+                    glow: "0 0 18px rgba(255,217,61,0.75)",
+                    outline: "-1px 0 #FFFFFF, 1px 0 #FFFFFF, 0 -1px #FFFFFF, 0 1px #FFFFFF",
+                  })[timerShadow],
+                }}
+              >
+                1234<span className="font-semibold" style={{ fontSize: "0.5em", marginLeft: "0.2em" }}>s</span>
+              </div>
+            </div>
+            <button type="button" onClick={() => {
+              setTimerFontFamily("fredoka"); setTimerSizeMobile(22); setTimerSizeDesktop(36);
+              setTimerColor("#0B1D3A"); setTimerItalic(false); setTimerUppercase(false); setTimerShadow("none");
+            }} className="text-xs font-semibold text-[#005F73] hover:underline" data-testid="timer-reset-btn">
+              Repor valores padrão
+            </button>
           </div>
 
           <button
