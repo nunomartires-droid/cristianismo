@@ -158,6 +158,12 @@ export default function EnrollTeacher() {
             <span className="font-fredoka font-semibold text-[#0B1D3A]/70 flex items-center gap-1.5"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")}</span>
             <span className="font-nunito font-bold text-[#0B1D3A] text-right" data-testid="enroll-review-students">{parseInt(form.num_students) || 1}</span>
           </div>
+          <p className="font-nunito text-sm text-[#0B1D3A]/70 leading-relaxed pt-2 border-t border-[#0B1D3A]/8" data-testid="enroll-review-payment-notice">
+            {tr(
+              "Após a confirmação da inscrição, receberá um e-mail com o respetivo resumo e a indicação das opções de pagamento disponíveis.",
+              "After your registration has been confirmed, you will receive an email with a summary of your registration and details of the available payment options."
+            )}
+          </p>
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <SiteButton onClick={doSubmit} disabled={submitting} color="#1B5E3A" icon={CheckCircle2} testId="enroll-confirm-btn">
               {submitting ? tr("A enviar...", "Sending...") : tr("Confirmar", "Confirm")}
