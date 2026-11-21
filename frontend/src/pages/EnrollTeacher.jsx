@@ -151,7 +151,7 @@ export default function EnrollTeacher() {
         <p className="text-center font-nunito text-[#0B1D3A]/60 mb-8">{tr("Reveja os dados antes de enviar.", "Review the details before sending.")}</p>
         <div className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
           <div className="flex items-center justify-between gap-4 py-3 border-b border-[#0B1D3A]/8">
-            <span className="font-fredoka font-semibold text-[#0B1D3A]/70">{tr("Concurso", "Age Category")}</span>
+            <span className="font-fredoka font-semibold text-[#0B1D3A]/70">{tr("Categoria de participação", "Age Category")}</span>
             <span className="font-nunito font-bold text-[#0B1D3A] text-right" data-testid="enroll-review-quiz">{selectedQuizName}</span>
           </div>
           <div className="flex items-center justify-between gap-4 py-3">
@@ -200,7 +200,7 @@ export default function EnrollTeacher() {
 
       <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
         <div>
-          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Concurso", "Age Category")} *</label>
+          <label className="block font-fredoka font-semibold text-[#0B1D3A] mb-1.5">{tr("Categoria de participação", "Age Category")} *</label>
           <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-quiz-select">
             {quizzes.length === 0 && <option value="">{config === null ? tr("A carregar concursos...", "Loading contests...") : tr("Sem concursos disponíveis", "No contests available")}</option>}
             {quizzes.map((qz) => (
