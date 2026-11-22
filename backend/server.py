@@ -52,20 +52,33 @@ from perf import PerfMiddleware, alerts_loop  # noqa: E402
 
 
 async def _migrate_english_texts():
-    """One-shot (idempotent): clear any English text that still contains
-    'NATALMÁTICO' so the new X-MATHS CHALLENGE default kicks in. Safe to
-    run on every boot — only touches rows that actually need fixing."""
+    """One-shot (idempotent): clear legacy English text values so newer
+    defaults kick in. Safe to run on every boot — only touches rows that
+    actually need fixing."""
     try:
         doc = await db.site_config.find_one({"_id": "texts"}) or {}
-        to_clear = [
-            key for key, val in doc.items()
-            if isinstance(val, str) and key.endswith("_en") and "NATALM" in val.upper()
-        ]
+        # Per-key legacy values we know are stale (older copy the user asked
+        # us to replace). If the current value matches, clear the override.
+        LEGACY = {
+            "compete_login_en": {"Sign in", "Sign In", "SIGN IN", "sign in"},
+        }
+        to_clear = []
+        for key, val in doc.items():
+            if not isinstance(val, str):
+                continue
+            # Any _en text still mentioning NATALMÁTICO belongs to an earlier
+            # brand — fall back to the current default.
+            if key.endswith("_en") and "NATALM" in val.upper():
+                to_clear.append(key)
+                continue
+            if key in LEGACY and val in LEGACY[key]:
+                to_clear.append(key)
         if to_clear:
             await db.site_config.update_one(
                 {"_id": "texts"}, {"$unset": {k: "" for k in to_clear}}
             )
-            logger.info("Migrated %d English text(s) off NATALMÁTICO brand", len(to_clear))
+            logger.info("Migrated %d English text(s) to current defaults: %s",
+                        len(to_clear), to_clear)
     except Exception as e:
         logger.warning("_migrate_english_texts failed (non-fatal): %s", e)
 

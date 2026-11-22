@@ -10,7 +10,7 @@ DEFAULT_TEXTS = {
     "home_cta_results": {"pt": "Quero saber os resultados", "en": "I want to know the results"},
     "train_title": {"pt": "Escolhe uma prova de treino!", "en": "Choose a practice test."},
     "train_empty": {"pt": "Ainda não há quizzes de treino. Volta em breve!", "en": "No training quizzes yet. Come back soon!"},
-    "compete_title": {"pt": "Entra no concurso NATALMÁTICO", "en": "Enter the X-MATHS CHALLENGE competition"},
+    "compete_title": {"pt": "Entra no concurso NATALMÁTICO", "en": "Log in to start your competition."},
     "compete_username": {"pt": "Nome de utilizador", "en": "Username"},
     "compete_password": {"pt": "Palavra-passe", "en": "Password"},
     "compete_login": {"pt": "Entrar", "en": "Log in"},
