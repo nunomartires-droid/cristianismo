@@ -58,6 +58,8 @@ Ver `/app/memory/test_credentials.md`.
 
 - **Alinhamento da coluna de texto "Sobre o concurso"** (2026-06-27): adicionados 2 controlos em `AdminMainSettings.jsx` — "Alinhar coluna" (`about_align`: esquerda/centro/direita, afeta rótulo+título+parágrafo+botão via `alignItems`/`textAlign`) e "Alinhar parágrafo" (`about_text_align`, sobrepõe-se ao alinhamento da coluna só no parágrafo). Aplicado em `MainHero.jsx` (`flexAlign`).
 
+- **Flash azul/escuro no splash de entrada — correção definitiva** (2026-02-23): `IntroSplash.jsx` passa a forçar `overlayColor = '#ffffff'` independentemente do valor guardado em `settings.intro_overlay_color` (produção tinha `#212121`, outros histórico `#050a19`/`#0B1D3A`). `AdminEffects.jsx`: input `type="color"` do campo "Cor de fundo do overlay" fica `disabled` com `value="#ffffff"` e label a 60% opacidade + `title` explicando que a cor é branca por pedido do utilizador e que a opacidade continua a controlar visibilidade. Smoke test mobile (390px) em preview confirma `getComputedStyle(splash).background = rgba(255,255,255,0.45)` — sem fundo escuro no primeiro paint.
+
 - **Harmonização cromática do cabeçalho e rodapé** (2026-06-27): `Header.jsx` e `Footer.jsx` alinhados à paleta do bloco "Definições principal"/MainHero (verde #1B5E3A, vermelho #C1121F, dourado #C8A24B, navy #0B1D3A). Header: pills de idioma planas (`bg-[#1B5E3A]`, removida sombra 3D `shadow-[0_3px_0_...]`), ícones nav Início/Ranking ativos verdes, hovers verde/dourado/vermelho, logótipo fallback verde (antes coral #FF6B6B), ticker dourado (antes #FFD93D). Footer: títulos secções em dourado #C8A24B (antes #FFD93D amarelo e #FF4D8D rosa), bullets/hover/foco a dourado.
 
 ## Backlog (prioridade)
