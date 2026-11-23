@@ -37,13 +37,13 @@ export default function IntroSplash() {
   const enter = settings?.intro_enter_effect || "zoom-in";
   const exit = settings?.intro_exit_effect || "explosion";
   const overlay = Math.min(100, Math.max(0, Number(settings?.intro_overlay ?? 80))) / 100;
-  // Historical defaults were dark navy ("#050a19" and "#0B1D3A") which is
-  // exactly the blue the user complained about. Treat ANY of them as "unset"
-  // so the new neutral white default kicks in without needing an admin to
-  // touch the UI.
-  const savedOverlayColor = (settings?.intro_overlay_color || "").toLowerCase();
-  const _NAVY_LEGACY = new Set(["#050a19", "#0b1d3a", "#050A19", "#0B1D3A"].map((s) => s.toLowerCase()));
-  const overlayColor = (!savedOverlayColor || _NAVY_LEGACY.has(savedOverlayColor)) ? "#ffffff" : savedOverlayColor;
+  // User has repeatedly asked for NO dark/blue flash when entering the
+  // site — multiple admin-configured dark colours ("#050a19", "#0B1D3A",
+  // "#212121", …) have been keeping it dark despite earlier filters.
+  // Force the overlay to neutral white always. Admin tint is intentionally
+  // ignored; the opacity slider still works so the admin can still make it
+  // completely invisible (0%) if they want to bypass the splash entirely.
+  const overlayColor = "#ffffff";
   const animSpeed = Math.max(0.3, Number(settings?.intro_anim_speed ?? 0.9));
   const frequency = settings?.intro_frequency || "session";
   const languageSelect = !!settings?.intro_language_select;

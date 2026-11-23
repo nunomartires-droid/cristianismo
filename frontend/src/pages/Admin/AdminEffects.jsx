@@ -234,9 +234,9 @@ export default function AdminEffects() {
               <label className="block text-sm font-semibold">Escurecimento do fundo (%)
                 <input type="number" min="0" max="100" value={form.intro_overlay ?? 80} onChange={(e) => set("intro_overlay", parseInt(e.target.value) || 0)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay" />
               </label>
-              <label className="block text-sm font-semibold">Cor de fundo do overlay
-                <input type="color" value={form.intro_overlay_color || "#ffffff"} onChange={(e) => set("intro_overlay_color", e.target.value)} className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay-color" />
-                <span className="text-xs text-[#0B1D3A]/50 font-normal">A opacidade vem do escurecimento acima.</span>
+              <label className="block text-sm font-semibold opacity-60 cursor-not-allowed" title="Branco por pedido do utilizador — use a opacidade para controlar a visibilidade">Cor de fundo do overlay
+                <input type="color" value="#ffffff" disabled className="w-full mt-1 h-10 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-overlay-color" />
+                <span className="text-xs text-[#0B1D3A]/50 font-normal">Fixo em branco (pedido específico). Use "Escurecimento (%)" acima para controlar a intensidade.</span>
               </label>
               <label className="block text-sm font-semibold">Velocidade da animação (segundos)
                 <input type="number" min="0.3" step="0.1" value={form.intro_anim_speed ?? 0.9} onChange={(e) => set("intro_anim_speed", parseFloat(e.target.value) || 0.3)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-anim-speed" />
