@@ -52,33 +52,38 @@ from perf import PerfMiddleware, alerts_loop  # noqa: E402
 
 
 async def _migrate_english_texts():
-    """One-shot (idempotent): clear legacy English text values so newer
-    defaults kick in. Safe to run on every boot — only touches rows that
-    actually need fixing."""
+    """One-shot (idempotent): replace legacy English text values in the
+    `site_texts` collection with the current default from DEFAULT_TEXTS.
+    Safe to run on every boot — only writes when the current value differs
+    from the default AND is one of the known legacy strings."""
     try:
-        doc = await db.site_config.find_one({"_id": "texts"}) or {}
-        # Per-key legacy values we know are stale (older copy the user asked
-        # us to replace). If the current value matches, clear the override.
-        LEGACY = {
-            "compete_login_en": {"Sign in", "Sign In", "SIGN IN", "sign in"},
+        LEGACY_EN = {
+            "compete_login": {"Sign in", "Sign In", "SIGN IN", "sign in"},
+            # compete_title: caught by the generic NATALM filter below.
         }
-        to_clear = []
-        for key, val in doc.items():
-            if not isinstance(val, str):
+        fixed = 0
+        async for doc in db.site_texts.find({"en": {"$exists": True}}):
+            key = doc.get("key")
+            en_val = doc.get("en")
+            if not isinstance(en_val, str):
                 continue
-            # Any _en text still mentioning NATALMÁTICO belongs to an earlier
-            # brand — fall back to the current default.
-            if key.endswith("_en") and "NATALM" in val.upper():
-                to_clear.append(key)
-                continue
-            if key in LEGACY and val in LEGACY[key]:
-                to_clear.append(key)
-        if to_clear:
-            await db.site_config.update_one(
-                {"_id": "texts"}, {"$unset": {k: "" for k in to_clear}}
-            )
-            logger.info("Migrated %d English text(s) to current defaults: %s",
-                        len(to_clear), to_clear)
+            new_default = (DEFAULT_TEXTS.get(key) or {}).get("en")
+            should_update = False
+            if not en_val.strip() and new_default:
+                # Earlier migration blanked the field; restore the default.
+                should_update = True
+            elif "NATALM" in en_val.upper() and new_default and "NATALM" not in new_default.upper():
+                should_update = True
+            elif key in LEGACY_EN and en_val in LEGACY_EN[key] and new_default:
+                should_update = True
+            if should_update and en_val != new_default:
+                await db.site_texts.update_one(
+                    {"_id": doc["_id"]},
+                    {"$set": {"en": new_default, "updated_at": _now_iso()}},
+                )
+                fixed += 1
+        if fixed:
+            logger.info("Migrated %d English text value(s) in site_texts to current defaults", fixed)
     except Exception as e:
         logger.warning("_migrate_english_texts failed (non-fatal): %s", e)
 
