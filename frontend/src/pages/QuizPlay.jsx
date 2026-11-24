@@ -36,6 +36,7 @@ export default function QuizPlay() {
   const [correctIdx, setCorrectIdx] = useState(null); // chosen correct option (green flash)
   const [phase, setPhase] = useState("intro"); // "password" | "intro" | "preparing" | "countdown" | "playing"
   const [quizType, setQuizType] = useState(null);
+  const [quizNames, setQuizNames] = useState({ pt: "", br: "", en: "" });
   const [pwInput, setPwInput] = useState("");
   const [pwChecking, setPwChecking] = useState(false);
   const [countdownNum, setCountdownNum] = useState(3);
@@ -95,6 +96,16 @@ export default function QuizPlay() {
   const colC = clampNum(settings.quiz_col_center, 1, 16, 11);
   const colR = clampNum(settings.quiz_col_right, 1, 16, 5);
   const sideVCenter = settings.quiz_side_vcenter === true || settings.quiz_side_vcenter === "true";
+
+  // Quiz title to show in the left sidebar above the timer. Follows the same
+  // per-language rule used on diplomas: EN uses the English title; BR uses
+  // the Brazilian title (falling back to PT if empty); PT uses the Portuguese
+  // title. The lang value comes from the global AppContext (`pt` | `br` | `en`).
+  const quizTitle = lang === "en"
+    ? (quizNames.en || quizNames.pt || quizNames.br || "")
+    : lang === "br"
+      ? (quizNames.br || quizNames.pt || "")
+      : (quizNames.pt || "");
 
   // --- Timer/Penalty typography (configured in Admin → Aparência do Quiz) ---
   // Everything is optional and falls back to the current look so nothing
@@ -231,6 +242,11 @@ export default function QuizPlay() {
           preloadImages(qs);
           const qtype = quizRes.data?.type === "competition" ? "competition" : "training";
           setQuizType(qtype);
+          setQuizNames({
+            pt: quizRes.data?.name_pt || "",
+            br: quizRes.data?.name_br || "",
+            en: quizRes.data?.name_en || "",
+          });
           const needPw = qtype === "competition"
             ? settings.teacher_pw_competition_required
             : settings.teacher_pw_training_required;
@@ -468,6 +484,14 @@ export default function QuizPlay() {
 
         {/* LEFT (area 1): timer + question counter + exit */}
         <aside className={`flex flex-row lg:flex-col items-stretch lg:items-start justify-between gap-2 lg:gap-7 min-w-0 w-full ${sideVCenter ? "lg:justify-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
+          {quizTitle && (
+            <div className="hidden lg:block w-full mb-1" data-testid="quiz-title-sidebar">
+              <div className="font-fredoka font-bold text-[#0B1D3A] leading-tight text-sm xl:text-base break-words">
+                {quizTitle}
+              </div>
+              <div className="mt-2 h-px w-full bg-[#0B1D3A]/10" />
+            </div>
+          )}
           <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-row items-center lg:items-center gap-0.5 lg:gap-2">
             <Clock size={26} strokeWidth={2} style={{ color: barColor }} className="shrink-0 lg:!w-[34px] lg:!h-[34px]" />
             <div className="text-center lg:text-left min-w-0">
