@@ -219,10 +219,22 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
             overlay_bytes, _ = await asyncio.to_thread(get_object, ov["path"])
         except Exception:
             overlay_bytes = None
+    # Placeholder quiz name mirrors what `build_context` would produce for a
+    # real participation: PT-PT uses the Portuguese title, PT-BR uses the
+    # Brazilian title, EN uses the English title. We resolve a plausible
+    # default from the first active quiz so the admin preview matches what
+    # a learner will see on their diploma.
+    sample_quiz = await db.quizzes.find_one({"active": True}, {"_id": 0, "name_pt": 1, "name_br": 1, "name_en": 1}) or {}
+    if lang == "en":
+        quiz_sample = sample_quiz.get("name_en") or "X-MATHS Challenge"
+    elif lang == "br":
+        quiz_sample = sample_quiz.get("name_br") or sample_quiz.get("name_pt") or "NATALMÁTICO (5.º + 6.º ANO)"
+    else:
+        quiz_sample = sample_quiz.get("name_pt") or "NATALMÁTICO (5.º + 6.º ANO)"
     ctx = {
         "nome": "Maria Silva",
         "escola": "Escola Básica Exemplo",
-        "quiz": "NATALMÁTICO 5º+6º Ano" if lang != "en" else "X-MATHS Challenge",
+        "quiz": quiz_sample,
         "tempo_feito": "2m 34s",
         "ranking": "7º de 312" if lang != "en" else "7 of 312",
         "tempo_medio_dos_partipantes": "3m 12s",

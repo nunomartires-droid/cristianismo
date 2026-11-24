@@ -363,8 +363,18 @@ def build_context(
     avg_seconds: Optional[float],
     lang: str,
 ) -> dict:
-    """Produce the dict of template variables for one participant."""
-    quiz_name = (quiz.get("name_en") if lang == "en" else quiz.get("name_pt")) or ""
+    """Produce the dict of template variables for one participant.
+
+    The quiz name respects the diploma language: `en` uses the English title,
+    `br` uses the PT-BR title (falling back to PT-PT if the admin hasn't
+    filled it in), and anything else (`pt`, legacy) uses the PT-PT title.
+    """
+    if lang == "en":
+        quiz_name = quiz.get("name_en") or ""
+    elif lang == "br":
+        quiz_name = quiz.get("name_br") or quiz.get("name_pt") or ""
+    else:
+        quiz_name = quiz.get("name_pt") or ""
     return {
         "nome": participation.get("participant_name") or "",
         "escola": participation.get("school") or "",
