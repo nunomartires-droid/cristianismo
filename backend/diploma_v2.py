@@ -318,9 +318,9 @@ def _draw_official_seal(c: canvas.Canvas, overlay: dict, w: float, h: float) -> 
     oy = max(-100, min(100, oy))
     cx = (w * 0.5) + (ox / 100.0) * (w * 0.4)
     cy = (h * 0.5) + (oy / 100.0) * (h * 0.4)
-    # Diameter: ~20% of page width so the seal reads clearly but doesn't
-    # dominate the diploma.
-    size = w * 0.20
+    # Diameter: ~11% of page width — smaller than the signature itself so the
+    # stamp "frames" it without hiding the name.
+    size = w * 0.11
     # Pillow pre-pass to lower the alpha channel to ~35% so the seal looks
     # like a worn rubber stamp, letting the signature show through.
     try:
@@ -353,8 +353,8 @@ def _draw_eudactica_footer(c: canvas.Canvas, w: float, h: float,
     environments and does not depend on per-site configuration.
     """
     logo_png = _load_bundled_asset(_EUDACTICA_LOGO_PATH)
-    pad = w * 0.028
-    logo_size = w * 0.045
+    pad = w * 0.022
+    logo_size = w * 0.028
     base_y = pad
     text = "www.eudactica.com"
     gap = w * 0.012
