@@ -30,6 +30,30 @@ from diploma_v2 import (
 _CONFIG_DOC_ID = "diploma_v2"
 
 
+async def _load_site_logo_bytes() -> bytes | None:
+    """Fetch the round site logo used in the header. Falls back across PT→EN
+    and across the two config collections so the diploma footer never 404s
+    silently. Returns None if nothing is configured yet.
+    """
+    # Settings live in `admin_configs` (base) and may be overridden via the
+    # per-env overrides collection. We just need the path to load from object
+    # storage; whichever one has a usable value wins.
+    path = ""
+    try:
+        cfg = await db.admin_configs.find_one({}, {"_id": 0, "header_logo_path_pt": 1, "header_logo_path_en": 1, "logo_image_path_pt": 1, "logo_image_path_en": 1}) or {}
+        path = (cfg.get("header_logo_path_pt") or cfg.get("header_logo_path_en")
+                or cfg.get("logo_image_path_pt") or cfg.get("logo_image_path_en") or "")
+    except Exception:
+        path = ""
+    if not path:
+        return None
+    try:
+        data, _ = await asyncio.to_thread(get_object, path)
+        return data
+    except Exception:
+        return None
+
+
 def _sanitize(cfg: dict) -> dict:
     """Coerce an arbitrary admin payload into the exact schema the generator
     expects. Missing / malformed entries fall back to defaults silently."""
@@ -243,7 +267,8 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
     # Offload the CPU-bound ReportLab render (embeds a full-page background
     # + overlay, can take 1–4s) so it doesn't block the event loop and
     # starve every other request on this worker.
-    pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
+    logo_bytes = await _load_site_logo_bytes()
+    pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes, logo_bytes)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="preview-{tier}-{lang}.pdf"'})
 
@@ -299,7 +324,8 @@ async def user_download(participation_id: str, lang: str = "pt"):
     ctx = build_context(part, quiz, ranking, total, avg, lang)
     # CPU-bound render — thread-pool it so one slow render doesn't freeze
     # every other request on this worker.
-    pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes)
+    logo_bytes = await _load_site_logo_bytes()
+    pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes, logo_bytes)
     safe_name = (part.get("participant_name") or "diploma").replace(" ", "_")[:40]
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{safe_name}-{tier}.pdf"'})

@@ -285,6 +285,119 @@ def _apply_image_effects(img_bytes: bytes, overlay: dict) -> bytes:
     return out.getvalue()
 
 
+def _draw_official_seal(c: canvas.Canvas, overlay: dict, w: float, h: float) -> None:
+    """Draw a faded red circular "OFFICIAL" seal on top of the signature.
+
+    The seal is centred on the same spot as the overlay (the admin-defined
+    signature position), slightly larger than it, at ~35% opacity and a mild
+    rotation so it reads as a genuine rubber stamp.
+    """
+    # Figure out where the signature is drawn (same math as _draw_overlay).
+    try:
+        ox = float((overlay or {}).get("x", 0) or 0)
+        oy = float((overlay or {}).get("y", 0) or 0)
+    except (TypeError, ValueError):
+        ox, oy = 0, 0
+    ox = max(-100, min(100, ox))
+    oy = max(-100, min(100, oy))
+    cx = (w * 0.5) + (ox / 100.0) * (w * 0.4)
+    cy = (h * 0.5) + (oy / 100.0) * (h * 0.4)
+    # Seal radius: ~12% of page width. Keeps it visible but not overwhelming.
+    r = w * 0.09
+    try:
+        c.saveState()
+        c.translate(cx, cy)
+        c.rotate(-14)
+        # Faded warm red (#B23A3A at 35% alpha).
+        c.setStrokeColorRGB(0.70, 0.23, 0.23, alpha=0.38)
+        c.setFillColorRGB(0.70, 0.23, 0.23, alpha=0.38)
+        # Outer and inner rings.
+        c.setLineWidth(max(1.2, r * 0.045))
+        c.circle(0, 0, r, stroke=1, fill=0)
+        c.setLineWidth(max(0.8, r * 0.022))
+        c.circle(0, 0, r * 0.78, stroke=1, fill=0)
+        # Five-pointed stars evenly distributed in the ring BETWEEN the two
+        # circles — that's where real rubber stamps have decorative stars, so
+        # they never collide with the "OFFICIAL" word (which sits inside the
+        # inner ring).
+        import math as _m
+        star_r = r * 0.055
+        ring = r * 0.89  # halfway between r*0.78 (inner) and r (outer)
+        for i in range(12):
+            ang = 2 * _m.pi * i / 12
+            sx, sy = ring * _m.cos(ang), ring * _m.sin(ang)
+            _draw_filled_star(c, sx, sy, star_r)
+        # "OFFICIAL" centred inside the inner ring.
+        try:
+            c.setFont("Helvetica-Bold", max(10.0, r * 0.32))
+        except Exception:
+            c.setFont("Helvetica", max(10.0, r * 0.32))
+        c.drawCentredString(0, -r * 0.11, "OFFICIAL")
+        c.restoreState()
+    except Exception:
+        # Never let a decorative failure break the whole PDF render.
+        try:
+            c.restoreState()
+        except Exception:
+            pass
+
+
+def _draw_filled_star(c: canvas.Canvas, cx: float, cy: float, r: float) -> None:
+    """Draw a solid 5-pointed star centred on (cx, cy) with outer radius r."""
+    import math as _m
+    p = c.beginPath()
+    for i in range(10):
+        ang = _m.pi / 2 + i * _m.pi / 5
+        rr = r if i % 2 == 0 else r * 0.45
+        x, y = cx + rr * _m.cos(ang), cy + rr * _m.sin(ang)
+        if i == 0:
+            p.moveTo(x, y)
+        else:
+            p.lineTo(x, y)
+    p.close()
+    c.drawPath(p, stroke=0, fill=1)
+
+
+def _draw_eudactica_footer(c: canvas.Canvas, w: float, h: float,
+                           logo_bytes: Optional[bytes]) -> None:
+    """Bottom-left watermark: round site logo + "www.eudactica.com".
+
+    Applied to every diploma automatically so the brand footer never has to be
+    reconfigured per-tier or per-language.
+    """
+    pad = w * 0.028
+    # Logo square (actual image is round on its own transparent background).
+    logo_size = w * 0.038
+    base_y = pad
+    text = "www.eudactica.com"
+    gap = w * 0.012
+    try:
+        # Draw the logo first.
+        if logo_bytes:
+            try:
+                img = ImageReader(io.BytesIO(logo_bytes))
+                c.drawImage(img, pad, base_y, width=logo_size, height=logo_size,
+                            preserveAspectRatio=True, mask="auto")
+            except Exception:
+                pass
+        # Thin vertical divider between the logo and the URL.
+        divider_x = pad + logo_size + gap * 0.55
+        c.setStrokeColorRGB(0.10, 0.18, 0.30, alpha=0.35)
+        c.setLineWidth(1.0)
+        c.line(divider_x, base_y + logo_size * 0.12,
+               divider_x, base_y + logo_size * 0.88)
+        # URL label — dark navy, uppercase, decent size.
+        try:
+            c.setFont("Helvetica-Bold", max(8.5, w * 0.012))
+        except Exception:
+            c.setFont("Helvetica", max(8.5, w * 0.012))
+        c.setFillColorRGB(0.043, 0.114, 0.227, alpha=0.9)  # #0B1D3A
+        c.drawString(divider_x + gap, base_y + logo_size * 0.30, text)
+    except Exception:
+        # Decorative-only: never raise.
+        pass
+
+
 def _draw_overlay(c: canvas.Canvas, overlay: dict, overlay_bytes: Optional[bytes], w: float, h: float) -> None:
     """Draw the processed overlay image on top of the diploma. Position +
     size driven by the overlay config; falls back to a sensible centre spot."""
@@ -328,13 +441,16 @@ def _draw_overlay(c: canvas.Canvas, overlay: dict, overlay_bytes: Optional[bytes
 
 def build_pdf(tier: str, lang: str, ctx: dict, tier_cfg: dict,
               template_bytes: Optional[bytes],
-              overlay_bytes: Optional[bytes] = None) -> bytes:
+              overlay_bytes: Optional[bytes] = None,
+              logo_bytes: Optional[bytes] = None) -> bytes:
     """Render the PDF for one participant.
 
     `ctx` holds the substitution variables. `tier_cfg` is the resolved
     config for this specific tier × lang. `template_bytes` is the optional
     background image already fetched from object storage. `overlay_bytes`
     is the optional PNG stamp (coordinator signature / seal) layered on top.
+    `logo_bytes` is the round site logo, drawn together with the "OFFICIAL"
+    seal and the "www.eudactica.com" footer on every diploma automatically.
     """
     buf = io.BytesIO()
     w, h = _page_size()
@@ -348,8 +464,12 @@ def build_pdf(tier: str, lang: str, ctx: dict, tier_cfg: dict,
             pass
     for field in (tier_cfg.get("fields") or [])[:FIELD_COUNT]:
         _draw_text_line(c, field, ctx, w, h)
-    # Overlay last so signature / seal sits on top of everything else.
-    _draw_overlay(c, tier_cfg.get("overlay") or {}, overlay_bytes, w, h)
+    # Overlay first so the "OFFICIAL" seal stamps ON TOP of the signature.
+    overlay_cfg = tier_cfg.get("overlay") or {}
+    _draw_overlay(c, overlay_cfg, overlay_bytes, w, h)
+    _draw_official_seal(c, overlay_cfg, w, h)
+    # Permanent Eudactica footer on every diploma (auto — not configurable).
+    _draw_eudactica_footer(c, w, h, logo_bytes)
     c.showPage()
     c.save()
     return buf.getvalue()
