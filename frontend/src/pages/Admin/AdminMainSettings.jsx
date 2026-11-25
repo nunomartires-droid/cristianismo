@@ -501,7 +501,26 @@ export default function AdminMainSettings() {
           {(mh.buttons || []).map((b, i) => (
             <div key={b.id || i} className="rounded-xl bg-white border border-[#0B1D3A]/10 p-3 space-y-2" data-testid={`mh-btn-item-${i}`}>
               <div className="flex items-center justify-between">
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold"><input type="checkbox" checked={b.show !== false} onChange={(e) => setBtn(i, "show", e.target.checked)} className="h-4 w-4 accent-[#005F73]" /> Mostrar botão {i + 1}</label>
+                <label className="inline-flex items-center gap-2 text-xs font-semibold">
+                  Botão {i + 1}
+                  <select
+                    value={b.state || (b.show === false ? "hidden" : "active")}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      // Store the new tri-state. Keep `show` in sync so legacy
+                      // consumers still get the correct boolean: active/dimmed
+                      // are both "visible", only hidden hides.
+                      setBtn(i, "state", v);
+                      setBtn(i, "show", v !== "hidden");
+                    }}
+                    className="px-2 py-1 rounded-lg border border-[#0B1D3A]/15 text-xs font-semibold bg-white"
+                    data-testid={`mh-btn-${i}-state`}
+                  >
+                    <option value="active">Ativo</option>
+                    <option value="dimmed">Visível (meio tom, sem clique)</option>
+                    <option value="hidden">Oculto</option>
+                  </select>
+                </label>
                 <button type="button" onClick={() => delBtn(i)} data-testid={`mh-btn-del-${i}`} className="text-xs px-2 py-1 rounded bg-red-50 text-red-600 inline-flex items-center gap-1"><Trash2 size={12} /> Remover</button>
               </div>
               <div className="grid grid-cols-2 gap-2">

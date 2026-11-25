@@ -263,14 +263,25 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   };
 
   const BtnCard = (b, i, startCol) => {
-    if (b.show === false) return null;
+    // Three-state visibility set by the admin:
+    //  - "active" (default): rendered + clickable
+    //  - "dimmed": rendered at half opacity, no click, no hover lift
+    //  - "hidden": not rendered at all
+    // Legacy buttons (created before this field existed) only have `show`; we
+    // derive the state from it to stay backwards compatible.
+    const state = b.state || (b.show === false ? "hidden" : "active");
+    if (state === "hidden") return null;
+    const disabled = state === "dimmed";
     const label = tx(b.label_pt, b.label_en);
     const sub = tx(b.sub_pt, b.sub_en);
     const Icon = b.icon ? getButtonIcon(b.icon, null) : null;
     const sz = Number(b.size) || 15;
     return (
       <button key={b.id || i} type="button" data-testid={`main-hero-band-btn-${i}`}
-        onClick={() => {
+        disabled={disabled}
+        aria-disabled={disabled}
+        tabIndex={disabled ? -1 : 0}
+        onClick={disabled ? undefined : () => {
           // Pick videos for the current language; fall back to the other
           // language's list if empty; fall back to the legacy single `videos`
           // list (or `video` field) so pre-migration buttons keep working.
@@ -282,8 +293,14 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
           const chosen = primary.length ? primary : (alt.length ? alt : legacy);
           runAction(b.action, b.route, b.link, label, tx(b.popup_pt, b.popup_en), chosen);
         }}
-        className="mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] transition-transform hover:-translate-y-0.5"
-        style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF", transform: translate(b.pos_x, b.pos_y),
+        className={`mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] ${disabled ? "cursor-not-allowed select-none" : "transition-transform hover:-translate-y-0.5"}`}
+        style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF",
+                 transform: translate(b.pos_x, b.pos_y),
+                 // Half-tone dimming for the disabled state. Saturate(0.6) and
+                 // reduced opacity make it clearly non-interactive without
+                 // changing the layout.
+                 opacity: disabled ? 0.45 : undefined,
+                 filter: disabled ? "saturate(0.65)" : undefined,
                  // The "centre last partial row" offset must NOT apply on mobile
                  // (grid collapses to 1 column via media query). Expose it as a
                  // CSS variable and let CSS gate it on `min-width: 768px` only.
@@ -308,7 +325,10 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
   // CSS Grid can only offset by whole columns, so a perfect centre (e.g. 2 items
   // on a 3-col row = 0.5 col offset) isn't achievable — we take the closest
   // integer offset which keeps the row visually balanced.
-  const visibleBtns = (c.buttons || []).filter(b => b && b.show !== false);
+  // Visible = anything NOT explicitly hidden. A button in "dimmed" state is
+  // still part of the layout (just non-clickable and half-opacity).
+  const isHidden = (b) => (b?.state || (b?.show === false ? "hidden" : "active")) === "hidden";
+  const visibleBtns = (c.buttons || []).filter(b => b && !isHidden(b));
   const total = visibleBtns.length;
   const lastRowCount = total > 0 ? (total % cols || cols) : 0;
   const incompleteLastRow = lastRowCount !== cols && total > cols;
