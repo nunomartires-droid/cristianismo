@@ -285,14 +285,30 @@ def _apply_image_effects(img_bytes: bytes, overlay: dict) -> bytes:
     return out.getvalue()
 
 
-def _draw_official_seal(c: canvas.Canvas, overlay: dict, w: float, h: float) -> None:
-    """Draw a faded red circular "OFFICIAL" seal on top of the signature.
+_ASSETS_DIR = os.path.join(os.path.dirname(__file__), "assets")
+_SEAL_PATH = os.path.join(_ASSETS_DIR, "selo_official.png")
+_EUDACTICA_LOGO_PATH = os.path.join(_ASSETS_DIR, "logo_eudactica.png")
 
-    The seal is centred on the same spot as the overlay (the admin-defined
-    signature position), slightly larger than it, at ~35% opacity and a mild
-    rotation so it reads as a genuine rubber stamp.
+
+def _load_bundled_asset(path: str) -> Optional[bytes]:
+    """Read one of the bundled PNG assets. Returns None if the file is
+    missing so a bad deploy never breaks the whole PDF."""
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except Exception:
+        return None
+
+
+def _draw_official_seal(c: canvas.Canvas, overlay: dict, w: float, h: float) -> None:
+    """Draw the bundled OFFICIAL seal PNG, dimmed to ~35% opacity, centred
+    on the signature position so it stamps on top of the overlay.
     """
-    # Figure out where the signature is drawn (same math as _draw_overlay).
+    seal_bytes = _load_bundled_asset(_SEAL_PATH)
+    if not seal_bytes:
+        return
+    # Same positioning math as `_draw_overlay` so the seal sits exactly on
+    # top of the admin-defined signature.
     try:
         ox = float((overlay or {}).get("x", 0) or 0)
         oy = float((overlay or {}).get("y", 0) or 0)
@@ -302,99 +318,70 @@ def _draw_official_seal(c: canvas.Canvas, overlay: dict, w: float, h: float) -> 
     oy = max(-100, min(100, oy))
     cx = (w * 0.5) + (ox / 100.0) * (w * 0.4)
     cy = (h * 0.5) + (oy / 100.0) * (h * 0.4)
-    # Seal radius: ~12% of page width. Keeps it visible but not overwhelming.
-    r = w * 0.09
+    # Diameter: ~20% of page width so the seal reads clearly but doesn't
+    # dominate the diploma.
+    size = w * 0.20
+    # Pillow pre-pass to lower the alpha channel to ~35% so the seal looks
+    # like a worn rubber stamp, letting the signature show through.
     try:
-        c.saveState()
-        c.translate(cx, cy)
-        c.rotate(-14)
-        # Faded warm red (#B23A3A at 35% alpha).
-        c.setStrokeColorRGB(0.70, 0.23, 0.23, alpha=0.38)
-        c.setFillColorRGB(0.70, 0.23, 0.23, alpha=0.38)
-        # Outer and inner rings.
-        c.setLineWidth(max(1.2, r * 0.045))
-        c.circle(0, 0, r, stroke=1, fill=0)
-        c.setLineWidth(max(0.8, r * 0.022))
-        c.circle(0, 0, r * 0.78, stroke=1, fill=0)
-        # Five-pointed stars evenly distributed in the ring BETWEEN the two
-        # circles — that's where real rubber stamps have decorative stars, so
-        # they never collide with the "OFFICIAL" word (which sits inside the
-        # inner ring).
-        import math as _m
-        star_r = r * 0.055
-        ring = r * 0.89  # halfway between r*0.78 (inner) and r (outer)
-        for i in range(12):
-            ang = 2 * _m.pi * i / 12
-            sx, sy = ring * _m.cos(ang), ring * _m.sin(ang)
-            _draw_filled_star(c, sx, sy, star_r)
-        # "OFFICIAL" centred inside the inner ring.
-        try:
-            c.setFont("Helvetica-Bold", max(10.0, r * 0.32))
-        except Exception:
-            c.setFont("Helvetica", max(10.0, r * 0.32))
-        c.drawCentredString(0, -r * 0.11, "OFFICIAL")
-        c.restoreState()
+        im = Image.open(io.BytesIO(seal_bytes)).convert("RGBA")
+        r, g, bl, a = im.split()
+        a = a.point(lambda v: int(v * 0.35))
+        im = Image.merge("RGBA", (r, g, bl, a))
+        out = io.BytesIO()
+        im.save(out, format="PNG")
+        processed = out.getvalue()
     except Exception:
-        # Never let a decorative failure break the whole PDF render.
-        try:
-            c.restoreState()
-        except Exception:
-            pass
-
-
-def _draw_filled_star(c: canvas.Canvas, cx: float, cy: float, r: float) -> None:
-    """Draw a solid 5-pointed star centred on (cx, cy) with outer radius r."""
-    import math as _m
-    p = c.beginPath()
-    for i in range(10):
-        ang = _m.pi / 2 + i * _m.pi / 5
-        rr = r if i % 2 == 0 else r * 0.45
-        x, y = cx + rr * _m.cos(ang), cy + rr * _m.sin(ang)
-        if i == 0:
-            p.moveTo(x, y)
-        else:
-            p.lineTo(x, y)
-    p.close()
-    c.drawPath(p, stroke=0, fill=1)
+        processed = seal_bytes
+    try:
+        img = ImageReader(io.BytesIO(processed))
+        iw, ih = img.getSize()
+        aspect = (ih / iw) if iw else 1.0
+        c.drawImage(img, cx - size / 2, cy - (size * aspect) / 2,
+                    width=size, height=size * aspect,
+                    preserveAspectRatio=True, mask="auto")
+    except Exception:
+        pass
 
 
 def _draw_eudactica_footer(c: canvas.Canvas, w: float, h: float,
-                           logo_bytes: Optional[bytes]) -> None:
-    """Bottom-left watermark: round site logo + "www.eudactica.com".
+                           logo_bytes: Optional[bytes] = None) -> None:
+    """Bottom-left watermark: Eudactica yellow head logo + "www.eudactica.com".
 
-    Applied to every diploma automatically so the brand footer never has to be
-    reconfigured per-tier or per-language.
+    Applied automatically to every diploma; `logo_bytes` argument is ignored
+    — the Eudactica brand logo is bundled so the footer is identical across
+    environments and does not depend on per-site configuration.
     """
+    logo_png = _load_bundled_asset(_EUDACTICA_LOGO_PATH)
     pad = w * 0.028
-    # Logo square (actual image is round on its own transparent background).
-    logo_size = w * 0.038
+    logo_size = w * 0.045
     base_y = pad
     text = "www.eudactica.com"
     gap = w * 0.012
     try:
-        # Draw the logo first.
-        if logo_bytes:
+        if logo_png:
             try:
-                img = ImageReader(io.BytesIO(logo_bytes))
-                c.drawImage(img, pad, base_y, width=logo_size, height=logo_size,
+                img = ImageReader(io.BytesIO(logo_png))
+                iw, ih = img.getSize()
+                aspect = (ih / iw) if iw else 1.0
+                c.drawImage(img, pad, base_y,
+                            width=logo_size, height=logo_size * aspect,
                             preserveAspectRatio=True, mask="auto")
             except Exception:
                 pass
-        # Thin vertical divider between the logo and the URL.
+        logo_h = logo_size * aspect if logo_png else logo_size
         divider_x = pad + logo_size + gap * 0.55
         c.setStrokeColorRGB(0.10, 0.18, 0.30, alpha=0.35)
         c.setLineWidth(1.0)
-        c.line(divider_x, base_y + logo_size * 0.12,
-               divider_x, base_y + logo_size * 0.88)
-        # URL label — dark navy, uppercase, decent size.
+        c.line(divider_x, base_y + logo_h * 0.15,
+               divider_x, base_y + logo_h * 0.85)
         try:
-            c.setFont("Helvetica-Bold", max(8.5, w * 0.012))
+            c.setFont("Helvetica-Bold", max(9.0, w * 0.013))
         except Exception:
-            c.setFont("Helvetica", max(8.5, w * 0.012))
+            c.setFont("Helvetica", max(9.0, w * 0.013))
         c.setFillColorRGB(0.043, 0.114, 0.227, alpha=0.9)  # #0B1D3A
-        c.drawString(divider_x + gap, base_y + logo_size * 0.30, text)
+        c.drawString(divider_x + gap, base_y + logo_h * 0.32, text)
     except Exception:
-        # Decorative-only: never raise.
         pass
 
 
