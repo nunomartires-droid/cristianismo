@@ -86,13 +86,30 @@ export default function Compete() {
 
       <div className="rounded-3xl bg-white p-7 md:p-9 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5">
         {step === 1 && (
-          <form onSubmit={doLogin} className="space-y-4" data-testid="compete-login-form">
+          <form onSubmit={doLogin} className="space-y-4" data-testid="compete-login-form" autoComplete="off">
+            {/* Decoys: Chrome/Edge ignore `autocomplete="off"` on real login
+                forms and fill the first text + password pair they find. Two
+                hidden decoy inputs absorb that autofill so the real fields
+                below stay empty every time the user opens the page. */}
+            <input type="text" name="fake-user" autoComplete="username" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0, width: 0 }} />
+            <input type="password" name="fake-pass" autoComplete="current-password" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0, width: 0 }} />
             <div>
               <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_username" /></label>
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 required
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                name="compete-user-blank"
+                // readOnly on mount + removed on focus/click is the most
+                // reliable cross-browser way to stop password managers from
+                // pre-filling this field on first paint.
+                readOnly
+                onFocus={(e) => e.target.removeAttribute("readonly")}
+                onPointerDown={(e) => e.currentTarget.removeAttribute("readonly")}
                 className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
                 data-testid="compete-username-input"
               />
@@ -104,6 +121,14 @@ export default function Compete() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                autoComplete="new-password"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
+                name="compete-pass-blank"
+                readOnly
+                onFocus={(e) => e.target.removeAttribute("readonly")}
+                onPointerDown={(e) => e.currentTarget.removeAttribute("readonly")}
                 className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
                 data-testid="compete-password-input"
               />
