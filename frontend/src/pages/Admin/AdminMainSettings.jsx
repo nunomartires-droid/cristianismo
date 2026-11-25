@@ -444,6 +444,10 @@ export default function AdminMainSettings() {
         </div>
         <label className={lbl}>Nº de colunas dos botões: <b>{mh.btn_columns}</b><input type="range" min="1" max="4" value={mh.btn_columns} onChange={(e) => set("btn_columns", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-columns" /></label>
         <label className={lbl}>Espaço acima da faixa: <b>{mh.band_gap ?? 32}px</b><input type="range" min="0" max="160" value={mh.band_gap ?? 32} onChange={(e) => set("band_gap", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-gap" /></label>
+        <label className={lbl}>Meio tom dos botões "Visível (sem clique)": <b>{mh.btn_dimmed_opacity ?? 45}%</b>
+          <input type="range" min="10" max="90" value={mh.btn_dimmed_opacity ?? 45} onChange={(e) => set("btn_dimmed_opacity", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-dimmed-opacity" />
+          <span className="block text-[11px] text-[#0B1D3A]/50 mt-0.5">Opacidade aplicada aos botões marcados como "Visível (meio tom, sem clique)" na lista abaixo.</span>
+        </label>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3" data-testid="mh-band-position">
           <label className={lbl}>Alinhamento da faixa<select value={mh.band_align || "center"} onChange={(e) => set("band_align", e.target.value)} className={inp} data-testid="mh-band-align"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select></label>
           <label className={lbl}>Deslocamento horizontal: <b>{mh.band_offset_x ?? 0}px</b><input type="range" min="-200" max="200" value={mh.band_offset_x ?? 0} onChange={(e) => set("band_offset_x", parseInt(e.target.value, 10))} className="w-full accent-[#005F73]" data-testid="mh-band-offset-x" /></label>

@@ -296,10 +296,12 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
         className={`mh-band-btn-el group flex items-center gap-3 rounded-2xl px-5 py-4 text-left shadow-[0_8px_20px_-6px_rgba(11,29,58,0.25)] ${disabled ? "cursor-not-allowed select-none" : "transition-transform hover:-translate-y-0.5"}`}
         style={{ background: b.bg || "#6366F1", color: b.color || "#FFFFFF",
                  transform: translate(b.pos_x, b.pos_y),
-                 // Half-tone dimming for the disabled state. Saturate(0.6) and
-                 // reduced opacity make it clearly non-interactive without
-                 // changing the layout.
-                 opacity: disabled ? 0.45 : undefined,
+                 // Half-tone dimming for the disabled state. The opacity is
+                 // admin-configurable (10–90%, stored as a percentage) so the
+                 // "greyed out" look can match the rest of the site. We keep
+                 // a mild saturation drop so the colour reads as muted even
+                 // when the opacity is high.
+                 opacity: disabled ? Math.min(0.9, Math.max(0.1, (Number(c.btn_dimmed_opacity) || 45) / 100)) : undefined,
                  filter: disabled ? "saturate(0.65)" : undefined,
                  // The "centre last partial row" offset must NOT apply on mobile
                  // (grid collapses to 1 column via media query). Expose it as a
