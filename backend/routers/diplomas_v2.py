@@ -32,19 +32,26 @@ _CONFIG_DOC_ID = "diploma_v2"
 
 async def _load_site_logo_bytes() -> bytes | None:
     """Fetch the round site logo used in the header. Falls back across PT→EN
-    and across the two config collections so the diploma footer never 404s
+    and across the config collections so the diploma footer never 404s
     silently. Returns None if nothing is configured yet.
     """
-    # Settings live in `admin_configs` (base) and may be overridden via the
-    # per-env overrides collection. We just need the path to load from object
-    # storage; whichever one has a usable value wins.
+    # The round header logo lives in `db.settings` on this deployment; older
+    # branches store it in `admin_configs`. Both are checked so the diploma
+    # footer works across environments without migration.
     path = ""
-    try:
-        cfg = await db.admin_configs.find_one({}, {"_id": 0, "header_logo_path_pt": 1, "header_logo_path_en": 1, "logo_image_path_pt": 1, "logo_image_path_en": 1}) or {}
-        path = (cfg.get("header_logo_path_pt") or cfg.get("header_logo_path_en")
-                or cfg.get("logo_image_path_pt") or cfg.get("logo_image_path_en") or "")
-    except Exception:
-        path = ""
+    for coll in ("settings", "admin_configs"):
+        try:
+            doc = await db[coll].find_one({}, {
+                "_id": 0,
+                "header_logo_path_pt": 1, "header_logo_path_en": 1,
+                "logo_image_path_pt": 1, "logo_image_path_en": 1,
+            }) or {}
+        except Exception:
+            doc = {}
+        path = (doc.get("header_logo_path_pt") or doc.get("header_logo_path_en")
+                or doc.get("logo_image_path_pt") or doc.get("logo_image_path_en") or "")
+        if path:
+            break
     if not path:
         return None
     try:
