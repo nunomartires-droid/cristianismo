@@ -127,6 +127,30 @@ export default function AdminDiplomas() {
     setTierLang({ fields: JSON.parse(JSON.stringify(src.fields || [])) });
   };
 
+  const copyFromPtPt = () => {
+    // Replicate everything from PT-PT into the current language. Deep-cloned so
+    // later edits in PT-BR/EN don't accidentally mutate the PT-PT source.
+    // Users can run this again at any time to re-sync from the latest PT-PT.
+    if (activeLang === "pt") return;
+    const sourceLabel = "PT-PT";
+    const targetLabel = LANGS.find(l => l.key === activeLang)?.label || activeLang;
+    const msg = `Replicar todas as definições de ${sourceLabel} para ${targetLabel} neste tier?\n\n• Imagem do diploma\n• Imagem da assinatura + posição/efeitos\n• Todos os campos (textos, fontes, tamanhos, cores, posições)\n\nQualquer alteração anterior em ${targetLabel} será substituída. Pode voltar a carregar este botão para sincronizar de novo.`;
+    if (!window.confirm(msg)) return;
+    const src = cfg?.tiers?.[activeTier]?.pt;
+    if (!src) { toast.error("Sem definições PT-PT para copiar"); return; }
+    setCfg({
+      ...cfg,
+      tiers: {
+        ...cfg.tiers,
+        [activeTier]: {
+          ...cfg.tiers[activeTier],
+          [activeLang]: JSON.parse(JSON.stringify(src)),
+        },
+      },
+    });
+    toast.success(`Definições copiadas de PT-PT para ${targetLabel}. Clique em "Guardar" para aplicar.`);
+  };
+
   const save = async () => {
     setSaving(true);
     try {
@@ -237,7 +261,7 @@ export default function AdminDiplomas() {
       </div>
 
       {/* Language tabs */}
-      <div className="flex gap-1 mb-4" data-testid="dv2-lang-tabs">
+      <div className="flex gap-1 mb-4 items-center flex-wrap" data-testid="dv2-lang-tabs">
         {LANGS.map(l => (
           <button key={l.key} onClick={() => setActiveLang(l.key)}
             className={`px-3 py-1.5 rounded-md text-xs font-bold ${activeLang === l.key ? "bg-[#0B1D3A] text-white" : "bg-[#0B1D3A]/5 text-[#0B1D3A]/70 hover:bg-[#0B1D3A]/10"}`}
@@ -245,6 +269,17 @@ export default function AdminDiplomas() {
             {l.flag} {l.label}
           </button>
         ))}
+        {activeLang !== "pt" && (
+          <button
+            type="button"
+            onClick={copyFromPtPt}
+            className="ml-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-[#FFB703]/15 text-[#0B1D3A] hover:bg-[#FFB703]/30 border border-[#FFB703]/40"
+            data-testid="dv2-copy-from-pt"
+            title={`Copia a imagem, assinatura e campos do tier atual de PT-PT para ${LANGS.find(l => l.key === activeLang)?.label || activeLang}. Pode voltar a carregar para sincronizar.`}
+          >
+            <Copy size={12} /> Copiar de PT-PT
+          </button>
+        )}
       </div>
 
       {/* Template image */}
