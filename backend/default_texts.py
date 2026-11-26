@@ -19,6 +19,8 @@ DEFAULT_TEXTS = {
     "compete_start": {"pt": "Começar Quiz", "en": "Start Quiz"},
     "quiz_question": {"pt": "Pergunta", "en": "Question"},
     "quiz_of": {"pt": "de", "en": "of"},
+    "quiz_time_left": {"pt": "Tempo restante", "en": "Time left"},
+    "quiz_penalties": {"pt": "Penalizações", "en": "Penalties"},
     "quiz_wrong": {"pt": "Resposta errada! Tenta outra vez.", "en": "Wrong answer! Try again."},
     "quiz_complete_title": {"pt": "Parabéns! Terminaste!", "en": "Congratulations! You finished!"},
     "quiz_complete_time": {"pt": "Tempo de resolução", "en": "Resolution time"},

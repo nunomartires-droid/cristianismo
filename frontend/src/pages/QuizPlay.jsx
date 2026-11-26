@@ -507,7 +507,7 @@ export default function QuizPlay() {
                 <span className="inline-block text-right align-baseline" style={{ minWidth: "4ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{Math.max(0, Math.ceil(remaining))}</span><span className="font-semibold" style={{ fontSize: "0.5em", marginLeft: "0.2em" }}>s</span>
               </div>
               <div className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-0.5 lg:mt-1">
-                {lang !== "en" ? "Tempo restante" : "Time left"}
+                {t("quiz_time_left", lang !== "en" ? "Tempo restante" : "Time left")}
               </div>
             </div>
           </div>
@@ -520,7 +520,7 @@ export default function QuizPlay() {
           <div className="relative flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full" data-testid="quiz-penalty-area">
             <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5">
               <AlertTriangle size={20} className="shrink-0" style={{ color: "#E63946" }} />
-              <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{lang !== "en" ? "Penalizações" : "Penalties"}</span>
+              <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{t("quiz_penalties", lang !== "en" ? "Penalizações" : "Penalties")}</span>
             </div>
             <div
               className="font-bold leading-none tabular-nums whitespace-nowrap"
