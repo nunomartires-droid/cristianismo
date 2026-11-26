@@ -134,6 +134,52 @@ async def compete_start(body: StartCompetition, request: Request):
     return {"participant_id": participant_id}
 
 
+class CompeteProfileUpdate(BaseModel):
+    username: str
+    password: str
+    quiz_id: str | None = None
+    name: str
+    school: str
+    nationality: str
+
+
+@api.post("/play/compete/update-profile")
+async def compete_update_profile(body: CompeteProfileUpdate, request: Request):
+    """Allow a student who already competed to fix their name / school /
+    nationality after the fact. Diploma rendering reads from the participation
+    row, so updating it propagates automatically — no re-issue needed.
+
+    Rate-limited to the same bucket as login: a typo-fix flow doesn't need
+    more than a handful of calls per minute from the same classroom NAT.
+    """
+    await rate_limit(request, key="compete-profile", limit=30, window=60)
+    query = {"username": body.username, "password": body.password}
+    if body.quiz_id:
+        query["quiz_id"] = body.quiz_id
+    cred = await db.credentials.find_one(query)
+    if not cred:
+        raise HTTPException(401, "Credenciais inválidas")
+    name = (body.name or "").strip()
+    school = (body.school or "").strip()
+    nationality = (body.nationality or "").strip().lower()
+    if not name or not school:
+        raise HTTPException(400, "Nome e escola são obrigatórios")
+    # Update both collections so the data reads consistently everywhere
+    # (participations drives the diploma and the public results; participants
+    # drives admin listings and credential status).
+    patch_participation = {"participant_name": name, "school": school, "nationality": nationality}
+    patch_participant = {"name": name, "school": school, "nationality": nationality}
+    r1 = await db.participations.update_many(
+        {"quiz_id": cred["quiz_id"], "username": body.username},
+        {"$set": patch_participation},
+    )
+    r2 = await db.participants.update_many(
+        {"quiz_id": cred["quiz_id"], "username": body.username},
+        {"$set": patch_participant},
+    )
+    return {"ok": True, "updated": r1.modified_count + r2.modified_count}
+
+
 class CompeteBegin(BaseModel):
     participant_id: str
 

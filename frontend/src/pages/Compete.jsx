@@ -27,7 +27,40 @@ export default function Compete() {
   const [step, setStep] = useState(1); // 1 = login, 2 = name+school, 3 = already-used result
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
+  const [editMode, setEditMode] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editSchool, setEditSchool] = useState("");
+  const [editNationality, setEditNationality] = useState(DEFAULT_COUNTRY);
   const tr = (pt, en) => (lang !== "en" ? pt : en);
+
+  const openEdit = () => {
+    setEditName(result?.name || "");
+    setEditSchool(result?.school || "");
+    setEditNationality(result?.nationality || DEFAULT_COUNTRY);
+    setEditMode(true);
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    if (!editName.trim() || !editSchool.trim()) {
+      toast.error(tr("Nome e escola são obrigatórios.", "Name and school are required."));
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.post("/play/compete/update-profile", {
+        username, password, quiz_id: quizId,
+        name: editName, school: editSchool, nationality: editNationality,
+      });
+      setResult({ ...result, name: editName, school: editSchool, nationality: editNationality });
+      setEditMode(false);
+      toast.success(tr("Dados atualizados. O diploma passa a usar estes dados.", "Details updated. The diploma now uses these."));
+    } catch (err) {
+      toast.error(err.response?.data?.detail || tr("Erro a guardar.", "Could not save."));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const doLogin = async (e) => {
     e.preventDefault();
@@ -194,11 +227,61 @@ export default function Compete() {
             <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#FFD93D] mb-4">
               <Trophy size={30} className="text-[#0B1D3A]" />
             </span>
-            <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]" data-testid="compete-result-name">{result.name}</h2>
-            <p className="font-nunito text-[#0B1D3A]/70 mb-1 flex items-center justify-center gap-2" data-testid="compete-result-school">
-              {result.school}
-              {result.nationality && <Flag code={result.nationality} lang={lang} />}
-            </p>
+            {!editMode ? (
+              <>
+                <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]" data-testid="compete-result-name">{result.name}</h2>
+                <p className="font-nunito text-[#0B1D3A]/70 mb-1 flex items-center justify-center gap-2" data-testid="compete-result-school">
+                  {result.school}
+                  {result.nationality && <Flag code={result.nationality} lang={lang} />}
+                </p>
+                <button type="button" onClick={openEdit}
+                  className="mb-4 text-xs font-nunito font-bold text-[#005F73] underline decoration-dotted hover:text-[#0B1D3A]"
+                  data-testid="compete-edit-profile-btn">
+                  {tr("Editar nome / escola / nacionalidade", "Edit name / school / nationality")}
+                </button>
+              </>
+            ) : (
+              <form onSubmit={saveProfile} className="text-left max-w-md mx-auto space-y-3 mb-5 p-4 rounded-2xl bg-[#F8FAFC] border border-[#0B1D3A]/10" data-testid="compete-edit-profile-form">
+                <p className="text-xs font-nunito text-[#0B1D3A]/60 mb-1">
+                  {tr("Corrige os dados que surgem no diploma. Não altera o resultado nem o tempo.",
+                      "Fix the details that appear on the diploma. Doesn't change your score or time.")}
+                </p>
+                <div>
+                  <label className="block font-nunito font-bold text-xs text-[#0B1D3A] mb-1"><RichText k="compete_name" /></label>
+                  <input value={editName} onChange={(e) => setEditName(e.target.value)} required
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-sm"
+                    data-testid="compete-edit-name-input" />
+                </div>
+                <div>
+                  <label className="block font-nunito font-bold text-xs text-[#0B1D3A] mb-1"><RichText k="compete_school" /></label>
+                  <input value={editSchool} onChange={(e) => setEditSchool(e.target.value)} required
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-sm"
+                    data-testid="compete-edit-school-input" />
+                </div>
+                <div>
+                  <label className="block font-nunito font-bold text-xs text-[#0B1D3A] mb-1">{tr("Nacionalidade", "Nationality")}</label>
+                  <select value={editNationality} onChange={(e) => setEditNationality(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-sm bg-white"
+                    data-testid="compete-edit-nationality-select">
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>{lang !== "en" ? c.pt : c.en}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <button type="submit" disabled={busy}
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#1B5E3A] text-white font-nunito font-bold text-sm disabled:opacity-50"
+                    data-testid="compete-edit-save-btn">
+                    {busy ? tr("A guardar…", "Saving…") : tr("Guardar", "Save")}
+                  </button>
+                  <button type="button" onClick={() => setEditMode(false)}
+                    className="px-3 py-2 rounded-xl bg-[#0B1D3A]/5 text-[#0B1D3A] font-nunito font-bold text-sm"
+                    data-testid="compete-edit-cancel-btn">
+                    {tr("Cancelar", "Cancel")}
+                  </button>
+                </div>
+              </form>
+            )}
             <p className="font-nunito text-sm text-[#0B1D3A]/50 mb-6">
               {result.abandoned
                 ? tr("Desististe deste concurso. Estas credenciais já não podem ser utilizadas.", "You withdrew from this contest. These credentials can no longer be used.")
