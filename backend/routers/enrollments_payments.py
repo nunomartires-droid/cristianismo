@@ -755,18 +755,26 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()
-    async with httpx.AsyncClient(timeout=6.0) as client:
-        r = await client.post(
-            "https://api.ifthenpay.com/spg/payment/mbway",
-            json={
-                "mbWayKey": await pc("ifthenpay_mbway_key"),
-                "orderId": order_id,
-                "amount": f"{amount:.2f}",
-                "mobileNumber": body.mobile.strip(),
-                "email": enr.get("teacher_email", ""),
-                "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
-            },
-        )
+    # Strict 3s outbound budget. The RCA of the 27/11 16:40 p95 alert (p95
+    # 2213ms) showed this exact POST averaging ~2.2s because the Ifthenpay
+    # SPG endpoint is intermittently slow. If we can't open the payment in
+    # 3s we fail fast — the user can retry — rather than hold the worker.
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            r = await client.post(
+                "https://api.ifthenpay.com/spg/payment/mbway",
+                json={
+                    "mbWayKey": await pc("ifthenpay_mbway_key"),
+                    "orderId": order_id,
+                    "amount": f"{amount:.2f}",
+                    "mobileNumber": body.mobile.strip(),
+                    "email": enr.get("teacher_email", ""),
+                    "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+                },
+            )
+        except (httpx.TimeoutException, httpx.HTTPError) as e:
+            logger.warning("ifthenpay mbway create timeout/error: %s", e)
+            raise HTTPException(504, "O operador MB WAY demorou a responder. Tente novamente dentro de alguns segundos.")
     data = r.json() if r.content else {}
     request_id = data.get("RequestId")
     if not request_id or str(data.get("Status")) not in ("000", "0"):
@@ -800,10 +808,10 @@ async def ifthenpay_mbway_status(request_id: str):
     hit = _MBWAY_STATUS_CACHE.get(request_id)
     if hit and (hit[1].get("paid") or (_t.monotonic() - hit[0] < _MBWAY_STATUS_TTL)):
         return hit[1]
-    # Tight timeout: ifthenpay normally answers in <500ms. 4s is enough to
-    # tolerate a one-off hiccup without blocking our worker for 25s.
+    # Tight 3s timeout: ifthenpay normally answers in <500ms. 3s tolerates a
+    # hiccup without blocking a worker for several seconds under load.
     try:
-        async with httpx.AsyncClient(timeout=4.0) as client:
+        async with httpx.AsyncClient(timeout=3.0) as client:
             r = await client.get(
                 "https://api.ifthenpay.com/spg/payment/mbway/status",
                 params={"mbWayKey": await pc("ifthenpay_mbway_key"), "requestId": request_id},
@@ -842,17 +850,22 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido em EUR.")
     order_id = _ifthenpay_order_id()
-    async with httpx.AsyncClient(timeout=6.0) as client:
-        r = await client.post(
-            "https://ifthenpay.com/api/multibanco/reference/init",
-            json={
-                "mbKey": await pc("ifthenpay_mb_key"),
-                "orderId": order_id,
-                "amount": f"{amount:.2f}",
-                "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
-                "expiryDays": 5,
-            },
-        )
+    # Strict 3s outbound budget — see MB WAY create for rationale.
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            r = await client.post(
+                "https://ifthenpay.com/api/multibanco/reference/init",
+                json={
+                    "mbKey": await pc("ifthenpay_mb_key"),
+                    "orderId": order_id,
+                    "amount": f"{amount:.2f}",
+                    "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+                    "expiryDays": 5,
+                },
+            )
+        except (httpx.TimeoutException, httpx.HTTPError) as e:
+            logger.warning("ifthenpay multibanco create timeout/error: %s", e)
+            raise HTTPException(504, "O gateway Multibanco demorou a responder. Tente novamente.")
     data = r.json() if r.content else {}
     entity, reference = data.get("Entity"), data.get("Reference")
     if not (entity and reference):
@@ -907,11 +920,15 @@ async def ifthenpay_pix_create(enrollment_id: str, body: PixReq):
         "customerEmail": (body.email or enr.get("teacher_email", "") or "sem@email.com")[:250],
         "customerPhone": (body.mobile or "").strip()[:20],
     }
-    async with httpx.AsyncClient(timeout=6.0) as client:
-        r = await client.post(
-            f"https://api.ifthenpay.com/pix/init/{key}",
-            json=payload, headers={"accept": "application/json"},
-        )
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            r = await client.post(
+                f"https://api.ifthenpay.com/pix/init/{key}",
+                json=payload, headers={"accept": "application/json"},
+            )
+        except (httpx.TimeoutException, httpx.HTTPError) as e:
+            logger.warning("ifthenpay pix init timeout/error: %s", e)
+            raise HTTPException(504, "O gateway PIX demorou a responder. Tente novamente.")
     data = r.json() if r.content else {}
     if str(data.get("status")) != "0" or not data.get("qrCodeValue"):
         logger.error("Ifthenpay PIX init failed: %s %s", r.status_code, r.text)
@@ -948,7 +965,7 @@ async def ifthenpay_pix_status(order_id: str):
     if not paid:
         try:
             key = await pc("ifthenpay_pix_key")
-            async with httpx.AsyncClient(timeout=4.0) as client:
+            async with httpx.AsyncClient(timeout=3.0) as client:
                 r = await client.get(
                     "https://api.ifthenpay.com/pix/payment/status/",
                     params={"pix_key": key, "order_id": order_id}, headers={"accept": "application/json"},
@@ -1016,7 +1033,10 @@ async def _ifthenpay_lookup(tx: dict) -> Optional[dict]:
     else:
         return None
     try:
-        async with httpx.AsyncClient(timeout=6.0) as client:
+        # Tight 3s budget: this helper is on the request-path for /payments/.../status
+        # polls. The full-scan "List of Payments" response is small; we fail fast
+        # rather than let a slow Ifthenpay roundtrip pile up workers.
+        async with httpx.AsyncClient(timeout=3.0) as client:
             r = await client.post("https://api.ifthenpay.com/v2/payments/read", json=payload)
         rows = r.json() if r.content else []
         if not isinstance(rows, list):
