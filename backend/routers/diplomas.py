@@ -281,9 +281,17 @@ async def student_diploma(body: StudentDiplomaReq, lang: str = "pt"):
                     headers={"Content-Disposition": f'inline; filename="diploma-{name}.pdf"'})
 
 
-async def _teacher_entries(email: str, lang: str):
-    """Build the diploma entries for all of a teacher's students (shared by PDF/PNG)."""
-    await _ensure_diplomas_available(lang)
+async def _teacher_v2_pdf_bytes(email: str, lang: str) -> tuple[bytes, list[dict]]:
+    """Render ALL of a teacher's students using the **v2** diploma pipeline and
+    merge them into a single multi-page PDF. Keeps bulk downloads identical to
+    the single-student `/diploma-v2/{id}` download (same template, overlay,
+    OFFICIAL seal, Eudactica footer and admin-configured fields).
+
+    Returns `(pdf_bytes, per_page_meta)` where `per_page_meta` carries the
+    per-page name/tier so the PNG-ZIP endpoint can name files consistently.
+    """
+    from routers.diplomas_v2 import render_participation_pdf
+    import fitz  # PyMuPDF
     teacher_email = (email or "").strip().lower()
     if not teacher_email or "@" not in teacher_email:
         raise HTTPException(400, "Email inválido" if lang != "en" else "Invalid email")
@@ -295,7 +303,7 @@ async def _teacher_entries(email: str, lang: str):
     parts = await db.participations.find(
         {"username": {"$in": usernames}}, {"_id": 0}
     ).sort("submitted_at", -1).to_list(5000)
-    # keep the latest participation per username
+    # Keep latest participation per student so a retry doesn't duplicate pages.
     latest: dict = {}
     for p in parts:
         u = p.get("username")
@@ -304,67 +312,42 @@ async def _teacher_entries(email: str, lang: str):
     if not latest:
         raise HTTPException(404, "Ainda não há diplomas (nenhum aluno concluiu o concurso)." if lang != "en"
                             else "No diplomas yet (no student has completed the contest).")
-    settings_doc = await get_settings()
-    _, _qr_caption = _diploma_qr("", settings_doc, lang)
-    common = {"lang": lang, "layout": settings_doc.get("diploma_layout") or {}, "qr_caption": _qr_caption}
-    quiz_cache: dict = {}
-    avg_cache: dict = {}
-    style_cache: dict = {}
-    bytes_cache: dict = {}
-
-    def load_cached(path):
-        if not path:
-            return None
-        if path not in bytes_cache:
-            bytes_cache[path] = _load_object_bytes(path)
-        return bytes_cache[path]
-
-    entries = []
-    # Exclude not-yet-started records (final_seconds is None) from the sorted list
-    # to avoid TypeError on float(None) when a student logged in but never began.
+    # Order: fastest first, then timed-out at the bottom (same order teachers
+    # already expect from the legacy endpoint).
     completed = sorted(
         [p for p in latest.values() if not p.get("timed_out") and p.get("final_seconds") is not None],
         key=lambda x: float(x.get("final_seconds") or 0),
     )
-    timed = [p for p in latest.values() if p.get("timed_out")]
-    for p in completed + timed:
-        qid = p.get("quiz_id")
-        if qid not in quiz_cache:
-            quiz_cache[qid] = await db.quizzes.find_one({"id": qid})
-            avg_cache[qid] = await _quiz_avg_seconds(qid)
-        quiz = quiz_cache[qid]
-        avg = avg_cache[qid]
-        quiz_name = (quiz.get("name_en") if lang == "en" else (quiz.get("name_br") or quiz.get("name_pt"))) if quiz else ""
-        score, ranking, ranking_total = await _ranking_and_score(p)
-        category = _diploma_category(p, ranking, avg)
-        if category not in style_cache:
-            style_cache[category] = await _diploma_style_for(category, settings_doc, lang)
-        style = style_cache[category]
-        entries.append({
-            "name": p.get("participant_name", ""),
-            "final_seconds": None if p.get("timed_out") else float(p.get("final_seconds", 0)),
-            "school": p.get("school", ""),
-            "quiz_name": quiz_name,
-            "ranking": None if p.get("timed_out") else ranking,
-            "ranking_total": ranking_total,
-            "avg_seconds": avg,
-            "template_bytes": load_cached(style["template_path"]),
-            "logo_bytes": load_cached(style["logo_path"]),
-            "text_color": style["text_color"],
-            "title": style["title"],
-            "subtitle": style["subtitle"],
-            "footer": style["footer"],
-            "custom_text": style["message"],
-            "qr_url": _diploma_qr(qid, settings_doc, lang)[0],
-        })
-    return entries, common
+    timed = [p for p in latest.values() if p.get("timed_out") or p.get("final_seconds") is None]
+    ordered = completed + timed
+    merged = fitz.open()
+    meta: list[dict] = []
+    for p in ordered:
+        try:
+            pdf, safe_name, tier = await render_participation_pdf(p, lang)
+        except HTTPException:
+            # A single bad participation shouldn't fail the whole batch.
+            continue
+        try:
+            one = fitz.open(stream=pdf, filetype="pdf")
+            merged.insert_pdf(one)
+            one.close()
+        except Exception as e:
+            logger.warning("skip merge for participation %s: %s", p.get("id"), e)
+            continue
+        meta.append({"name": safe_name, "tier": tier})
+    if merged.page_count == 0:
+        merged.close()
+        raise HTTPException(500, "Não foi possível gerar diplomas para esta turma.")
+    out = merged.tobytes(garbage=3, deflate=True)
+    merged.close()
+    return out, meta
 
 
 @api.post("/diploma/teacher")
 async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
     """Req 27: a teacher fetches a single merged PDF with all their students' diplomas."""
-    entries, common = await _teacher_entries(body.email, lang)
-    pdf = generate_diplomas_pdf(entries, common)
+    pdf, _ = await _teacher_v2_pdf_bytes(body.email, lang)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'inline; filename="diplomas-turma.pdf"'})
 
@@ -372,8 +355,7 @@ async def teacher_diplomas(body: TeacherDiplomaReq, lang: str = "pt"):
 @api.get("/diploma/teacher/pdf")
 async def teacher_diplomas_pdf(email: str, lang: str = "pt"):
     """Direct-download merged PDF (used by an <a download> link, avoids popup blockers)."""
-    entries, common = await _teacher_entries(email, lang)
-    pdf = generate_diplomas_pdf(entries, common)
+    pdf, _ = await _teacher_v2_pdf_bytes(email, lang)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="diplomas-turma.pdf"'})
 
@@ -382,16 +364,15 @@ async def teacher_diplomas_pdf(email: str, lang: str = "pt"):
 async def teacher_diplomas_png(email: str, lang: str = "pt"):
     """All diplomas as PNGs, bundled in a ZIP (one image per student)."""
     import io, zipfile
-    entries, common = await _teacher_entries(email, lang)
-    pdf = generate_diplomas_pdf(entries, common)
     import fitz  # PyMuPDF
+    pdf, meta = await _teacher_v2_pdf_bytes(email, lang)
     doc = fitz.open(stream=pdf, filetype="pdf")
     buf = io.BytesIO()
     used = set()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for i in range(doc.page_count):
             pix = doc.load_page(i).get_pixmap(matrix=fitz.Matrix(2.0, 2.0))
-            raw = entries[i]["name"] if i < len(entries) else f"diploma-{i+1}"
+            raw = (meta[i]["name"] if i < len(meta) else f"diploma-{i+1}")
             safe = re.sub(r"[^A-Za-z0-9_-]+", "_", (raw or f"diploma-{i+1}")).strip("_") or f"diploma-{i+1}"
             fname = f"{i+1:02d}-{safe}.png"
             if fname in used:

@@ -280,22 +280,21 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
                     headers={"Content-Disposition": f'inline; filename="preview-{tier}-{lang}.pdf"'})
 
 
-# ---------------------------------------------------------------------------
-# User-facing download
-# ---------------------------------------------------------------------------
-@api.get("/diploma-v2/{participation_id}")
-async def user_download(participation_id: str, lang: str = "pt"):
+async def render_participation_pdf(part: dict, lang: str = "pt") -> tuple[bytes, str, str]:
+    """Render ONE participation using the v2 diploma pipeline.
+
+    Returns `(pdf_bytes, safe_name, tier)`. Separated from `user_download` so
+    the teacher-bulk endpoints in `diplomas.py` can share the exact same
+    rendering (template + overlay + OFFICIAL seal + Eudactica footer) and
+    the admin-configured fields/tiers apply identically to both flows.
+    """
     cfg = await _load_config()
     if not cfg.get("enabled"):
         raise HTTPException(404, "Diplomas desativados")
     if lang not in LANGS:
         lang = "pt"
-    part = await db.participations.find_one({"id": participation_id})
-    if not part:
-        raise HTTPException(404, "Participação não encontrada")
     quiz_id = part.get("quiz_id")
     quiz = await db.quizzes.find_one({"id": quiz_id}) or {}
-    # Fetch every valid time for this quiz to compute percentile + average.
     cursor = db.participations.find(
         {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
          "final_seconds": {"$ne": None}},
@@ -304,8 +303,6 @@ async def user_download(participation_id: str, lang: str = "pt"):
     times = [doc["final_seconds"] async for doc in cursor if doc.get("final_seconds") is not None]
     total = len(times) or 1
     avg = (sum(times) / total) if times else None
-    # Ranking: 1-based position by ascending time (participant's own time comes
-    # from `part`; if they timed out or abandoned they go to the bottom).
     my_time = part.get("final_seconds")
     if my_time is None:
         ranking = total
@@ -329,10 +326,20 @@ async def user_download(participation_id: str, lang: str = "pt"):
         except Exception:
             overlay_bytes = None
     ctx = build_context(part, quiz, ranking, total, avg, lang)
-    # CPU-bound render — thread-pool it so one slow render doesn't freeze
-    # every other request on this worker.
     logo_bytes = await _load_site_logo_bytes()
     pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes, logo_bytes)
     safe_name = (part.get("participant_name") or "diploma").replace(" ", "_")[:40]
+    return pdf, safe_name, tier
+
+
+# ---------------------------------------------------------------------------
+# User-facing download
+# ---------------------------------------------------------------------------
+@api.get("/diploma-v2/{participation_id}")
+async def user_download(participation_id: str, lang: str = "pt"):
+    part = await db.participations.find_one({"id": participation_id})
+    if not part:
+        raise HTTPException(404, "Participação não encontrada")
+    pdf, safe_name, tier = await render_participation_pdf(part, lang)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{safe_name}-{tier}.pdf"'})
