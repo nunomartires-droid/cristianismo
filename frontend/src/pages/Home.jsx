@@ -43,6 +43,19 @@ export default function Home() {
     api.get("/home-fixed-buttons").then((r) => setFixedButtons(r.data || [])).catch(() => {});
   }, []);
 
+  // Legacy hero-button actions "diploma_teacher" / "diploma_student" open the
+  // DiplomaFetchModal. MainHero fires this window event; Home owns the modal
+  // state, so this bridge lets any configurable CTA (band button, strip CTA,
+  // About button) re-trigger the long-lived "obter diplomas" flow.
+  useEffect(() => {
+    const open = (e) => {
+      const mode = e?.detail?.mode;
+      if (mode === "teacher" || mode === "student") setDiplomaMode(mode);
+    };
+    window.addEventListener("open-diploma-modal", open);
+    return () => window.removeEventListener("open-diploma-modal", open);
+  }, []);
+
   const onCustomClick = (b) => {
     if (b.content_type === "pdf" && b.pdf_path) {
       window.open(`${backendUrl}/api/files/${b.pdf_path}`, "_blank", "noopener");

@@ -32,7 +32,7 @@ const FONTS = [
 const EFFECTS = [["none", "Nenhum"], ["float", "Flutuar"], ["pulse", "Pulsar"], ["swing", "Oscilar"], ["glow", "Brilho"], ["shine", "Cintilar"]];
 const ALIGNS = [["left", "Esquerda"], ["center", "Centro"], ["right", "Direita"]];
 const SHAPES = [["pill", "Pílula"], ["rounded", "Arredondado"], ["rect", "Retângulo"]];
-const ACTIONS = [["route", "Página interna"], ["link", "Link / URL"], ["popup", "Popup (vídeo/texto)"]];
+const ACTIONS = [["route", "Página interna"], ["link", "Link / URL"], ["popup", "Popup (vídeo/texto)"], ["diploma_teacher", "Obter diplomas da turma (professor → email)"], ["diploma_student", "Obter diploma (aluno → credenciais)"]];
 const ROUTES = [["/", "Início"], ["/train", "Treinar"], ["/compete", "Concurso"], ["/enroll", "Inscrição"], ["/rules", "Regras"], ["/results", "Resultados"], ["/account", "Conta"]];
 
 // Predefined Christmas-theme color presets for band buttons (bg + matching text color)

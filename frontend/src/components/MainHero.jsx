@@ -192,6 +192,11 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     if (action === "route" && route) navigate(route);
     else if (action === "link" && link) window.open(link, /^https?:\/\//.test(link) ? "_blank" : "_self", "noopener");
     else if (action === "popup") setPopup({ title: popupTitle, content: popupContent, videos: (videos || []).filter(Boolean) });
+    // Restored legacy actions that opened the "fetch diplomas" modal. Home.jsx
+    // owns `diplomaMode` and listens for this event, so any hero button or
+    // configurable CTA can trigger the flow from anywhere on the page.
+    else if (action === "diploma_teacher") window.dispatchEvent(new CustomEvent("open-diploma-modal", { detail: { mode: "teacher" } }));
+    else if (action === "diploma_student") window.dispatchEvent(new CustomEvent("open-diploma-modal", { detail: { mode: "student" } }));
   };
 
   const TextEl = ({ p, tag: Tag = "div", extra = "" }) => {
