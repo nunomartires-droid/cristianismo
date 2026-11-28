@@ -182,6 +182,19 @@ ALERT_P95_MS = 1200.0
 ALERT_HOLD_SEC = 120
 ALERT_COOLDOWN_SEC = 30 * 60
 
+# Extra capacity guardrails added for the December traffic spike (2026-11-27).
+# Fire earlier and on dimensions the base CPU/p95 alerts don't catch.
+ALERT_MEM_PCT = 85.0              # process RSS vs node mem OR system mem.
+ALERT_MEM_HOLD_SEC = 60           # OOM-kill is sudden; don't wait 2 min.
+ALERT_5XX_RATIO = 0.05            # >5% 5xx out of last-minute traffic.
+ALERT_5XX_MIN_COUNT = 30          # ignore ratio noise on empty minutes.
+ALERT_429_WINDOW_S = 120          # count 429s in a 2-min window.
+ALERT_429_THRESHOLD = 60          # >60 legitimate users throttled = scale up.
+ALERT_WARN_CPU_PCT = 70.0         # "amarelo" - pre-scale signal.
+ALERT_WARN_P95_MS = 900.0
+ALERT_WARN_HOLD_SEC = 300         # 5 minutes - longer hold to avoid noise.
+ALERT_WARN_COOLDOWN_SEC = 60 * 60 # warns are chattier; back off for an hour.
+
 _alert_first_hit = {}  # rule -> monotonic timestamp when first exceeded
 _alert_last_email = {}  # rule -> monotonic timestamp of last email sent
 
@@ -226,13 +239,14 @@ async def _alert_recipients() -> list:
     return emails
 
 
-async def _maybe_alert(rule: str, title: str, detail: str, hold_sec: int = ALERT_HOLD_SEC):
+async def _maybe_alert(rule: str, title: str, detail: str, hold_sec: int = ALERT_HOLD_SEC,
+                       cooldown_sec: int = ALERT_COOLDOWN_SEC):
     now = time.monotonic()
     first = _alert_first_hit.setdefault(rule, now)
     if now - first < hold_sec:
         return  # not sustained yet
     last_email = _alert_last_email.get(rule, 0)
-    if now - last_email < ALERT_COOLDOWN_SEC:
+    if now - last_email < cooldown_sec:
         return
     _alert_last_email[rule] = now
     row = {
@@ -295,6 +309,75 @@ async def alerts_loop():
                                    hold)
             else:
                 _clear_alert("p95")
+
+            # --- yellow (early-warning) tier: fires 5 min before the red ones.
+            # Hourly cooldown so these don't spam during a slow ramp-up.
+            if cpu >= ALERT_WARN_CPU_PCT and cpu < cpu_th:
+                await _maybe_alert("cpu_warn",
+                                   f"[AVISO] CPU acima de {ALERT_WARN_CPU_PCT:.0f}% ({cpu}%)",
+                                   f"CPU acima de {ALERT_WARN_CPU_PCT:.0f}% há mais de "
+                                   f"{ALERT_WARN_HOLD_SEC}s. Ainda saudável, mas prepara-te "
+                                   f"para escalar (subir réplicas / tier Elite) antes de "
+                                   f"chegar aos {cpu_th:.0f}%.",
+                                   ALERT_WARN_HOLD_SEC, ALERT_WARN_COOLDOWN_SEC)
+            else:
+                _clear_alert("cpu_warn")
+            if p95 >= ALERT_WARN_P95_MS and p95 < p95_th:
+                await _maybe_alert("p95_warn",
+                                   f"[AVISO] Latência p95 {p95} ms",
+                                   f"p95 do último minuto acima de {ALERT_WARN_P95_MS:.0f} ms "
+                                   f"há mais de {ALERT_WARN_HOLD_SEC}s. Monitoriza — se continuar "
+                                   f"a subir vais receber o alerta vermelho em breve.",
+                                   ALERT_WARN_HOLD_SEC, ALERT_WARN_COOLDOWN_SEC)
+            else:
+                _clear_alert("p95_warn")
+
+            # --- memory: avoid silent OOM-kills. Alert when EITHER the process
+            # RSS or the system memory crosses 85%. The pod memory ceiling can
+            # be read from /sys/fs/cgroup; psutil.virtual_memory() already
+            # reflects that inside most Kubernetes images.
+            mem_pct = snap["system"]["mem_percent"]
+            if mem_pct >= ALERT_MEM_PCT:
+                await _maybe_alert("mem",
+                                   f"Memória elevada ({mem_pct}%)",
+                                   f"RAM acima de {ALERT_MEM_PCT:.0f}% há mais de "
+                                   f"{ALERT_MEM_HOLD_SEC}s (RSS={snap['system']['process_rss_mb']} MB). "
+                                   f"Se continuar a subir o pod será terminado por OOM. "
+                                   f"Sobe o tier (Elite) ou investiga leak/upload grande em curso.",
+                                   ALERT_MEM_HOLD_SEC)
+            else:
+                _clear_alert("mem")
+
+            # --- 5xx error rate (last 1m, all traffic including admin): a
+            # steady >5% error rate with meaningful volume means the server
+            # is struggling, not a one-off failure.
+            last1m = snap["requests"]["all_last_1m"]
+            total = last1m.get("count", 0)
+            s5 = last1m.get("server_err", 0)
+            if total >= ALERT_5XX_MIN_COUNT and (s5 / total) >= ALERT_5XX_RATIO:
+                pct = round(100 * s5 / total, 1)
+                await _maybe_alert("err5xx",
+                                   f"Pico de erros 5xx ({pct}%)",
+                                   f"{s5} de {total} respostas do último minuto foram 5xx. "
+                                   f"Verifica logs e dependências externas; se a carga é alta, "
+                                   f"sobe de tier ou aumenta réplicas.",
+                                   60)
+            else:
+                _clear_alert("err5xx")
+
+            # --- 429 surge: count rate-limit hits in the configured window.
+            now_mono = time.monotonic()
+            cutoff = now_mono - ALERT_429_WINDOW_S
+            rl_count = sum(1 for ts in _rate_limited if ts >= cutoff)
+            if rl_count >= ALERT_429_THRESHOLD:
+                await _maybe_alert("rl_surge",
+                                   f"Surto de 429 ({rl_count} em {ALERT_429_WINDOW_S // 60} min)",
+                                   f"{rl_count} pedidos rate-limited nos últimos "
+                                   f"{ALERT_429_WINDOW_S}s. Utilizadores legítimos podem estar a "
+                                   f"ser rejeitados. Sobe limites de rate ou escala horizontalmente.",
+                                   30)
+            else:
+                _clear_alert("rl_surge")
         except asyncio.CancelledError:
             break
         except Exception as e:
