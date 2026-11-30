@@ -791,9 +791,14 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
 
 
 _MBWAY_STATUS_CACHE: dict = {}   # request_id -> (ts, {paid, status, message})
-_MBWAY_STATUS_TTL = 2.0           # seconds — frontend polls every ~2s; cache halves outbound calls
+# Raised from 2.0s to 5.0s after RCA of the 30/11 15:54 p95 alert: the frontend
+# polls MB WAY every ~2s, which with a 2s cache meant one upstream Ifthenpay
+# hit per poll and a steady-state 1–1.4s per call dragging p95 above 1200ms.
+# The payment is finalised through the `/webhook/ifthenpay` callback (DB path
+# below), so we can safely poll upstream less aggressively.
+_MBWAY_STATUS_TTL = 5.0
 _PIX_STATUS_CACHE: dict = {}
-_PIX_STATUS_TTL = 2.0
+_PIX_STATUS_TTL = 5.0
 
 
 @api.get("/payments/ifthenpay/mbway/status/{request_id}")
@@ -801,8 +806,16 @@ async def ifthenpay_mbway_status(request_id: str):
     tx = await db.payment_transactions.find_one({"session_id": request_id, "provider": "mbway"})
     if not tx:
         raise HTTPException(404, "Transação não encontrada")
+    # DB-first short-circuit: once the Ifthenpay callback (`/webhook/ifthenpay`)
+    # has flagged this transaction as paid, every subsequent poll can be served
+    # straight from Mongo without hitting the upstream API. This is what breaks
+    # the ~1–1.4s per-poll floor that was keeping the p95 above the alert line.
+    if tx.get("payment_status") == "paid":
+        cached = {"paid": True, "status": "000", "message": "paid"}
+        _MBWAY_STATUS_CACHE[request_id] = (0.0, cached)
+        return cached
     # Short-TTL cache so the frontend's aggressive polling (every ~2s) does
-    # not hit the external ifthenpay API more than once per TTL window.
+    # not hit the external Ifthenpay API more than once per TTL window.
     # Once we've seen `paid=True` we cache it forever (payment is final).
     import time as _t
     hit = _MBWAY_STATUS_CACHE.get(request_id)
@@ -954,6 +967,11 @@ async def ifthenpay_pix_status(order_id: str):
     tx = await db.payment_transactions.find_one({"ifthenpay_order_id": order_id, "provider": "pix"})
     if not tx:
         raise HTTPException(404, "Transação não encontrada")
+    # DB-first: serve "paid" instantly if the Ifthenpay callback already set it.
+    if tx.get("payment_status") == "paid":
+        result = {"paid": True}
+        _PIX_STATUS_CACHE[order_id] = (0.0, result)
+        return result
     # Short-TTL cache so aggressive polling doesn't hammer ifthenpay.
     import time as _t
     hit = _PIX_STATUS_CACHE.get(order_id)
