@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { ArrowLeft, Save, Upload, Copy, Eye } from "lucide-react";
+import { ArrowLeft, Save, Upload, Copy, Eye, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const TIERS = [
@@ -21,6 +21,58 @@ const VARS = [
 ];
 
 const FIELD_COUNT = 6;
+
+
+function PrerenderButton() {
+  // Fire-and-forget: ask the backend to warm the diploma cache in the
+  // background. We poll the /status endpoint every 2 s and show progress so
+  // the admin knows when it's safe to publish diplomas to the public.
+  const [job, setJob] = useState(null);
+  const [polling, setPolling] = useState(false);
+  useEffect(() => {
+    if (!polling) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const r = await api.get("/admin/diplomas-v2/prerender/status");
+        if (!stop) setJob(r.data);
+        if (r.data?.state !== "running") { stop = true; setPolling(false); }
+      } catch (_) { stop = true; setPolling(false); }
+      if (!stop) setTimeout(tick, 2000);
+    };
+    tick();
+    return () => { stop = true; };
+  }, [polling]);
+  const start = async () => {
+    if (!window.confirm("Pré-gerar todos os diplomas em segundo plano?\n\nCorre em paralelo com o site mas num pool controlado para não afetar os quizzes. Faz isto fora de horários de prova.")) return;
+    try {
+      const r = await api.post("/admin/diplomas-v2/prerender", {});
+      setJob(r.data);
+      setPolling(true);
+      toast.success("Pré-geração iniciada em segundo plano.");
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Erro a iniciar pré-geração");
+    }
+  };
+  const isRunning = job?.state === "running";
+  const pct = job?.total ? Math.round(100 * (job.done || 0) / job.total) : 0;
+  return (
+    <button
+      onClick={start}
+      disabled={isRunning}
+      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#FFB703]/15 hover:bg-[#FFB703]/30 border border-[#FFB703]/40 text-[#0B1D3A] text-sm font-semibold disabled:opacity-60"
+      data-testid="dv2-prerender-btn"
+      title="Gera todos os PDFs em cache para que os downloads sejam quase instantâneos"
+    >
+      <Zap size={15} />
+      {isRunning
+        ? `A pré-gerar ${job.done || 0}/${job.total || "?"} (${pct}%)`
+        : job?.state === "done"
+          ? `Pré-geração concluída (${job.done}/${job.total})`
+          : "Pré-gerar diplomas"}
+    </button>
+  );
+}
 
 function FieldEditor({ field, onChange, fonts, idx }) {
   const upd = (k, v) => onChange({ ...field, [k]: v });
@@ -223,6 +275,7 @@ export default function AdminDiplomas() {
           <h1 className="font-outfit text-2xl font-extrabold text-[#0B1D3A]">Diplomas</h1>
         </div>
         <div className="flex items-center gap-2">
+          <PrerenderButton />
           <button onClick={preview} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-sm font-semibold" data-testid="dv2-preview-btn"><Eye size={15} /> Pré-visualizar</button>
           <button onClick={save} disabled={saving} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2D9C5A] text-white font-bold text-sm disabled:opacity-60" data-testid="dv2-save-btn"><Save size={15} /> {saving ? "A guardar…" : "Guardar"}</button>
         </div>

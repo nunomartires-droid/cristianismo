@@ -13,9 +13,11 @@ User:
 from __future__ import annotations
 
 import asyncio
+import logging
 
 from fastapi import HTTPException, Request, UploadFile, File, Form, Response
 from pydantic import BaseModel
+from typing import Optional
 
 from core import api, db, _ensure_admin
 from storage import put_object, get_object
@@ -28,6 +30,8 @@ from diploma_v2 import (
 
 
 _CONFIG_DOC_ID = "diploma_v2"
+
+logger = logging.getLogger(__name__)
 
 
 async def _load_site_logo_bytes() -> bytes | None:
@@ -280,19 +284,78 @@ async def admin_preview(request: Request, tier: str = "diamond", lang: str = "pt
                     headers={"Content-Disposition": f'inline; filename="preview-{tier}-{lang}.pdf"'})
 
 
+async def _cfg_version() -> str:
+    """Short deterministic hash of the active diploma config. Used as a cache
+    key so any admin change to templates / overlays / fields / tier thresholds
+    automatically invalidates every pre-rendered PDF without an explicit purge.
+    """
+    import hashlib, json
+    cfg = await _load_config()
+    blob = json.dumps(cfg.get("tiers") or {}, sort_keys=True) + "|" + json.dumps(cfg.get("thresholds") or {}, sort_keys=True)
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()[:12]
+
+
+async def _cache_get(participation_id: str, lang: str, version: str) -> Optional[bytes]:
+    row = await db.diploma_cache.find_one(
+        {"participation_id": participation_id, "lang": lang, "cfg_version": version},
+        {"_id": 0, "pdf_bytes": 1},
+    )
+    if not row:
+        return None
+    raw = row.get("pdf_bytes")
+    if isinstance(raw, bytes):
+        return raw
+    # Motor returns bson.Binary which behaves like bytes but not isinstance.
+    try:
+        return bytes(raw)
+    except Exception:
+        return None
+
+
+async def _cache_put(participation_id: str, lang: str, version: str, pdf: bytes, safe_name: str, tier: str) -> None:
+    from datetime import datetime, timezone
+    import bson
+    await db.diploma_cache.update_one(
+        {"participation_id": participation_id, "lang": lang},
+        {"$set": {
+            "participation_id": participation_id,
+            "lang": lang,
+            "cfg_version": version,
+            "pdf_bytes": bson.Binary(pdf),
+            "size": len(pdf),
+            "safe_name": safe_name,
+            "tier": tier,
+            "updated_at": datetime.now(timezone.utc).isoformat(),
+        }},
+        upsert=True,
+    )
+
+
 async def render_participation_pdf(part: dict, lang: str = "pt") -> tuple[bytes, str, str]:
     """Render ONE participation using the v2 diploma pipeline.
 
-    Returns `(pdf_bytes, safe_name, tier)`. Separated from `user_download` so
-    the teacher-bulk endpoints in `diplomas.py` can share the exact same
-    rendering (template + overlay + OFFICIAL seal + Eudactica footer) and
-    the admin-configured fields/tiers apply identically to both flows.
+    Cached in `db.diploma_cache` keyed by (participation_id, lang, cfg_version).
+    The version hash includes every admin-editable field, so changing a template
+    or overlay automatically invalidates the whole cache without manual purge.
+
+    Returns `(pdf_bytes, safe_name, tier)`.
     """
+    if lang not in LANGS:
+        lang = "pt"
+    part_id = part.get("id") or ""
+    version = await _cfg_version()
+    # Cache hit: serve the stored PDF bytes in <10 ms.
+    if part_id:
+        hit = await _cache_get(part_id, lang, version)
+        if hit:
+            row = await db.diploma_cache.find_one(
+                {"participation_id": part_id, "lang": lang, "cfg_version": version},
+                {"_id": 0, "safe_name": 1, "tier": 1},
+            ) or {}
+            return hit, row.get("safe_name") or "diploma", row.get("tier") or "quartz"
     cfg = await _load_config()
     if not cfg.get("enabled"):
         raise HTTPException(404, "Diplomas desativados")
-    if lang not in LANGS:
-        lang = "pt"
     quiz_id = part.get("quiz_id")
     quiz = await db.quizzes.find_one({"id": quiz_id}) or {}
     cursor = db.participations.find(
@@ -329,6 +392,14 @@ async def render_participation_pdf(part: dict, lang: str = "pt") -> tuple[bytes,
     logo_bytes = await _load_site_logo_bytes()
     pdf = await asyncio.to_thread(build_pdf, tier, lang, ctx, tier_cfg, template_bytes, overlay_bytes, logo_bytes)
     safe_name = (part.get("participant_name") or "diploma").replace(" ", "_")[:40]
+    # Cache for future downloads (per-participation, per-lang). Writes are best
+    # effort — if Mongo rejects, the request still succeeds and will re-render
+    # next time.
+    if part_id:
+        try:
+            await _cache_put(part_id, lang, version, pdf, safe_name, tier)
+        except Exception as e:
+            logger.warning("diploma cache write failed for %s/%s: %s", part_id, lang, e)
     return pdf, safe_name, tier
 
 
@@ -343,3 +414,92 @@ async def user_download(participation_id: str, lang: str = "pt"):
     pdf, safe_name, tier = await render_participation_pdf(part, lang)
     return Response(content=pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{safe_name}-{tier}.pdf"'})
+
+
+# ---------------------------------------------------------------------------
+# Admin: pre-render queue for diploma PDFs
+# ---------------------------------------------------------------------------
+# Tracks the live state of a quiz-wide prerender job so the admin UI can poll
+# progress. Reset on each request. Dict is keyed by quiz_id (+ "all" for all).
+_PRERENDER_JOBS: dict = {}
+_PRERENDER_SEMAPHORE = asyncio.Semaphore(4)  # at most 4 concurrent ReportLab renders
+
+
+async def _prerender_one(part: dict, langs: list[str], job_key: str):
+    async with _PRERENDER_SEMAPHORE:
+        for lg in langs:
+            try:
+                await render_participation_pdf(part, lg)
+                _PRERENDER_JOBS[job_key]["done"] += 1
+            except Exception as e:
+                _PRERENDER_JOBS[job_key]["errors"] += 1
+                logger.warning("prerender failed for %s/%s: %s", part.get("id"), lg, e)
+
+
+async def _prerender_worker(quiz_id: Optional[str], langs: list[str], job_key: str):
+    try:
+        q: dict = {"timed_out": {"$ne": True}, "abandoned": {"$ne": True},
+                   "final_seconds": {"$ne": None}}
+        if quiz_id:
+            q["quiz_id"] = quiz_id
+        parts = await db.participations.find(q, {"_id": 0}).to_list(50000)
+        _PRERENDER_JOBS[job_key].update({"total": len(parts) * len(langs)})
+        # Kick off all renders; the semaphore inside _prerender_one bounds the
+        # actual concurrency so we never CPU-starve the quiz traffic.
+        await asyncio.gather(*[_prerender_one(p, langs, job_key) for p in parts])
+        _PRERENDER_JOBS[job_key]["state"] = "done"
+    except Exception as e:
+        _PRERENDER_JOBS[job_key]["state"] = "error"
+        _PRERENDER_JOBS[job_key]["message"] = str(e)
+        logger.exception("prerender worker failed: %s", e)
+
+
+class PrerenderReq(BaseModel):
+    quiz_id: Optional[str] = None
+    langs: Optional[list[str]] = None  # defaults to ["pt", "br", "en"]
+
+
+@api.post("/admin/diplomas-v2/prerender")
+async def admin_prerender(body: PrerenderReq, request: Request):
+    """Kick off a background pre-render of all v2 diploma PDFs. Results are
+    cached in `db.diploma_cache` so subsequent downloads are served instantly.
+
+    - `quiz_id` empty = pre-render every quiz (use between concursos, never
+      during one — the admin decides timing).
+    - `langs` empty = all three languages.
+    """
+    await _ensure_admin(request)
+    langs = [lg for lg in (body.langs or list(LANGS)) if lg in LANGS] or list(LANGS)
+    job_key = body.quiz_id or "all"
+    # If a job is already running for this scope, return its current progress
+    # instead of spawning a second one.
+    existing = _PRERENDER_JOBS.get(job_key)
+    if existing and existing.get("state") == "running":
+        return existing
+    _PRERENDER_JOBS[job_key] = {"state": "running", "quiz_id": body.quiz_id, "langs": langs,
+                                "total": 0, "done": 0, "errors": 0}
+    asyncio.create_task(_prerender_worker(body.quiz_id, langs, job_key))
+    return _PRERENDER_JOBS[job_key]
+
+
+@api.get("/admin/diplomas-v2/prerender/status")
+async def admin_prerender_status(request: Request, quiz_id: Optional[str] = None):
+    await _ensure_admin(request)
+    key = quiz_id or "all"
+    job = _PRERENDER_JOBS.get(key)
+    if not job:
+        return {"state": "idle", "quiz_id": quiz_id, "total": 0, "done": 0, "errors": 0}
+    return job
+
+
+@api.get("/admin/diplomas-v2/cache-stats")
+async def admin_cache_stats(request: Request):
+    """Quick view into how warm the cache is — how many PDFs are cached per
+    quiz and total size. Useful before publishing results."""
+    await _ensure_admin(request)
+    pipeline = [
+        {"$group": {"_id": None, "count": {"$sum": 1}, "bytes": {"$sum": "$size"}}},
+    ]
+    agg = await db.diploma_cache.aggregate(pipeline).to_list(1)
+    total = agg[0] if agg else {"count": 0, "bytes": 0}
+    return {"total_cached": total.get("count", 0), "total_bytes": total.get("bytes", 0)}

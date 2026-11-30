@@ -150,6 +150,15 @@ async def ensure_indexes():
         logger.info("Indexes ensured")
     except Exception as e:
         logger.warning(f"ensure_indexes failed (non-fatal): {e}")
+    # Diploma cache: compound unique index on (participation_id, lang). The
+    # cfg_version column is checked at read time to decide whether to serve
+    # the cached PDF or re-render after an admin change.
+    try:
+        await db.diploma_cache.create_index(
+            [("participation_id", 1), ("lang", 1)], unique=True
+        )
+    except Exception as e:
+        logger.warning(f"diploma_cache index skipped (non-fatal): {e}")
 
 
 @app.on_event("startup")
