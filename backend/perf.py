@@ -25,6 +25,36 @@ _rate_limited: Deque[float] = deque()  # timestamps of 429 responses
 _process = psutil.Process(os.getpid())
 
 
+def _cgroup_memory_limit_bytes() -> int:
+    """Return the real memory ceiling of this container, or 0 if unknown.
+
+    cgroup v2 exposes `/sys/fs/cgroup/memory.max` (an int or the literal "max"
+    when unbounded). cgroup v1 uses `/sys/fs/cgroup/memory/memory.limit_in_bytes`.
+    Some runtimes also pass a huge sentinel (1 << 62) meaning "no limit".
+    """
+    paths = (
+        "/sys/fs/cgroup/memory.max",                     # cgroup v2
+        "/sys/fs/cgroup/memory/memory.limit_in_bytes",   # cgroup v1
+    )
+    SENTINEL = 1 << 62
+    for p in paths:
+        try:
+            with open(p) as f:
+                raw = f.read().strip()
+            if raw == "max" or not raw:
+                continue
+            n = int(raw)
+            if n <= 0 or n >= SENTINEL:
+                continue
+            return n
+        except Exception:
+            continue
+    return 0
+
+
+_MEM_LIMIT_BYTES = _cgroup_memory_limit_bytes()
+
+
 class PerfMiddleware(BaseHTTPMiddleware):
     """Record every /api/* request latency and status into the sliding window.
 
@@ -144,6 +174,18 @@ def snapshot() -> dict:
     cpu = _process.cpu_percent(interval=None)  # non-blocking since first warmup
     mem_info = _process.memory_info()
     vm = psutil.virtual_memory()
+    # Prefer the cgroup limit as the denominator: inside containers,
+    # psutil.virtual_memory().percent compares against whatever /proc/meminfo
+    # exposes, which on some runtimes is a tiny internal budget and triggers
+    # false "memory elevated" alerts even though the pod has gigabytes free.
+    # RCA from 01/12/2026 19:57 confirmed this: pod limit was 16 GiB but
+    # vm.percent reported 85.9% against a ~280 MB number.
+    if _MEM_LIMIT_BYTES:
+        mem_percent = round(100.0 * mem_info.rss / _MEM_LIMIT_BYTES, 1)
+        mem_limit_mb = round(_MEM_LIMIT_BYTES / (1024 * 1024), 1)
+    else:
+        mem_percent = round(vm.percent, 1)
+        mem_limit_mb = round(vm.total / (1024 * 1024), 1)
     try:
         load1, _, _ = os.getloadavg()
     except Exception:
@@ -154,8 +196,9 @@ def snapshot() -> dict:
         "uptime_s": int(now),
         "system": {
             "cpu_percent": round(cpu, 1),
-            "mem_percent": round(vm.percent, 1),
+            "mem_percent": mem_percent,
             "process_rss_mb": round(mem_info.rss / (1024 * 1024), 1),
+            "mem_limit_mb": mem_limit_mb,
             "load_avg_1m": round(load1, 2),
         },
         "requests": {
