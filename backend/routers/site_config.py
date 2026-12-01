@@ -50,6 +50,21 @@ async def admin_update_settings_x(request: Request):
     return await admin_get_settings_x(request)
 
 
+@api.delete("/admin/settings_x/{key}")
+async def admin_clear_settings_x_key(key: str, request: Request):
+    """Remove ONE field from the `x_overlay` document so the base value takes
+    effect again. Added after a production incident (01/12/2026) where an old
+    overlay value kept overriding admin edits in Efeitos for the same key.
+    """
+    await _ensure_admin(request)
+    # Deny dangerous keys (shouldn't exist in overlay, but belt + braces).
+    if key in {"id", "_id"}:
+        raise HTTPException(400, "Chave inválida")
+    res = await db.settings.update_one({"id": "x_overlay"}, {"$unset": {key: ""}})
+    invalidate("settings-effective")
+    return {"ok": True, "modified": res.modified_count, "key": key}
+
+
 # --- Configuration Export / Import (preview -> production migration) ---------
 CONFIG_COLLECTIONS = ["settings", "site_texts", "side_buttons", "home_buttons",
                       "home_fixed_buttons", "diploma_configs", "enrollment_config"]

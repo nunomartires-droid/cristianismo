@@ -98,6 +98,11 @@ function IntroPreview({ form, backendUrl, onClose }) {
 export default function AdminEffects() {
   const { settingsRaw: settings, refreshSettings } = useApp();
   const [form, setForm] = useState(settings);
+  // Overlay from `db.settings {id:"x_overlay"}` — any field here is silently
+  // overriding the admin edits made on this page. We surface that so the user
+  // doesn't wonder why a saved change didn't apply (RCA 01/12/2026 on the EN
+  // ticker in production).
+  const [overlay, setOverlay] = useState({});
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewKey, setPreviewKey] = useState(0);
   const openPreview = () => { setPreviewKey((k) => k + 1); setPreviewOpen(true); };
@@ -105,9 +110,37 @@ export default function AdminEffects() {
 
   useEffect(() => {
     api.get("/admin/settings/base").then((r) => setForm(r.data)).catch(() => setForm(settings));
+    api.get("/admin/settings_x").then((r) => setOverlay(r.data || {})).catch(() => setOverlay({}));
   }, [settings]);
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+
+  const clearOverlay = async (key) => {
+    if (!window.confirm(`Remover o override "${key}" das Definições X?\n\nO valor passa a ser o que está nesta página (${form[key] || "vazio"}).`)) return;
+    try {
+      await api.delete(`/admin/settings_x/${encodeURIComponent(key)}`);
+      setOverlay((o) => { const n = { ...o }; delete n[key]; return n; });
+      await refreshSettings();
+      toast.success("Override removido. O valor desta página passa a ser visível no site.");
+    } catch (e) {
+      toast.error("Erro a remover override");
+    }
+  };
+
+  const OverrideBadge = ({ k }) => {
+    const v = overlay?.[k];
+    if (v === undefined || v === null || v === "") return null;
+    const shown = typeof v === "string" ? `"${v.slice(0, 40)}${v.length > 40 ? "…" : ""}"` : String(v);
+    return (
+      <span className="inline-flex items-center gap-1 text-[10px] font-bold text-amber-700 bg-amber-100 rounded px-2 py-0.5 ml-2 align-middle" data-testid={`override-badge-${k}`}
+        title={`Valor atual no site (via Definições X): ${shown}`}>
+        ⚠ Substituído por Def. X
+        <button type="button" onClick={() => clearOverlay(k)}
+          className="underline decoration-dotted hover:text-amber-900"
+          data-testid={`override-clear-${k}`}>repor</button>
+      </span>
+    );
+  };
 
   const upload = async (file, field) => {
     try {
@@ -422,10 +455,10 @@ export default function AdminEffects() {
             <input type="checkbox" checked={!!form.header_ticker_enabled} onChange={(e) => set("header_ticker_enabled", e.target.checked)} data-testid="ticker-enabled" />
             Ativar ticker (faixa rolante tipo TV)
           </label>
-          <label className="block text-sm">Ticker (PT)
+          <label className="block text-sm">Ticker (PT) <OverrideBadge k="header_ticker_pt" />
             <textarea value={form.header_ticker_pt || ""} onChange={(e) => set("header_ticker_pt", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
-          <label className="block text-sm">Ticker (EN)
+          <label className="block text-sm">Ticker (EN) <OverrideBadge k="header_ticker_en" />
             <textarea value={form.header_ticker_en || ""} onChange={(e) => set("header_ticker_en", e.target.value)} rows="2" className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15"/>
           </label>
 
