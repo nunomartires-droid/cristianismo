@@ -59,7 +59,13 @@ async def _migrate_english_texts():
     try:
         LEGACY_EN = {
             "compete_login": {"Sign in", "Sign In", "SIGN IN", "sign in"},
-            # compete_title: caught by the generic NATALM filter below.
+            # Older EN default for compete_title; replace with the current one
+            # on boot so production reflects the latest copywriting without a
+            # manual edit in Admin → Textos.
+            "compete_title": {"Log in to start your competition.",
+                              "Log in to start your competition",
+                              "Login to start your competition.",
+                              "Login to start your competition"},
         }
         fixed = 0
         async for doc in db.site_texts.find({"en": {"$exists": True}}):
