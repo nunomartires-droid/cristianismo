@@ -13,6 +13,7 @@ import DiplomaFetchModal from "../components/DiplomaFetchModal";
 import SideButtons from "../components/SideButtons";
 import PromoCard from "../components/PromoCard";
 import MainHero from "../components/MainHero";
+import RichText from "../components/RichText";
 import { CARD2_DEFAULTS } from "../components/PromoCardEditor";
 
 const EXTRA_COLORS = ["coral", "teal", "gold", "pine", "midnight"];
@@ -191,7 +192,7 @@ export default function Home() {
             {editionBadge && (
               <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
                 style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
-                <Sparkles size={16} /> {editionBadge}
+                <Sparkles size={16} /> <RichText k="edition_badge" fallback={editionBadge} />
               </span>
             )}
             {cd}
@@ -200,7 +201,7 @@ export default function Home() {
           editionBadge && (
             <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
               style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
-              <Sparkles size={16} /> {editionBadge}
+              <Sparkles size={16} /> <RichText k="edition_badge" fallback={editionBadge} />
             </span>
           )
         )}
