@@ -56,6 +56,17 @@ export default function Header() {
   const subtitleLink = (settings.header_brand_subtitle_link || "").trim();
   const ticker = lang === "en" ? settings.header_ticker_en : settings.header_ticker_pt;
   const tickerOn = !!settings.header_ticker_enabled && !!ticker;
+  // The admin speed is a "seconds per full cycle" number, but that only looks
+  // the same across languages when the text has the same length. Short EN
+  // copy + long PT testimonials with the same duration = PT scrolls fast,
+  // EN crawls. Scale duration against the longest-configured language so the
+  // on-screen pixels-per-second (perceived speed) stay constant.
+  const _lenPt = (settings.header_ticker_pt || "").length;
+  const _lenEn = (settings.header_ticker_en || "").length;
+  const _maxLen = Math.max(_lenPt, _lenEn, 1);
+  const _curLen = (ticker || "").length || _maxLen;
+  const _baseSpeed = Number(settings.header_ticker_speed) || 40;
+  const tickerDuration = Math.max(5, Math.round(_baseSpeed * (_curLen / _maxLen)));
 
   if (isAdmin) return null;
   if (settings.header_enabled === false) return null;
@@ -66,7 +77,7 @@ export default function Header() {
         <div className="relative z-30 overflow-hidden" data-testid="header-ticker"
           style={{ background: settings.header_ticker_bg || "#0B1D3A", color: settings.header_ticker_color || "#C8A24B" }}>
           <div className="ticker-track py-2 font-semibold whitespace-nowrap"
-            style={{ fontFamily: settings.header_ticker_font || "Nunito", fontSize: `${Number(settings.header_ticker_size) || 16}px`, animationDuration: `${Number(settings.header_ticker_speed) || 40}s` }}>
+            style={{ fontFamily: settings.header_ticker_font || "Nunito", fontSize: `${Number(settings.header_ticker_size) || 16}px`, animationDuration: `${tickerDuration}s` }}>
             <span className="px-12">★ {ticker} ★ {ticker} ★ {ticker} ★ {ticker}</span>
           </div>
           <style>{`
