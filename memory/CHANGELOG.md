@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-02 — Inscrições: credenciais sempre geradas + auto-cura
+- **Bug**: `POST /api/enrollment/submit` usava `insert_many(ordered=False)`; uma única colisão de username (DuplicateKey) ou falha de escrita aborta tudo com HTTP 500 e o doc de inscrição nunca é criado — professor vê erro, credenciais ficam órfãs, inscrição perdida.
+- **Fix em `backend/routers/credentials.py`**: novo helper `_ensure_credentials_for_enrollment()` — idempotente, per-doc insert com retry em `DuplicateKeyError`, nunca lança. Conta existentes e só preenche o que falta.
+- **Fix em `enrollment_submit`**: inscrição é inserida **primeiro** (com `credentials_generated_count:0`); credenciais preenchidas via helper; doc atualizado com contagem real. Endpoint devolve `{credentials_generated, credentials_requested}` e nunca falha por erros de credencial.
+- **Novos endpoints de reparação**:
+  - `POST /api/admin/enrollments/{id}/regenerate-credentials` — completa uma inscrição.
+  - `POST /api/admin/enrollments/repair-credentials` — varre todas e preenche as em falta.
+- **Admin listing** (`GET /api/admin/enrollments`): agora devolve `credentials_actual_count` e `credentials_needs_repair` (agregação Mongo numa única query).
+- **UI Admin → Inscrições**: botão "Reparar credenciais" (amber) no topo; coluna "Alunos" mostra `0/7` com botão ⚠ quando há défice.
+- **`create_credentials_bulk`** reforçado da mesma forma: DuplicateKeyError nunca aborta a batch.
+- Testes: E2E passou (fresh fill 25/25, idempotência, repair após eliminação de 3 → 25/25, uniqueness OK, HTTP admin endpoints OK). UI confirmada: enrollment pré-existente com `0/7` sinalizado.
+
+
+
 ## 2026-07-08 — Correção: PT-BR mostrava inglês em vários ecrãs
 - Causa raiz: componentes usavam `lang === "pt" ? PT : EN` e helpers `tr = (pt,en) => lang==="pt"?pt:en`, pelo que em `br` devolviam o inglês.
 - Correção global: `lang === "pt" ?` → `lang !== "en" ?` (mantém ordem PT/EN, faz `br`→PT) em todas as páginas/componentes públicos; `const pt = lang === "pt"` → `lang !== "en"` (DiplomaView, EnrollPayment, DiplomaFetchModal). Também combo PT do cabeçalho: botão único "PT ▾" com dropdown Europa/Brasil (como na intro).

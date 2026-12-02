@@ -3,7 +3,7 @@ import api from "../../lib/api";
 import { toast } from "sonner";
 import {
   FileSpreadsheet, CheckCircle2, Mail, Trash2, Search, RefreshCw, Loader2,
-  RotateCcw, Save, CreditCard,
+  RotateCcw, Save, CreditCard, AlertTriangle,
 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 
@@ -150,6 +150,31 @@ export default function AdminEnrollments() {
     } catch (err) { toast.error(err.response?.data?.detail || "Erro"); }
   };
 
+  const regenCreds = async (e) => {
+    const have = Number(e.credentials_actual_count || 0);
+    const want = Number(e.num_students || 0);
+    if (!window.confirm(`Esta inscrição tem ${have}/${want} credenciais. Gerar as ${want - have} em falta?`)) return;
+    try {
+      const { data } = await api.post(`/admin/enrollments/${e.id}/regenerate-credentials`);
+      toast.success(`Credenciais completadas: ${data.generated}/${data.target}`);
+      load();
+    } catch (err) { toast.error(err.response?.data?.detail || "Erro"); }
+  };
+
+  const repairAllCreds = async () => {
+    if (!window.confirm("Varrer todas as inscrições e gerar credenciais em falta?")) return;
+    toast.message("A reparar...");
+    try {
+      const { data } = await api.post("/admin/enrollments/repair-credentials");
+      if (data.repaired_enrollments > 0) {
+        toast.success(`${data.repaired_enrollments} inscrição(ões) reparada(s)`);
+      } else {
+        toast.success("Nenhuma inscrição precisava de reparação");
+      }
+      load();
+    } catch (err) { toast.error(err.response?.data?.detail || "Erro"); }
+  };
+
   const removeEnrollment = async (id) => {
     if (!window.confirm("Eliminar esta inscrição, as credenciais e pagamentos associados?")) return;
     await api.delete(`/admin/enrollments/${id}`);
@@ -266,6 +291,11 @@ export default function AdminEnrollments() {
           <button onClick={sync} disabled={syncing} data-testid="payments-sync-btn"
             className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#0B1D3A] text-white font-semibold text-sm disabled:opacity-60">
             {syncing ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />} Sincronizar pagamentos
+          </button>
+          <button onClick={repairAllCreds} data-testid="enroll-repair-creds-btn"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500 text-white font-semibold text-sm hover:bg-amber-600"
+            title="Gera credenciais em falta em todas as inscrições">
+            <AlertTriangle size={15} /> Reparar credenciais
           </button>
           <button onClick={exportExcel} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#2D9C5A] text-white font-semibold text-sm" data-testid="enroll-export-btn"><FileSpreadsheet size={15} /> Exportar Excel</button>
           <button onClick={() => setShowCfg((v) => !v)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-[#0B1D3A]/15 text-[#0B1D3A] font-semibold text-sm" data-testid="toggle-pay-config">
@@ -399,7 +429,25 @@ export default function AdminEnrollments() {
                   <td className="px-3 py-3 text-[#0B1D3A]/60 whitespace-nowrap text-xs">{fmtDateShort(e.created_at)}</td>
                   <td className="px-3 py-3"><div className="font-medium">{e.teacher_name}</div><div className="text-xs text-[#0B1D3A]/50">{e.teacher_email}</div></td>
                   <td className="px-3 py-3"><div>{e.school}</div><div className="text-xs text-[#0B1D3A]/50">{e.class_name}</div></td>
-                  <td className="px-3 py-3 text-right font-bold">{e.num_students}</td>
+                  <td className="px-3 py-3 text-right font-bold">
+                    {e.credentials_needs_repair ? (
+                      <div className="inline-flex items-center gap-1.5">
+                        <span className="text-amber-600" title={`Faltam credenciais: ${e.credentials_actual_count || 0}/${e.num_students}`}>
+                          {e.credentials_actual_count || 0}/{e.num_students}
+                        </span>
+                        <button
+                          onClick={() => regenCreds(e)}
+                          className="inline-flex items-center justify-center p-1 rounded-md bg-amber-500 text-white hover:bg-amber-600"
+                          title="Gerar credenciais em falta"
+                          data-testid={`enroll-regen-${e.id}`}
+                        >
+                          <AlertTriangle size={12} />
+                        </button>
+                      </div>
+                    ) : (
+                      e.num_students
+                    )}
+                  </td>
                   <td className="px-3 py-3">{e.quiz_name_pt}</td>
                   <td className="px-3 py-3 whitespace-nowrap">{lp ? (PROVIDER_LABEL[lp.provider] || lp.provider) : <span className="text-[#0B1D3A]/40">—</span>}</td>
                   <td className="px-3 py-3 text-right font-bold text-[#0B1D3A] whitespace-nowrap">{lp ? money(lp.amount, lp.currency) : <span className="text-[#0B1D3A]/40">—</span>}</td>

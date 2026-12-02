@@ -15,7 +15,7 @@ from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email,
 from email_service import enrollment_confirmation_email_html, class_credentials_email_html
 from models import EnrollmentConfigUpdate, EnrollmentSubmit, FormConfigUpdate
 from routers.settings import get_settings
-from routers.credentials import _gen_unique_credential, list_credentials
+from routers.credentials import _gen_unique_credential, _ensure_credentials_for_enrollment, list_credentials
 
 
 CONFIRMATION_CC = os.environ.get("ENROLLMENT_CC_EMAIL", "natalmatico@eudactica.com")
@@ -126,27 +126,14 @@ async def enrollment_submit(body: EnrollmentSubmit):
     base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
     code = f"{base}-{seq:03d}"
     teacher_email = body.teacher_email.strip().lower()
-    # Generate N unique credentials for the active competition quiz, tagged
-    # with this enrollment. Previously we `insert_one`-ed inside the loop,
-    # which for 300 students became 300 serialised round-trips and pushed
-    # this endpoint over 4s. Build the batch first then `insert_many` once.
-    taken: set = set()
-    cred_docs = []
-    for _ in range(n):
-        u, p = await _gen_unique_credential(quiz["id"], taken)
-        cred_docs.append({
-            "id": _gen_id(),
-            "quiz_id": quiz["id"],
-            "email": teacher_email,
-            "username": u,
-            "password": p,
-            "used": False,
-            "enrollment_id": enrollment_id,
-            "created_at": _now_iso(),
-        })
-    if cred_docs:
-        await db.credentials.insert_many(cred_docs, ordered=False)
-    cred_ids = [c["id"] for c in cred_docs]
+    # Insert the enrollment doc FIRST (with empty credential_ids) so that the
+    # teacher's submission is always persisted even if credential generation
+    # hits a transient problem. Previously we built credentials with
+    # insert_many(ordered=False): a single DuplicateKeyError (race / collision)
+    # raised BulkWriteError, the endpoint returned HTTP 500, and the enrollment
+    # record was never created — leaving orphan credentials and a lost
+    # inscription. The new flow guarantees "enrollment received => credentials
+    # eventually exist", and the admin can repair any shortfall.
     doc = {
         "id": enrollment_id,
         "code": code,
@@ -161,7 +148,8 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "quiz_name_en": quiz.get("name_en", ""),
         "quiz_name_br": quiz.get("name_br", ""),
         "extra": body.extra or {},
-        "credential_ids": cred_ids,
+        "credential_ids": [],
+        "credentials_generated_count": 0,
         "lang": (body.lang or "pt").lower(),
         "payment_confirmed": False,
         "payment_confirmed_at": None,
@@ -170,6 +158,23 @@ async def enrollment_submit(body: EnrollmentSubmit):
         "created_at": _now_iso(),
     }
     await db.enrollments.insert_one(doc)
+    # Fill credentials with the idempotent, DuplicateKey-safe helper. It
+    # never raises, so a transient DB problem can only cause a *partial*
+    # fill which admins can repair via /admin/enrollments/{id}/regenerate-credentials
+    # or the bulk sweep endpoint.
+    actual_count, cred_docs = await _ensure_credentials_for_enrollment(
+        enrollment_id, quiz["id"], teacher_email, n
+    )
+    cred_ids = [c["id"] for c in cred_docs]
+    await db.enrollments.update_one(
+        {"id": enrollment_id},
+        {"$set": {"credential_ids": cred_ids, "credentials_generated_count": actual_count}},
+    )
+    if actual_count < n:
+        logger.error(
+            "Enrollment %s (code=%s) created with %s/%s credentials — needs repair.",
+            enrollment_id, code, actual_count, n,
+        )
     # Automatic confirmation email to teacher + copy to NATALMATICO inbox.
     # Fire-and-forget: the teacher doesn't need to block on SMTP (0.5-5s).
     # The email call itself is already off the event loop (asyncio.to_thread
@@ -195,7 +200,13 @@ async def enrollment_submit(body: EnrollmentSubmit):
         except Exception as e:
             logger.error("Enrollment confirmation email failed: %s", e)
     asyncio.create_task(_bg_send_confirmation())
-    return {"ok": True, "id": enrollment_id, "code": code, "credentials_generated": n}
+    return {
+        "ok": True,
+        "id": enrollment_id,
+        "code": code,
+        "credentials_generated": actual_count,
+        "credentials_requested": n,
+    }
 
 
 @api.get("/admin/enrollment/config")
@@ -234,6 +245,13 @@ async def admin_list_enrollments(request: Request):
         latest_by_enr.setdefault(eid, t)
         if t.get("payment_status") == "paid":
             paid_by_enr.setdefault(eid, t)
+    # Real-time credential counts so any shortfall (needs repair) is visible.
+    # One aggregation vs 5000 find_one's.
+    pipeline = [
+        {"$match": {"enrollment_id": {"$in": enr_ids}}},
+        {"$group": {"_id": "$enrollment_id", "n": {"$sum": 1}}},
+    ]
+    counts = {d["_id"]: d["n"] async for d in db.credentials.aggregate(pipeline)}
     for e in cleaned:
         eid = e.get("id")
         # Prefer a paid tx so the admin sees the real amount/method/doc_ref
@@ -254,6 +272,10 @@ async def admin_list_enrollments(request: Request):
             }
         else:
             e["latest_payment"] = None
+        actual = int(counts.get(eid, 0) or 0)
+        target = int(e.get("num_students", 0) or 0)
+        e["credentials_actual_count"] = actual
+        e["credentials_needs_repair"] = bool(target > 0 and actual < target)
     return cleaned
 
 
@@ -393,6 +415,65 @@ async def admin_delete_enrollments_bulk(body: IdsReq, request: Request):
     await db.credentials.delete_many({"enrollment_id": {"$in": body.ids}})
     res = await db.enrollments.delete_many({"id": {"$in": body.ids}})
     return {"ok": True, "deleted": res.deleted_count}
+
+
+@api.post("/admin/enrollments/{enrollment_id}/regenerate-credentials")
+async def admin_regenerate_credentials(enrollment_id: str, request: Request):
+    """Self-healing: ensure this enrollment has exactly `num_students`
+    credentials. Only creates the missing ones; existing credentials and
+    their usage/results are preserved."""
+    await _ensure_admin(request)
+    enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
+    if not enr:
+        raise HTTPException(404, "Inscrição não encontrada")
+    n = int(enr.get("num_students", 0) or 0)
+    if n <= 0:
+        return {"ok": True, "generated": 0, "target": 0}
+    actual, cred_docs = await _ensure_credentials_for_enrollment(
+        enrollment_id, enr["quiz_id"], enr.get("teacher_email", ""), n
+    )
+    cred_ids = [c["id"] for c in cred_docs]
+    await db.enrollments.update_one(
+        {"id": enrollment_id},
+        {"$set": {"credential_ids": cred_ids, "credentials_generated_count": actual}},
+    )
+    return {"ok": True, "generated": actual, "target": n, "added": actual - (n - len(cred_docs))}
+
+
+@api.post("/admin/enrollments/repair-credentials")
+async def admin_repair_credentials_bulk(request: Request):
+    """Scan ALL enrollments and top up any whose actual credential count is
+    below `num_students`. Returns a per-enrollment report. Safe to re-run."""
+    await _ensure_admin(request)
+    enrs = await db.enrollments.find({}, {"_id": 0}).to_list(10000)
+    report: list[dict] = []
+    fixed = 0
+    for e in enrs:
+        n = int(e.get("num_students", 0) or 0)
+        if n <= 0:
+            continue
+        have = await db.credentials.count_documents({"enrollment_id": e["id"]})
+        if have >= n:
+            continue
+        actual, cred_docs = await _ensure_credentials_for_enrollment(
+            e["id"], e["quiz_id"], e.get("teacher_email", ""), n
+        )
+        cred_ids = [c["id"] for c in cred_docs]
+        await db.enrollments.update_one(
+            {"id": e["id"]},
+            {"$set": {"credential_ids": cred_ids, "credentials_generated_count": actual}},
+        )
+        report.append({
+            "id": e["id"],
+            "code": e.get("code", ""),
+            "teacher_email": e.get("teacher_email", ""),
+            "num_students": n,
+            "before": have,
+            "after": actual,
+        })
+        if actual > have:
+            fixed += 1
+    return {"ok": True, "repaired_enrollments": fixed, "details": report}
 
 
 

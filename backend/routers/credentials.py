@@ -3,6 +3,7 @@ import re
 import os
 import secrets as pysecrets
 from fastapi import Request, HTTPException
+from pymongo.errors import DuplicateKeyError
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import class_credentials_email_html
 from models import CredentialCreate, ParticipantEdit
@@ -40,6 +41,74 @@ async def _gen_unique_credential(quiz_id: str, taken: set) -> tuple[str, str]:
     u = f"{(int(time.time() * 1000) % 100_000_000):08d}"
     taken.add(u)
     return u, pwd
+
+
+async def _ensure_credentials_for_enrollment(
+    enrollment_id: str,
+    quiz_id: str,
+    teacher_email: str,
+    target_count: int,
+) -> tuple[int, list[dict]]:
+    """Guarantee `target_count` credentials exist for this enrollment.
+
+    Idempotent and self-healing:
+    - Counts existing credentials for this enrollment and fills only the gap.
+    - Per-doc insert with DuplicateKeyError retry so a single race/collision
+      can't abort the whole batch (which was the root cause of enrollments
+      ending up with fewer credentials than `num_students`).
+    - Never raises. Returns (actual_count, all_credential_docs).
+
+    Caller is responsible for updating `enrollments.credential_ids` /
+    `enrollments.credentials_generated_count` with the returned values.
+    """
+    existing = await db.credentials.find(
+        {"enrollment_id": enrollment_id}, {"_id": 0}
+    ).to_list(target_count + 100)
+    have = len(existing)
+    if have >= target_count:
+        return have, existing
+    taken: set = {c.get("username") for c in existing if c.get("username")}
+    missing = target_count - have
+    created_docs: list[dict] = []
+    # Allow generous retry budget: every DuplicateKeyError eats one attempt,
+    # so we grant 10x the missing count + 200 slack. Even a hostile case
+    # where every other attempt collides still succeeds for N up to ~300.
+    max_attempts = missing * 10 + 200
+    attempts = 0
+    while len(created_docs) < missing and attempts < max_attempts:
+        attempts += 1
+        u, p = await _gen_unique_credential(quiz_id, taken)
+        doc = {
+            "id": _gen_id(),
+            "quiz_id": quiz_id,
+            "email": teacher_email,
+            "username": u,
+            "password": p,
+            "used": False,
+            "enrollment_id": enrollment_id,
+            "created_at": _now_iso(),
+        }
+        try:
+            await db.credentials.insert_one(doc)
+            created_docs.append(doc)
+        except DuplicateKeyError:
+            # Race condition: another enrollment just grabbed this username.
+            # Release the local reservation and try a new one.
+            taken.discard(u)
+            continue
+        except Exception as e:
+            logger.error(
+                "credential insert failed (enrollment=%s attempt=%s): %s",
+                enrollment_id, attempts, e,
+            )
+            # Transient DB error — keep trying rather than abort the enrollment.
+            continue
+    if len(created_docs) < missing:
+        logger.error(
+            "enrollment %s short: wanted %s, filled %s (started with %s)",
+            enrollment_id, target_count, have + len(created_docs), have,
+        )
+    return have + len(created_docs), existing + created_docs
 
 
 async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str = "pt"):
@@ -189,10 +258,13 @@ async def create_credentials_bulk(quiz_id: str, count: int, email: str, request:
     teacher_email = (email or "").strip().lower()
     if not teacher_email or "@" not in teacher_email:
         raise HTTPException(400, "O email do professor é obrigatório")
-    out = []
+    out: list[dict] = []
     taken: set = set()
     requested = min(count, 500)
-    for _ in range(requested):
+    max_attempts = requested * 10 + 200
+    attempts = 0
+    while len(out) < requested and attempts < max_attempts:
+        attempts += 1
         u, p = await _gen_unique_credential(quiz_id, taken)
         doc = {
             "id": _gen_id(),
@@ -205,13 +277,22 @@ async def create_credentials_bulk(quiz_id: str, count: int, email: str, request:
         }
         try:
             await db.credentials.insert_one(doc)
+            out.append(_clean(doc))
+        except DuplicateKeyError:
+            # Race or pre-existing username — try again with a fresh one.
+            taken.discard(u)
+            continue
         except Exception as e:
-            # A write error here previously resulted in a silent "fewer than
-            # requested" outcome. Log and raise so the admin sees it.
-            import logging
-            logging.getLogger(__name__).error("bulk cred insert failed: %s", e)
-            raise HTTPException(500, f"Erro ao gerar credencial ({len(out) + 1}/{requested}): {e}")
-        out.append(_clean(doc))
+            # Unexpected write error — log and keep trying rather than
+            # abort the whole batch with a silent short count.
+            logger.error("bulk cred insert failed (attempt=%s): %s", attempts, e)
+            continue
+    if len(out) < requested:
+        raise HTTPException(
+            500,
+            f"Apenas foi possível gerar {len(out)}/{requested} credenciais. "
+            f"Tente novamente — as já criadas ficam associadas a este professor.",
+        )
     await _register_bo_enrollment(quiz, teacher_email, out)
     return out
 
