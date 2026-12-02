@@ -177,6 +177,11 @@ async def list_credentials(quiz_id: str, request: Request, response: Response):
                    key=lambda x: x.get("submitted_at", ""))
     ranked = completed + timed
     rank_by_pid = {p.get("id"): i + 1 for i, p in enumerate(ranked)}
+    # Identity survives a reset in `participants`, so use it when no result exists.
+    people = await db.participants.find(
+        {"quiz_id": quiz_id}, {"_id": 0, "username": 1, "name": 1, "school": 1, "nationality": 1}
+    ).to_list(20000)
+    person_by_username = {x["username"]: x for x in people if x.get("username")}
     out = []
     for d in items:
         d = _clean(d)
@@ -192,6 +197,11 @@ async def list_credentials(quiz_id: str, request: Request, response: Response):
             d["result_wrong"] = p.get("wrong_attempts", 0)
             d["result_correct"] = p.get("correct_count", 0)
             d["result_ranking"] = rank_by_pid.get(p.get("id"))
+        person = person_by_username.get(d.get("username"))
+        if person:
+            d["result_name"] = d.get("result_name") or person.get("name", "")
+            d["result_school"] = d.get("result_school") or person.get("school", "")
+            d["result_nationality"] = d.get("result_nationality") or person.get("nationality", "")
         out.append(d)
     return out
 
@@ -205,13 +215,15 @@ async def edit_credential_participant(cred_id: str, body: ParticipantEdit, reque
     part = await db.participations.find_one(
         {"quiz_id": cred["quiz_id"], "username": cred["username"]}, sort=[("submitted_at", -1)]
     )
-    if not part:
+    has_person = await db.participants.find_one({"quiz_id": cred["quiz_id"], "username": cred["username"]})
+    if not part and not has_person:
         raise HTTPException(400, "Este aluno ainda não participou")
     name = (body.name or "").strip()
     school = (body.school or "").strip()
-    await db.participations.update_one(
-        {"id": part["id"]}, {"$set": {"participant_name": name, "school": school}}
-    )
+    if part:
+        await db.participations.update_one(
+            {"id": part["id"]}, {"$set": {"participant_name": name, "school": school}}
+        )
     await db.participants.update_many(
         {"quiz_id": cred["quiz_id"], "username": cred["username"]},
         {"$set": {"name": name, "school": school}},
