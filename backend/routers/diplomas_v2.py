@@ -136,6 +136,11 @@ async def _load_config() -> dict:
     return await ttl_cache("diploma_v2_config", 10, loader)
 
 
+async def diplomas_enabled() -> bool:
+    """Single source of truth: the "Diplomas ativos" toggle in Admin → Diplomas."""
+    return bool((await _load_config()).get("enabled"))
+
+
 # ---------------------------------------------------------------------------
 # Admin endpoints
 # ---------------------------------------------------------------------------
@@ -331,7 +336,7 @@ async def _cache_put(participation_id: str, lang: str, version: str, pdf: bytes,
     )
 
 
-async def render_participation_pdf(part: dict, lang: str = "pt") -> tuple[bytes, str, str]:
+async def render_participation_pdf(part: dict, lang: str = "pt", force: bool = False) -> tuple[bytes, str, str]:
     """Render ONE participation using the v2 diploma pipeline.
 
     Cached in `db.diploma_cache` keyed by (participation_id, lang, cfg_version).
@@ -342,6 +347,8 @@ async def render_participation_pdf(part: dict, lang: str = "pt") -> tuple[bytes,
     """
     if lang not in LANGS:
         lang = "pt"
+    if not force and not await diplomas_enabled():
+        raise HTTPException(404, "Diplomas desativados")
     part_id = part.get("id") or ""
     version = await _cfg_version()
     # Cache hit: serve the stored PDF bytes in <10 ms.
@@ -354,8 +361,6 @@ async def render_participation_pdf(part: dict, lang: str = "pt") -> tuple[bytes,
             ) or {}
             return hit, row.get("safe_name") or "diploma", row.get("tier") or "quartz"
     cfg = await _load_config()
-    if not cfg.get("enabled"):
-        raise HTTPException(404, "Diplomas desativados")
     quiz_id = part.get("quiz_id")
     quiz = await db.quizzes.find_one({"id": quiz_id}) or {}
     cursor = db.participations.find(
@@ -429,7 +434,7 @@ async def _prerender_one(part: dict, langs: list[str], job_key: str):
     async with _PRERENDER_SEMAPHORE:
         for lg in langs:
             try:
-                await render_participation_pdf(part, lg)
+                await render_participation_pdf(part, lg, force=True)
                 _PRERENDER_JOBS[job_key]["done"] += 1
             except Exception as e:
                 _PRERENDER_JOBS[job_key]["errors"] += 1

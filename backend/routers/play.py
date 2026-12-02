@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from core import api, db, _gen_id, _now_iso, _clean
 from routers.settings import get_settings
 from routers.diplomas import _ranking_and_score
+from routers.diplomas_v2 import diplomas_enabled
 from rate_limit import rate_limit
 from models import CompeteLogin, StartCompetition, SubmitResult
 
@@ -12,7 +13,7 @@ async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
     """Build the read-only result view shown when a used credential logs in again."""
     settings_doc = await get_settings()
     _, ranking, ranking_total = await _ranking_and_score(part)
-    avail = bool(settings_doc.get("diplomas_available", True))
+    avail = await diplomas_enabled()
     msg = settings_doc.get(f"diploma_unavailable_message_{lang}") or settings_doc.get("diploma_unavailable_message_pt", "")
     return {
         "participation_id": part["id"],

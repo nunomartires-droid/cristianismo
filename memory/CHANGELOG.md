@@ -295,3 +295,8 @@ RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvatio
 - Atalho no separador "Inscrições & Pagamentos" → botão "Credenciais Stripe / PayPal / ifthenpay".
 - Testing_agent iteração 41: **18/18 PASS**. Confirmado: GET nunca devolve chaves raw, DB sobrepõe ENV, limpar reverte para ENV, Stripe/PayPal/ifthenpay smoke tests reais passam, zero regressões em `/admin/payments/sync` e `/ifthenpay/sync`.
 - Follow-ups menores: flags `*_enabled` ainda não são lidas nos endpoints de checkout; teste ifthenpay devolve ok se API responder <500 (não valida auth; apenas reachability + palavras-chave em PT no body).
+
+## 2026-12-02
+- Diplomas/ranking visibility now follows only Admin > Diplomas "Diplomas ativos" (v2 cfg.enabled) via diplomas_enabled(); cached PDFs no longer bypass the toggle; prerender/teacher bulk use force=True internally.
+- Credentials list falls back to participants for name/school/nationality after reset.
+- Quiz withdrawal banner + back-button modal + desistência toast.

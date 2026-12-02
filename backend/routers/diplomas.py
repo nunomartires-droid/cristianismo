@@ -255,8 +255,9 @@ async def get_diploma_info(participation_id: str, lang: str = "pt"):
 
 
 async def _ensure_diplomas_available(lang: str = "pt"):
+    from routers.diplomas_v2 import diplomas_enabled
     s = await get_settings()
-    if not s.get("diplomas_available", True):
+    if not await diplomas_enabled():
         msg = s.get(f"diploma_unavailable_message_{lang}") or s.get("diploma_unavailable_message_pt", "") \
             or ("Diploma indisponível. Volta mais tarde!" if lang != "en" else "Diploma unavailable. Come back later!")
         raise HTTPException(403, msg)
@@ -341,7 +342,7 @@ async def _teacher_v2_pdf_bytes(email: str, lang: str) -> tuple[bytes, list[dict
     meta: list[dict] = []
     for p in ordered:
         try:
-            pdf, safe_name, tier = await render_participation_pdf(p, lang)
+            pdf, safe_name, tier = await render_participation_pdf(p, lang, force=True)
         except HTTPException:
             # A single bad participation shouldn't fail the whole batch.
             continue

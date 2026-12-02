@@ -234,7 +234,8 @@ async def account_enrollments(request: Request):
     } for e in enrs]
     # Diploma readiness for this teacher
     settings_doc = await get_settings()
-    diplomas_available = settings_doc.get("diplomas_available", True) is not False
+    from routers.diplomas_v2 import diplomas_enabled
+    diplomas_available = await diplomas_enabled()
     creds = await db.credentials.find({"email": email}, {"_id": 0, "username": 1}).to_list(5000)
     usernames = list({c.get("username") for c in creds if c.get("username")})
     diploma_count = await db.participations.count_documents(
