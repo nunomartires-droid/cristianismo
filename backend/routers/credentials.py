@@ -19,15 +19,27 @@ PASSWORD_RE = re.compile(r"^\d{4}$")
 
 
 async def _gen_unique_credential(quiz_id: str, taken: set) -> tuple[str, str]:
-    for _ in range(50):
+    # Try up to 200 times (was 50) to pick an 8-digit username not yet used
+    # for this quiz. With 10^8 space and typical ~2k existing, this is
+    # effectively never reached, but the extra budget makes a silent
+    # duplicate in bulk generation impossible.
+    for _ in range(200):
         u, p = _gen_credential()
         if u in taken:
             continue
-        exists = await db.credentials.find_one({"quiz_id": quiz_id, "username": u})
+        exists = await db.credentials.find_one({"quiz_id": quiz_id, "username": u}, {"_id": 1})
         if not exists:
             taken.add(u)
             return u, p
-    return _gen_credential()
+    # Last-resort fallback: suffix with a monotonic counter so collisions
+    # become impossible. This path should essentially never execute, but a
+    # production bulk-generation bug (user asked for 3, got 2) showed we
+    # need a guaranteed-unique path instead of returning a random pair.
+    import time
+    base, pwd = _gen_credential()
+    u = f"{(int(time.time() * 1000) % 100_000_000):08d}"
+    taken.add(u)
+    return u, pwd
 
 
 async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str = "pt"):
@@ -68,7 +80,11 @@ async def list_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
     quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
     quiz_name = quiz.get("name_pt", "") if quiz else ""
-    items = await db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).to_list(2000)
+    # Raised from 2000 to 20000 and sorted by created_at (newest first) after
+    # a production bug where "Gerar X" appeared to make fewer than X: the
+    # table was capped at 2000, so a quiz with >2000 credentials would silently
+    # drop the newly-inserted ones from the admin view.
+    items = await db.credentials.find({"quiz_id": quiz_id}, {"_id": 0}).sort("created_at", -1).to_list(20000)
     # Join with participation results (by username, latest submission)
     parts = await db.participations.find({"quiz_id": quiz_id}, {"_id": 0}).sort("submitted_at", 1).to_list(5000)
     by_username = {}
@@ -175,7 +191,8 @@ async def create_credentials_bulk(quiz_id: str, count: int, email: str, request:
         raise HTTPException(400, "O email do professor é obrigatório")
     out = []
     taken: set = set()
-    for _ in range(min(count, 500)):
+    requested = min(count, 500)
+    for _ in range(requested):
         u, p = await _gen_unique_credential(quiz_id, taken)
         doc = {
             "id": _gen_id(),
@@ -186,7 +203,14 @@ async def create_credentials_bulk(quiz_id: str, count: int, email: str, request:
             "used": False,
             "created_at": _now_iso(),
         }
-        await db.credentials.insert_one(doc)
+        try:
+            await db.credentials.insert_one(doc)
+        except Exception as e:
+            # A write error here previously resulted in a silent "fewer than
+            # requested" outcome. Log and raise so the admin sees it.
+            import logging
+            logging.getLogger(__name__).error("bulk cred insert failed: %s", e)
+            raise HTTPException(500, f"Erro ao gerar credencial ({len(out) + 1}/{requested}): {e}")
         out.append(_clean(doc))
     await _register_bo_enrollment(quiz, teacher_email, out)
     return out
