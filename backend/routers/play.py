@@ -21,6 +21,10 @@ async def _participation_result_payload(part: dict, lang: str = "pt") -> dict:
         "nationality": part.get("nationality", ""),
         "timed_out": bool(part.get("timed_out")),
         "abandoned": bool(part.get("abandoned")),
+        # `not_played` = credential was committed (name/school entered) but
+        # the quiz never produced a final time. UI shows a "não concluído"
+        # message instead of a phantom 0.0s / rank 1.
+        "not_played": part.get("final_seconds") is None and not part.get("timed_out"),
         "final_seconds": None if part.get("timed_out") else part.get("final_seconds"),
         "ranking": ranking,
         "ranking_total": ranking_total,

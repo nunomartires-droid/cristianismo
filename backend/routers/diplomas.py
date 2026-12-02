@@ -15,14 +15,31 @@ from routers.settings import get_settings
 
 async def _ranking_and_score(part: dict) -> tuple[int, int, int]:
     """Return (correct_count, ranking_position, ranking_total) for a participation.
-    Completed participants rank by ascending final time; timed-out ones always rank last."""
+    Completed participants rank by ascending final time; timed-out AND
+    never-played (null final_seconds) ones always rank last so a stale pre-start
+    row doesn't show up as "fastest" (RCA 03/12/2026: incomplete row with
+    final_seconds=None was being coalesced to 0 and taking rank 1)."""
     quiz_id = part.get("quiz_id")
-    total = await db.participations.count_documents({"quiz_id": quiz_id, "abandoned": {"$ne": True}})
-    completed_total = await db.participations.count_documents({"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}})
+    # Only count rows that actually represent a played attempt (not abandoned
+    # and with a final time) in the denominator — that way "1/22" means
+    # "1 out of 22 who finished", never "1 out of 22 including never-played".
+    total = await db.participations.count_documents({
+        "quiz_id": quiz_id,
+        "abandoned": {"$ne": True},
+        "$or": [{"timed_out": True}, {"final_seconds": {"$ne": None}}],
+    })
+    completed_total = await db.participations.count_documents({
+        "quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
+        "final_seconds": {"$ne": None},
+    })
     if part.get("abandoned"):
         return int(part.get("correct_count", 0)), 0, total
     if part.get("timed_out"):
         return int(part.get("correct_count", 0)), completed_total + 1, total
+    # Never-played rows (pre-start placeholder, Ctrl+Shift+R race): no final
+    # time yet. Treat them as "last" so they don't inflate the ranking.
+    if part.get("final_seconds") is None:
+        return int(part.get("correct_count", 0)), max(total, 1), total
     final = float(part.get("final_seconds") or 0)
     better = await db.participations.count_documents(
         {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
