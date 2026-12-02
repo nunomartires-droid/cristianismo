@@ -214,8 +214,8 @@ export default function QuizPlay() {
           if (st.quiz_started) {
             // Mid-quiz hard reload: credential is burned for this attempt.
             toast.error(lang !== "en"
-              ? "Não é possível recomeçar. As credenciais já foram utilizadas."
-              : "You cannot restart. These credentials have already been used.");
+              ? "Saiu da página durante o jogo: a prova foi registada como DESISTÊNCIA. Não é possível recomeçar com estas credenciais."
+              : "You left the page during the game: this attempt was recorded as a WITHDRAWAL. You cannot restart with these credentials.", { duration: 12000 });
             sessionStorage.removeItem("participant_id");
             sessionStorage.removeItem("participant_name");
             navigate("/enroll");
@@ -391,8 +391,19 @@ export default function QuizPlay() {
         : "If you leave now, this attempt will be recorded as a withdrawal. Are you sure?";
       return e.returnValue;
     };
+    // Browser "back" can be intercepted, so show our own withdrawal modal there.
+    window.history.pushState({ quizGuard: true }, "");
+    const onPop = () => {
+      if (finishedRef.current) return;
+      window.history.pushState({ quizGuard: true }, "");
+      setShowExit(true);
+    };
     window.addEventListener("beforeunload", handler);
-    return () => window.removeEventListener("beforeunload", handler);
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("beforeunload", handler);
+      window.removeEventListener("popstate", onPop);
+    };
   }, [mode, phase, lang]);
 
   const onAnswer = (optIdx) => {
@@ -612,6 +623,13 @@ export default function QuizPlay() {
             <p className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-6" data-testid="quiz-exit-confirm-text">
               {L("quiz_exit_confirm") || (lang !== "en" ? "Tem a certeza que pretende desistir?" : "Are you sure you want to quit?")}
             </p>
+            {mode === "competition" && (
+              <p className="text-[#E63946] font-semibold mb-6 -mt-3" data-testid="quiz-exit-withdrawal-warning">
+                {lang !== "en"
+                  ? "Se sair agora, a prova será registada como desistência e não poderá voltar a jogar com estas credenciais."
+                  : "If you leave now, this attempt will be recorded as a withdrawal and you won't be able to play again with these credentials."}
+              </p>
+            )}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={() => setShowExit(false)}
@@ -629,6 +647,14 @@ export default function QuizPlay() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {mode === "competition" && phase === "playing" && !timeUp && (
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 bg-[#E63946]/90 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg pointer-events-none" data-testid="quiz-withdrawal-banner">
+          {lang !== "en"
+            ? "Não feche nem atualize a página — sair conta como desistência"
+            : "Do not close or refresh the page — leaving counts as a withdrawal"}
         </div>
       )}
 
