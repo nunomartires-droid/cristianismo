@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-02 — Contagem total real de credenciais (header X-Total-Count)
+- Antes: "X de Y" em `AdminCredentials` mostrava `displayed.length de items.length`, mas `items.length` era ≤ 2000 (teto da `.to_list`). Produção com 2457 credenciais aparentava ter "2000 de 2000".
+- Backend `GET /admin/quizzes/{quiz_id}/credentials` agora devolve **`X-Total-Count`** (count real via `count_documents`) no header; o body continua lista simples (zero breakage em todos os consumidores).
+- CORS: `expose_headers=["X-Total-Count"]` para o browser poder lê-lo.
+- `AdminCredentials.jsx` lê o header, mostra "`N de TOTAL`" e, quando a página está truncada, mostra um badge amarelo `⚠ N visíveis` com tooltip a explicar que a lista é limitada a 20k e que Exportar Excel/pesquisa dá acesso a todas.
+- Verificado: header presente (`x-total-count: 50`), UI mostra `50 de 50` em quiz de teste.
+- Chamada interna `list_credentials` em `admin_export_credentials` passa a passar `Response()` dummy.
+
+
+
 ## 2026-12-02 — Reset de credencial preserva dados do jogador
 - **Pedido**: ao fazer reset, apagar apenas o resultado, mantendo nome/escola/nacionalidade.
 - **`reset_credential`**: removido o `db.participants.delete_many`. Agora só limpa `participations` + `credentials.used=false`.

@@ -2,7 +2,7 @@
 import re
 import os
 import secrets as pysecrets
-from fastapi import Request, HTTPException
+from fastapi import Request, HTTPException, Response
 from pymongo.errors import DuplicateKeyError
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import class_credentials_email_html
@@ -145,10 +145,15 @@ async def _register_bo_enrollment(quiz: dict, email: str, creds: list, lang: str
 
 
 @api.get("/admin/quizzes/{quiz_id}/credentials")
-async def list_credentials(quiz_id: str, request: Request):
+async def list_credentials(quiz_id: str, request: Request, response: Response):
     await _ensure_admin(request)
     quiz = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
     quiz_name = quiz.get("name_pt", "") if quiz else ""
+    # Real total goes in the X-Total-Count header so the admin always sees
+    # the true count even if the page is capped. The response body remains
+    # a plain list to avoid breaking existing consumers.
+    total = await db.credentials.count_documents({"quiz_id": quiz_id})
+    response.headers["X-Total-Count"] = str(total)
     # Raised from 2000 to 20000 and sorted by created_at (newest first) after
     # a production bug where "Gerar X" appeared to make fewer than X: the
     # table was capped at 2000, so a quiz with >2000 credentials would silently

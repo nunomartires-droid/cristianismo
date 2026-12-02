@@ -1466,7 +1466,7 @@ async def admin_export_credentials(quiz_id: str, request: Request):
     await _ensure_admin(request)
     import io
     from openpyxl import Workbook
-    rows = await list_credentials(quiz_id, request)
+    rows = await list_credentials(quiz_id, request, Response())
     wb = Workbook()
     ws = wb.active
     ws.title = "Participantes"

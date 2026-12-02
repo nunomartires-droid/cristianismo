@@ -10,6 +10,7 @@ const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 export default function AdminCredentials() {
   const { quizId } = useParams();
   const [items, setItems] = useState([]);
+  const [total, setTotal] = useState(0);
   const [email, setEmail] = useState("");
   const [bulkEmail, setBulkEmail] = useState("");
   const [bulkCount, setBulkCount] = useState(10);
@@ -21,8 +22,13 @@ export default function AdminCredentials() {
   const [editSchool, setEditSchool] = useState("");
 
   const load = async () => {
-    const { data } = await api.get(`/admin/quizzes/${quizId}/credentials`);
-    setItems(data || []);
+    const resp = await api.get(`/admin/quizzes/${quizId}/credentials`);
+    const list = resp.data || [];
+    setItems(list);
+    // Read the real total from the X-Total-Count header; fall back to the
+    // returned list length when the header is missing (legacy backend).
+    const headerTotal = Number(resp.headers?.["x-total-count"] ?? NaN);
+    setTotal(Number.isFinite(headerTotal) ? headerTotal : list.length);
   };
   useEffect(() => { load(); }, [quizId]);
 
@@ -184,7 +190,18 @@ export default function AdminCredentials() {
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pesquisar por utilizador, nome, escola ou email..." className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="cred-search-input" />
         </div>
         <div className="flex gap-3 items-center">
-          <p className="text-sm text-[#0B1D3A]/60">{displayed.length} de {items.length}</p>
+          <p className="text-sm text-[#0B1D3A]/60" data-testid="cred-counter">
+            {displayed.length} de {total}
+            {total > items.length && (
+              <span
+                className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold"
+                title={`A tabela mostra as ${items.length} mais recentes de ${total}. Use a pesquisa ou o Excel para ver todas.`}
+                data-testid="cred-truncated-badge"
+              >
+                ⚠ {items.length} visíveis
+              </span>
+            )}
+          </p>
           {items.length > 0 && (
             <button onClick={exportExcel} className="text-xs px-3 py-1.5 rounded-md bg-[#2D9C5A] text-white hover:bg-[#258a4f] inline-flex items-center gap-1.5 font-semibold" data-testid="cred-export-btn">
               <Download size={14}/> Exportar Excel
