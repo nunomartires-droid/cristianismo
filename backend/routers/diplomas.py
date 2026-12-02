@@ -336,7 +336,7 @@ async def _teacher_v2_pdf_bytes(email: str, lang: str) -> tuple[bytes, list[dict
         [p for p in latest.values() if not p.get("timed_out") and p.get("final_seconds") is not None],
         key=lambda x: float(x.get("final_seconds") or 0),
     )
-    timed = [p for p in latest.values() if p.get("timed_out") or p.get("final_seconds") is None]
+    timed = [p for p in latest.values() if p.get("timed_out") and not p.get("abandoned")]
     ordered = completed + timed
     merged = fitz.open()
     meta: list[dict] = []

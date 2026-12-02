@@ -79,7 +79,11 @@ async def admin_results(quiz_id: str, request: Request):
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}, {"_id": 0}
     ).sort("submitted_at", 1).limit(5000).to_list(5000)
-    items = [_clean(d) for d in (completed + timed)]
+    # Withdrawals go last, by when they played; no position, time or diploma.
+    abandoned = await db.participations.find(
+        {"quiz_id": quiz_id, "abandoned": True, "quiz_started": True, "timed_out": {"$ne": True}}, {"_id": 0}
+    ).sort("quiz_started_at", 1).limit(5000).to_list(5000)
+    items = [_clean(d) for d in (completed + timed + abandoned)]
     for it in items:
         it["quiz_name_pt"] = qname_pt
         it["quiz_name_en"] = qname_en

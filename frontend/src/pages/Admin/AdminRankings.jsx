@@ -71,7 +71,7 @@ export default function AdminRankings() {
 
   const exportCSV = () => {
     const headers = ["pos", "nome", "escola", "nacionalidade", "final"];
-    const rows = results.map((r, i) => [i + 1, r.participant_name || "", r.school || "", countryName(r.nationality, "pt") || r.nationality || "", r.timed_out ? "Tempo esgotado" : r.final_seconds]);
+    const rows = results.map((r, i) => [r.abandoned ? "" : i + 1, r.participant_name || "", r.school || "", countryName(r.nationality, "pt") || r.nationality || "", r.abandoned ? "Desistência" : r.timed_out ? "Tempo esgotado" : r.final_seconds]);
     const csv = [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
@@ -150,11 +150,11 @@ export default function AdminRankings() {
                   const beyond = cutoff > 0 && i >= cutoff && enabled;
                   return (
                     <tr key={r.id} className={`border-t border-[#0B1D3A]/5 ${beyond ? "opacity-40" : ""}`} data-testid={`rankings-row-${i}`}>
-                      <td className="px-4 py-3 font-bold">{i + 1}</td>
+                      <td className="px-4 py-3 font-bold" data-testid={`rankings-pos-${i}`}>{r.abandoned ? "—" : i + 1}</td>
                       <td className="px-4 py-3" data-testid={`rankings-name-${i}`}>{r.participant_name || "—"}</td>
                       <td className="px-4 py-3">{r.school || "—"}</td>
                       <td className="px-4 py-3">{r.nationality ? <Flag code={r.nationality} showName /> : "—"}</td>
-                      <td className="px-4 py-3 text-right font-bold text-[#005F73]" data-testid={`rankings-time-${i}`}>{r.timed_out ? <span className="text-[#9CA3AF] font-semibold">Tempo esgotado</span> : fmt(r.final_seconds)}</td>
+                      <td className="px-4 py-3 text-right font-bold text-[#005F73]" data-testid={`rankings-time-${i}`}>{r.abandoned ? <span className="text-[#E63946] font-semibold">Desistência</span> : r.timed_out ? <span className="text-[#9CA3AF] font-semibold">Tempo esgotado</span> : fmt(r.final_seconds)}</td>
                       <td className="px-4 py-3 text-right"><button onClick={() => deleteOne(r.id)} className="text-red-600 hover:text-red-700" title="Eliminar resultado" data-testid={`rankings-delete-${i}`}><Trash2 size={14} /></button></td>
                     </tr>
                   );

@@ -349,6 +349,8 @@ async def render_participation_pdf(part: dict, lang: str = "pt", force: bool = F
         lang = "pt"
     if not force and not await diplomas_enabled():
         raise HTTPException(404, "Diplomas desativados")
+    if part.get("abandoned") or (part.get("final_seconds") is None and not part.get("timed_out")):
+        raise HTTPException(404, "Sem diploma: desistência ou prova não concluída")
     part_id = part.get("id") or ""
     version = await _cfg_version()
     # Cache hit: serve the stored PDF bytes in <10 ms.
