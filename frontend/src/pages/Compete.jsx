@@ -288,7 +288,7 @@ export default function Compete() {
                 : tr("Estas credenciais já foram utilizadas. Aqui está o teu resultado:", "These credentials have already been used. Here is your result:")}
             </p>
 
-            <div className="grid grid-cols-2 gap-3 mb-6">
+            <div className={`grid gap-3 mb-6 ${result.diplomas_available ? "grid-cols-2" : "grid-cols-1 max-w-xs mx-auto"}`}>
               <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
                 <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Clock size={13}/> {tr("Tempo final", "Final time")}</p>
                 <p className="font-fredoka text-2xl font-bold text-[#005F73] mt-1" data-testid="compete-result-time">
@@ -298,12 +298,19 @@ export default function Compete() {
                     : fmt(result.final_seconds)}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
-                <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Award size={13}/> {tr("Classificação", "Ranking")}</p>
-                <p className="font-fredoka text-2xl font-bold text-[#FF6B6B] mt-1" data-testid="compete-result-ranking">
-                  {result.abandoned || result.not_played ? "—" : <>{result.ranking}{result.ranking_total ? <span className="text-base text-[#0B1D3A]/50"> / {result.ranking_total}</span> : null}</>}
-                </p>
-              </div>
+              {/* Classification tile is hidden while diplomas are embargoed: the
+                  admin releases diplomas only after the contest closes, so
+                  showing a provisional rank before that would leak partial
+                  standings. Also hidden for withdrawal / not-played rows where
+                  a rank doesn't make sense. */}
+              {result.diplomas_available && !result.abandoned && !result.not_played && (
+                <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
+                  <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Award size={13}/> {tr("Classificação", "Ranking")}</p>
+                  <p className="font-fredoka text-2xl font-bold text-[#FF6B6B] mt-1" data-testid="compete-result-ranking">
+                    {result.ranking}{result.ranking_total ? <span className="text-base text-[#0B1D3A]/50"> / {result.ranking_total}</span> : null}
+                  </p>
+                </div>
+              )}
             </div>
 
             {result.abandoned ? (
