@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-02 — Reset de credencial preserva dados do jogador
+- **Pedido**: ao fazer reset, apagar apenas o resultado, mantendo nome/escola/nacionalidade.
+- **`reset_credential`**: removido o `db.participants.delete_many`. Agora só limpa `participations` + `credentials.used=false`.
+- **`/play/compete/start`**: deixa de bloquear quando existe `participants` sem `participations` (post-reset). Se houver participante prévio, é **reutilizado** (mesmo `participant_id`); campos atualizados a partir do body quando não vazios.
+- **`/play/compete/login`**: devolve `prior_participant` (name/school/nationality) quando há participante mas sem resultado, para prefill no frontend.
+- **`Compete.jsx`**: no `doLogin`, prefill de nome/escola/nacionalidade a partir de `prior_participant` quando existe.
+- **E2E verificado**: reset mantém participant (João Teste/Escola X/pt), login seguinte devolve prior_participant, replay reutiliza o mesmo participant_id.
+
+
+
 ## 2026-12-02 — Inscrições: credenciais sempre geradas + auto-cura
 - **Bug**: `POST /api/enrollment/submit` usava `insert_many(ordered=False)`; uma única colisão de username (DuplicateKey) ou falha de escrita aborta tudo com HTTP 500 e o doc de inscrição nunca é criado — professor vê erro, credenciais ficam órfãs, inscrição perdida.
 - **Fix em `backend/routers/credentials.py`**: novo helper `_ensure_credentials_for_enrollment()` — idempotente, per-doc insert com retry em `DuplicateKeyError`, nunca lança. Conta existentes e só preenche o que falta.

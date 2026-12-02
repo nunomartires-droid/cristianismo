@@ -73,6 +73,13 @@ export default function Compete() {
         setResult(data.result);
         setStep(3);
       } else {
+        // Prefill name/school/nationality from a prior attempt (admin reset)
+        // so the student doesn't need to retype on replay.
+        if (data.prior_participant) {
+          if (data.prior_participant.name) setName(data.prior_participant.name);
+          if (data.prior_participant.school) setSchool(data.prior_participant.school);
+          if (data.prior_participant.nationality) setNationality(data.prior_participant.nationality);
+        }
         setStep(2);
       }
     } catch (err) {

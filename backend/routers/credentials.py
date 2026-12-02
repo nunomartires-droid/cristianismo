@@ -321,20 +321,20 @@ async def delete_all_credentials(quiz_id: str, request: Request):
 
 @api.post("/admin/credentials/{cred_id}/reset")
 async def reset_credential(cred_id: str, request: Request):
-    """Reset a credential's attempt: deletes the participation record(s) and
-    marks the credential as unused so the student can log in and retry.
-    Useful when a student entered name/school but never actually began the
-    quiz (shows up as 'Desistência' in older records)."""
+    """Reset a credential's attempt: deletes the participation record(s)
+    (i.e., the result) so the student can log in and play again — but
+    keeps the participant row intact so the student's name, school and
+    nationality are preserved. On replay, `/play/compete/start` reuses
+    the existing participant."""
     await _ensure_admin(request)
     cred = await db.credentials.find_one({"id": cred_id})
     if not cred:
         raise HTTPException(404, "Credencial não encontrada")
     # Drop every participation record tied to this credential (by username+quiz).
+    # NOTE: we deliberately do NOT delete the matching `participants` row(s) —
+    # the admin wants the student's name/school/nationality preserved so they
+    # survive a reset+replay cycle.
     del_res = await db.participations.delete_many(
-        {"quiz_id": cred["quiz_id"], "username": cred["username"]},
-    )
-    # Also drop the participant row(s) so a fresh start is possible.
-    await db.participants.delete_many(
         {"quiz_id": cred["quiz_id"], "username": cred["username"]},
     )
     await db.credentials.update_one(

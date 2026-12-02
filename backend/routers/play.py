@@ -66,6 +66,20 @@ async def compete_login(body: CompeteLogin, request: Request):
     }
     if existing:
         resp["result"] = await _participation_result_payload(existing, body.lang)
+    else:
+        # No active result — but a participant row might still exist from a
+        # previous attempt that admin reset. Return it so the client can
+        # prefill name/school/nationality for a smoother replay.
+        prior = await db.participants.find_one(
+            {"quiz_id": cred["quiz_id"], "username": body.username},
+            {"_id": 0, "name": 1, "school": 1, "nationality": 1},
+        )
+        if prior:
+            resp["prior_participant"] = {
+                "name": prior.get("name", ""),
+                "school": prior.get("school", ""),
+                "nationality": prior.get("nationality", ""),
+            }
     return resp
 
 
@@ -85,26 +99,43 @@ async def compete_start(body: StartCompetition, request: Request):
     # (hard reload, tab closed, network drop) burns the credential — only
     # an admin "Reset Account" clears it. This prevents the Ctrl+Shift+R
     # replay cheat.
+    # NOTE: a lingering `participants` row alone does NOT block — admin reset
+    # keeps it so the student's name/school/nationality survive a replay.
     existing = await db.participations.find_one({"quiz_id": body.quiz_id, "username": body.username})
-    started = await db.participants.find_one({"quiz_id": body.quiz_id, "username": body.username})
-    if existing or started:
+    if existing:
         raise HTTPException(409, "Estas credenciais já foram utilizadas")
-    participant_id = _gen_id()
     nationality = (body.nationality or "").strip().lower()
     now = _now_iso()
     name = body.name.strip()
     school = body.school.strip()
-    await db.participants.insert_one({
-        "id": participant_id,
-        "credential_id": cred["id"],
-        "quiz_id": body.quiz_id,
-        "name": name,
-        "school": school,
-        "nationality": nationality,
-        "email": cred.get("email", ""),
-        "username": body.username,
-        "started_at": now,
-    })
+    # Reuse an existing participant row if present (post-reset replay). This
+    # preserves the historical linkage and lets the student correct any
+    # typo via the body. If no participant exists, create one.
+    prior = await db.participants.find_one({"quiz_id": body.quiz_id, "username": body.username})
+    if prior:
+        participant_id = prior["id"]
+        await db.participants.update_one(
+            {"id": participant_id},
+            {"$set": {
+                "name": name or prior.get("name", ""),
+                "school": school or prior.get("school", ""),
+                "nationality": nationality or prior.get("nationality", ""),
+                "started_at": now,
+            }},
+        )
+    else:
+        participant_id = _gen_id()
+        await db.participants.insert_one({
+            "id": participant_id,
+            "credential_id": cred["id"],
+            "quiz_id": body.quiz_id,
+            "name": name,
+            "school": school,
+            "nationality": nationality,
+            "email": cred.get("email", ""),
+            "username": body.username,
+            "started_at": now,
+        })
     # Record the participation up-front with `abandoned=False, quiz_started=False`.
     # The record locks the credential (can't be reused). The `abandoned` flag only
     # flips to True once the student actually begins the quiz (POST /play/compete/begin
