@@ -73,7 +73,8 @@ async def admin_results(quiz_id: str, request: Request):
     # Admin results screen: cap at 5000 per section (10000 total). Beyond that
     # use the CSV export endpoint.
     completed = await db.participations.find(
-        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True}}, {"_id": 0}
+        {"quiz_id": quiz_id, "timed_out": {"$ne": True}, "abandoned": {"$ne": True},
+         "final_seconds": {"$ne": None}}, {"_id": 0}
     ).sort("final_seconds", 1).limit(5000).to_list(5000)
     timed = await db.participations.find(
         {"quiz_id": quiz_id, "timed_out": True}, {"_id": 0}

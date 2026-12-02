@@ -55,6 +55,11 @@ async def compete_login(body: CompeteLogin, request: Request):
         {"quiz_id": cred["quiz_id"], "username": body.username},
         sort=[("submitted_at", -1)]
     )
+    # Legacy placeholder (old flow created it before the quiz began): never
+    # started, no result -> the credential is still free.
+    if existing and not existing.get("quiz_started") and existing.get("final_seconds") is None \
+            and not existing.get("timed_out"):
+        existing = None
     resp = {
         "ok": True,
         "credential_id": cred["id"],
@@ -210,7 +215,15 @@ async def compete_begin(body: CompeteBegin, request: Request):
         if not existing.get("quiz_started"):
             await db.participations.update_one(
                 {"id": existing["id"]},
-                {"$set": {"abandoned": True, "quiz_started": True, "quiz_started_at": now}},
+                {"$set": {"abandoned": True, "quiz_started": True, "quiz_started_at": now,
+                          "participant_id": body.participant_id,
+                          "participant_name": participant.get("name", ""),
+                          "school": participant.get("school", ""),
+                          "nationality": (participant.get("nationality") or "").lower(),
+                          "submitted_at": now}},
+            )
+            await db.credentials.update_one(
+                {"quiz_id": quiz_id, "username": username}, {"$set": {"used": True}}
             )
         return {"ok": True, "resumed": True}
     cred = await db.credentials.find_one({"quiz_id": quiz_id, "username": username})
