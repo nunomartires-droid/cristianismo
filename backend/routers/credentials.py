@@ -350,6 +350,44 @@ async def reset_credential(cred_id: str, request: Request):
 
 
 
+@api.post("/admin/participations/release-not-started")
+async def release_not_started(request: Request):
+    """One-shot sweep for production: legacy /compete/start used to create a
+    participation and lock the credential immediately. Students who filled
+    the name/school form and then closed the browser BEFORE actually
+    starting the quiz ended up with a never-played participation and a
+    burned credential — exactly the "rato / EBR" bug report.
+
+    This endpoint deletes every such ghost participation (quiz_started=False
+    AND no submission data) and unlocks the matching credential. Participant
+    rows are preserved so the student can log in and see their name/school
+    prefilled.
+    """
+    await _ensure_admin(request)
+    # Find candidate ghost participations: no quiz start, no answers, no time.
+    ghosts = await db.participations.find({
+        "$and": [
+            {"$or": [{"quiz_started": False}, {"quiz_started": {"$exists": False}}]},
+            {"final_seconds": None},
+            {"correct_count": 0},
+            {"wrong_attempts": 0},
+            {"timed_out": {"$ne": True}},
+        ]
+    }, {"_id": 0, "id": 1, "quiz_id": 1, "username": 1}).to_list(50000)
+    released: list[dict] = []
+    for g in ghosts:
+        qid = g.get("quiz_id"); uname = g.get("username")
+        if not qid or not uname:
+            continue
+        await db.participations.delete_one({"id": g["id"]})
+        await db.credentials.update_one(
+            {"quiz_id": qid, "username": uname},
+            {"$set": {"used": False}, "$unset": {"nationality": ""}},
+        )
+        released.append({"quiz_id": qid, "username": uname})
+    return {"ok": True, "released": len(released), "details": released[:50]}
+
+
 @api.post("/admin/participations/repair-non-started")
 async def repair_non_started(request: Request):
     """One-shot fix for the legacy behaviour where entering name+school in the

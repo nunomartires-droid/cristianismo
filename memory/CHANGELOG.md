@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-02 — Lock da credencial movido de /compete/start para /compete/begin
+- **Bug reportado**: Aluno "rato / EBR" preencheu o formulário e fechou o browser ANTES de clicar em "Começar Quiz". Credencial ficou queimada e tinha de pedir reset ao professor.
+- **Causa**: `/compete/start` (chamado imediatamente ao submeter o nome/escola) inseria `participations` row e marcava `credentials.used=True`. O `participants` row sozinho bastava para bloquear.
+- **Correção no `/compete/start`**: deixa de criar participation e de marcar credencial usada; apenas cria/atualiza o `participants` row. Bloqueio acontece só se já existir uma participation (= quiz foi mesmo iniciado).
+- **Correção no `/compete/begin`**: passa a ser o verdadeiro momento de queima — cria a `participations` row e marca `credentials.used=True`. Idempotente: segunda chamada apenas refresca `quiz_started=True` (sem duplicar).
+- **`/compete/status`**: olha primeiro para `participants` (não `participations`). Retorna `exists=True` quando o aluno começou o registo mas ainda não iniciou o quiz — QuizPlay deixa de o bounce incorretamente.
+- **Endpoint de limpeza**: `POST /admin/participations/release-not-started` — varre todas as ghost participations (`quiz_started=False`, sem submissão, sem respostas) e liberta as credenciais. Admin button adicionado em Inscrições: "Libertar não iniciadas" (azul-escuro, ícone RotateCcw).
+- **E2E 4 cenários verificados**:
+  - A: start sem begin → credencial LIVRE, re-login prefill name
+  - B: begin → credencial LOCKED, participation criada
+  - C: segundo begin → idempotente (resumed=True), sem duplicar
+  - D: admin reset + replay → mesmo participant_id
+
+
+
 ## 2026-12-02 — Contagem total real de credenciais (header X-Total-Count)
 - Antes: "X de Y" em `AdminCredentials` mostrava `displayed.length de items.length`, mas `items.length` era ≤ 2000 (teto da `.to_list`). Produção com 2457 credenciais aparentava ter "2000 de 2000".
 - Backend `GET /admin/quizzes/{quiz_id}/credentials` agora devolve **`X-Total-Count`** (count real via `count_documents`) no header; o body continua lista simples (zero breakage em todos os consumidores).

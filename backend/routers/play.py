@@ -92,15 +92,12 @@ async def compete_start(body: StartCompetition, request: Request):
     cred = await db.credentials.find_one(query)
     if not cred:
         raise HTTPException(401, "Credenciais inválidas")
-    # Single-use: ANY existing participation record for this credential
-    # locks it, even if the quiz hasn't actually started. Rationale: the
-    # moment the student submits their name/school and clicks "Começar
-    # Quiz", they committed to this attempt. Any interruption after that
-    # (hard reload, tab closed, network drop) burns the credential — only
-    # an admin "Reset Account" clears it. This prevents the Ctrl+Shift+R
-    # replay cheat.
-    # NOTE: a lingering `participants` row alone does NOT block — admin reset
-    # keeps it so the student's name/school/nationality survive a replay.
+    # Block ONLY if a real participation exists — i.e., the student already
+    # clicked "Começar Quiz" and the countdown advanced them into
+    # /compete/begin. A `participants` row by itself does NOT block: a
+    # student who filled the name/school form and then closed the browser
+    # before actually starting the quiz must be able to log in again and
+    # keep using the credential.
     existing = await db.participations.find_one({"quiz_id": body.quiz_id, "username": body.username})
     if existing:
         raise HTTPException(409, "Estas credenciais já foram utilizadas")
@@ -108,9 +105,9 @@ async def compete_start(body: StartCompetition, request: Request):
     now = _now_iso()
     name = body.name.strip()
     school = body.school.strip()
-    # Reuse an existing participant row if present (post-reset replay). This
-    # preserves the historical linkage and lets the student correct any
-    # typo via the body. If no participant exists, create one.
+    # Create or reuse the participant row (admin reset keeps it too). No
+    # participation record and no credential lock happen here — those move
+    # to /compete/begin.
     prior = await db.participants.find_one({"quiz_id": body.quiz_id, "username": body.username})
     if prior:
         participant_id = prior["id"]
@@ -136,36 +133,6 @@ async def compete_start(body: StartCompetition, request: Request):
             "username": body.username,
             "started_at": now,
         })
-    # Record the participation up-front with `abandoned=False, quiz_started=False`.
-    # The record locks the credential (can't be reused). The `abandoned` flag only
-    # flips to True once the student actually begins the quiz (POST /play/compete/begin
-    # after countdown), so students who log in and register their name but never
-    # start aren't wrongly shown as "Desistência". On submit this record is
-    # updated with the real result.
-    await db.participations.insert_one({
-        "id": _gen_id(),
-        "quiz_id": body.quiz_id,
-        "participant_id": participant_id,
-        "participant_name": name,
-        "school": school,
-        "nationality": nationality,
-        "email": cred.get("email", ""),
-        "username": body.username,
-        "resolution_seconds": None,
-        "penalty_seconds": None,
-        "wrong_attempts": 0,
-        "correct_count": 0,
-        "final_seconds": None,
-        "timed_out": False,
-        "abandoned": False,
-        "quiz_started": False,
-        "started_at": now,
-        "submitted_at": now,
-    })
-    await db.credentials.update_one(
-        {"id": cred["id"]},
-        {"$set": {"nationality": nationality, "used": True}},
-    )
     return {"participant_id": participant_id}
 
 
@@ -221,16 +188,59 @@ class CompeteBegin(BaseModel):
 
 @api.post("/play/compete/begin")
 async def compete_begin(body: CompeteBegin, request: Request):
-    """Mark the participation as actually started: from now on, leaving without
-    submitting counts as a withdrawal ("Desistência"). Called by the frontend
-    the moment the countdown ends and the timer starts ticking."""
+    """Student has finished the countdown — the quiz is now actively running.
+    THIS is the moment the credential becomes burned: we insert the
+    participation row and flip `credentials.used=True`. Any interruption
+    from this point counts as a withdrawal (Desistência).
+
+    Idempotent: a mid-quiz hard reload lands here again and just re-affirms
+    the state (no duplicate participation created).
+    """
     await rate_limit(request, key="play-begin", limit=30, window=60)
+    participant = await db.participants.find_one({"id": body.participant_id})
+    if not participant:
+        raise HTTPException(404, "Participante não encontrado")
+    quiz_id = participant["quiz_id"]
+    username = participant.get("username", "")
     now = _now_iso()
-    r = await db.participations.update_one(
-        {"participant_id": body.participant_id, "quiz_started": {"$ne": True}},
-        {"$set": {"abandoned": True, "quiz_started": True, "quiz_started_at": now}},
-    )
-    return {"ok": True, "updated": r.modified_count}
+    existing = await db.participations.find_one({"quiz_id": quiz_id, "username": username})
+    if existing:
+        # Mid-quiz reload path: keep state coherent, don't create duplicates.
+        if not existing.get("quiz_started"):
+            await db.participations.update_one(
+                {"id": existing["id"]},
+                {"$set": {"abandoned": True, "quiz_started": True, "quiz_started_at": now}},
+            )
+        return {"ok": True, "resumed": True}
+    cred = await db.credentials.find_one({"quiz_id": quiz_id, "username": username})
+    nationality = (participant.get("nationality") or "").lower()
+    await db.participations.insert_one({
+        "id": _gen_id(),
+        "quiz_id": quiz_id,
+        "participant_id": body.participant_id,
+        "participant_name": participant.get("name", ""),
+        "school": participant.get("school", ""),
+        "nationality": nationality,
+        "email": participant.get("email", "") or (cred or {}).get("email", ""),
+        "username": username,
+        "resolution_seconds": None,
+        "penalty_seconds": None,
+        "wrong_attempts": 0,
+        "correct_count": 0,
+        "final_seconds": None,
+        "timed_out": False,
+        "abandoned": True,  # stays True until /play/submit
+        "quiz_started": True,
+        "started_at": now,
+        "quiz_started_at": now,
+        "submitted_at": now,
+    })
+    if cred:
+        await db.credentials.update_one(
+            {"id": cred["id"]},
+            {"$set": {"nationality": nationality, "used": True}},
+        )
+    return {"ok": True, "resumed": False}
 
 
 @api.get("/play/compete/status/{participant_id}")
@@ -238,21 +248,23 @@ async def compete_status(participant_id: str):
     """Return the lifecycle state of a competition participation.
 
     Used by QuizPlay on mount: if the user hits Ctrl+Shift+R mid-quiz and
-    lands back on /play/competition/:id, we check here. If the quiz has
-    already started (quiz_started=True) they are NOT allowed to replay from
-    the first question — the frontend bounces them to /enroll which then
-    shows "credenciais já utilizadas". If a result exists, we bounce them
-    to /complete to see their result instead of starting over.
+    lands back on /play/competition/:id, we check here.
+    - No participant row at all → the session is bogus; bounce to /enroll.
+    - Participant row but no participation → form was filled but quiz not
+      yet started (countdown not completed). Allow continuation.
+    - Participation with quiz_started=True → credential burned; no replay.
+    - Participation with final_seconds set → already submitted; show result.
     """
-    p = await db.participations.find_one({"participant_id": participant_id})
-    if not p:
+    participant = await db.participants.find_one({"id": participant_id})
+    if not participant:
         return {"exists": False}
+    p = await db.participations.find_one({"participant_id": participant_id})
     return {
         "exists": True,
-        "quiz_started": bool(p.get("quiz_started")),
-        "has_result": p.get("final_seconds") is not None,
-        "timed_out": bool(p.get("timed_out")),
-        "abandoned": bool(p.get("abandoned")),
+        "quiz_started": bool(p and p.get("quiz_started")),
+        "has_result": bool(p and p.get("final_seconds") is not None),
+        "timed_out": bool(p and p.get("timed_out")),
+        "abandoned": bool(p and p.get("abandoned")),
     }
 
 

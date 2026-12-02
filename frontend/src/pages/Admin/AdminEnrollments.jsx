@@ -175,6 +175,23 @@ export default function AdminEnrollments() {
     } catch (err) { toast.error(err.response?.data?.detail || "Erro"); }
   };
 
+  const releaseNotStarted = async () => {
+    if (!window.confirm(
+      "Libertar credenciais que foram ‘iniciadas’ mas em que o jogo nunca começou?\n\n" +
+      "Isto afeta alunos que preencheram nome/escola mas fecharam o browser antes do countdown."
+    )) return;
+    toast.message("A libertar...");
+    try {
+      const { data } = await api.post("/admin/participations/release-not-started");
+      if (data.released > 0) {
+        toast.success(`${data.released} credencial(ais) libertada(s)`);
+      } else {
+        toast.success("Nenhuma credencial estava neste estado");
+      }
+      load();
+    } catch (err) { toast.error(err.response?.data?.detail || "Erro"); }
+  };
+
   const removeEnrollment = async (id) => {
     if (!window.confirm("Eliminar esta inscrição, as credenciais e pagamentos associados?")) return;
     await api.delete(`/admin/enrollments/${id}`);
@@ -296,6 +313,11 @@ export default function AdminEnrollments() {
             className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500 text-white font-semibold text-sm hover:bg-amber-600"
             title="Gera credenciais em falta em todas as inscrições">
             <AlertTriangle size={15} /> Reparar credenciais
+          </button>
+          <button onClick={releaseNotStarted} data-testid="enroll-release-notstarted-btn"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#005F73] text-white font-semibold text-sm hover:bg-[#003847]"
+            title="Liberta credenciais marcadas como usadas mas em que o jogo nunca começou">
+            <RotateCcw size={15} /> Libertar não iniciadas
           </button>
           <button onClick={exportExcel} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#2D9C5A] text-white font-semibold text-sm" data-testid="enroll-export-btn"><FileSpreadsheet size={15} /> Exportar Excel</button>
           <button onClick={() => setShowCfg((v) => !v)} className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-[#0B1D3A]/15 text-[#0B1D3A] font-semibold text-sm" data-testid="toggle-pay-config">
