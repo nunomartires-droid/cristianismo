@@ -1,0 +1,28 @@
+{
+  "summary": "Frontend-only test of the competition withdrawal warnings (QuizPlay.jsx), using P1 Concurso (cf381c2a...) and 4 TEST credentials created through POST /api/admin/credentials. All 5 requested flows PASS on desktop at 1920x1080, and the banner and Back-button modal also work on mobile at 390x844. (1) Banner quiz-withdrawal-banner is hidden on the intro and during the 3-2-1 countdown. It shows during play with the text 'Não feche nem atualize a página — sair conta como desistência'. (2) Pressing Back keeps the URL on /play/competition/:id and opens quiz-exit-modal with quiz-exit-withdrawal-warning. Continuar closes the modal and the timer keeps running. Back opens the modal again, including when Back is pressed while the modal is open. Desistir goes to /. (3) Reloading mid-quiz shows the native beforeunload dialog, then redirects to /enroll with the toast 'Saiu da página durante o jogo: a prova foi registada como DESISTÊNCIA...'. Logging in again shows compete-result-abandoned. (4) Regression: reloading and pressing Back on the intro, before the countdown, shows no beforeunload prompt and does not lock the credential. Logging in again shows the info form with the name prefilled, and the quiz can be played through to /complete. (5) Training mode (/play/training/:id) shows no banner, Back leaves normally, reload shows no beforeunload, and the sidebar exit modal has no withdrawal warning.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Mid-quiz reload redirect target", "issues": ["After a reload the student lands on /enroll, which is the TEACHER class-enrollment page ('Inscrever a Minha Turma — Este formulário apenas deve ser preenchido por professores'). The same happens when pressing Back from / after clicking Desistir. /compete, the student login page, would be a better target: logging in there shows the 'desistência' result view."]},
+      {"screen": "Mobile 390px quiz play", "issues": ["The withdrawal banner wraps to 3 lines, about 195px wide and 60px tall, at the bottom. It does not block clicks (pointer-events-none), but on longer or scrolling questions it may cover the last answer option. Consider letting it span the full width (e.g. left-3 right-3), or reserving bottom padding while it shows."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: send students to /compete instead of /enroll after a mid-quiz reload (QuizPlay.jsx checkLoadFresh and the !pid branch)",
+    "Optional: make the withdrawal banner wider on mobile, or add bottom padding so it cannot cover answers"
+  ],
+  "critical_code_review_comments": [
+    "The beforeunload/popstate effect depends on [mode, phase, lang]. Changing the language mid-quiz re-runs it and pushes another guard history entry each time. Harmless, but the extra entries pile up.",
+    "finishedRef is not a dependency. After the quiz finishes, the guard entry stays in history, so Back from /complete reloads QuizPlay, which then sends the user back to /complete. Works, but costs one extra hop.",
+    "Desistir uses navigate('/') and leaves the participation as abandoned=true, which is correct. There is no explicit call to mark the withdrawal; the server relies on abandoned staying true until /play/submit. OK."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "100%"},
+  "seed_data_creation": "Created 4 TEST credentials for quiz cf381c2a (email test_withdrawal@example.com). Each one also auto-created a backoffice enrollment and tried to send an email to that example.com address. All 4 credentials and enrollments were deleted through the admin DELETE endpoints, which also delete the linked participations. Leftover: 4 participants rows named 'TEST_Aluno A/B/M' with school TEST_Escola for that quiz. There is no API to delete them, so they need manual cleanup.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "There are no training quizzes. To test training mode, open /play/training/<competitionQuizId>. On /compete the username and password inputs are readonly until clicked (anti-autofill), so use click + keyboard.type, not fill. The terms checkbox is data-testid compete-terms-input. Create a credential with POST /api/admin/credentials {quiz_id,email}, using the admin cookie from /api/auth/login. Each call creates a backoffice enrollment; delete it with DELETE /api/admin/enrollments/{id}."
+}

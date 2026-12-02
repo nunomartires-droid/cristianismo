@@ -196,14 +196,14 @@ export default function QuizPlay() {
         if (!pid) {
           // No participant context (fresh tab / cleared storage). The user
           // can't be in a legitimate quiz without having gone through /enroll.
-          navigate("/enroll");
+          navigate("/compete");
           return;
         }
         try {
           const { data: st } = await api.get(`/play/compete/status/${pid}`);
           if (!active) return;
           if (!st?.exists) {
-            navigate("/enroll");
+            navigate("/compete");
             return;
           }
           if (st.has_result || st.timed_out) {
@@ -218,7 +218,7 @@ export default function QuizPlay() {
               : "You left the page during the game: this attempt was recorded as a WITHDRAWAL. You cannot restart with these credentials.", { duration: 12000 });
             sessionStorage.removeItem("participant_id");
             sessionStorage.removeItem("participant_name");
-            navigate("/enroll");
+            navigate("/compete");
             return;
           }
         } catch {
