@@ -489,12 +489,12 @@ export default function QuizPlay() {
   }
 
   return (
-    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-[#FDFBF7] flex flex-col" data-testid="quiz-play-page">
+    <div className={`min-h-screen lg:h-screen lg:overflow-hidden bg-[#FDFBF7] flex flex-col ${mode === "competition" ? "pb-20 lg:pb-12" : ""}`} data-testid="quiz-play-page">
       <div className="flex-1 min-h-0 w-full max-w-[1700px] mx-auto px-4 md:px-6 py-4 lg:py-6 grid grid-cols-1 quiz-play-grid gap-4 lg:gap-6 items-start lg:items-stretch"
         style={{ "--quiz-cols": `${colL}fr ${colC}fr ${colR}fr` }}>
 
         {/* LEFT (area 1): timer + question counter + exit */}
-        <aside className={`flex flex-row lg:flex-col items-stretch lg:items-start justify-between gap-2 lg:gap-7 min-w-0 w-full ${sideVCenter ? "lg:justify-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
+        <aside className={`flex flex-row lg:flex-col items-stretch lg:items-start justify-between gap-2 lg:gap-7 min-w-0 w-full lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0 ${sideVCenter ? "lg:justify-center quiz-safe-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
           {quizTitle && (
             <div className="hidden lg:block w-full mb-1" data-testid="quiz-title-sidebar">
               <div className="font-fredoka font-bold text-[#0B1D3A] leading-tight text-sm xl:text-base break-words">
@@ -580,7 +580,9 @@ export default function QuizPlay() {
         </div>
 
         {/* RIGHT (area 3): question text + answer options (vertical) */}
-        <div className={`w-full min-w-0 lg:h-full lg:overflow-y-auto lg:flex lg:flex-col ${sideVCenter ? "lg:justify-center" : ""}`} data-testid="quiz-answer-col">
+        <div className="w-full min-w-0 lg:h-full lg:overflow-y-auto lg:flex lg:flex-col" data-testid="quiz-answer-col">
+          {/* Auto margins centre vertically without clipping the top when the text overflows. */}
+          <div className={sideVCenter ? "lg:my-auto" : ""}>
           <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 lg:mb-6 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
             {questionText}
           </h2>
@@ -612,6 +614,7 @@ export default function QuizPlay() {
                   </button>
                 );
               })}
+          </div>
           </div>
         </div>
       </div>
@@ -651,7 +654,7 @@ export default function QuizPlay() {
       )}
 
       {mode === "competition" && phase === "playing" && !timeUp && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 inline-flex items-center gap-2 bg-[#E63946]/90 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg pointer-events-none" data-testid="quiz-withdrawal-banner">
+        <div className="fixed bottom-3 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 z-20 flex justify-center text-center items-center gap-2 bg-[#E63946]/90 text-white px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-lg pointer-events-none" data-testid="quiz-withdrawal-banner">
           {lang !== "en"
             ? "Não feche nem atualize a página — sair conta como desistência"
             : "Do not close or refresh the page — leaving counts as a withdrawal"}

@@ -198,3 +198,7 @@ body {
 @media (max-width: 1023px) {
   .laptop-mobile-tight { margin-bottom: -5rem; }
 }
+
+@media (min-width: 1024px) {
+  .quiz-safe-center { justify-content: safe center; }
+}
