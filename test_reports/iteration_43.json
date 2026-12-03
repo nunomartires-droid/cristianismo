@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the 'Segunda Vida' (second_life) feature end to end in the browser and through the API. Everything requested passed. Admin > Quizzes: the type select offers 'Segunda Vida', a quiz created through the UI shows type 'Segunda Vida', and only Concurso rows have Credenciais/Resultados links. Credenciais page: the name button (cred-name-btn) opens second-life-dialog; the select lists only Segunda Vida quizzes; Confirmar is disabled until a quiz is chosen; confirming shows a toast; the row then shows the cred-second-life badge and the result is cleared. Student flow: logged in at /compete, played P1 Concurso and pressed Desistir; after the assignment, logged in again and name, school and nationality (pt) were prefilled. Start went to /play/competition/<ZZ SV Teste id> and showed that quiz's own question (TEST_SV 2+2?). After finishing, logging in again shows the result view: final time 2.6s, ranking 1/2 and the diploma button. Diploma info/PDF uses the original quiz name 'P1 Concurso'. Admin Classificações for P1 shows the student once, with the rankings-second-life badge. Clicking the name shows second-life-history (previous attempt: Desistência, current result 2.6s). Assigning again from Classificações shows the confirm prompt and toast, and the row is removed (2 -> 1 participants). The public ranking API has no second_life field. /results and /train do not list Segunda Vida quizzes. Backend regression pytest: 3/3 passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "DELETE /api/admin/quizzes/{id}", "issue": "Deleting a Segunda Vida quiz does not clear credentials.second_life_quiz_id that point to it. A student with a pending second life would log in, get play_quiz_id of a deleted quiz and hit a 404 or empty quiz. Either block deletion while a second life is pending or unset the field and show a warning."},
+      {"endpoint": "GET /api/quizzes (no type param)", "issue": "Returns second_life quizzes too. The frontend always passes type=training|competition, so the UI does not leak them, but the public API does. Exclude type=second_life when no type is given."},
+      {"endpoint": "POST /api/play/submit (fallback branch)", "issue": "If /compete/begin never ran, the fallback inserts the participation with quiz_id=body.quiz_id, which is the Segunda Vida quiz id, not the original competition. Edge case only; consider mapping through the credential's original quiz_id."},
+      {"endpoint": "DELETE /api/admin/credentials/{id}", "issue": "The cascade removes participations but leaves participants and the new participations_archive rows orphaned."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "SecondLifeDialog", "issues": ["Segunda Vida quizzes with 0 questions (or inactive ones, shown as '(inativo)') can still be assigned. Consider showing the question count and blocking or warning on empty quizzes."]},
+      {"screen": "Compete step 2 vs QuizPlay", "issues": ["The info form says 'Concurso: P1 Concurso', but the quiz sidebar shows the Segunda Vida quiz name ('ZZ SV Teste'). This is a small inconsistency; consider showing the original competition name in the play sidebar for second-life plays."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_second_life_iter43.py", "/app/backend/tests/sl_setup.py", "/app/test_reports/pytest/pytest_iter43.xml"],
+  "action_items": [
+    "(Optional) Handle deleting a Segunda Vida quiz that is referenced by credentials with a pending second life",
+    "(Optional) Exclude second_life quizzes from GET /api/quizzes when no type param is given",
+    "(Optional) Warn or block assigning a Segunda Vida quiz that has 0 questions"
+  ],
+  "critical_code_review_comments": [
+    "assign_second_life does archive inserts and deletes without a transaction. A failure partway leaves the state partly changed, which is acceptable for an admin-only action.",
+    "compete_login is still not scoped by quiz_id (pre-existing): a username shared across quizzes resolves to the first match.",
+    "QuizPlay.jsx (763 lines) and credentials.py (~490 lines) are getting large; consider splitting QuizPlay."
+  ],
+  "updated_files": ["/app/backend/tests/test_second_life_iter43.py", "/app/backend/tests/sl_setup.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Added one question 'TEST_SV 2+2?' (correct = option B '4') to the 'ZZ SV Teste' Segunda Vida quiz and kept it so the quiz stays playable. All test credentials were deleted, along with their orphan participants and archive rows for P1 Concurso: 99887711 (created by me), the main agent's t@t.pt credential 78724221 ('Vida T') as requested, and the pytest ones. The UI-created 'TEST_SV UI Quiz' was deleted. P1 Concurso now has 0 results and 1 credential (04327880, prof@escola.pt).",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "P1 Concurso id cf381c2a-787f-42b5-8952-f6e8feb84edb (question 1+1?, answer index 1). ZZ SV Teste id 058c5679-6c95-4cbd-a7b7-84e0e655479d (question TEST_SV 2+2?, answer index 1). Credentials must be an 8-digit username and a 4-digit password. On /compete, tick the terms with '[data-testid=compete-terms] input[type=checkbox]' (clicking the label hits the links). The diploma button triggers a download, not a new tab. Run pytest with -p no:xdist -o addopts=''."
+}

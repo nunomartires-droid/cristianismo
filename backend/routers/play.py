@@ -331,6 +331,10 @@ async def submit_result(body: SubmitResult, request: Request):
     if body.participant_id:
         p = await db.participants.find_one({"id": body.participant_id})
         if p:
+            doc["quiz_id"] = p.get("quiz_id") or body.quiz_id
+            if doc["quiz_id"] != body.quiz_id:
+                doc["played_quiz_id"] = body.quiz_id
+                doc["second_life"] = True
             doc["participant_name"] = p["name"]
             doc["school"] = p.get("school", "")
             doc["nationality"] = p.get("nationality", "")
@@ -339,7 +343,7 @@ async def submit_result(body: SubmitResult, request: Request):
     await db.participations.insert_one(doc)
     if doc.get("username"):
         await db.credentials.update_one(
-            {"quiz_id": body.quiz_id, "username": doc["username"]}, {"$set": {"used": True}}
+            {"quiz_id": doc["quiz_id"], "username": doc["username"]}, {"$set": {"used": True}}
         )
     return _clean(doc)
 

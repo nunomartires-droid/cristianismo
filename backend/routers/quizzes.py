@@ -56,6 +56,9 @@ async def admin_update_quiz(quiz_id: str, body: QuizUpdate, request: Request):
 @api.delete("/admin/quizzes/{quiz_id}")
 async def admin_delete_quiz(quiz_id: str, request: Request):
     await _ensure_admin(request)
+    pending = await db.credentials.count_documents({"second_life_quiz_id": quiz_id, "used": {"$ne": True}})
+    if pending:
+        raise HTTPException(400, f"Este quiz Segunda Vida está atribuído a {pending} aluno(s) que ainda não jogaram. Atribua outro quiz antes de eliminar.")
     await db.quizzes.delete_one({"id": quiz_id})
     await db.credentials.delete_many({"quiz_id": quiz_id})
     await db.participations.delete_many({"quiz_id": quiz_id})

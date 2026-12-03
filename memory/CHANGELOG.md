@@ -300,3 +300,9 @@ RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvatio
 - Diplomas/ranking visibility now follows only Admin > Diplomas "Diplomas ativos" (v2 cfg.enabled) via diplomas_enabled(); cached PDFs no longer bypass the toggle; prerender/teacher bulk use force=True internally.
 - Credentials list falls back to participants for name/school/nationality after reset.
 - Quiz withdrawal banner + back-button modal + desistência toast.
+
+## 2026-12-03 Segunda Vida
+- New quiz type second_life. POST /api/admin/second-life/assign archives participations to participations_archive, frees credential, sets credentials.second_life_quiz_id + second_life_history. GET /api/admin/second-life/history.
+- Login returns play_quiz_id; begin stores played_quiz_id/second_life; result recorded under original competition quiz_id.
+- Admin: SecondLifeDialog from Classificações + Credenciais name click; 2ª vida badge (admin only). Deleting a second_life quiz blocked while pending assignments exist.
+- Quiz page: question column no longer clips top (my-auto / safe center).
