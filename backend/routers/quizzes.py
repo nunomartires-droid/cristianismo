@@ -8,8 +8,7 @@ from models import QuizCreate, QuizUpdate
 @api.get("/quizzes")
 async def list_quizzes(type: Optional[str] = None, only_active: bool = True):
     q = {}
-    if type:
-        q["type"] = type
+    q["type"] = type if type else {"$ne": "second_life"}
     if only_active:
         q["active"] = True
     items = await db.quizzes.find(q, {"_id": 0}).sort("order", 1).to_list(500)

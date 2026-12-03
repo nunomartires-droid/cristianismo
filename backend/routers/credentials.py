@@ -323,9 +323,10 @@ async def delete_credential(cred_id: str, request: Request):
     await db.credentials.delete_one({"id": cred_id})
     # Cascade: remove this student's results (participations)
     if cred and cred.get("username"):
-        await db.participations.delete_many(
-            {"quiz_id": cred.get("quiz_id"), "username": cred["username"]}
-        )
+        who = {"quiz_id": cred.get("quiz_id"), "username": cred["username"]}
+        await db.participations.delete_many(who)
+        await db.participants.delete_many(who)
+        await db.participations_archive.delete_many(who)
     return {"ok": True}
 
 
@@ -335,6 +336,8 @@ async def delete_all_credentials(quiz_id: str, request: Request):
     await db.credentials.delete_many({"quiz_id": quiz_id})
     # Cascade: remove competition results tied to credentials of this quiz
     await db.participations.delete_many({"quiz_id": quiz_id, "username": {"$exists": True, "$ne": ""}})
+    await db.participants.delete_many({"quiz_id": quiz_id, "username": {"$exists": True, "$ne": ""}})
+    await db.participations_archive.delete_many({"quiz_id": quiz_id})
     return {"ok": True}
 
 

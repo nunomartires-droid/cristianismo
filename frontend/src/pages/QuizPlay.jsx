@@ -242,11 +242,18 @@ export default function QuizPlay() {
           preloadImages(qs);
           const qtype = ["competition", "second_life"].includes(quizRes.data?.type) ? "competition" : "training";
           setQuizType(qtype);
-          setQuizNames({
-            pt: quizRes.data?.name_pt || "",
-            br: quizRes.data?.name_br || "",
-            en: quizRes.data?.name_en || "",
+          // Segunda Vida: the sidebar shows the ORIGINAL contest name.
+          const setNames = (src) => setQuizNames({
+            pt: src?.name_pt || "",
+            br: src?.name_br || "",
+            en: src?.name_en || "",
           });
+          const origId = sessionStorage.getItem("competition_quiz_id");
+          if (quizRes.data?.type === "second_life" && origId && origId !== quizId) {
+            api.get(`/quizzes/${origId}`).then((r) => active && setNames(r.data)).catch(() => {});
+          } else {
+            setNames(quizRes.data);
+          }
           const needPw = qtype === "competition"
             ? settings.teacher_pw_competition_required
             : settings.teacher_pw_training_required;

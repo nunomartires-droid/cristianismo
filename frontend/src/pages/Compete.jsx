@@ -102,6 +102,7 @@ export default function Compete() {
       const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, password, name, school, nationality });
       sessionStorage.setItem("participant_id", data.participant_id);
       sessionStorage.setItem("participant_name", name);
+      sessionStorage.setItem("competition_quiz_id", quizId);
       navigate(`/play/competition/${playQuizId || quizId}`);
     } catch (err) {
       const status = err.response?.status;
