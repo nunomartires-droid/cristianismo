@@ -240,7 +240,7 @@ export default function QuizPlay() {
           const qs = qRes.data || [];
           setQuestions(qs);
           preloadImages(qs);
-          const qtype = quizRes.data?.type === "competition" ? "competition" : "training";
+          const qtype = ["competition", "second_life"].includes(quizRes.data?.type) ? "competition" : "training";
           setQuizType(qtype);
           setQuizNames({
             pt: quizRes.data?.name_pt || "",

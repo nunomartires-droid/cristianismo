@@ -69,6 +69,9 @@ async def compete_login(body: CompeteLogin, request: Request):
         "quiz_name_en": quiz.get("name_en", "") if quiz else "",
         "quiz_name_br": quiz.get("name_br", "") if quiz else "",
         "already_used": bool(existing),
+        # Segunda Vida: play a different quiz, result counts for the original one.
+        "play_quiz_id": cred.get("second_life_quiz_id") or cred["quiz_id"],
+        "second_life": bool(cred.get("second_life_quiz_id")),
     }
     if existing:
         resp["result"] = await _participation_result_payload(existing, body.lang)
@@ -245,6 +248,8 @@ async def compete_begin(body: CompeteBegin, request: Request):
         "timed_out": False,
         "abandoned": True,  # stays True until /play/submit
         "quiz_started": True,
+        "played_quiz_id": (cred or {}).get("second_life_quiz_id") or quiz_id,
+        "second_life": bool((cred or {}).get("second_life_quiz_id")),
         "started_at": now,
         "quiz_started_at": now,
         "submitted_at": now,
@@ -312,7 +317,7 @@ async def submit_result(body: SubmitResult, request: Request):
             await db.participations.update_one({"id": existing["id"]}, {"$set": fields})
             if fields.get("username"):
                 await db.credentials.update_one(
-                    {"quiz_id": body.quiz_id, "username": fields["username"]}, {"$set": {"used": True}}
+                    {"quiz_id": existing["quiz_id"], "username": fields["username"]}, {"$set": {"used": True}}
                 )
             return _clean({**existing, **fields})
     # Training (or no provisional record): insert a fresh result.

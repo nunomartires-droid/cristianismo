@@ -75,6 +75,7 @@ export default function AdminQuizzes() {
             <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-type-select">
               <option value="training">Treino</option>
               <option value="competition">Concurso</option>
+              <option value="second_life">Segunda Vida</option>
             </select>
           </label>
           <label className="text-xs font-semibold text-[#0B1D3A]/70">Tempo total (s)
@@ -172,7 +173,7 @@ export default function AdminQuizzes() {
             {quizzes.map((q) => (
               <tr key={q.id} className="border-t border-[#0B1D3A]/5" data-testid={`quiz-row-${q.id}`}>
                 <td className="px-4 py-3 font-medium text-[#0B1D3A]">{q.name_pt} <span className="text-[#0B1D3A]/40">/ {q.name_en}</span></td>
-                <td className="px-4 py-3">{q.type === "training" ? "Treino" : "Concurso"}</td>
+                <td className="px-4 py-3">{q.type === "training" ? "Treino" : q.type === "second_life" ? "Segunda Vida" : "Concurso"}</td>
                 <td className="px-4 py-3">{q.global_time_seconds ?? 300}s</td>
                 <td className="px-4 py-3">{q.penalty_seconds ?? 90}s</td>
                 <td className="px-4 py-3">{q.active ? "✓" : "✗"}</td>

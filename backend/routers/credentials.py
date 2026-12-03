@@ -3,6 +3,7 @@ import re
 import os
 import secrets as pysecrets
 from fastapi import Request, HTTPException, Response
+from pydantic import BaseModel
 from pymongo.errors import DuplicateKeyError
 from core import api, db, _ensure_admin, _gen_id, _now_iso, _clean, _send_email, logger
 from email_service import class_credentials_email_html
@@ -197,6 +198,7 @@ async def list_credentials(quiz_id: str, request: Request, response: Response):
             d["result_wrong"] = p.get("wrong_attempts", 0)
             d["result_correct"] = p.get("correct_count", 0)
             d["result_ranking"] = rank_by_pid.get(p.get("id"))
+            d["result_second_life"] = bool(p.get("second_life"))
         person = person_by_username.get(d.get("username"))
         if person:
             d["result_name"] = d.get("result_name") or person.get("name", "")
@@ -360,6 +362,71 @@ async def reset_credential(cred_id: str, request: Request):
     )
     return {"ok": True, "cleared_participations": del_res.deleted_count}
 
+
+
+class SecondLifeAssign(BaseModel):
+    quiz_id: str
+    username: str
+    second_life_quiz_id: str
+
+
+@api.post("/admin/second-life/assign")
+async def assign_second_life(body: SecondLifeAssign, request: Request):
+    """Give a participant a new attempt on a "Segunda Vida" quiz. The original
+    attempt is archived (audit), the credential is freed, and the next result
+    is recorded under the ORIGINAL competition quiz."""
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": body.username})
+    if not cred:
+        raise HTTPException(404, "Credencial não encontrada")
+    sl = await db.quizzes.find_one({"id": body.second_life_quiz_id, "type": "second_life"}, {"_id": 0})
+    if not sl:
+        raise HTTPException(400, "Quiz Segunda Vida inválido")
+    now = _now_iso()
+    parts = await db.participations.find(
+        {"quiz_id": body.quiz_id, "username": body.username}, {"_id": 0}
+    ).to_list(50)
+    previous = []
+    for p in parts:
+        await db.participations_archive.insert_one({
+            **p, "archived_at": now, "archived_reason": "second_life",
+            "second_life_quiz_id": body.second_life_quiz_id,
+        })
+        previous.append({
+            "participation_id": p.get("id"),
+            "played_quiz_id": p.get("played_quiz_id") or p.get("quiz_id"),
+            "status": "abandoned" if p.get("abandoned") else "timed_out" if p.get("timed_out")
+                      else "completed" if p.get("final_seconds") is not None else "not_played",
+            "final_seconds": p.get("final_seconds"),
+        })
+    await db.participations.delete_many({"quiz_id": body.quiz_id, "username": body.username})
+    entry = {
+        "second_life_quiz_id": sl["id"],
+        "second_life_quiz_name": sl.get("name_pt", ""),
+        "assigned_at": now,
+        "previous": previous,
+    }
+    await db.credentials.update_one(
+        {"id": cred["id"]},
+        {"$set": {"used": False, "second_life_quiz_id": sl["id"], "second_life_quiz_name": sl.get("name_pt", "")},
+         "$push": {"second_life_history": entry}},
+    )
+    return {"ok": True, "archived": len(previous)}
+
+
+@api.get("/admin/second-life/history")
+async def second_life_history(quiz_id: str, username: str, request: Request):
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"quiz_id": quiz_id, "username": username}, {"_id": 0})
+    if not cred:
+        raise HTTPException(404, "Credencial não encontrada")
+    current = await db.participations.find_one({"quiz_id": quiz_id, "username": username}, {"_id": 0})
+    return {
+        "second_life_quiz_id": cred.get("second_life_quiz_id"),
+        "second_life_quiz_name": cred.get("second_life_quiz_name"),
+        "history": cred.get("second_life_history", []),
+        "current": _clean(current) if current else None,
+    }
 
 
 @api.post("/admin/participations/release-not-started")

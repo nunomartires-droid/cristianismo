@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Trophy, Eye, EyeOff, Save, Trash2, Download } from "lucide-react";
 import Flag from "../../components/Flag";
 import { countryName } from "../../lib/countries";
+import SecondLifeDialog, { SecondLifeBadge } from "../../components/admin/SecondLifeDialog";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -12,6 +13,7 @@ export default function AdminRankings() {
   const [quizId, setQuizId] = useState("");
   const [quiz, setQuiz] = useState(null);
   const [results, setResults] = useState([]);
+  const [slTarget, setSlTarget] = useState(null);
   const [topN, setTopN] = useState(10);
   const [savingTop, setSavingTop] = useState(false);
 
@@ -151,7 +153,12 @@ export default function AdminRankings() {
                   return (
                     <tr key={r.id} className={`border-t border-[#0B1D3A]/5 ${beyond ? "opacity-40" : ""}`} data-testid={`rankings-row-${i}`}>
                       <td className="px-4 py-3 font-bold" data-testid={`rankings-pos-${i}`}>{r.abandoned ? "—" : i + 1}</td>
-                      <td className="px-4 py-3" data-testid={`rankings-name-${i}`}>{r.participant_name || "—"}</td>
+                      <td className="px-4 py-3" data-testid={`rankings-name-${i}`}>
+                        {r.username
+                          ? <button onClick={() => setSlTarget({ quizId, username: r.username, name: r.participant_name })} className="text-left underline decoration-dotted hover:text-[#7C3AED]" title="Atribuir Segunda Vida" data-testid={`rankings-name-btn-${i}`}>{r.participant_name || "—"}</button>
+                          : (r.participant_name || "—")}
+                        {r.second_life && <SecondLifeBadge testId={`rankings-second-life-${i}`} />}
+                      </td>
                       <td className="px-4 py-3">{r.school || "—"}</td>
                       <td className="px-4 py-3">{r.nationality ? <Flag code={r.nationality} showName /> : "—"}</td>
                       <td className="px-4 py-3 text-right font-bold text-[#005F73]" data-testid={`rankings-time-${i}`}>{r.abandoned ? <span className="text-[#E63946] font-semibold">Desistência</span> : r.timed_out ? <span className="text-[#9CA3AF] font-semibold">Tempo esgotado</span> : fmt(r.final_seconds)}</td>
@@ -168,6 +175,7 @@ export default function AdminRankings() {
           </div>
         </>
       )}
+      <SecondLifeDialog target={slTarget} onClose={() => setSlTarget(null)} onDone={() => refreshResults(quizId)} />
     </div>
   );
 }

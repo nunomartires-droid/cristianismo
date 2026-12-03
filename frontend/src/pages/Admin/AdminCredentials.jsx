@@ -4,12 +4,14 @@ import api from "../../lib/api";
 import { toast } from "sonner";
 import { Plus, Trash2, ArrowLeft, Mail, Search, Download, ChevronUp, ChevronDown, Pencil, Save, X, RotateCcw } from "lucide-react";
 import Flag from "../../components/Flag";
+import SecondLifeDialog, { SecondLifeBadge } from "../../components/admin/SecondLifeDialog";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
 export default function AdminCredentials() {
   const { quizId } = useParams();
   const [items, setItems] = useState([]);
+  const [slTarget, setSlTarget] = useState(null);
   const [total, setTotal] = useState(0);
   const [email, setEmail] = useState("");
   const [bulkEmail, setBulkEmail] = useState("");
@@ -243,7 +245,10 @@ export default function AdminCredentials() {
                 <td className="px-4 py-3">
                   {editId === c.id
                     ? <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-32 px-2 py-1 rounded border border-[#005F73]/40" data-testid={`cred-edit-name-${c.id}`} />
-                    : (c.result_name || "—")}
+                    : (c.used || c.result_name)
+                      ? <button onClick={() => setSlTarget({ quizId, username: c.username, name: c.result_name })} className="text-left font-medium text-[#0B1D3A] underline decoration-dotted hover:text-[#7C3AED]" title="Atribuir Segunda Vida" data-testid={`cred-name-btn-${c.id}`}>{c.result_name || "—"}</button>
+                      : "—"}
+                  {c.second_life_quiz_id && editId !== c.id && <span title={`Segunda Vida: ${c.second_life_quiz_name || ""}`}><SecondLifeBadge testId={`cred-second-life-${c.id}`} /></span>}
                 </td>
                 <td className="px-4 py-3">
                   {editId === c.id
@@ -282,6 +287,7 @@ export default function AdminCredentials() {
           </tbody>
         </table>
       </div>
+      <SecondLifeDialog target={slTarget} onClose={() => setSlTarget(null)} onDone={load} />
     </div>
   );
 }

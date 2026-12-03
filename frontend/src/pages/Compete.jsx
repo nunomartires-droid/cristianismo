@@ -18,6 +18,7 @@ export default function Compete() {
   const backendUrl = process.env.REACT_APP_BACKEND_URL;
   const [quizId, setQuizId] = useState("");
   const [quizName, setQuizName] = useState("");
+  const [playQuizId, setPlayQuizId] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -68,6 +69,7 @@ export default function Compete() {
     try {
       const { data } = await api.post("/play/compete/login", { username, password, lang });
       setQuizId(data.quiz_id);
+      setPlayQuizId(data.play_quiz_id || data.quiz_id);
       setQuizName(lang === "en" ? data.quiz_name_en : (data.quiz_name_br || data.quiz_name_pt));
       if (data.already_used && data.result) {
         setResult(data.result);
@@ -100,7 +102,7 @@ export default function Compete() {
       const { data } = await api.post("/play/compete/start", { quiz_id: quizId, username, password, name, school, nationality });
       sessionStorage.setItem("participant_id", data.participant_id);
       sessionStorage.setItem("participant_name", name);
-      navigate(`/play/competition/${quizId}`);
+      navigate(`/play/competition/${playQuizId || quizId}`);
     } catch (err) {
       const status = err.response?.status;
       if (status === 409) {
