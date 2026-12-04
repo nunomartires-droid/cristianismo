@@ -34,7 +34,7 @@ export default function SecondLifeDialog({ target, onClose, onDone }) {
     setBusy(true);
     try {
       await api.post("/admin/second-life/assign", { quiz_id: target.quizId, username: target.username, second_life_quiz_id: selected });
-      toast.success("Segunda Vida atribuída. As credenciais estão livres.");
+      toast.success("Segunda Vida atribuída. As credenciais estão livres e o professor recebe um email.");
       onDone?.(); onClose();
     } catch (e) { toast.error(e.response?.data?.detail || "Erro ao atribuir"); }
     finally { setBusy(false); }

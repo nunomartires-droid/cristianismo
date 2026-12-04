@@ -12,7 +12,7 @@ text version.
 """
 import html as _html
 
-TEMPLATE_KEYS = ["enrollment_confirmation", "credential_single", "class_credentials"]
+TEMPLATE_KEYS = ["enrollment_confirmation", "credential_single", "class_credentials", "second_life_retake"]
 
 # Human-friendly labels + the variables available for each template (for the admin UI).
 TEMPLATE_META = {
@@ -34,6 +34,11 @@ TEMPLATE_META = {
         "label_pt": "Credenciais da turma (lista)",
         "label_en": "Class credentials (list)",
         "variables": ["{teacher_name}", "{class_name}", "{quiz_name}", "{code}", "{credentials_table}", "{site_url}"],
+    },
+    "second_life_retake": {
+        "label_pt": "Segunda Vida (repetição da prova)",
+        "label_en": "Second life (test retake)",
+        "variables": ["{students_list}", "{quiz_name}", "{site_url}"],
     },
 }
 
@@ -102,6 +107,35 @@ DEFAULTS = {
             "{credentials_table}\n\n"
             "Each student opens {site_url} and chooses \"I'm a student and want to compete\".\n\n"
             "Good luck and have fun! 🎄"
+        ),
+    },
+    "second_life_retake": {
+        "pt_subject": "NATALMÁTICO :: REPETIÇÃO DA PROVA",
+        "pt_body": (
+            "Estimado Professor,\n"
+            "os alunos indicados abaixo não obtiveram uma classificação e deverão repetir a prova. "
+            "A ausência de classificação poderá estar relacionada com a saída do site antes da conclusão "
+            "da prova ou com um problema técnico. Por favor informe os alunos de que não devem fechar a "
+            "página nem sair do site durante a realização da prova. Só deverão sair do site após a "
+            "conclusão da prova.\n\n"
+            "{students_list}\n\n"
+            "Para repetir a prova, os alunos deverão utilizar as mesmas credenciais de acesso utilizadas "
+            "na primeira tentativa.\n\n"
+            "Com os melhores cumprimentos,\n"
+            "A Equipa NATALMÁTICO"
+        ),
+        "en_subject": "X-MATHS :: TEST RETAKE",
+        "en_body": (
+            "The students listed below did not receive a grade and will need to retake the test. "
+            "The absence of a grade may be due to leaving the website before completing the test or to "
+            "a technical issue. Please inform students that they must not close the page or leave the "
+            "website while taking the test. They should only leave the website once the test has been "
+            "completed.\n\n"
+            "{students_list}\n\n"
+            "To retake the test, students must use the same login credentials they used during their "
+            "first attempt.\n\n"
+            "Kind regards,\n"
+            "The X-Maths Team"
         ),
     },
 }

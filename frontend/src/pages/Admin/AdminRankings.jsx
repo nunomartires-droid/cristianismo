@@ -5,6 +5,9 @@ import { Trophy, Eye, EyeOff, Save, Trash2, Download } from "lucide-react";
 import Flag from "../../components/Flag";
 import { countryName } from "../../lib/countries";
 import SecondLifeDialog, { SecondLifeBadge } from "../../components/admin/SecondLifeDialog";
+import BulkSecondLifeDialog from "../../components/admin/BulkSecondLifeDialog";
+import RetakeEmailEditor from "../../components/admin/RetakeEmailEditor";
+import { HeartPulse } from "lucide-react";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
@@ -14,6 +17,7 @@ export default function AdminRankings() {
   const [quiz, setQuiz] = useState(null);
   const [results, setResults] = useState([]);
   const [slTarget, setSlTarget] = useState(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const [topN, setTopN] = useState(10);
   const [savingTop, setSavingTop] = useState(false);
 
@@ -83,6 +87,7 @@ export default function AdminRankings() {
   };
 
   const enabled = quiz?.ranking_enabled !== false;
+  const abandonedRows = results.filter((r) => r.abandoned && r.username);
   const cutoff = parseInt(topN, 10) || 0;
 
   return (
@@ -124,6 +129,8 @@ export default function AdminRankings() {
             </div>
           </div>
 
+          <RetakeEmailEditor />
+
           <div className={`rounded-lg px-4 py-2.5 mb-4 text-sm font-semibold ${enabled ? "bg-[#2D9C5A]/10 text-[#2D9C5A]" : "bg-[#E63946]/10 text-[#E63946]"}`} data-testid="rankings-status">
             {enabled
               ? (cutoff > 0 ? `Público: mostra os primeiros ${cutoff} participantes.` : "Público: mostra todos os participantes.")
@@ -132,7 +139,10 @@ export default function AdminRankings() {
 
           <div className="flex items-center justify-between gap-2 mb-3">
             <span className="text-sm text-[#0B1D3A]/60" data-testid="rankings-count">{results.length} participante(s)</span>
+            <div className="flex items-center gap-2">
+            <button onClick={() => setBulkOpen(true)} disabled={abandonedRows.length === 0} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#7C3AED] text-white text-sm font-semibold disabled:opacity-40" data-testid="rankings-bulk-second-life"><HeartPulse size={14} /> Segunda vida em massa ({abandonedRows.length})</button>
             <button onClick={exportCSV} disabled={results.length === 0} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0B1D3A] text-white text-sm font-semibold disabled:opacity-40" data-testid="rankings-export-csv"><Download size={14} /> Exportar CSV</button>
+            </div>
           </div>
 
           <div className="rounded-2xl bg-white border border-[#0B1D3A]/5 overflow-x-auto">
@@ -175,6 +185,7 @@ export default function AdminRankings() {
           </div>
         </>
       )}
+      <BulkSecondLifeDialog open={bulkOpen} quizId={quizId} rows={abandonedRows} onClose={() => setBulkOpen(false)} onDone={() => refreshResults(quizId)} />
       <SecondLifeDialog target={slTarget} onClose={() => setSlTarget(null)} onDone={() => refreshResults(quizId)} />
     </div>
   );

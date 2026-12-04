@@ -1,5 +1,6 @@
 """Competition credentials: generation, bulk, listing, deletion."""
 import re
+import asyncio
 import os
 import secrets as pysecrets
 from fastapi import Request, HTTPException, Response
@@ -373,27 +374,26 @@ class SecondLifeAssign(BaseModel):
     second_life_quiz_id: str
 
 
-@api.post("/admin/second-life/assign")
-async def assign_second_life(body: SecondLifeAssign, request: Request):
-    """Give a participant a new attempt on a "Segunda Vida" quiz. The original
-    attempt is archived (audit), the credential is freed, and the next result
-    is recorded under the ORIGINAL competition quiz."""
-    await _ensure_admin(request)
-    cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": body.username})
-    if not cred:
-        raise HTTPException(404, "Credencial não encontrada")
-    sl = await db.quizzes.find_one({"id": body.second_life_quiz_id, "type": "second_life"}, {"_id": 0})
+async def _get_second_life_quiz(quiz_id: str) -> dict:
+    sl = await db.quizzes.find_one({"id": quiz_id, "type": "second_life"}, {"_id": 0})
     if not sl:
         raise HTTPException(400, "Quiz Segunda Vida inválido")
+    return sl
+
+
+async def _assign_one(cred: dict, sl: dict) -> str:
+    """Archive the attempt, free the credential, point it to the second-life
+    quiz. Returns the student's name (for the teacher email)."""
     now = _now_iso()
+    quiz_id = cred["quiz_id"]
     parts = await db.participations.find(
-        {"quiz_id": body.quiz_id, "username": body.username}, {"_id": 0}
+        {"quiz_id": quiz_id, "username": cred["username"]}, {"_id": 0}
     ).to_list(50)
     previous = []
     for p in parts:
         await db.participations_archive.insert_one({
             **p, "archived_at": now, "archived_reason": "second_life",
-            "second_life_quiz_id": body.second_life_quiz_id,
+            "second_life_quiz_id": sl["id"],
         })
         previous.append({
             "participation_id": p.get("id"),
@@ -402,7 +402,7 @@ async def assign_second_life(body: SecondLifeAssign, request: Request):
                       else "completed" if p.get("final_seconds") is not None else "not_played",
             "final_seconds": p.get("final_seconds"),
         })
-    await db.participations.delete_many({"quiz_id": body.quiz_id, "username": body.username})
+    await db.participations.delete_many({"quiz_id": quiz_id, "username": cred["username"]})
     entry = {
         "second_life_quiz_id": sl["id"],
         "second_life_quiz_name": sl.get("name_pt", ""),
@@ -414,7 +414,105 @@ async def assign_second_life(body: SecondLifeAssign, request: Request):
         {"$set": {"used": False, "second_life_quiz_id": sl["id"], "second_life_quiz_name": sl.get("name_pt", "")},
          "$push": {"second_life_history": entry}},
     )
-    return {"ok": True, "archived": len(previous)}
+    person = await db.participants.find_one({"quiz_id": quiz_id, "username": cred["username"]}, {"_id": 0, "name": 1})
+    return (person or {}).get("name") or (parts[0].get("participant_name") if parts else "") or ""
+
+
+async def _cred_lang(cred: dict) -> str:
+    lang = (cred.get("lang") or "").lower()
+    if cred.get("enrollment_id"):
+        enr = await db.enrollments.find_one({"id": cred["enrollment_id"]}, {"_id": 0, "lang": 1})
+        lang = ((enr or {}).get("lang") or lang).lower()
+    return "en" if lang == "en" else ("br" if lang == "br" else "pt")
+
+
+async def _send_retake_emails(quiz: dict, students: list):
+    """students: [(cred, name)]. One email per (teacher email, language)."""
+    import html as _h
+    from routers.email_templates import get_template
+    from email_templates_defs import render_subject, render_text, render_html, brand_for
+    site_url = os.environ.get("SITE_URL", "")
+    groups = {}
+    for cred, name in students:
+        if not cred.get("email"):
+            continue
+        lang = await _cred_lang(cred)
+        groups.setdefault((cred["email"].strip().lower(), lang), []).append((cred, name))
+    sent = 0
+    for (email, lang), rows in groups.items():
+        en = lang == "en"
+        u_lbl, p_lbl, n_lbl = ("Username", "Password", "Student") if en else ("Utilizador", "Palavra-passe", "Aluno")
+        text_rows = "\n".join(f"- {n or '—'} · {u_lbl}: {c['username']} · {p_lbl}: {c.get('password', '')}" for c, n in rows)
+        th = 'style="padding:8px 12px;text-align:left"'
+        td = 'style="padding:8px 12px;border-bottom:1px solid #eee"'
+        tdm = 'style="padding:8px 12px;border-bottom:1px solid #eee;font-family:monospace"'
+        table = (
+            '<table style="width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;margin:6px 0">'
+            f'<thead><tr style="background:#0B1D3A;color:#FFD93D"><th {th}>{n_lbl}</th><th {th}>{u_lbl}</th><th {th}>{p_lbl}</th></tr></thead><tbody>'
+            + "".join(f'<tr><td {td}>{_h.escape(n or "—")}</td><td {tdm}>{_h.escape(c["username"])}</td><td {tdm}>{_h.escape(c.get("password", ""))}</td></tr>' for c, n in rows)
+            + "</tbody></table>"
+        )
+        tmpl = await get_template("second_life_retake", lang)
+        qname = (quiz.get("name_en") if en else quiz.get("name_pt")) or quiz.get("name_pt", "")
+        scalars = {"quiz_name": qname, "site_url": site_url}
+        subject = render_subject(tmpl["subject"], scalars)
+        html = render_html(tmpl["body"], scalars, {"students_list": table}, brand_for(lang))
+        text = render_text(tmpl["body"], scalars, {"students_list": text_rows})
+        if await _send_email(email, subject, html, text, lang=lang, context="second_life_retake"):
+            sent += 1
+    return sent
+
+
+def _bg_retake_emails(quiz: dict, students: list):
+    async def run():
+        try:
+            n = await _send_retake_emails(quiz, students)
+            logger.info("Second-life retake emails sent: %s", n)
+        except Exception as e:
+            logger.error("Second-life retake emails failed: %s", e)
+    asyncio.create_task(run())
+
+
+@api.post("/admin/second-life/assign")
+async def assign_second_life(body: SecondLifeAssign, request: Request):
+    """Give a participant a new attempt on a "Segunda Vida" quiz. The original
+    attempt is archived (audit), the credential is freed, and the next result
+    is recorded under the ORIGINAL competition quiz. Emails the teacher."""
+    await _ensure_admin(request)
+    cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": body.username}, {"_id": 0})
+    if not cred:
+        raise HTTPException(404, "Credencial não encontrada")
+    sl = await _get_second_life_quiz(body.second_life_quiz_id)
+    name = await _assign_one(cred, sl)
+    quiz = await db.quizzes.find_one({"id": body.quiz_id}, {"_id": 0}) or {}
+    _bg_retake_emails(quiz, [(cred, name)])
+    return {"ok": True, "email": bool(cred.get("email"))}
+
+
+class SecondLifeBulk(BaseModel):
+    quiz_id: str
+    second_life_quiz_id: str
+    usernames: list[str]
+
+
+@api.post("/admin/second-life/assign-bulk")
+async def assign_second_life_bulk(body: SecondLifeBulk, request: Request):
+    """Segunda vida em massa: only participants whose result is "Desistência"."""
+    await _ensure_admin(request)
+    sl = await _get_second_life_quiz(body.second_life_quiz_id)
+    quiz = await db.quizzes.find_one({"id": body.quiz_id}, {"_id": 0}) or {}
+    abandoned = await db.participations.distinct("username", {
+        "quiz_id": body.quiz_id, "abandoned": True, "quiz_started": True,
+        "timed_out": {"$ne": True}, "username": {"$in": body.usernames},
+    })
+    students = []
+    for u in abandoned:
+        cred = await db.credentials.find_one({"quiz_id": body.quiz_id, "username": u}, {"_id": 0})
+        if cred:
+            students.append((cred, await _assign_one(cred, sl)))
+    _bg_retake_emails(quiz, students)
+    emails = len({c["email"].strip().lower() for c, _ in students if c.get("email")})
+    return {"ok": True, "assigned": len(students), "emails": emails}
 
 
 @api.get("/admin/second-life/history")
