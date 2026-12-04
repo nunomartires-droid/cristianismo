@@ -458,7 +458,7 @@ async def _send_retake_emails(quiz: dict, students: list):
         subject = render_subject(tmpl["subject"], scalars)
         html = render_html(tmpl["body"], scalars, {"students_list": table}, brand_for(lang))
         text = render_text(tmpl["body"], scalars, {"students_list": text_rows})
-        if await _send_email(email, subject, html, text, lang=lang, context="second_life_retake"):
+        if await _send_email(email, subject, html, text, lang=lang, cc="natalmatico@eudactica.com", context="second_life_retake"):
             sent += 1
     return sent
 
