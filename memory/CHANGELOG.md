@@ -306,3 +306,6 @@ RCA do deployer_agent: NÃO foi falta de CPU/RAM — foi **concurrency starvatio
 - Login returns play_quiz_id; begin stores played_quiz_id/second_life; result recorded under original competition quiz_id.
 - Admin: SecondLifeDialog from Classificações + Credenciais name click; 2ª vida badge (admin only). Deleting a second_life quiz blocked while pending assignments exist.
 - Quiz page: question column no longer clips top (my-auto / safe center).
+
+## 2026-12-04 Segunda vida em massa
+- POST /api/admin/second-life/assign-bulk {quiz_id, second_life_quiz_id, usernames} (only Desistência rows). Individual + bulk send teacher email (template second_life_retake, {students_list}); lang from enrollment.lang / cred.lang (en->EN, else PT). Editor on Classificações tab (RetakeEmailEditor).

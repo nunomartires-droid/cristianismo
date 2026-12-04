@@ -1,0 +1,18 @@
+{
+  "summary": "Tested bulk 'Segunda vida em massa' + teacher retake emails + retake email editor (backend + UI). Backend pytest 6/6 passed: assign-bulk assigns only Desistência rows among the selected usernames; validation (401 no auth, 400 non-SV quiz, unknown usernames -> assigned 0); bulk of 3 (2 PT for t@t.pt + 1 EN for t2@t.pt) -> assigned=3, emails=2, email_logs has 1 PT email grouping both students (subject 'NATALMÁTICO :: REPETIÇÃO DA PROVA', Utilizador/Palavra-passe lines) and 1 EN email ('X-MATHS :: TEST RETAKE', Username lines); the unchecked student stayed out of the email and stayed in the table; freed credential login returns play_quiz_id=SV, second_life=true; individual assign also logs a retake email; template edit persists and reset restores defaults. UI (1920x1080): on P1 Concurso the button showed 'Segunda vida em massa (3)', and it is disabled at (0) on an empty quiz. The dialog lists all 3 checked; unchecking one updates the text to '2 de 3 selecionados'; Confirmar stays disabled until a quiz is picked; window.confirm then the toast 'Segunda Vida atribuída a 2 aluno(s). 1 email(s) a enviar.'; the 2 rows leave the table, the unchecked one stays and the count becomes (1). Retake editor: PT/EN subject and body fields are filled with the defaults and contain {students_list}; save shows a toast and the change persists after reload; reset restores the default. Individual assign via rankings-name-btn-0 works and sends a PT email (checked in email_logs). Logging in at /compete with a bulk-assigned credential shows a prefilled name/school form and goes to /play/competition/<ZZ SV Teste id>.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_bulk_second_life_iter44.py", "/app/test_reports/pytest/pytest_iter44.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Minor: RetakeEmailEditor save writes all 4 PT/EN fields to DB, so once saved, future changes to DEFAULTS in email_templates_defs.py won't apply until the user clicks 'Repor original'. Acceptable but worth knowing.",
+    "Minor: assign-bulk processes credentials sequentially with several awaits each (archive insert per participation); fine for class-sized batches, could be slow for hundreds of rows.",
+    "Minor: frontend abandonedRows uses r.abandoned while the backend filter also requires quiz_started=True and timed_out!=True. They currently match because the admin results endpoint (rankings.py) uses the same filter. If they ever diverge, the toast count would be lower than the number selected."
+  ],
+  "updated_files": ["/app/backend/tests/test_bulk_second_life_iter44.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Temporary: 4 pytest creds (t@t.pt x3, t2@t.pt x1 set to lang=en directly in the DB) and 3 UI creds (t@t.pt), all for P1 Concurso. All deleted along with their participants/participations; the second_life_retake template override was removed (defaults active). Real SMTP emails went only to fake addresses t@t.pt / t2@t.pt.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "SV quiz 'ZZ SV Teste' id 058c5679-6c95-4cbd-a7b7-84e0e655479d; P1 Concurso cf381c2a-787f-42b5-8952-f6e8feb84edb. Emails are logged asynchronously in db.email_logs (context 'second_life_retake'); wait ~5s. /compete inputs are readonly until clicked (anti-autofill): click and then keyboard.type. The info form needs the terms checkbox. In the rankings page, wait for the quiz options to load before select_option, or the selection is reset."
+}
