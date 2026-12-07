@@ -197,7 +197,7 @@ async def enrollment_submit(body: EnrollmentSubmit):
                 payment_instructions=settings_doc.get(f"payment_instructions_{pay_lang}", "") or settings_doc.get("payment_instructions_pt", ""),
                 payment_url=payment_url, tmpl=tmpl,
             )
-            await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=CONFIRMATION_CC, context="enrollment_confirmation")
+            await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=(tmpl or {}).get("cc", ""), context="enrollment_confirmation")
         except Exception as e:
             logger.error("Enrollment confirmation email failed: %s", e)
     asyncio.create_task(_bg_send_confirmation())

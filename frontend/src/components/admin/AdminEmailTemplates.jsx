@@ -3,6 +3,10 @@ import api from "../../lib/api";
 import { toast } from "sonner";
 import { Save, RotateCcw, FileText, Plus } from "lucide-react";
 
+// Templates whose CC copy can be edited here.
+const CC_KEYS = ["enrollment_confirmation", "second_life_retake"];
+const CC_RE = /^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$/;
+
 export default function AdminEmailTemplates() {
   const [templates, setTemplates] = useState([]);
   const [lang, setLang] = useState("pt");
@@ -21,6 +25,12 @@ export default function AdminEmailTemplates() {
     setTemplates((ts) => ts.map((t) => (t.key === key ? { ...t, [field]: value } : t)));
 
   const save = async (t) => {
+    const hasCc = CC_KEYS.includes(t.key);
+    const cc = (t.cc || "").trim();
+    if (hasCc && cc && !CC_RE.test(cc)) {
+      toast.error("Email em CC inválido (um endereço apenas)");
+      return;
+    }
     setSavingKey(t.key);
     try {
       await api.put("/admin/email-templates", {
@@ -28,9 +38,10 @@ export default function AdminEmailTemplates() {
         pt_subject: t.pt_subject, pt_body: t.pt_body,
         en_subject: t.en_subject, en_body: t.en_body,
         br_subject: t.br_subject || "", br_body: t.br_body || "",
+        ...(hasCc ? { cc } : {}),
       });
       toast.success("Template guardado");
-    } catch (e) { toast.error("Erro ao guardar"); }
+    } catch (e) { toast.error(e?.response?.data?.detail || "Erro ao guardar"); }
     setSavingKey(null);
   };
 
@@ -84,6 +95,19 @@ export default function AdminEmailTemplates() {
               </button>
             </div>
           </div>
+
+          {CC_KEYS.includes(t.key) && (
+            <label className="block text-xs font-semibold text-[#0B1D3A]/70">Email em CC (cópia) <span className="font-normal text-[#0B1D3A]/50">— igual para PT, BR e EN; vazio = sem CC</span>
+              <input
+                type="email"
+                value={t.cc || ""}
+                onChange={(e) => setField(t.key, "cc", e.target.value)}
+                placeholder="ex: geral@oseudominio.pt"
+                className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm"
+                data-testid={`email-template-cc-${t.key}`}
+              />
+            </label>
+          )}
 
           <label className="block text-xs font-semibold text-[#0B1D3A]/70">Assunto
             <input

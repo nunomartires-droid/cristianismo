@@ -11,6 +11,7 @@ button) — they render as HTML in the HTML version and as plain text in the
 text version.
 """
 import html as _html
+import os
 
 TEMPLATE_KEYS = ["enrollment_confirmation", "credential_single", "class_credentials", "second_life_retake"]
 
@@ -44,6 +45,8 @@ TEMPLATE_META = {
 
 DEFAULTS = {
     "enrollment_confirmation": {
+        # CC copy of every enrollment confirmation (editable in Admin → Emails).
+        "cc": os.environ.get("ENROLLMENT_CC_EMAIL", "natalmatico@eudactica.com"),
         "pt_subject": "Confirmação de inscrição {code} — NATALMÁTICO",
         "pt_body": (
             "Olá {teacher_name}, recebemos a inscrição da sua turma {class_name} "

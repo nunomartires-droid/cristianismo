@@ -83,3 +83,10 @@ Ver `/app/memory/test_credentials.md`.
 - Backend `brand.py`: cache do nome (refrescada no arranque, em cada `_load_texts` e ao guardar). `brand.apply()` troca NATALMÁTICO/NATALMATICO/Natalmático (PT/BR) e "X-MATHS Challenge" (EN) pelo nome configurado — aplicado em `core._send_email` (todos os emails, incl. templates guardados), teste SMTP, email de diploma, título do diploma (v1), alertas perf, descrições Stripe/PayPal/ifthenpay (`ascii_brand`).
 - Frontend `lib/brand.js` `brandName(texts, lang)`: Back Office (sidebar, login, dashboard), textos de partilha de diploma e convite em Resultados.
 - Não altera: remetente "From" das contas SMTP, textos de conteúdo já editáveis (hero, regras, termos), imagens de diplomas v2.
+
+## 2026-12-07 Contas de email no admin (separação do Natalmático)
+- Contas SMTP/SendGrid já eram configuráveis em Admin → Emails (DB vence ENV).
+- Envio de diplomas por email (`/admin/quizzes/{id}/send-diplomas`) passou a usar `core._send_email` (contas do admin, SendGrid/SMTP, rodapé, registo) em vez de ENV SMTP direto.
+- CC da confirmação de inscrição agora editável: `email_templates.cc` de `enrollment_confirmation` (default ENV ENROLLMENT_CC_EMAIL / natalmatico@eudactica.com). Campo CC no editor de templates para enrollment_confirmation e second_life_retake.
+- Admin "O meu acesso" (/admin/access): GET/PUT /api/admin/access; seed ENV ignorado quando credentials_managed_in_app=true.
+- Remetente: `email_service.branded_sender` segue o nome do site; preview POST /api/admin/brand/preview.

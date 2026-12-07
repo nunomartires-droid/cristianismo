@@ -5,7 +5,7 @@ from typing import Optional
 from fastapi import Request, HTTPException, Response
 from pydantic import BaseModel
 from core import (
-    api, db, _ensure_admin, logger,
+    api, db, _ensure_admin, logger, _send_email,
     DIPLOMA_CATEGORIES, CATEGORY_DEFS,
 )
 from storage import get_object
@@ -436,30 +436,18 @@ async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
         except Exception:
             failed += 1
             continue
-        # Send via SMTP with attachment
-        from email.message import EmailMessage
-        import smtplib, ssl, os
-        cfg_user = os.environ.get("SMTP_EN_USER" if lang == "en" else "SMTP_PT_USER")
-        cfg_pass = os.environ.get("SMTP_EN_PASS" if lang == "en" else "SMTP_PT_PASS")
-        cfg_from = os.environ.get("SMTP_EN_FROM" if lang == "en" else "SMTP_PT_FROM")
-        host = os.environ.get("SMTP_HOST")
-        port = int(os.environ.get("SMTP_PORT", "465"))
+        # Send through the shared sender so it uses the email accounts set in
+        # Admin → Emails (SMTP or SendGrid), the email footer and the email log.
         import brand as _brand
         subject = ("Your " + _brand.brand("en") + " diploma" if lang == "en" else _brand.apply("O teu diploma NATALMÁTICO", lang))
         body = ("Congratulations! Your diploma is attached." if lang == "en" else "Parabéns! O teu diploma está em anexo.")
-        msg = EmailMessage()
-        msg["From"] = cfg_from or cfg_user
-        msg["To"] = email
-        msg["Subject"] = subject
-        msg.set_content(body)
-        msg.add_attachment(pdf, maintype="application", subtype="pdf", filename=f"diploma-{name}.pdf")
-        try:
-            with smtplib.SMTP_SSL(host, port, context=ssl.create_default_context(), timeout=30) as s:
-                s.login(cfg_user, cfg_pass)
-                s.send_message(msg)
+        html = f'<div style="font-family:Arial,sans-serif"><p>{body}</p></div>'
+        ok = await _send_email(email, subject, html, body, lang=lang,
+                               attachments=[(f"diploma-{name}.pdf", pdf, "application", "pdf")],
+                               context="diploma")
+        if ok:
             sent += 1
-        except Exception as e:
-            logger.error(f"Diploma send failed: {e}")
+        else:
             failed += 1
     return {"sent": sent, "failed": failed, "skipped_no_email": skipped}
 
