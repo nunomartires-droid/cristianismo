@@ -27,7 +27,7 @@ export default function AccountAuth() {
 
   if (ready && account) return <Navigate to="/account/dashboard" replace />;
 
-  const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-[#0B1D3A] transition-colors";
+  const inputCls = "w-full px-4 py-3 rounded-xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito text-[#0E2A47] transition-colors";
 
   const submit = async (e) => {
     e.preventDefault();
@@ -58,18 +58,18 @@ export default function AccountAuth() {
 
   return (
     <div className="max-w-md mx-auto px-4 py-12" data-testid="account-auth-page">
-      <div className="bg-white rounded-3xl shadow-xl border border-[#0B1D3A]/5 p-8">
-        <h1 className="font-fredoka text-3xl font-bold text-[#0B1D3A] text-center">
+      <div className="bg-white rounded-3xl shadow-xl border border-[#0E2A47]/5 p-8">
+        <h1 className="font-fredoka text-3xl font-bold text-[#0E2A47] text-center">
           {tr("Área de Professores e Encarregados", "Teachers & Parents Area")}
         </h1>
-        <p className="text-center text-[#0B1D3A]/60 mt-1 mb-6 font-nunito text-sm">
+        <p className="text-center text-[#0E2A47]/60 mt-1 mb-6 font-nunito text-sm">
           {tr("Entre ou crie a sua conta", "Sign in or create your account")}
         </p>
 
-        <div className="flex gap-1 bg-[#0B1D3A]/[0.05] rounded-full p-1 mb-6">
+        <div className="flex gap-1 bg-[#0E2A47]/[0.05] rounded-full p-1 mb-6">
           {emailEnabled && [["login", tr("Entrar", "Sign in")], ["register", tr("Criar conta", "Register")]].map(([m, lbl]) => (
             <button key={m} type="button" onClick={() => setMode(m)} data-testid={`account-tab-${m}`}
-              className={`flex-1 py-2 rounded-full text-sm font-bold transition-colors ${mode === m ? "bg-[#FF6B6B] text-white" : "text-[#0B1D3A]/60"}`}>
+              className={`flex-1 py-2 rounded-full text-sm font-bold transition-colors ${mode === m ? "bg-[#F08A1C] text-white" : "text-[#0E2A47]/60"}`}>
               {lbl}
             </button>
           ))}
@@ -81,10 +81,10 @@ export default function AccountAuth() {
             <>
               <input className={inputCls} placeholder={tr("Nome completo", "Full name")} required
                 value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} data-testid="account-name" />
-              <div className="flex gap-1 bg-[#0B1D3A]/[0.05] rounded-xl p-1">
+              <div className="flex gap-1 bg-[#0E2A47]/[0.05] rounded-xl p-1">
                 {[["teacher", tr("Professor(a)", "Teacher")], ["parent", tr("Encarregado(a)", "Parent")]].map(([r, lbl]) => (
                   <button key={r} type="button" onClick={() => setForm({ ...form, role: r })} data-testid={`account-role-${r}`}
-                    className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${form.role === r ? "bg-white shadow text-[#0B1D3A]" : "text-[#0B1D3A]/50"}`}>
+                    className={`flex-1 py-2 rounded-lg text-sm font-semibold transition-colors ${form.role === r ? "bg-white shadow text-[#0E2A47]" : "text-[#0E2A47]/50"}`}>
                     {lbl}
                   </button>
                 ))}
@@ -100,7 +100,7 @@ export default function AccountAuth() {
             <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="account-terms" />
           )}
 
-          <SiteButton type="submit" disabled={busy} testId="account-submit" color="#1B5E3A"
+          <SiteButton type="submit" disabled={busy} testId="account-submit" color="#10609F"
             icon={mode === "register" ? UserPlus : LogIn}>
             {busy ? tr("Aguarde...", "Please wait...") : mode === "register" ? tr("Criar conta", "Create account") : tr("Entrar", "Sign in")}
           </SiteButton>
@@ -109,14 +109,14 @@ export default function AccountAuth() {
 
         {emailEnabled && socialOn && (
           <div className="flex items-center gap-3 my-5">
-            <span className="h-px flex-1 bg-[#0B1D3A]/10" />
-            <span className="text-xs text-[#0B1D3A]/40 font-nunito">{tr("ou continue com", "or continue with")}</span>
-            <span className="h-px flex-1 bg-[#0B1D3A]/10" />
+            <span className="h-px flex-1 bg-[#0E2A47]/10" />
+            <span className="text-xs text-[#0E2A47]/40 font-nunito">{tr("ou continue com", "or continue with")}</span>
+            <span className="h-px flex-1 bg-[#0E2A47]/10" />
           </div>
         )}
         <SocialAuthButtons />
         {!emailEnabled && !socialOn && (
-          <p className="text-center text-sm text-[#0B1D3A]/50 font-nunito" data-testid="account-disabled-msg">
+          <p className="text-center text-sm text-[#0E2A47]/50 font-nunito" data-testid="account-disabled-msg">
             {tr("O início de sessão está temporariamente indisponível.", "Sign in is temporarily unavailable.")}
           </p>
         )}

@@ -17,7 +17,7 @@ export default function FacebookCallback() {
   }, []);
 
   return (
-    <div className="min-h-screen flex items-center justify-center font-nunito text-[#0B1D3A]">
+    <div className="min-h-screen flex items-center justify-center font-nunito text-[#0E2A47]">
       A concluir o início de sessão...
     </div>
   );

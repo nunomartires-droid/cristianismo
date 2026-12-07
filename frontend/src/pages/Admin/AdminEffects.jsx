@@ -203,10 +203,11 @@ export default function AdminEffects() {
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Efeitos</h1>
 
       <div className="space-y-4 max-w-2xl">
+        <Toggle label="Partículas de luz (tema Olimpíada)" field="light_motes_enabled" icon={SparkleIcon} color="#F08A1C" testId="toggle-light-effect" />
         <Toggle label="Neve a cair" field="snow_enabled" icon={Snowflake} color="#005F73" testId="toggle-snow-effect" />
         <Toggle label="Confetis (no final do quiz)" field="confetti_enabled" icon={PartyPopper} color="#FF6B6B" testId="toggle-confetti-effect" />
         <Toggle label="Fogo de artifício" field="fireworks_enabled" icon={Rocket} color="#FF8C42" testId="toggle-fireworks-effect" />
-        <Toggle label="Estrelinhas de Natal" field="sparkles_enabled" icon={SparkleIcon} color="#FFD93D" testId="toggle-sparkles-effect" />
+        <Toggle label="Estrelinhas" field="sparkles_enabled" icon={SparkleIcon} color="#FFD93D" testId="toggle-sparkles-effect" />
         <Toggle label="Nevão (neve intensa periódica)" field="blizzard_enabled" icon={Snowflake} color="#38BDF8" testId="toggle-blizzard-effect" />
         {form.blizzard_enabled && (
           <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">

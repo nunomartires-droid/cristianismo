@@ -14,6 +14,8 @@ import RichTextEditor from "../../components/RichTextEditor";
 const NEW_OVERLAY = { enabled: true, image_path: "", image_path_en: "", fit: "cover", position: "center", blend: "normal", blur: 0, opacity: 100, zoom: 1, ken_burns: false, parallax: false, anim_mode: "static", delay: 0, fade: 1, visible: 3, interval: 3 };
 
 const FONTS = [
+  { v: "dosis", label: "Dosis (tema Olimpíada — títulos)" },
+  { v: "lexend", label: "Lexend (tema Olimpíada — texto)" },
   { v: "anton", label: "Anton (condensada)" },
   { v: "chango", label: "Chango (logo X-MATHS)" },
   { v: "bagel", label: "Bagel Fat One (arredondada)" },

@@ -8,7 +8,7 @@ export default function FireworksEffect() {
 
   useEffect(() => {
     if (!settings.fireworks_enabled) return;
-    const colors = ["#FF6B6B", "#FFD93D", "#005F73", "#2D6A4F", "#FFFFFF", "#FF8C42"];
+    const colors = ["#F08A1C", "#F7C548", "#2F8FCB", "#4E9A6B", "#FFFFFF", "#FF8C42"];
     const fire = () => {
       const x = 0.1 + Math.random() * 0.8;
       const y = 0.1 + Math.random() * 0.5;

@@ -2,12 +2,13 @@ import React, { useEffect, useState } from "react";
 import { effectLayerStyle } from "../lib/effectPresets";
 
 const PRESETS = {
+  olimpiada: "linear-gradient(180deg, #FBF6EC 0%, #EAF4FB 40%, #DCEEF9 70%, #E3F0E6 100%)",
   warm: "linear-gradient(180deg, #FDFBF7 0%, #FFE8D6 35%, #FFD6BA 60%, #E8D5C4 80%, #DDE5C9 100%)",
   cool: "linear-gradient(180deg, #EAF4F4 0%, #CDE7E0 40%, #BFD8D5 70%, #A8C9C6 100%)",
-  midnight: "linear-gradient(180deg, #0B1D3A 0%, #18305C 50%, #2D6A4F 100%)",
+  midnight: "linear-gradient(180deg, #0E2A47 0%, #18305C 50%, #4E9A6B 100%)",
   candy: "linear-gradient(180deg, #FFE5EC 0%, #FFC2D1 40%, #FFAFCC 70%, #BDE0FE 100%)",
-  forest: "linear-gradient(180deg, #DDE5C9 0%, #B7CE96 45%, #2D6A4F 100%)",
-  gold: "linear-gradient(180deg, #FFF8E7 0%, #FFE7A0 50%, #FFD93D 100%)",
+  forest: "linear-gradient(180deg, #DDE5C9 0%, #B7CE96 45%, #4E9A6B 100%)",
+  gold: "linear-gradient(180deg, #FFF8E7 0%, #FFE7A0 50%, #F7C548 100%)",
   aurora: "linear-gradient(180deg, #FDFBF7 0%, #E0C3FC 50%, #8EC5FC 100%)",
   sunset: "linear-gradient(180deg, #FFE0B5 0%, #FF9AA2 50%, #B5838D 100%)",
 };
@@ -30,7 +31,7 @@ export default function ChristmasBackdrop({
   overlayColor = "#ffffff", topOffset = 0, overlays = [], preview = false, zoom = 1,
   effect = "none", effectOpacity = 50, effectBlend = "overlay", mobileHero = false, offsetY = 0,
 }) {
-  const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.warm);
+  const grad = customGradient && customGradient.trim() ? customGradient : (PRESETS[gradient] || PRESETS.olimpiada);
   const ov = overlayOpacity == null ? 40 : Math.max(0, Math.min(100, Number(overlayOpacity)));
   const blurPx = Math.max(0, Math.min(40, Number(blur) || 0));
 
@@ -71,7 +72,7 @@ export default function ChristmasBackdrop({
         <>
           {mobileHero && (
             <div className="lg:hidden absolute inset-0" aria-hidden
-              style={{ background: "linear-gradient(180deg, #4a6fd6 0%, #243f8f 28%, #14245e 55%, #0B1D3A 100%)" }} />
+              style={{ background: "linear-gradient(180deg, #4a6fd6 0%, #243f8f 28%, #14245e 55%, #0E2A47 100%)" }} />
           )}
           <img
             src={bgUrl}

@@ -3,7 +3,7 @@ import { flagUrl, countryName } from "../lib/countries";
 
 // Renders a country flag (flagcdn) with optional name label.
 export const Flag = ({ code, lang = "pt", showName = false, className = "" }) => {
-  if (!code) return <span className="text-[#0B1D3A]/40">—</span>;
+  if (!code) return <span className="text-[#0E2A47]/40">—</span>;
   const name = countryName(code, lang);
   return (
     <span className={`inline-flex items-center gap-1.5 ${className}`} data-testid={`flag-${code}`}>

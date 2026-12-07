@@ -21,8 +21,8 @@ export const CORNER_LAPTOP_DEFAULTS = {
   screen_popup_enabled: true,
   // frame
   lid_color: "#0EA5E9",
-  base_color: "#0B1D3A",
-  bezel_color: "#0B1D3A",
+  base_color: "#0E2A47",
+  bezel_color: "#0E2A47",
   bezel_width: 9,
   screen_radius: 6,
   shadow: "strong",
@@ -182,7 +182,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
       width: W, background: c.lid_color || "#C2C6CE",
       borderRadius: `${rad + 8}px`, padding: "5px",
       boxShadow: is3d ? "0 2px 6px rgba(0,0,0,0.35)" : (SHADOWS[c.shadow] || SHADOWS.strong),
-      filter: c.glow ? `drop-shadow(0 0 14px ${c.glow_color || "#FFD93D"})` : undefined,
+      filter: c.glow ? `drop-shadow(0 0 14px ${c.glow_color || "#F7C548"})` : undefined,
     }}>
       <div style={{ background: c.bezel_color || "#14171F", borderRadius: `${rad + 4}px`, padding: bezel, position: "relative" }}>
         <div style={{ position: "absolute", top: Math.max(2, bezel * 0.45), left: "50%", transform: "translateX(-50%)", width: 5, height: 5, borderRadius: "50%", background: "#3a3f48" }} />
@@ -232,7 +232,7 @@ export default function CornerLaptop({ config, lang = "pt", backendUrl, preview 
             position: "absolute", left: "50%", top: `${Math.round(sceneH * 0.04)}px`, width: W, height: screenUnitH,
             marginLeft: -W / 2, transformOrigin: "center bottom",
             transform: `rotateX(${-(c.screen_lean ?? 8)}deg)`,
-            filter: c.glow ? `drop-shadow(0 0 16px ${c.glow_color || "#FFD93D"})` : "drop-shadow(0 18px 30px rgba(0,0,0,0.5))",
+            filter: c.glow ? `drop-shadow(0 0 16px ${c.glow_color || "#F7C548"})` : "drop-shadow(0 18px 30px rgba(0,0,0,0.5))",
           }}>
             {screenFace}
           </div>

@@ -12,32 +12,32 @@ export const MAIN_HERO_DEFAULTS = {
   main_img: "", main_img_en: "", main_img_show: true, main_img_w: 380, main_img_x: 0, main_img_y: 0,
   // top label
   top_show: true, top_pt: "BEM-VINDO AO", top_en: "WELCOME TO", top_font: "nunito", top_size: 16,
-  top_color: "#C8A24B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0, top_lh: 1.2,
+  top_color: "#F2A93B", top_effect: "none", top_align: "left", top_x: 0, top_y: 0, top_lh: 1.2,
   // main title line 1
   l1_show: true, l1_pt: "NATALMÁTICO", l1_en: "X-MATHS", l1_font: "anton", l1_size: 56,
-  l1_color: "#1B5E3A", l1_effect: "none", l1_align: "left", l1_x: 0, l1_y: 0, l1_lh: 1.05,
+  l1_color: "#10609F", l1_effect: "none", l1_align: "left", l1_x: 0, l1_y: 0, l1_lh: 1.05,
   l1_colors_pt: [], l1_colors_en: [],
   // main title line 2
   l2_show: true, l2_pt: "CONCURSO 2025", l2_en: "CHALLENGE 2025", l2_font: "anton", l2_size: 48,
-  l2_color: "#C1121F", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0, l2_lh: 1.05,
-  l2_colors_pt: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
-  l2_colors_en: ["#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "#C1121F", "", "#C8A24B", "#C8A24B", "#C8A24B", "#C8A24B"],
+  l2_color: "#F08A1C", l2_effect: "none", l2_align: "left", l2_x: 0, l2_y: 0, l2_lh: 1.05,
+  l2_colors_pt: ["#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "", "#F2A93B", "#F2A93B", "#F2A93B", "#F2A93B"],
+  l2_colors_en: ["#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "#F08A1C", "", "#F2A93B", "#F2A93B", "#F2A93B", "#F2A93B"],
   // main title line 3
   l3_show: true, l3_pt: "", l3_en: "", l3_font: "anton", l3_size: 48,
-  l3_color: "#C8A24B", l3_effect: "none", l3_align: "left", l3_x: 0, l3_y: 0, l3_lh: 1.05,
+  l3_color: "#F2A93B", l3_effect: "none", l3_align: "left", l3_x: 0, l3_y: 0, l3_lh: 1.05,
   l3_colors_pt: [], l3_colors_en: [],
   // paragraph
   txt_show: true,
   txt_pt: "O concurso que transforma a Matemática numa aventura divertida e desafiante! Participa com a tua turma e mostra o que vales.",
   txt_en: "The contest that turns Maths into a fun and challenging adventure! Join with your class and show what you've got.",
-  txt_font: "nunito", txt_size: 18, txt_color: "#0B1D3A", txt_effect: "none", txt_align: "left", txt_x: 0, txt_y: 0, txt_lh: 1.5,
+  txt_font: "nunito", txt_size: 18, txt_color: "#0E2A47", txt_effect: "none", txt_align: "left", txt_x: 0, txt_y: 0, txt_lh: 1.5,
   // button 1
   b1_show: true, b1_pt: "VOU PARTICIPAR", b1_en: "I'LL JOIN", b1_sub_pt: "", b1_sub_en: "", b1_font: "outfit", b1_size: 16,
-  b1_color: "#FFFFFF", b1_bg: "#1B5E3A", b1_shape: "rounded", b1_icon: "users", b1_effect: "none",
+  b1_color: "#FFFFFF", b1_bg: "#10609F", b1_shape: "rounded", b1_icon: "users", b1_effect: "none",
   b1_x: 0, b1_y: 0, b1_action: "route", b1_route: "/compete", b1_link: "", b1_popup_pt: "", b1_popup_en: "", b1_video: "",
   // button 2
   b2_show: true, b2_pt: "SAIBA COMO FUNCIONA", b2_en: "HOW IT WORKS", b2_sub_pt: "", b2_sub_en: "", b2_font: "outfit", b2_size: 16,
-  b2_color: "#0B1D3A", b2_bg: "#FFFFFF", b2_shape: "rounded", b2_icon: "play", b2_effect: "none",
+  b2_color: "#0E2A47", b2_bg: "#FFFFFF", b2_shape: "rounded", b2_icon: "play", b2_effect: "none",
   b2_x: 0, b2_y: 0, b2_action: "route", b2_route: "/rules", b2_link: "", b2_popup_pt: "", b2_popup_en: "", b2_video: "",
   // buttons band (below hero): two side images + grid of buttons (configurable columns, unlimited buttons)
   band_show: false,
@@ -50,18 +50,18 @@ export const MAIN_HERO_DEFAULTS = {
   about_show: false,
   about_bg: "#EEF5EE", about_max_width: 1180, about_gap: 40,
   about_label_pt: "SOBRE O CONCURSO", about_label_en: "ABOUT THE CONTEST", about_label_star: true,
-  about_label_color: "#C8A24B", about_label_font: "outfit",
+  about_label_color: "#F2A93B", about_label_font: "outfit",
   about_title_pt: "Aprender, praticar\ne divertir!", about_title_en: "Learn, practice\nand have fun!",
-  about_title_color: "#1B5E3A", about_title_font: "anton", about_title_size: 44, about_title_lh: 1.05,
+  about_title_color: "#10609F", about_title_font: "anton", about_title_size: 44, about_title_lh: 1.05,
   about_text_pt: "O Natalmático é uma iniciativa que incentiva o gosto pela Matemática através de desafios criativos e estimulantes, promovendo o trabalho em equipa e o raciocínio lógico.",
   about_text_en: "Natalmático is an initiative that encourages a love for Maths through creative and stimulating challenges, promoting teamwork and logical reasoning.",
-  about_text_color: "#0B1D3A", about_text_font: "nunito", about_text_size: 17, about_text_align: "left", about_text_lh: 1.65,
+  about_text_color: "#0E2A47", about_text_font: "nunito", about_text_size: 17, about_text_align: "left", about_text_lh: 1.65,
   about_align: "left",
   about_btn_show: true, about_btn_pt: "SAIBA MAIS", about_btn_en: "LEARN MORE",
-  about_btn_bg: "#1B5E3A", about_btn_color: "#FFFFFF", about_btn_font: "outfit",
+  about_btn_bg: "#10609F", about_btn_color: "#FFFFFF", about_btn_font: "outfit",
   about_btn_action: "route", about_btn_route: "/rules", about_btn_link: "", about_btn_popup_pt: "", about_btn_popup_en: "", about_btn_video: "",
   about_cols: 4,
-  about_card_title_color: "#0B1D3A", about_card_text_color: "#0B1D3A", about_card_accent: "#1B5E3A", about_card_bg: "#FFFFFF",
+  about_card_title_color: "#0E2A47", about_card_text_color: "#0E2A47", about_card_accent: "#10609F", about_card_bg: "#FFFFFF",
   about_cards: [
     { id: "ac1", show: true, img: "", title_pt: "DESAFIOS DIVERTIDOS", title_en: "FUN CHALLENGES", desc_pt: "Problemas e atividades para todas as idades.", desc_en: "Problems and activities for all ages." },
     { id: "ac2", show: true, img: "", title_pt: "APRENDIZAGEM ATIVA", title_en: "ACTIVE LEARNING", desc_pt: "Matemática aplicada ao dia a dia.", desc_en: "Maths applied to everyday life." },
@@ -70,8 +70,8 @@ export const MAIN_HERO_DEFAULTS = {
   ],
   // info strip (green horizontal band below the about section)
   strip_show: false,
-  strip_bg: "#1B5E3A", strip_max_width: 1180, strip_gap: 32, strip_radius: 5,
-  strip_icon_color: "#C8A24B", strip_title_color: "#C8A24B", strip_title_font: "outfit", strip_text_color: "#FFFFFF",
+  strip_bg: "#10609F", strip_max_width: 1180, strip_gap: 32, strip_radius: 5,
+  strip_icon_color: "#F2A93B", strip_title_color: "#F2A93B", strip_title_font: "outfit", strip_text_color: "#FFFFFF",
   strip_cols: 3,
   strip_cta_show: true, strip_cta_action: "route", strip_cta_route: "/enroll", strip_cta_link: "", strip_cta_popup_pt: "", strip_cta_popup_en: "", strip_cta_video: "",
   strip_items: [
@@ -143,11 +143,11 @@ function VideoCarousel({ videos }) {
       <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => setMuted((m) => !m)} data-testid="popup-video-sound"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] text-sm font-bold transition-colors">
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E2A47]/5 hover:bg-[#0E2A47]/10 text-[#0E2A47] text-sm font-bold transition-colors">
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />} {muted ? "Ativar som" : "Silenciar"}
           </button>
           <a href={v.url} target="_blank" rel="noreferrer" data-testid="popup-video-link"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0B1D3A]/5 hover:bg-[#7C3AED] hover:text-white text-[#0B1D3A] text-sm font-bold transition-colors">
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#0E2A47]/5 hover:bg-[#7C3AED] hover:text-white text-[#0E2A47] text-sm font-bold transition-colors">
             <ExternalLink size={15} /> Ver no {platform}
           </a>
         </div>
@@ -155,7 +155,7 @@ function VideoCarousel({ videos }) {
           <div className="flex items-center gap-1.5" data-testid="popup-video-dots">
             {list.map((_, k) => (
               <button key={k} type="button" onClick={() => setI(k)} aria-label={`Vídeo ${k + 1}`}
-                className={`h-2.5 rounded-full transition-all ${k === idx ? "w-6 bg-[#0B1D3A]" : "w-2.5 bg-[#0B1D3A]/25 hover:bg-[#0B1D3A]/50"}`} />
+                className={`h-2.5 rounded-full transition-all ${k === idx ? "w-6 bg-[#0E2A47]" : "w-2.5 bg-[#0E2A47]/25 hover:bg-[#0E2A47]/50"}`} />
             ))}
           </div>
         )}
@@ -370,7 +370,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
         <div className="h-36 flex items-center justify-center mb-4">
           {card.img
             ? <img src={fileUrl(card.img)} alt="" className="max-h-36 max-w-full object-contain" data-testid={`main-hero-about-card-img-${i}`} />
-            : <div className="h-28 w-28 rounded-2xl border-2 border-dashed border-[#0B1D3A]/15 text-[#0B1D3A]/35 flex items-center justify-center text-[10px] font-semibold text-center p-2">Imagem</div>}
+            : <div className="h-28 w-28 rounded-2xl border-2 border-dashed border-[#0E2A47]/15 text-[#0E2A47]/35 flex items-center justify-center text-[10px] font-semibold text-center p-2">Imagem</div>}
         </div>
         <h3 className="font-outfit font-extrabold uppercase tracking-wide text-[15px] leading-tight mb-3" style={{ color: c.about_card_title_color }}>{title}</h3>
         <p className="font-nunito text-sm leading-relaxed flex-1" style={{ color: c.about_card_text_color, opacity: 0.85 }}>{desc}</p>
@@ -479,7 +479,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
                 <img src={fileUrl(mainImg)} alt="" data-testid="main-hero-image" className="mh-main-img-el object-contain max-w-full"
                   style={{ width: `${c.main_img_w}px`, transform: translate(c.main_img_x, c.main_img_y) }} />
               ) : (
-                <div className="rounded-2xl border-2 border-dashed border-[#0B1D3A]/20 text-[#0B1D3A]/40 flex items-center justify-center text-xs font-semibold text-center p-4"
+                <div className="rounded-2xl border-2 border-dashed border-[#0E2A47]/20 text-[#0E2A47]/40 flex items-center justify-center text-xs font-semibold text-center p-4"
                   style={{ width: `${c.main_img_w}px`, height: `${Math.round(c.main_img_w * 0.7)}px` }}>
                   Imagem principal<br />(carregar no editor)
                 </div>
@@ -500,14 +500,14 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
       {cdAt("mh_below_strip")}
 
       {popup && (
-        <div className="fixed left-0 right-0 bottom-0 z-50 flex items-start justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4 py-5 overflow-y-auto" style={{ top: `${headerH}px` }} data-testid="main-hero-popup" onClick={() => setPopup(null)}>
+        <div className="fixed left-0 right-0 bottom-0 z-50 flex items-start justify-center bg-[#0E2A47]/60 backdrop-blur-sm px-4 py-5 overflow-y-auto" style={{ top: `${headerH}px` }} data-testid="main-hero-popup" onClick={() => setPopup(null)}>
           <div ref={popupScrollRef} className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full overflow-y-auto shadow-2xl relative" style={{ maxHeight: `calc(100vh - ${headerH}px - 2.5rem)` }} onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setPopup(null)} data-testid="main-hero-popup-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A]"><X size={18} /></button>
-            {popup.title && <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-4 pr-10">{popup.title}</h2>}
+            <button onClick={() => setPopup(null)} data-testid="main-hero-popup-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0E2A47]/5 hover:bg-[#0E2A47]/10 text-[#0E2A47]"><X size={18} /></button>
+            {popup.title && <h2 className="font-fredoka text-2xl font-bold text-[#0E2A47] mb-4 pr-10">{popup.title}</h2>}
             {popup.videos && popup.videos.length > 0 && <VideoCarousel videos={popup.videos} />}
             {popup.content && (
               <div
-                className={`font-nunito text-[#0B1D3A]/80 leading-relaxed text-left [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline ${/<[a-z][\s\S]*>/i.test(popup.content) ? "" : "whitespace-pre-wrap"} ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`}
+                className={`font-nunito text-[#0E2A47]/80 leading-relaxed text-left [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-blue-600 [&_a]:underline ${/<[a-z][\s\S]*>/i.test(popup.content) ? "" : "whitespace-pre-wrap"} ${popup.videos && popup.videos.length > 0 ? "mt-5" : ""}`}
                 data-testid="popup-text"
                 dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(popup.content, {
                   ALLOWED_TAGS: ["b", "strong", "i", "em", "u", "s", "span", "font", "br", "p", "div", "ul", "ol", "li", "a", "h1", "h2", "h3"],

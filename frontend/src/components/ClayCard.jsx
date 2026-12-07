@@ -4,6 +4,14 @@ import ColorField from "./ColorField";
 // Color palette harmonised with the site's cream/Christmas background.
 // Each entry: bg (base), dark (shadow/gradient), text (readable on bg).
 export const BUTTON_COLORS = {
+  // Tema Olimpíada (paleta do caderno: azul-céu, azul profundo, laranja, sálvia)
+  olimp_sky: { label: "★ Olimpíada — Azul-céu", bg: "#3FA0D8", dark: "#1F6FA3", text: "#FFFFFF" },
+  olimp_blue: { label: "★ Olimpíada — Azul profundo", bg: "#10609F", dark: "#0A3F6B", text: "#FFFFFF" },
+  olimp_orange: { label: "★ Olimpíada — Laranja", bg: "#F08A1C", dark: "#B0620D", text: "#FFFFFF" },
+  olimp_amber: { label: "★ Olimpíada — Âmbar", bg: "#F2A93B", dark: "#B47A1F", text: "#0E2A47" },
+  olimp_sage: { label: "★ Olimpíada — Verde-sálvia", bg: "#6FAF80", dark: "#457E57", text: "#FFFFFF" },
+  olimp_teal: { label: "★ Olimpíada — Turquesa", bg: "#3BB0B0", dark: "#237A7A", text: "#FFFFFF" },
+  olimp_ink: { label: "★ Olimpíada — Azul-tinta", bg: "#0E2A47", dark: "#061626", text: "#FFFFFF" },
   // Cores primárias (para crianças)
   prim_red: { label: "● Vermelho (primária)", bg: "#C1121F", dark: "#7A0B14", text: "#FFFFFF" },
   prim_blue: { label: "● Azul (primária)", bg: "#3B82F6", dark: "#1D4ED8", text: "#FFFFFF" },

@@ -129,7 +129,7 @@ export default function QuizPlay() {
   const timerFontFamily = _fontFamilies[settings.timer_font_family] || _fontFamilies.fredoka;
   const timerMobilePx = clampNum(settings.timer_font_size_mobile, 14, 64, 22);
   const timerDesktopPx = clampNum(settings.timer_font_size_desktop, 18, 96, 36);
-  const timerColor = settings.timer_color || "#0B1D3A";
+  const timerColor = settings.timer_color || "#0E2A47";
   const timerItalic = settings.timer_italic === true || settings.timer_italic === "true";
   const timerShadow = _shadowStyles[settings.timer_shadow] || "none";
   const timerUppercase = settings.timer_uppercase === true || settings.timer_uppercase === "true";
@@ -443,7 +443,7 @@ export default function QuizPlay() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center font-fredoka text-2xl text-[#0B1D3A]">
+      <div className="min-h-screen flex items-center justify-center font-fredoka text-2xl text-[#0E2A47]">
         {t("loading", "A carregar...")}
       </div>
     );
@@ -452,10 +452,10 @@ export default function QuizPlay() {
   if (questions.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center">
-        <p className="font-fredoka text-2xl text-[#0B1D3A]">
+        <p className="font-fredoka text-2xl text-[#0E2A47]">
           {lang !== "en" ? "Este quiz ainda não tem perguntas." : "This quiz has no questions yet."}
         </p>
-        <button onClick={() => navigate("/")} className="mt-6 px-6 py-3 rounded-full bg-[#0B1D3A] text-white font-bold" data-testid="quiz-back-btn">
+        <button onClick={() => navigate("/")} className="mt-6 px-6 py-3 rounded-full bg-[#0E2A47] text-white font-bold" data-testid="quiz-back-btn">
           {t("back", "Voltar")}
         </button>
       </div>
@@ -504,17 +504,17 @@ export default function QuizPlay() {
         <aside className={`flex flex-row lg:flex-col items-stretch lg:items-start justify-between gap-2 lg:gap-7 min-w-0 w-full lg:h-full lg:overflow-y-auto lg:[&>*]:shrink-0 ${sideVCenter ? "lg:justify-center quiz-safe-center" : "lg:justify-start lg:pt-6"}`} data-testid="quiz-sidebar">
           {quizTitle && (
             <div className="hidden lg:block w-full mb-1" data-testid="quiz-title-sidebar">
-              <div className="font-fredoka font-bold text-[#0B1D3A] leading-tight text-sm xl:text-base break-words">
+              <div className="font-fredoka font-bold text-[#0E2A47] leading-tight text-sm xl:text-base break-words">
                 {quizTitle}
               </div>
-              <div className="mt-2 h-px w-full bg-[#0B1D3A]/10" />
+              <div className="mt-2 h-px w-full bg-[#0E2A47]/10" />
             </div>
           )}
           <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-row items-center lg:items-center gap-0.5 lg:gap-2">
             <Clock size={26} strokeWidth={2} style={{ color: barColor }} className="shrink-0 lg:!w-[34px] lg:!h-[34px]" />
             <div className="text-center lg:text-left min-w-0">
               <div
-                className="font-bold text-[#0B1D3A] leading-none tabular-nums whitespace-nowrap"
+                className="font-bold text-[#0E2A47] leading-none tabular-nums whitespace-nowrap"
                 data-testid="quiz-time-remaining"
                 style={timerStyle}
               >
@@ -524,25 +524,25 @@ export default function QuizPlay() {
                     fixed-width right-aligned span to stop the digits bouncing. */}
                 <span className="inline-block text-right align-baseline" style={{ minWidth: "4ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{Math.max(0, Math.ceil(remaining))}</span><span className="font-semibold" style={{ fontSize: "0.5em", marginLeft: "0.2em" }}>s</span>
               </div>
-              <div className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide mt-0.5 lg:mt-1">
+              <div className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0E2A47]/45 uppercase tracking-wide mt-0.5 lg:mt-1">
                 {t("quiz_time_left", lang !== "en" ? "Tempo restante" : "Time left")}
               </div>
             </div>
           </div>
 
-          <div className="hidden lg:block w-full h-2 rounded-full bg-[#0B1D3A]/10 overflow-hidden" data-testid="quiz-timer-bar">
+          <div className="hidden lg:block w-full h-2 rounded-full bg-[#0E2A47]/10 overflow-hidden" data-testid="quiz-timer-bar">
             <div className="h-full rounded-full transition-all duration-200" style={{ width: `${remainingPct}%`, background: barColor }} data-testid="quiz-timer-bar-fill" />
           </div>
 
           {/* Penalties counter */}
-          <div className="relative flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full" data-testid="quiz-penalty-area">
+          <div className="relative flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-3 lg:border-t lg:border-[#0E2A47]/10 lg:w-full" data-testid="quiz-penalty-area">
             <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-1.5">
               <AlertTriangle size={20} className="shrink-0" style={{ color: "#E63946" }} />
-              <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0B1D3A]/50 uppercase tracking-wide">{t("quiz_penalties", lang !== "en" ? "Penalizações" : "Penalties")}</span>
+              <span className="font-nunito text-[9px] leading-tight text-center lg:text-left lg:text-xs font-bold text-[#0E2A47]/50 uppercase tracking-wide">{t("quiz_penalties", lang !== "en" ? "Penalizações" : "Penalties")}</span>
             </div>
             <div
               className="font-bold leading-none tabular-nums whitespace-nowrap"
-              style={{ ...timerPenaltyStyle, color: penaltyTotal > 0 ? "#E63946" : (timerStyle.color || "#0B1D3A") }}
+              style={{ ...timerPenaltyStyle, color: penaltyTotal > 0 ? "#E63946" : (timerStyle.color || "#0E2A47") }}
               data-testid="quiz-penalty-total"
             >
               +<span className="inline-block text-right align-baseline" style={{ minWidth: "3ch", fontVariantNumeric: "tabular-nums", fontFeatureSettings: '"tnum"' }}>{penaltyTotal}</span><span className="font-semibold" style={{ fontSize: "0.5em", marginLeft: "0.2em" }}>s</span>
@@ -554,12 +554,12 @@ export default function QuizPlay() {
             )}
           </div>
 
-          <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-2 lg:border-t lg:border-[#0B1D3A]/10 lg:w-full">
+          <div className="flex-1 lg:flex-none min-w-0 flex flex-col lg:flex-col items-center lg:items-start gap-0.5 lg:gap-1 lg:pt-2 lg:border-t lg:border-[#0E2A47]/10 lg:w-full">
             <div className="flex flex-col lg:flex-row items-center gap-0.5 lg:gap-2">
               <FileText size={20} className="text-[#2D9C5A] shrink-0 lg:mb-1" />
-              <span className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0B1D3A]/50 uppercase lg:normal-case tracking-wide">{t("quiz_question", "Pergunta")}</span>
+              <span className="font-nunito text-[9px] leading-tight lg:text-xs font-bold text-[#0E2A47]/50 uppercase lg:normal-case tracking-wide">{t("quiz_question", "Pergunta")}</span>
             </div>
-            <span className="font-fredoka font-bold text-[#0B1D3A] text-base lg:text-lg leading-none" data-testid="quiz-counter">
+            <span className="font-fredoka font-bold text-[#0E2A47] text-base lg:text-lg leading-none" data-testid="quiz-counter">
               {idx + 1} {t("quiz_of", "de")} {questions.length}
             </span>
           </div>
@@ -568,7 +568,7 @@ export default function QuizPlay() {
             onClick={() => setShowExit(true)}
             data-testid="quiz-exit-btn"
             title={L("quiz_exit_label") || (lang !== "en" ? "Sair" : "Exit")}
-            className="shrink-0 self-center lg:self-auto lg:mt-2 inline-flex items-center justify-center gap-1.5 h-10 w-10 lg:h-auto lg:w-auto lg:px-4 lg:py-2 rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A] font-bold text-sm transition-colors"
+            className="shrink-0 self-center lg:self-auto lg:mt-2 inline-flex items-center justify-center gap-1.5 h-10 w-10 lg:h-auto lg:w-auto lg:px-4 lg:py-2 rounded-full bg-[#0E2A47]/5 hover:bg-[#0E2A47]/10 text-[#0E2A47] font-bold text-sm transition-colors"
           >
             <LogOut size={16} /> <span className="hidden lg:inline">{L("quiz_exit_label") || (lang !== "en" ? "Sair" : "Exit")}</span>
           </button>
@@ -577,7 +577,7 @@ export default function QuizPlay() {
         {/* CENTER (11 units): question image — as large as possible */}
         <div className="w-full min-h-0 flex items-center justify-center lg:h-full" data-testid="quiz-image-col">
           {imageUrl ? (
-            <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 flex items-center justify-center max-w-full lg:h-full"
+            <div className="rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0E2A47]/5 flex items-center justify-center max-w-full lg:h-full"
               style={{ aspectRatio: fixedAspect ? imageAspect.replace("/", " / ") : undefined }} data-testid="quiz-question-image-wrap">
               <img src={imageUrl} alt="" loading="eager" decoding="sync"
                 className={`bg-white ${fixedAspect ? "w-full h-full" : "max-w-full max-h-[78vh] w-auto h-auto"}`}
@@ -590,7 +590,7 @@ export default function QuizPlay() {
         <div className="w-full min-w-0 lg:h-full lg:overflow-y-auto lg:flex lg:flex-col" data-testid="quiz-answer-col">
           {/* Auto margins centre vertically without clipping the top when the text overflows. */}
           <div className={sideVCenter ? "lg:my-auto" : ""}>
-          <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 lg:mb-6 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
+          <h2 className="font-fredoka font-bold text-[#0E2A47] mb-5 lg:mb-6 leading-snug text-center lg:text-left" style={{ fontSize: `${questionPx}px` }} data-testid="quiz-question-text">
             {questionText}
           </h2>
 
@@ -602,7 +602,7 @@ export default function QuizPlay() {
                 const isWrong = wrongIdx.includes(i);
                 const isCorrect = correctIdx === i;
                 let vars = { "--btn-bg": answerPalette.bg, "--btn-dark": answerPalette.dark, "--btn-text": answerPalette.text };
-                if (isCorrect) vars = { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" };
+                if (isCorrect) vars = { "--btn-bg": "#2D9C5A", "--btn-dark": "#1572B8", "--btn-text": "#FFFFFF" };
                 else if (isWrong) vars = { "--btn-bg": "#E63946", "--btn-dark": "#a82531", "--btn-text": "#FFFFFF" };
                 return (
                   <button
@@ -628,9 +628,9 @@ export default function QuizPlay() {
 
       {/* Exit confirmation modal */}
       {showExit && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-6" data-testid="quiz-exit-modal">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E2A47]/60 backdrop-blur-sm px-6" data-testid="quiz-exit-modal">
           <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl">
-            <p className="font-fredoka text-2xl font-bold text-[#0B1D3A] mb-6" data-testid="quiz-exit-confirm-text">
+            <p className="font-fredoka text-2xl font-bold text-[#0E2A47] mb-6" data-testid="quiz-exit-confirm-text">
               {L("quiz_exit_confirm") || (lang !== "en" ? "Tem a certeza que pretende desistir?" : "Are you sure you want to quit?")}
             </p>
             {mode === "competition" && (
@@ -670,8 +670,8 @@ export default function QuizPlay() {
 
       {/* Tolerance window: slightly dim the screen but keep the quiz fully playable */}
       {grace && !timeUp && (
-        <div className="fixed inset-0 z-30 pointer-events-none bg-[#0B1D3A]/25" data-testid="quiz-grace-overlay">
-          <div className="absolute top-16 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-[#0B1D3A]/90 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg" data-testid="quiz-grace-banner">
+        <div className="fixed inset-0 z-30 pointer-events-none bg-[#0E2A47]/25" data-testid="quiz-grace-overlay">
+          <div className="absolute top-16 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-[#0E2A47]/90 text-white px-4 py-2 rounded-full text-sm font-bold shadow-lg" data-testid="quiz-grace-banner">
             <Clock size={15} /> {lang !== "en" ? "Tempo extra — termina depressa!" : "Extra time — finish quickly!"}
           </div>
         </div>
@@ -679,16 +679,16 @@ export default function QuizPlay() {
 
       {/* Teacher-password gate (shown BEFORE the intro when a password is set) */}
       {phase === "password" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/80 backdrop-blur-md px-5" data-testid="quiz-password-modal">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E2A47]/80 backdrop-blur-md px-5" data-testid="quiz-password-modal">
           <form
             onSubmit={verifyTeacherPassword}
             className="bg-white rounded-[28px] p-7 sm:p-9 max-w-md w-full text-center shadow-2xl"
             autoComplete="off"
           >
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#005F73] text-white mb-5 shadow-md">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#2F8FCB] text-white mb-5 shadow-md">
               <LogOut size={30} strokeWidth={2.2} style={{ transform: "rotate(180deg)" }} />
             </span>
-            <h1 className="font-fredoka text-2xl font-extrabold text-[#0B1D3A] mb-4" data-testid="quiz-password-prompt">
+            <h1 className="font-fredoka text-2xl font-extrabold text-[#0E2A47] mb-4" data-testid="quiz-password-prompt">
               {pwPrompt}
             </h1>
             {/* Honeypot field: browsers that ignore autocomplete="off" on the real
@@ -705,13 +705,13 @@ export default function QuizPlay() {
               autoCorrect="off"
               autoCapitalize="off"
               spellCheck={false}
-              className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/15 focus:border-[#005F73] outline-none text-center text-lg mb-5"
+              className="w-full px-4 py-3 rounded-2xl border-2 border-[#0E2A47]/15 focus:border-[#2F8FCB] outline-none text-center text-lg mb-5"
               data-testid="quiz-password-input"
             />
             <button
               type="submit"
               disabled={pwChecking}
-              className="w-full inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#005F73] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(0,95,115,0.6)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+              className="w-full inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#2F8FCB] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(0,95,115,0.6)] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
               data-testid="quiz-password-submit"
             >
               {pwChecking ? (lang !== "en" ? "A verificar..." : "Checking...") : (lang !== "en" ? "Entrar" : "Enter")}
@@ -722,19 +722,19 @@ export default function QuizPlay() {
 
       {/* Intro window with pedagogical message + Start button */}
       {phase === "intro" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/70 backdrop-blur-md px-5" data-testid="quiz-intro-modal">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E2A47]/70 backdrop-blur-md px-5" data-testid="quiz-intro-modal">
           <div className="bg-white rounded-[28px] p-7 sm:p-9 max-w-xl w-full text-center shadow-2xl">
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#1B5E3A] text-white mb-5 shadow-md">
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-[#10609F] text-white mb-5 shadow-md">
               <Clock size={32} strokeWidth={2.2} />
             </span>
-            <h1 className="font-fredoka text-2xl sm:text-3xl font-extrabold text-[#0B1D3A] mb-4" data-testid="quiz-intro-title">
+            <h1 className="font-fredoka text-2xl sm:text-3xl font-extrabold text-[#0E2A47] mb-4" data-testid="quiz-intro-title">
               {L("quiz_intro_title") || (lang !== "en" ? "Antes de começares" : "Before you start")}
             </h1>
-            <p className="font-nunito text-[#0B1D3A]/80 leading-relaxed text-base sm:text-lg mb-7 whitespace-pre-wrap" data-testid="quiz-intro-message">
+            <p className="font-nunito text-[#0E2A47]/80 leading-relaxed text-base sm:text-lg mb-7 whitespace-pre-wrap" data-testid="quiz-intro-message">
               {L("quiz_intro_message") || introDefault}
             </p>
             <button onClick={startQuiz} data-testid="quiz-intro-start-btn" disabled={!imagesReady}
-              className={`inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#1B5E3A] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(27,94,58,0.6)] transition-transform ${imagesReady ? "hover:bg-[#16492e] hover:-translate-y-0.5" : "opacity-60 cursor-not-allowed"}`}>
+              className={`inline-flex items-center justify-center gap-2 px-9 py-4 rounded-2xl bg-[#10609F] text-white font-fredoka font-bold text-lg shadow-[0_10px_24px_-8px_rgba(27,94,58,0.6)] transition-transform ${imagesReady ? "hover:bg-[#0C4E82] hover:-translate-y-0.5" : "opacity-60 cursor-not-allowed"}`}>
               {imagesReady
                 ? (<><Play size={20} fill="currentColor" /> {L("quiz_intro_button") || (lang !== "en" ? "Começar" : "Start")}</>)
                 : (<><span className="h-5 w-5 rounded-full border-2 border-white/40 border-t-white animate-spin" /> {(lang !== "en" ? "A preparar imagens" : "Preparing images")} {preloadPct}%</>)}
@@ -745,7 +745,7 @@ export default function QuizPlay() {
 
       {/* Preparing gate (intro disabled): wait for image preload before timing */}
       {phase === "preparing" && (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0B1D3A]/85 backdrop-blur-md px-6 text-center" data-testid="quiz-preparing-overlay">
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0E2A47]/85 backdrop-blur-md px-6 text-center" data-testid="quiz-preparing-overlay">
           <span className="h-12 w-12 rounded-full border-4 border-white/30 border-t-white animate-spin mb-5" />
           <p className="font-fredoka text-2xl font-bold text-white" data-testid="quiz-preparing-text">
             {lang !== "en" ? "A preparar imagens" : "Preparing images"} {preloadPct}%
@@ -758,7 +758,7 @@ export default function QuizPlay() {
 
       {/* 3-2-1 countdown */}
       {phase === "countdown" && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1D3A]/85 backdrop-blur-md" data-testid="quiz-countdown-overlay">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0E2A47]/85 backdrop-blur-md" data-testid="quiz-countdown-overlay">
           <span key={countdownNum} className="quiz-countdown-num font-fredoka font-extrabold text-white" style={{ fontSize: "clamp(120px, 30vw, 280px)" }} data-testid="quiz-countdown-num">
             {countdownNum > 0 ? countdownNum : (lang !== "en" ? "Vai!" : "Go!")}
           </span>

@@ -9,7 +9,7 @@ export const ColorField = ({ value, onChange, className = "", type, ...rest }) =
   const fire = (val) => onChange && onChange({ target: { value: val } });
 
   return (
-    <span className={`flex items-stretch overflow-hidden rounded-lg border border-[#0B1D3A]/15 bg-white min-h-9 ${className}`}>
+    <span className={`flex items-stretch overflow-hidden rounded-lg border border-[#0E2A47]/15 bg-white min-h-9 ${className}`}>
       <input
         type="color"
         value={valid ? v : "#000000"}

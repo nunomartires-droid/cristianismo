@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation, Navigate } from "react-route
 import { AppProvider, useApp } from "./contexts/AppContext";
 import { Toaster } from "sonner";
 import SnowEffect from "./components/SnowEffect";
+import LightEffect from "./components/LightEffect";
 import SparkleEffect from "./components/SparkleEffect";
 import FireworksEffect from "./components/FireworksEffect";
 import BackgroundMusic from "./components/BackgroundMusic";
@@ -81,6 +82,7 @@ function Shell({ children }) {
   return (
     <div className="App relative">
       <SnowEffect />
+      <LightEffect />
       <SparkleEffect />
       <FireworksEffect />
       <BlizzardEffect />

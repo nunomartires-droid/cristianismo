@@ -10,7 +10,7 @@ const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 export default function Footer() {
   const { lang, settings } = useApp();
   const tr = (pt, en) => (lang !== "en" ? pt : en);
-  const bg = settings.footer_bg_color || "#0B1D3A";
+  const bg = settings.footer_bg_color || "#0E2A47";
   const copyright = lang === "en" ? settings.footer_text_en : settings.footer_text_pt;
   const nlTitle = lang === "en" ? settings.newsletter_title_en : settings.newsletter_title_pt;
   const nlSubtitle = lang === "en" ? settings.newsletter_subtitle_en : settings.newsletter_subtitle_pt;
@@ -46,7 +46,7 @@ export default function Footer() {
       const { data } = await axios.post(`${API}/newsletter/subscribe`, { email: nlEmail, consent: true, source: "footer" });
       toast.success(data.already
         ? tr("Já estavas subscrito. Obrigado!", "You're already subscribed. Thanks!")
-        : tr("Subscrição feita com sucesso! 🎄", "Successfully subscribed! 🎄"));
+        : tr("Subscrição feita com sucesso! ⭐", "Successfully subscribed! ⭐"));
       setNlEmail(""); setConsent(false);
     } catch (err) {
       toast.error(err?.response?.data?.detail || tr("Não foi possível subscrever.", "Could not subscribe."));
@@ -61,10 +61,10 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-12">
           {/* Col 1: Newsletter */}
           <div data-testid="footer-newsletter-col">
-            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#C8A24B]" style={{ textShadow: "0 0 16px rgba(200,162,75,0.45)" }}>{(nlTitle || "Newsletter").toUpperCase()}</p>
+            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#F2A93B]" style={{ textShadow: "0 0 16px rgba(200,162,75,0.45)" }}>{(nlTitle || "Newsletter").toUpperCase()}</p>
             <p className="font-nunito text-white/70 mt-1">{nlSubtitle || tr("Um passo à frente!", "One step ahead!")}</p>
             <form onSubmit={subscribe} className="mt-5 space-y-4" data-testid="newsletter-form">
-              <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/5 px-4 py-4 focus-within:border-[#C8A24B] transition-colors">
+              <div className="flex items-center gap-3 rounded-2xl border border-white/12 bg-white/5 px-4 py-4 focus-within:border-[#F2A93B] transition-colors">
                 <Mail size={18} className="text-white/50 shrink-0" />
                 <input
                   type="email" required value={nlEmail} onChange={(e) => setNlEmail(e.target.value)}
@@ -74,7 +74,7 @@ export default function Footer() {
                 />
               </div>
               <label className="flex items-start gap-2 text-sm text-white/65 font-nunito cursor-pointer">
-                <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#C8A24B]" data-testid="newsletter-consent" />
+                <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#F2A93B]" data-testid="newsletter-consent" />
                 <span>{tr("Aceito receber comunicações por e-mail. Posso cancelar a qualquer momento.", "I agree to receive emails. I can unsubscribe anytime.")}</span>
               </label>
               <SiteButton type="submit" disabled={busy} color={subscribeColor} icon={Send}
@@ -86,8 +86,8 @@ export default function Footer() {
 
           {/* Col 2: Contacto */}
           <div data-testid="footer-contact-col">
-            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#C8A24B] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(200,162,75,0.4)" }}>
-              <span className="h-2 w-2 rounded-full bg-[#C8A24B]" /> {tr("CONTACTO", "CONTACT")}
+            <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#F2A93B] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(200,162,75,0.4)" }}>
+              <span className="h-2 w-2 rounded-full bg-[#F2A93B]" /> {tr("CONTACTO", "CONTACT")}
             </p>
             <div className="mt-5 space-y-4">
               {email && (
@@ -114,13 +114,13 @@ export default function Footer() {
           {/* Col 3: Redes Sociais */}
           {socials.length > 0 && (
             <div data-testid="footer-social-col">
-              <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#C8A24B] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(200,162,75,0.4)" }}>
-                <span className="h-2 w-2 rounded-full bg-[#C8A24B]" /> {tr("REDES SOCIAIS", "SOCIAL MEDIA")}
+              <p className="font-fredoka text-xl font-extrabold tracking-wide text-[#F2A93B] flex items-center gap-2" style={{ textShadow: "0 0 16px rgba(200,162,75,0.4)" }}>
+                <span className="h-2 w-2 rounded-full bg-[#F2A93B]" /> {tr("REDES SOCIAIS", "SOCIAL MEDIA")}
               </p>
               <div className="mt-6 flex items-center gap-4">
                 {socials.map(({ url, Icon, label }) => (
                   <a key={label} href={url} target="_blank" rel="noreferrer" aria-label={label} title={label}
-                    className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white/5 border border-white/15 text-white/85 hover:bg-[#C8A24B] hover:text-[#0B1D3A] hover:scale-105 transition-all"
+                    className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-white/5 border border-white/15 text-white/85 hover:bg-[#F2A93B] hover:text-[#0E2A47] hover:scale-105 transition-all"
                     data-testid={`footer-social-${label.toLowerCase()}`}>
                     <Icon size={22} />
                   </a>

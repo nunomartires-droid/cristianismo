@@ -191,7 +191,7 @@ export default function Home() {
           <div className="flex flex-col items-center gap-4">
             {editionBadge && (
               <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
-                style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
+                style={{ backgroundColor: settings.hero_badge_bg_color || "#F7C548", borderColor: settings.hero_badge_bg_color || "#F7C548", color: settings.hero_badge_text_color || "#0E2A47" }}>
                 <Sparkles size={16} /> <RichText k="edition_badge" fallback={editionBadge} />
               </span>
             )}
@@ -200,7 +200,7 @@ export default function Home() {
         ) : (
           editionBadge && (
             <span className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border font-${settings.hero_badge_font || "nunito"} font-bold text-sm shadow-sm`}
-              style={{ backgroundColor: settings.hero_badge_bg_color || "#FFD93D", borderColor: settings.hero_badge_bg_color || "#FFD93D", color: settings.hero_badge_text_color || "#0B1D3A" }}>
+              style={{ backgroundColor: settings.hero_badge_bg_color || "#F7C548", borderColor: settings.hero_badge_bg_color || "#F7C548", color: settings.hero_badge_text_color || "#0E2A47" }}>
               <Sparkles size={16} /> <RichText k="edition_badge" fallback={editionBadge} />
             </span>
           )
@@ -227,7 +227,7 @@ export default function Home() {
 
         {taglineText && (
           <p className={`font-${settings.hero_tagline_font || "nunito"} text-base md:text-lg mt-2 max-w-2xl mx-auto`}
-            style={{ color: settings.hero_tagline_color || "#0B1D3A" }}>
+            style={{ color: settings.hero_tagline_color || "#0E2A47" }}>
             {taglineText}
           </p>
         )}
@@ -299,14 +299,14 @@ export default function Home() {
       )}
 
       {textModal && (
-        <div className="fixed left-0 right-0 bottom-0 z-50 flex items-start justify-center bg-[#0B1D3A]/60 backdrop-blur-sm px-4 py-5 overflow-y-auto" style={{ top: `${headerH}px` }} data-testid="home-text-modal" onClick={() => setTextModal(null)}>
+        <div className="fixed left-0 right-0 bottom-0 z-50 flex items-start justify-center bg-[#0E2A47]/60 backdrop-blur-sm px-4 py-5 overflow-y-auto" style={{ top: `${headerH}px` }} data-testid="home-text-modal" onClick={() => setTextModal(null)}>
           <div className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full overflow-y-auto shadow-2xl relative" style={{ maxHeight: `calc(100vh - ${headerH}px - 2.5rem)` }} onClick={(e) => e.stopPropagation()}>
-            <button onClick={() => setTextModal(null)} data-testid="home-text-modal-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 text-[#0B1D3A]"><X size={18} /></button>
+            <button onClick={() => setTextModal(null)} data-testid="home-text-modal-close" className="absolute top-4 right-4 inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#0E2A47]/5 hover:bg-[#0E2A47]/10 text-[#0E2A47]"><X size={18} /></button>
             <div className="flex items-center gap-3 mb-4 pr-10">
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#FF6B6B] text-white"><FileText size={20} /></span>
-              <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]">{textModal.title}</h2>
+              <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F08A1C] text-white"><FileText size={20} /></span>
+              <h2 className="font-fredoka text-2xl font-bold text-[#0E2A47]">{textModal.title}</h2>
             </div>
-            <p className="font-nunito text-[#0B1D3A]/80 whitespace-pre-wrap leading-relaxed">{textModal.content}</p>
+            <p className="font-nunito text-[#0E2A47]/80 whitespace-pre-wrap leading-relaxed">{textModal.content}</p>
           </div>
         </div>
       )}

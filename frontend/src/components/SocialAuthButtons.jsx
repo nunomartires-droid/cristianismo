@@ -83,7 +83,7 @@ export default function SocialAuthButtons({ redirectTo = "/account/dashboard" })
     window.addEventListener("message", onMessage);
   }, [fbAppId, finish, lang]);
 
-  const btnCls = "w-full flex items-center justify-center gap-2 border-2 border-[#0B1D3A]/10 rounded-xl py-2.5 font-semibold text-[#0B1D3A] hover:border-[#0B1D3A]/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
+  const btnCls = "w-full flex items-center justify-center gap-2 border-2 border-[#0E2A47]/10 rounded-xl py-2.5 font-semibold text-[#0E2A47] hover:border-[#0E2A47]/25 transition-colors disabled:opacity-50 disabled:cursor-not-allowed";
 
   if (!googleEnabled && !fbEnabled) return null;
 

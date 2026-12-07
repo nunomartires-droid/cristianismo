@@ -81,87 +81,87 @@ export default function QuestionForm({ initial, onSubmit, submitLabel = "Adicion
 
   return (
     <div>
-      <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-4" data-testid="question-form">
+      <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0E2A47]/5 mb-6 space-y-4" data-testid="question-form">
         <div>
-          <label className="block text-sm font-semibold mb-1">Identificação <span className="font-normal text-[#0B1D3A]/50">(só no backoffice, nunca aparece no site)</span></label>
-          <input value={form.identification || ""} onChange={(e) => setForm({ ...form, identification: e.target.value })} placeholder="ex.: Soma nível 1 — nº 3" className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="question-identification-input" />
+          <label className="block text-sm font-semibold mb-1">Identificação <span className="font-normal text-[#0E2A47]/50">(só no backoffice, nunca aparece no site)</span></label>
+          <input value={form.identification || ""} onChange={(e) => setForm({ ...form, identification: e.target.value })} placeholder="ex.: Soma nível 1 — nº 3" className="w-full px-3 py-2 rounded-lg border border-[#0E2A47]/15" data-testid="question-identification-input" />
         </div>
 
         <div>
           <label className="block text-sm font-semibold mb-2">Imagem da pergunta</label>
           <div className="flex items-center gap-4">
             <input type="file" ref={fileRef} accept="image/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} className="text-sm" data-testid="question-image-input" />
-            {uploading && <span className="text-sm text-[#0B1D3A]/60">A carregar...</span>}
+            {uploading && <span className="text-sm text-[#0E2A47]/60">A carregar...</span>}
             {form.image_path && <img src={`${backendUrl}/api/files/${form.image_path}`} alt="" className="h-16 w-16 object-cover rounded-lg border" />}
           </div>
         </div>
 
         <div className="flex items-center justify-between">
-          <p className="text-xs text-[#0B1D3A]/50">PT é a base. A tradução (BR/EN) é opcional — se vazia, o site usa o PT.</p>
-          <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold" data-testid="question-trans-lang">
+          <p className="text-xs text-[#0E2A47]/50">PT é a base. A tradução (BR/EN) é opcional — se vazia, o site usa o PT.</p>
+          <div className="inline-flex rounded-full border border-[#0E2A47]/15 overflow-hidden text-xs font-bold" data-testid="question-trans-lang">
             {[["en", "EN"], ["br", "BR"]].map(([v, l]) => (
               <button key={v} type="button" onClick={() => setTransLang(v)} data-testid={`question-trans-lang-${v}`}
-                className={`px-3 py-1 ${transLang === v ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60"}`}>{l}</button>
+                className={`px-3 py-1 ${transLang === v ? "bg-[#2F8FCB] text-white" : "bg-white text-[#0E2A47]/60"}`}>{l}</button>
             ))}
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <textarea placeholder="Pergunta (PT)" value={form.question_pt} onChange={(e) => setForm({ ...form, question_pt: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" rows="2" data-testid="question-pt-input" />
-          <textarea placeholder={`Pergunta (${transLang.toUpperCase()})`} value={form[`question_${transLang}`] || ""} onChange={(e) => setForm({ ...form, [`question_${transLang}`]: e.target.value })} required={transLang === "en"} className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15" rows="2" data-testid="question-en-input" />
+          <textarea placeholder="Pergunta (PT)" value={form.question_pt} onChange={(e) => setForm({ ...form, question_pt: e.target.value })} required className="px-3 py-2 rounded-lg border border-[#0E2A47]/15" rows="2" data-testid="question-pt-input" />
+          <textarea placeholder={`Pergunta (${transLang.toUpperCase()})`} value={form[`question_${transLang}`] || ""} onChange={(e) => setForm({ ...form, [`question_${transLang}`]: e.target.value })} required={transLang === "en"} className="px-3 py-2 rounded-lg border border-[#0E2A47]/15" rows="2" data-testid="question-en-input" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <p className="text-sm font-semibold">Opções (PT) - escolhe a correta</p>
-            <p className="text-xs text-[#0B1D3A]/50">Deixa em branco as que não usares (mínimo 2 opções).</p>
+            <p className="text-xs text-[#0E2A47]/50">Deixa em branco as que não usares (mínimo 2 opções).</p>
             {form.options_pt.map((opt, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input type="radio" name="correct" checked={form.correct_index === i} onChange={() => setForm({ ...form, correct_index: i })} data-testid={`correct-radio-${i}`} />
-                <input value={opt} onChange={(e) => setOpt("pt", i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="flex-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-pt-${i}`} />
+                <input value={opt} onChange={(e) => setOpt("pt", i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="flex-1 px-3 py-2 rounded-lg border border-[#0E2A47]/15" data-testid={`option-pt-${i}`} />
               </div>
             ))}
           </div>
           <div className="space-y-2">
             <p className="text-sm font-semibold">Opções ({transLang.toUpperCase()})</p>
-            <p className="text-xs text-[#0B1D3A]/50">Deixa em branco para usar o PT.</p>
+            <p className="text-xs text-[#0E2A47]/50">Deixa em branco para usar o PT.</p>
             {(form.options_pt || []).map((_, i) => (
-              <input key={i} value={(form[`options_${transLang}`] || [])[i] || ""} onChange={(e) => setOpt(transLang, i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid={`option-en-${i}`} />
+              <input key={i} value={(form[`options_${transLang}`] || [])[i] || ""} onChange={(e) => setOpt(transLang, i, e.target.value)} placeholder={`Opção ${String.fromCharCode(65 + i)} (opcional)`} className="w-full px-3 py-2 rounded-lg border border-[#0E2A47]/15" data-testid={`option-en-${i}`} />
             ))}
           </div>
         </div>
 
-        <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0B1D3A] cursor-pointer select-none" data-testid="question-active-toggle">
+        <label className="flex items-center gap-2.5 text-sm font-semibold text-[#0E2A47] cursor-pointer select-none" data-testid="question-active-toggle">
           <input type="checkbox" checked={form.active !== false} onChange={(e) => setForm({ ...form, active: e.target.checked })} className="h-4 w-4 accent-[#2D9C5A]" />
-          Pergunta ativa <span className="text-xs font-normal text-[#0B1D3A]/50">(só as perguntas ativas entram no jogo)</span>
+          Pergunta ativa <span className="text-xs font-normal text-[#0E2A47]/50">(só as perguntas ativas entram no jogo)</span>
         </label>
 
-        <button type="submit" className="bg-[#0B1D3A] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="question-submit-btn">
+        <button type="submit" className="bg-[#0E2A47] text-white rounded-lg font-bold inline-flex items-center gap-2 px-5 py-2.5" data-testid="question-submit-btn">
           <Plus size={16} /> {submitLabel}
         </button>
       </form>
 
-      <div className="rounded-2xl bg-[#FDFBF7] p-4 sm:p-6 border border-[#0B1D3A]/10 mb-6" data-testid="question-game-preview">
+      <div className="rounded-2xl bg-[#FDFBF7] p-4 sm:p-6 border border-[#0E2A47]/10 mb-6" data-testid="question-game-preview">
         <div className="flex items-center justify-between mb-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1D3A]/45 uppercase tracking-wide"><Eye size={13} /> Pré-visualização no jogo</span>
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E2A47]/45 uppercase tracking-wide"><Eye size={13} /> Pré-visualização no jogo</span>
           <div className="flex items-center gap-3">
-            <div className="inline-flex rounded-full border border-[#0B1D3A]/15 overflow-hidden text-xs font-bold" data-testid="preview-lang-toggle">
+            <div className="inline-flex rounded-full border border-[#0E2A47]/15 overflow-hidden text-xs font-bold" data-testid="preview-lang-toggle">
               {["pt", "br", "en"].map((lg) => (
                 <button key={lg} type="button" onClick={() => setPvLang(lg)} data-testid={`preview-lang-${lg}`}
-                  className={`px-3 py-1 transition-colors ${pvLang === lg ? "bg-[#005F73] text-white" : "bg-white text-[#0B1D3A]/60 hover:text-[#0B1D3A]"}`}>{lg.toUpperCase()}</button>
+                  className={`px-3 py-1 transition-colors ${pvLang === lg ? "bg-[#2F8FCB] text-white" : "bg-white text-[#0E2A47]/60 hover:text-[#0E2A47]"}`}>{lg.toUpperCase()}</button>
               ))}
             </div>
-            <Link to="/admin/quiz-appearance" className="text-xs font-semibold text-[#005F73] hover:underline">Ajustar tamanhos</Link>
+            <Link to="/admin/quiz-appearance" className="text-xs font-semibold text-[#2F8FCB] hover:underline">Ajustar tamanhos</Link>
           </div>
         </div>
         {pvImageUrl ? (
-          <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5 mb-5"
+          <div className="mx-auto rounded-3xl overflow-hidden bg-white shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0E2A47]/5 mb-5"
             style={{ width: `${pvWidthPct}%`, maxWidth: "100%", aspectRatio: pvFixed ? pvAspect.replace("/", " / ") : undefined }}>
             <img src={pvImageUrl} alt="" className={`bg-white ${pvFixed ? "w-full h-full" : "w-full h-auto"}`} style={{ objectFit: pvFit, maxHeight: pvFixed ? undefined : "40vh" }} />
           </div>
         ) : (
-          <p className="text-center text-sm text-[#0B1D3A]/40 mb-5">Carrega uma imagem para a veres aqui.</p>
+          <p className="text-center text-sm text-[#0E2A47]/40 mb-5">Carrega uma imagem para a veres aqui.</p>
         )}
-        <h2 className="font-fredoka font-bold text-[#0B1D3A] mb-5 text-center leading-snug" style={{ fontSize: `${pvQuestionPx}px` }} data-testid="preview-q-text">
+        <h2 className="font-fredoka font-bold text-[#0E2A47] mb-5 text-center leading-snug" style={{ fontSize: `${pvQuestionPx}px` }} data-testid="preview-q-text">
           {pvQuestionText || (pvIsEn ? "Your question will appear here…" : "A tua pergunta aparecerá aqui…")}
         </h2>
         {pvOptions.length > 0 && (
@@ -169,7 +169,7 @@ export default function QuestionForm({ initial, onSubmit, submitLabel = "Adicion
             {pvOptions.map(({ o, i }) => {
               const correct = form.correct_index === i;
               const vars = correct
-                ? { "--btn-bg": "#2D9C5A", "--btn-dark": "#1f6e40", "--btn-text": "#FFFFFF" }
+                ? { "--btn-bg": "#2D9C5A", "--btn-dark": "#1572B8", "--btn-text": "#FFFFFF" }
                 : { "--btn-bg": pvAnsPalette.bg, "--btn-dark": pvAnsPalette.dark, "--btn-text": pvAnsPalette.text };
               return (
                 <button key={i} type="button" style={{ fontSize: `${pvAnswerPx}px`, ...vars }}
@@ -181,7 +181,7 @@ export default function QuestionForm({ initial, onSubmit, submitLabel = "Adicion
             })}
           </div>
         )}
-        <p className="text-[11px] text-[#0B1D3A]/40 mt-3 text-center">A opção verde é a resposta correta. Tamanhos definidos em <b>Aparência do Quiz</b>.</p>
+        <p className="text-[11px] text-[#0E2A47]/40 mt-3 text-center">A opção verde é a resposta correta. Tamanhos definidos em <b>Aparência do Quiz</b>.</p>
       </div>
     </div>
   );

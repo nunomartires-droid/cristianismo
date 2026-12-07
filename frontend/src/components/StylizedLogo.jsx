@@ -13,14 +13,14 @@ export default function StylizedLogo({ text, imageUrl, lang, size = "lg", classN
   };
   return (
     <div className={`inline-block relative ${className}`} style={sizes[size]}>
-      <span className="font-fredoka font-bold text-[#0B1D3A] relative inline-block">
+      <span className="font-fredoka font-bold text-[#0E2A47] relative inline-block">
         {/* Hanging star above first letter */}
         <span
           aria-hidden
-          className="absolute -top-3 left-0 text-[#FFD93D]"
+          className="absolute -top-3 left-0 text-[#F2A93B]"
           style={{
             fontSize: "0.6em",
-            filter: "drop-shadow(0 0 6px #FFD93D)",
+            filter: "drop-shadow(0 0 6px #F7C548)",
             animation: "float-light 3s ease-in-out infinite",
           }}
         >★</span>
@@ -29,16 +29,14 @@ export default function StylizedLogo({ text, imageUrl, lang, size = "lg", classN
           {text}
         </span>
       </span>
-      {/* Candy-stripe underline */}
+      {/* Dotted underline (tema Olimpíada) */}
       <span
         aria-hidden
-        className="block mx-auto mt-1"
+        className="block mx-auto mt-2"
         style={{
-          height: 6,
+          height: 4,
           width: "60%",
-          borderRadius: 9999,
-          background: "repeating-linear-gradient(45deg, #FF6B6B 0 10px, #FFFFFF 10px 20px)",
-          boxShadow: "0 2px 0 rgba(0,0,0,0.06)",
+          background: "radial-gradient(circle, #3FA0D8 1.6px, transparent 2px) 0 50% / 10px 4px repeat-x",
         }}
       />
     </div>

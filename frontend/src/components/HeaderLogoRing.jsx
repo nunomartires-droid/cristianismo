@@ -50,7 +50,7 @@ export default function HeaderLogoRing({
   const isPaint = variant === "rainbow" || variant === "gradient";
   const paintBg =
     variant === "rainbow"
-      ? "conic-gradient(from 0deg, #FF6B6B, #FFD93D, #005F73, #2D6A4F, #FF6B6B)"
+      ? "conic-gradient(from 0deg, #F08A1C, #F7C548, #2F8FCB, #4E9A6B, #F08A1C)"
       : color2
       ? `conic-gradient(from 0deg, ${color}, ${color2}, ${color})`
       : color;

@@ -42,9 +42,9 @@ export default function Countdown({ previewSettings, previewLang, forceShow } = 
   if ((!settings.countdown_enabled && !forceShow) || !now) return null;
   const sz = SIZES[settings.countdown_size] || SIZES.md;
   const font = FONTS[settings.countdown_font] || FONTS.fredoka;
-  const numColor = settings.countdown_number_color || "#FFD93D";
-  const numBg = settings.countdown_number_bg || "#0B1D3A";
-  const labelColor = settings.countdown_label_color || "#FF6B6B";
+  const numColor = settings.countdown_number_color || "#F7C548";
+  const numBg = settings.countdown_number_bg || "#0E2A47";
+  const labelColor = settings.countdown_label_color || "#F08A1C";
   const daysLabelColor = settings.countdown_days_label_color || labelColor;
   const showLabel = settings.countdown_label_enabled !== false;
   const label = lang === "en" ? (settings.countdown_label_en || "Countdown") : (settings.countdown_label_pt || "Contagem decrescente");
@@ -71,10 +71,10 @@ export default function Countdown({ previewSettings, previewLang, forceShow } = 
   // Finished message (editable, custom font/size)
   if (now.finished) {
     const finishedMsg = lang === "en"
-      ? (settings.countdown_finished_msg_en || "Contest day! 🎄")
-      : (settings.countdown_finished_msg_pt || "Dia do concurso! 🎄");
+      ? (settings.countdown_finished_msg_en || "Contest day! ⭐")
+      : (settings.countdown_finished_msg_pt || "Dia do concurso! ⭐");
     return (
-      <div className={`inline-flex items-center ${sz.outer} rounded-full bg-[#FF6B6B] text-white ${msgFont} font-bold ${msgSizeCls}`}
+      <div className={`inline-flex items-center ${sz.outer} rounded-full bg-[#F08A1C] text-white ${msgFont} font-bold ${msgSizeCls}`}
            style={msgSizeStyle} data-testid="countdown-finished-msg">
         {finishedMsg}
       </div>

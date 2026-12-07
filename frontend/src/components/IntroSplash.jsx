@@ -38,7 +38,7 @@ export default function IntroSplash() {
   const exit = settings?.intro_exit_effect || "explosion";
   const overlay = Math.min(100, Math.max(0, Number(settings?.intro_overlay ?? 80))) / 100;
   // User has repeatedly asked for NO dark/blue flash when entering the
-  // site — multiple admin-configured dark colours ("#050a19", "#0B1D3A",
+  // site — multiple admin-configured dark colours ("#050a19", "#0E2A47",
   // "#212121", …) have been keeping it dark despite earlier filters.
   // Force the overlay to neutral white always. Admin tint is intentionally
   // ignored; the opacity slider still works so the admin can still make it
@@ -264,7 +264,7 @@ export default function IntroSplash() {
               style={{
                 "--a": `${(360 / 16) * i}deg`,
                 "--d": `${150 + (i % 3) * 60}px`,
-                background: i % 3 === 0 ? "#FFD93D" : i % 3 === 1 ? "#FF6B6B" : "#ffffff",
+                background: i % 3 === 0 ? "#F7C548" : i % 3 === 1 ? "#F08A1C" : "#ffffff",
               }}
             />
           ))}

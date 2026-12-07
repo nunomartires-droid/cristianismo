@@ -146,6 +146,8 @@ class SiteTextUpdate(BaseModel):
 class SettingsUpdate(BaseModel):
     model_config = ConfigDict(extra="allow")
     snow_enabled: Optional[bool] = None
+    light_motes_enabled: Optional[bool] = None
+    light_motes_count: Optional[int] = None
     confetti_enabled: Optional[bool] = None
     lights_enabled: Optional[bool] = None
     fireworks_enabled: Optional[bool] = None

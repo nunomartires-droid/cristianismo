@@ -91,7 +91,7 @@ async def verify_teacher_password(body: VerifyPwReq):
 async def _base_settings():
     doc = await db.settings.find_one({"id": "global"})
     defaults = {
-        "id": "global", "snow_enabled": True, "confetti_enabled": True,
+        "id": "global", "snow_enabled": False, "light_motes_enabled": True, "light_motes_count": 34, "confetti_enabled": True,
         "lights_enabled": False, "fireworks_enabled": False, "sparkles_enabled": True,
         "ranking_top_n": 10, "show_school_in_ranking": True,
         "background_image_path": "", "background_image_path_en": "",

@@ -123,11 +123,11 @@ export default function Compete() {
 
   return (
     <div className="max-w-xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="compete-page">
-      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0B1D3A] mb-8">
+      <h1 className="font-fredoka text-4xl md:text-5xl font-bold text-[#0E2A47] mb-8">
         <RichText k="compete_title" />
       </h1>
 
-      <div className="rounded-3xl bg-white p-7 md:p-9 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0B1D3A]/5">
+      <div className="rounded-3xl bg-white p-7 md:p-9 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.15)] border border-[#0E2A47]/5">
         {step === 1 && (
           <form onSubmit={doLogin} className="space-y-4" data-testid="compete-login-form" autoComplete="off">
             {/* Decoys: Chrome/Edge ignore `autocomplete="off"` on real login
@@ -137,7 +137,7 @@ export default function Compete() {
             <input type="text" name="fake-user" autoComplete="username" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0, width: 0 }} />
             <input type="password" name="fake-pass" autoComplete="current-password" tabIndex={-1} aria-hidden="true" style={{ position: "absolute", left: "-9999px", opacity: 0, height: 0, width: 0 }} />
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_username" /></label>
+              <label className="block font-nunito font-bold text-sm text-[#0E2A47] mb-2"><RichText k="compete_username" /></label>
               <input
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -153,12 +153,12 @@ export default function Compete() {
                 readOnly
                 onFocus={(e) => e.target.removeAttribute("readonly")}
                 onPointerDown={(e) => e.currentTarget.removeAttribute("readonly")}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito"
                 data-testid="compete-username-input"
               />
             </div>
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_password" /></label>
+              <label className="block font-nunito font-bold text-sm text-[#0E2A47] mb-2"><RichText k="compete_password" /></label>
               <input
                 type="password"
                 value={password}
@@ -172,11 +172,11 @@ export default function Compete() {
                 readOnly
                 onFocus={(e) => e.target.removeAttribute("readonly")}
                 onPointerDown={(e) => e.currentTarget.removeAttribute("readonly")}
-                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito"
                 data-testid="compete-password-input"
               />
             </div>
-            <SiteButton type="submit" disabled={busy} color="#005F73" icon={LogIn} testId="compete-login-btn">
+            <SiteButton type="submit" disabled={busy} color="#2F8FCB" icon={LogIn} testId="compete-login-btn">
               <RichText k="compete_login" />
             </SiteButton>
           </form>
@@ -185,37 +185,37 @@ export default function Compete() {
         {step === 2 && (
           <form onSubmit={doStart} className="space-y-4" data-testid="compete-info-form">
             {quizName && (
-              <p className="font-nunito text-sm text-[#0B1D3A]/70">
-                {lang !== "en" ? "Concurso" : "Contest"}: <span className="font-bold text-[#FF6B6B]">{quizName}</span>
+              <p className="font-nunito text-sm text-[#0E2A47]/70">
+                {lang !== "en" ? "Concurso" : "Contest"}: <span className="font-bold text-[#F08A1C]">{quizName}</span>
               </p>
             )}
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_name" /></label>
+              <label className="block font-nunito font-bold text-sm text-[#0E2A47] mb-2"><RichText k="compete_name" /></label>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito"
                 data-testid="compete-name-input"
               />
             </div>
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2"><RichText k="compete_school" /></label>
+              <label className="block font-nunito font-bold text-sm text-[#0E2A47] mb-2"><RichText k="compete_school" /></label>
               <input
                 value={school}
                 onChange={(e) => setSchool(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito"
                 data-testid="compete-school-input"
               />
             </div>
             <div>
-              <label className="block font-nunito font-bold text-sm text-[#0B1D3A] mb-2">{tr("Nacionalidade", "Nationality")}</label>
+              <label className="block font-nunito font-bold text-sm text-[#0E2A47] mb-2">{tr("Nacionalidade", "Nationality")}</label>
               <select
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
                 required
-                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito bg-white"
+                className="w-full px-4 py-3 rounded-2xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito bg-white"
                 data-testid="compete-nationality-select"
               >
                 {COUNTRIES.map((c) => (
@@ -226,7 +226,7 @@ export default function Compete() {
             <div className="pt-1">
               <TermsAcceptance checked={accepted} onChange={setAccepted} lang={lang} testId="compete-terms" />
             </div>
-            <SiteButton type="submit" disabled={busy} color="#1B5E3A" testId="compete-start-btn">
+            <SiteButton type="submit" disabled={busy} color="#10609F" testId="compete-start-btn">
               <RichText k="compete_start" />
             </SiteButton>
           </form>
@@ -234,44 +234,44 @@ export default function Compete() {
 
         {step === 3 && result && (
           <div className="text-center" data-testid="compete-result-view">
-            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#FFD93D] mb-4">
-              <Trophy size={30} className="text-[#0B1D3A]" />
+            <span className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-[#F7C548] mb-4">
+              <Trophy size={30} className="text-[#0E2A47]" />
             </span>
             {!editMode ? (
               <>
-                <h2 className="font-fredoka text-2xl font-bold text-[#0B1D3A]" data-testid="compete-result-name">{result.name}</h2>
-                <p className="font-nunito text-[#0B1D3A]/70 mb-1 flex items-center justify-center gap-2" data-testid="compete-result-school">
+                <h2 className="font-fredoka text-2xl font-bold text-[#0E2A47]" data-testid="compete-result-name">{result.name}</h2>
+                <p className="font-nunito text-[#0E2A47]/70 mb-1 flex items-center justify-center gap-2" data-testid="compete-result-school">
                   {result.school}
                   {result.nationality && <Flag code={result.nationality} lang={lang} />}
                 </p>
                 <button type="button" onClick={openEdit}
-                  className="mb-4 text-xs font-nunito font-bold text-[#005F73] underline decoration-dotted hover:text-[#0B1D3A]"
+                  className="mb-4 text-xs font-nunito font-bold text-[#2F8FCB] underline decoration-dotted hover:text-[#0E2A47]"
                   data-testid="compete-edit-profile-btn">
                   {tr("Editar nome / escola / nacionalidade", "Edit name / school / nationality")}
                 </button>
               </>
             ) : (
-              <form onSubmit={saveProfile} className="text-left max-w-md mx-auto space-y-3 mb-5 p-4 rounded-2xl bg-[#F8FAFC] border border-[#0B1D3A]/10" data-testid="compete-edit-profile-form">
-                <p className="text-xs font-nunito text-[#0B1D3A]/60 mb-1">
+              <form onSubmit={saveProfile} className="text-left max-w-md mx-auto space-y-3 mb-5 p-4 rounded-2xl bg-[#F8FAFC] border border-[#0E2A47]/10" data-testid="compete-edit-profile-form">
+                <p className="text-xs font-nunito text-[#0E2A47]/60 mb-1">
                   {tr("Corrige os dados que surgem no diploma. Não altera o resultado nem o tempo.",
                       "Fix the details that appear on the diploma. Doesn't change your score or time.")}
                 </p>
                 <div>
-                  <label className="block font-nunito font-bold text-xs text-[#0B1D3A] mb-1"><RichText k="compete_name" /></label>
+                  <label className="block font-nunito font-bold text-xs text-[#0E2A47] mb-1"><RichText k="compete_name" /></label>
                   <input value={editName} onChange={(e) => setEditName(e.target.value)} required
-                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-sm"
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito text-sm"
                     data-testid="compete-edit-name-input" />
                 </div>
                 <div>
-                  <label className="block font-nunito font-bold text-xs text-[#0B1D3A] mb-1"><RichText k="compete_school" /></label>
+                  <label className="block font-nunito font-bold text-xs text-[#0E2A47] mb-1"><RichText k="compete_school" /></label>
                   <input value={editSchool} onChange={(e) => setEditSchool(e.target.value)} required
-                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-sm"
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito text-sm"
                     data-testid="compete-edit-school-input" />
                 </div>
                 <div>
-                  <label className="block font-nunito font-bold text-xs text-[#0B1D3A] mb-1">{tr("Nacionalidade", "Nationality")}</label>
+                  <label className="block font-nunito font-bold text-xs text-[#0E2A47] mb-1">{tr("Nacionalidade", "Nationality")}</label>
                   <select value={editNationality} onChange={(e) => setEditNationality(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0B1D3A]/10 focus:border-[#005F73] outline-none font-nunito text-sm bg-white"
+                    className="w-full px-3 py-2 rounded-xl border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito text-sm bg-white"
                     data-testid="compete-edit-nationality-select">
                     {COUNTRIES.map((c) => (
                       <option key={c.code} value={c.code}>{lang !== "en" ? c.pt : c.en}</option>
@@ -280,28 +280,28 @@ export default function Compete() {
                 </div>
                 <div className="flex gap-2 pt-1">
                   <button type="submit" disabled={busy}
-                    className="flex-1 px-3 py-2 rounded-xl bg-[#1B5E3A] text-white font-nunito font-bold text-sm disabled:opacity-50"
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#10609F] text-white font-nunito font-bold text-sm disabled:opacity-50"
                     data-testid="compete-edit-save-btn">
                     {busy ? tr("A guardar…", "Saving…") : tr("Guardar", "Save")}
                   </button>
                   <button type="button" onClick={() => setEditMode(false)}
-                    className="px-3 py-2 rounded-xl bg-[#0B1D3A]/5 text-[#0B1D3A] font-nunito font-bold text-sm"
+                    className="px-3 py-2 rounded-xl bg-[#0E2A47]/5 text-[#0E2A47] font-nunito font-bold text-sm"
                     data-testid="compete-edit-cancel-btn">
                     {tr("Cancelar", "Cancel")}
                   </button>
                 </div>
               </form>
             )}
-            <p className="font-nunito text-sm text-[#0B1D3A]/50 mb-6">
+            <p className="font-nunito text-sm text-[#0E2A47]/50 mb-6">
               {result.abandoned
                 ? tr("Desististe deste concurso. Estas credenciais já não podem ser utilizadas.", "You withdrew from this contest. These credentials can no longer be used.")
                 : tr("Estas credenciais já foram utilizadas. Aqui está o teu resultado:", "These credentials have already been used. Here is your result:")}
             </p>
 
             <div className={`grid gap-3 mb-6 ${result.diplomas_available ? "grid-cols-2" : "grid-cols-1 max-w-xs mx-auto"}`}>
-              <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
-                <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Clock size={13}/> {tr("Tempo final", "Final time")}</p>
-                <p className="font-fredoka text-2xl font-bold text-[#005F73] mt-1" data-testid="compete-result-time">
+              <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0E2A47]/5">
+                <p className="font-nunito text-xs uppercase font-bold text-[#0E2A47]/50 flex items-center justify-center gap-1"><Clock size={13}/> {tr("Tempo final", "Final time")}</p>
+                <p className="font-fredoka text-2xl font-bold text-[#2F8FCB] mt-1" data-testid="compete-result-time">
                   {result.abandoned ? <span className="text-[#E63946]">{tr("Desistência", "Withdrawal")}</span>
                     : result.timed_out ? tr("Tempo esgotado", "Time ran out")
                     : result.not_played ? <span className="text-[#E63946]">—</span>
@@ -314,10 +314,10 @@ export default function Compete() {
                   standings. Also hidden for withdrawal / not-played rows where
                   a rank doesn't make sense. */}
               {result.diplomas_available && !result.abandoned && !result.not_played && (
-                <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0B1D3A]/5">
-                  <p className="font-nunito text-xs uppercase font-bold text-[#0B1D3A]/50 flex items-center justify-center gap-1"><Award size={13}/> {tr("Classificação", "Ranking")}</p>
-                  <p className="font-fredoka text-2xl font-bold text-[#FF6B6B] mt-1" data-testid="compete-result-ranking">
-                    {result.ranking}{result.ranking_total ? <span className="text-base text-[#0B1D3A]/50"> / {result.ranking_total}</span> : null}
+                <div className="rounded-2xl bg-[#F8FAFC] p-4 border border-[#0E2A47]/5">
+                  <p className="font-nunito text-xs uppercase font-bold text-[#0E2A47]/50 flex items-center justify-center gap-1"><Award size={13}/> {tr("Classificação", "Ranking")}</p>
+                  <p className="font-fredoka text-2xl font-bold text-[#F08A1C] mt-1" data-testid="compete-result-ranking">
+                    {result.ranking}{result.ranking_total ? <span className="text-base text-[#0E2A47]/50"> / {result.ranking_total}</span> : null}
                   </p>
                 </div>
               )}
@@ -337,14 +337,14 @@ export default function Compete() {
                 href={`${backendUrl}/api/diploma-v2/${result.participation_id}?lang=${lang}`}
                 target="_blank"
                 rel="noreferrer"
-                color="#FF6B6B"
+                color="#F08A1C"
                 icon={Download}
                 testId="compete-result-diploma-btn"
               >
                 {tr("Descarregar diploma", "Download diploma")}
               </SiteButton>
             ) : (
-              <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] p-4 text-[#856404] font-nunito font-semibold" data-testid="compete-result-unavailable">
+              <div className="rounded-2xl bg-[#FFF6E5] border border-[#F7C548] p-4 text-[#856404] font-nunito font-semibold" data-testid="compete-result-unavailable">
                 {result.diploma_unavailable_message || tr("Diploma indisponível. Volta mais tarde!", "Diploma unavailable. Come back later!")}
               </div>
             )}

@@ -96,7 +96,7 @@ export default function BackgroundMusic() {
         data-testid="bg-music-toggle"
         aria-label={userOn ? "Desligar música" : "Ligar música"}
         title={userOn ? "Desligar música de fundo" : "Ligar música de fundo"}
-        className={`fixed bottom-4 left-4 z-[9998] h-12 w-12 rounded-full shadow-lg flex items-center justify-center transition-transform hover:scale-110 ${userOn ? "bg-[#C1121F] text-white" : "bg-white text-[#0B1D3A] border border-[#0B1D3A]/15"}`}
+        className={`fixed bottom-4 left-4 z-[9998] h-12 w-12 rounded-full shadow-lg flex items-center justify-center transition-transform hover:scale-110 ${userOn ? "bg-[#F08A1C] text-white" : "bg-white text-[#0E2A47] border border-[#0E2A47]/15"}`}
       >
         {userOn && playing ? (
           <span className="eq" data-testid="bg-music-eq" aria-hidden="true">

@@ -252,7 +252,7 @@ export default function PromoCard({ promo, lang = "pt", backendUrl, preview = fa
           className={`text-center font-extrabold uppercase tracking-wide font-${p.btn_font || "luckiest"}`}
           style={{
             background: `linear-gradient(180deg, ${p.btn_bg || "#FFC107"} 0%, #F4A700 100%)`,
-            color: p.btn_color || "#C1121F",
+            color: p.btn_color || "#F08A1C",
             borderRadius: "999px",
             padding: "11px 22px",
             fontSize: "16px",

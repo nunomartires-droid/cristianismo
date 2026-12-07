@@ -165,8 +165,8 @@ export default function EnrollPayment() {
     setTimeout(() => setPixCopied(false), 2000);
   };
 
-  if (info === null) return <div className="min-h-[50vh] flex items-center justify-center"><Loader2 className="animate-spin text-[#FF6B6B]" size={32} /></div>;
-  if (info === false) return <div className="text-center pt-20 font-fredoka text-2xl text-[#0B1D3A]" data-testid="enroll-payment-notfound">{tr("Inscrição não encontrada.", "Enrollment not found.")}</div>;
+  if (info === null) return <div className="min-h-[50vh] flex items-center justify-center"><Loader2 className="animate-spin text-[#F08A1C]" size={32} /></div>;
+  if (info === false) return <div className="text-center pt-20 font-fredoka text-2xl text-[#0E2A47]" data-testid="enroll-payment-notfound">{tr("Inscrição não encontrada.", "Enrollment not found.")}</div>;
 
   const quizName = lang === "en" ? info.quiz_name_en : (info.quiz_name_br || info.quiz_name_pt);
   const instructions = info.payment_instructions || "";
@@ -175,10 +175,10 @@ export default function EnrollPayment() {
     return (
       <div className="max-w-2xl mx-auto px-6 pt-16 pb-20 text-center" data-testid="enroll-payment-success">
         <CheckCircle2 size={72} className="text-[#2D9C5A] mx-auto mb-4" />
-        <h1 className="font-fredoka text-4xl font-bold text-[#0B1D3A] mb-3">{tr("Pagamento confirmado!", "Payment confirmed!")}</h1>
-        <p className="font-nunito text-lg text-[#0B1D3A]/70">{tr("Obrigado! As credenciais dos alunos foram enviadas para o teu email.", "Thank you! The students' credentials have been emailed to you.")}</p>
+        <h1 className="font-fredoka text-4xl font-bold text-[#0E2A47] mb-3">{tr("Pagamento confirmado!", "Payment confirmed!")}</h1>
+        <p className="font-nunito text-lg text-[#0E2A47]/70">{tr("Obrigado! As credenciais dos alunos foram enviadas para o teu email.", "Thank you! The students' credentials have been emailed to you.")}</p>
         <button onClick={goHome} data-testid="enroll-payment-success-home"
-          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-[#0B1D3A] text-white font-fredoka font-bold hover:opacity-90 transition-opacity">
+          className="mt-6 inline-flex items-center justify-center px-6 py-3 rounded-2xl bg-[#0E2A47] text-white font-fredoka font-bold hover:opacity-90 transition-opacity">
           {tr("Voltar ao início", "Back to home")}
         </button>
       </div>
@@ -187,8 +187,8 @@ export default function EnrollPayment() {
   if (phase === "verifying" || phase === "capturing") {
     return (
       <div className="max-w-2xl mx-auto px-6 pt-20 pb-20 text-center" data-testid="enroll-payment-verifying">
-        <Loader2 className="animate-spin text-[#FF6B6B] mx-auto mb-4" size={40} />
-        <h1 className="font-fredoka text-3xl font-bold text-[#0B1D3A]">{tr("A confirmar o pagamento...", "Confirming your payment...")}</h1>
+        <Loader2 className="animate-spin text-[#F08A1C] mx-auto mb-4" size={40} />
+        <h1 className="font-fredoka text-3xl font-bold text-[#0E2A47]">{tr("A confirmar o pagamento...", "Confirming your payment...")}</h1>
       </div>
     );
   }
@@ -198,11 +198,11 @@ export default function EnrollPayment() {
       <button onClick={goHome} data-testid="enroll-payment-close"
         aria-label={tr("Fechar e voltar ao início", "Close and go home")}
         title={tr("Fechar e voltar ao início", "Close and go home")}
-        className="absolute top-2 right-4 md:right-8 z-10 w-10 h-10 inline-flex items-center justify-center rounded-full bg-white border border-[#0B1D3A]/10 text-[#0B1D3A]/60 shadow-sm hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors">
+        className="absolute top-2 right-4 md:right-8 z-10 w-10 h-10 inline-flex items-center justify-center rounded-full bg-white border border-[#0E2A47]/10 text-[#0E2A47]/60 shadow-sm hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors">
         <X size={20} />
       </button>
-      <h1 className="font-fredoka text-4xl font-bold text-[#0B1D3A] mb-2 text-center">{tr("Pagamento da inscrição", "Enrollment payment")}</h1>
-      <p className="text-center font-nunito text-[#0B1D3A]/60 mb-6">{quizName} · {info.class_name} · {info.num_students} {tr("alunos", "students")}</p>
+      <h1 className="font-fredoka text-4xl font-bold text-[#0E2A47] mb-2 text-center">{tr("Pagamento da inscrição", "Enrollment payment")}</h1>
+      <p className="text-center font-nunito text-[#0E2A47]/60 mb-6">{quizName} · {info.class_name} · {info.num_students} {tr("alunos", "students")}</p>
 
       {phase === "failed" && (
         <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-center mb-5" data-testid="enroll-payment-failed">
@@ -210,10 +210,10 @@ export default function EnrollPayment() {
         </div>
       )}
 
-      <div className="rounded-3xl bg-white p-6 md:p-8 border border-[#0B1D3A]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-5">
-        <div className="rounded-2xl bg-[#FFF6E5] border border-[#FFD93D] px-4 py-4 text-center" data-testid="enroll-payment-amount">
-          <span className="block text-sm text-[#0B1D3A]/60 font-nunito">{tr("Total a pagar", "Total to pay")}</span>
-          <span className="font-fredoka font-bold text-3xl text-[#0B1D3A]">{amountLabel}</span>
+      <div className="rounded-3xl bg-white p-6 md:p-8 border border-[#0E2A47]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-5">
+        <div className="rounded-2xl bg-[#FFF6E5] border border-[#F7C548] px-4 py-4 text-center" data-testid="enroll-payment-amount">
+          <span className="block text-sm text-[#0E2A47]/60 font-nunito">{tr("Total a pagar", "Total to pay")}</span>
+          <span className="font-fredoka font-bold text-3xl text-[#0E2A47]">{amountLabel}</span>
         </div>
 
         {/* Stripe */}
@@ -231,16 +231,16 @@ export default function EnrollPayment() {
 
         {/* MB WAY — Portugal + EUR only */}
         {isPT && isEur && (
-        <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4">
-          <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Smartphone size={18} /> MB WAY</div>
+        <div className="rounded-2xl border-2 border-[#0E2A47]/10 p-4">
+          <div className="flex items-center gap-2 mb-2 text-[#0E2A47] font-fredoka font-bold"><Smartphone size={18} /> MB WAY</div>
           {mbwayReq ? (
-            <div className="flex items-center gap-2 text-[#0B1D3A]/70 font-nunito text-sm" data-testid="mbway-pending">
+            <div className="flex items-center gap-2 text-[#0E2A47]/70 font-nunito text-sm" data-testid="mbway-pending">
               <Loader2 size={16} className="animate-spin" /> {tr("Abre a app MB WAY e confirma o pagamento...", "Open the MB WAY app and confirm the payment...")}
             </div>
           ) : (
             <div className="flex gap-2">
               <input value={mbwayPhone} onChange={(e) => setMbwayPhone(e.target.value)} placeholder="912345678" data-testid="mbway-phone-input"
-                className="flex-1 rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-nunito focus:border-[#FF6B6B] outline-none" />
+                className="flex-1 rounded-xl border-2 border-[#0E2A47]/15 px-3 py-2 font-nunito focus:border-[#F08A1C] outline-none" />
               <button onClick={payMbway} disabled={!!busy} data-testid="pay-mbway-btn"
                 className="px-4 py-2 rounded-xl bg-[#E30613] text-white font-fredoka font-bold disabled:opacity-60">
                 {busy === "mbway" ? <Loader2 size={16} className="animate-spin" /> : tr("Pagar", "Pay")}
@@ -252,18 +252,18 @@ export default function EnrollPayment() {
 
         {/* Multibanco — Portugal + EUR only */}
         {isPT && isEur && (
-        <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4">
-          <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Landmark size={18} /> Multibanco</div>
+        <div className="rounded-2xl border-2 border-[#0E2A47]/10 p-4">
+          <div className="flex items-center gap-2 mb-2 text-[#0E2A47] font-fredoka font-bold"><Landmark size={18} /> Multibanco</div>
           {mb ? (
-            <div className="font-nunito text-sm text-[#0B1D3A]/80 space-y-1" data-testid="multibanco-reference">
+            <div className="font-nunito text-sm text-[#0E2A47]/80 space-y-1" data-testid="multibanco-reference">
               <div>{tr("Entidade", "Entity")}: <strong>{mb.entity}</strong></div>
               <div>{tr("Referência", "Reference")}: <strong>{mb.reference}</strong></div>
               <div>{tr("Montante", "Amount")}: <strong>{mb.amount} €</strong></div>
-              <p className="text-xs text-[#0B1D3A]/50 mt-2">{tr("Paga no homebanking ou Multibanco. As credenciais são enviadas após a confirmação.", "Pay via homebanking or ATM. Credentials are sent after confirmation.")}</p>
+              <p className="text-xs text-[#0E2A47]/50 mt-2">{tr("Paga no homebanking ou Multibanco. As credenciais são enviadas após a confirmação.", "Pay via homebanking or ATM. Credentials are sent after confirmation.")}</p>
             </div>
           ) : (
             <button onClick={payMultibanco} disabled={!!busy} data-testid="pay-multibanco-btn"
-              className="px-4 py-2 rounded-xl bg-[#0B1D3A] text-white font-fredoka font-bold disabled:opacity-60">
+              className="px-4 py-2 rounded-xl bg-[#0E2A47] text-white font-fredoka font-bold disabled:opacity-60">
               {busy === "multibanco" ? <Loader2 size={16} className="animate-spin" /> : tr("Gerar referência", "Generate reference")}
             </button>
           )}
@@ -272,35 +272,35 @@ export default function EnrollPayment() {
 
         {/* PIX — Brazil (BRL) only */}
         {isBrl && (
-        <div className="rounded-2xl border-2 border-[#0B1D3A]/10 p-4" data-testid="pix-block">
-          <div className="flex items-center gap-2 mb-2 text-[#0B1D3A] font-fredoka font-bold"><Landmark size={18} /> PIX</div>
+        <div className="rounded-2xl border-2 border-[#0E2A47]/10 p-4" data-testid="pix-block">
+          <div className="flex items-center gap-2 mb-2 text-[#0E2A47] font-fredoka font-bold"><Landmark size={18} /> PIX</div>
           {pix ? (
             <div className="space-y-3" data-testid="pix-code">
-              <p className="font-nunito text-sm text-[#0B1D3A]/70">{tr("Copia o código PIX e cola na tua app do banco (PIX Copia e Cola). As credenciais são enviadas após a confirmação.", "Copy the PIX code and paste it in your bank app (PIX Copy & Paste). Credentials are sent after confirmation.")}</p>
+              <p className="font-nunito text-sm text-[#0E2A47]/70">{tr("Copia o código PIX e cola na tua app do banco (PIX Copia e Cola). As credenciais são enviadas após a confirmação.", "Copy the PIX code and paste it in your bank app (PIX Copy & Paste). Credentials are sent after confirmation.")}</p>
               <textarea readOnly value={pix.qr_code_value} rows={3} data-testid="pix-copypaste"
-                className="w-full rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-mono text-xs bg-[#F8FAFC]" />
+                className="w-full rounded-xl border-2 border-[#0E2A47]/15 px-3 py-2 font-mono text-xs bg-[#F8FAFC]" />
               <div className="flex items-center gap-2">
                 <button onClick={copyPix} data-testid="pix-copy-btn"
-                  className="px-4 py-2 rounded-xl bg-[#0B1D3A] text-white font-fredoka font-bold text-sm">
+                  className="px-4 py-2 rounded-xl bg-[#0E2A47] text-white font-fredoka font-bold text-sm">
                   {pixCopied ? tr("Copiado!", "Copied!") : tr("Copiar código", "Copy code")}
                 </button>
                 {pix.payment_url && (
                   <a href={pix.payment_url} target="_blank" rel="noreferrer" data-testid="pix-open-link"
-                    className="px-4 py-2 rounded-xl border-2 border-[#0B1D3A]/15 text-[#0B1D3A] font-fredoka font-bold text-sm">
+                    className="px-4 py-2 rounded-xl border-2 border-[#0E2A47]/15 text-[#0E2A47] font-fredoka font-bold text-sm">
                     {tr("Abrir página PIX", "Open PIX page")}
                   </a>
                 )}
               </div>
-              <div className="flex items-center gap-2 text-[#0B1D3A]/60 font-nunito text-xs">
+              <div className="flex items-center gap-2 text-[#0E2A47]/60 font-nunito text-xs">
                 <Loader2 size={14} className="animate-spin" /> {tr("A aguardar o pagamento...", "Waiting for payment...")}
               </div>
             </div>
           ) : (
             <div className="space-y-2">
               <input value={pixCpf} onChange={(e) => setPixCpf(e.target.value)} placeholder={tr("CPF do pagador", "Payer's CPF")} data-testid="pix-cpf-input"
-                className="w-full rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-nunito focus:border-[#FF6B6B] outline-none" />
+                className="w-full rounded-xl border-2 border-[#0E2A47]/15 px-3 py-2 font-nunito focus:border-[#F08A1C] outline-none" />
               <input value={pixPhone} onChange={(e) => setPixPhone(e.target.value)} placeholder={tr("Telemóvel (opcional)", "Phone (optional)")} data-testid="pix-phone-input"
-                className="w-full rounded-xl border-2 border-[#0B1D3A]/15 px-3 py-2 font-nunito focus:border-[#FF6B6B] outline-none" />
+                className="w-full rounded-xl border-2 border-[#0E2A47]/15 px-3 py-2 font-nunito focus:border-[#F08A1C] outline-none" />
               <button onClick={payPix} disabled={!!busy || amount <= 0} data-testid="pay-pix-btn"
                 className="w-full px-4 py-2.5 rounded-xl bg-[#32BCAD] text-white font-fredoka font-bold disabled:opacity-60">
                 {busy === "pix" ? <Loader2 size={16} className="animate-spin inline" /> : tr("Gerar código PIX", "Generate PIX code")}
@@ -311,16 +311,16 @@ export default function EnrollPayment() {
         )}
 
         {/* Manual transfer */}
-        <div className="border-t border-[#0B1D3A]/10 pt-4">
+        <div className="border-t border-[#0E2A47]/10 pt-4">
           <button onClick={() => setShowTransfer((s) => !s)} data-testid="pay-transfer-btn"
-            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border-2 border-[#0B1D3A]/15 text-[#0B1D3A] font-fredoka font-bold hover:bg-[#0B1D3A]/5 transition-colors">
+            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl border-2 border-[#0E2A47]/15 text-[#0E2A47] font-fredoka font-bold hover:bg-[#0E2A47]/5 transition-colors">
             <Banknote size={18} /> {tr("Pagar por transferência", "Pay by bank transfer")}
           </button>
           {showTransfer && (
-            <div className="mt-3 rounded-2xl bg-[#F8FAFC] border border-[#0B1D3A]/10 px-4 py-3" data-testid="enroll-transfer-instructions">
-              {instructions ? <p className="font-nunito text-sm text-[#0B1D3A]/80 whitespace-pre-wrap">{instructions}</p>
-                : <p className="font-nunito text-sm text-[#0B1D3A]/60">{tr("Contacta-nos para os dados de transferência.", "Contact us for transfer details.")}</p>}
-              <p className="font-nunito text-xs text-[#0B1D3A]/50 mt-3">{tr("Indica o código da inscrição: ", "Include the enrollment code: ")}<strong>{info.code}</strong>. {tr("As credenciais são enviadas após confirmarmos o pagamento.", "Credentials are sent once we confirm the payment.")}</p>
+            <div className="mt-3 rounded-2xl bg-[#F8FAFC] border border-[#0E2A47]/10 px-4 py-3" data-testid="enroll-transfer-instructions">
+              {instructions ? <p className="font-nunito text-sm text-[#0E2A47]/80 whitespace-pre-wrap">{instructions}</p>
+                : <p className="font-nunito text-sm text-[#0E2A47]/60">{tr("Contacta-nos para os dados de transferência.", "Contact us for transfer details.")}</p>}
+              <p className="font-nunito text-xs text-[#0E2A47]/50 mt-3">{tr("Indica o código da inscrição: ", "Include the enrollment code: ")}<strong>{info.code}</strong>. {tr("As credenciais são enviadas após confirmarmos o pagamento.", "Credentials are sent once we confirm the payment.")}</p>
             </div>
           )}
         </div>

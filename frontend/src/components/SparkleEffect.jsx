@@ -11,7 +11,7 @@ export default function SparkleEffect() {
         size: 6 + Math.random() * 10,
         duration: 2 + Math.random() * 4,
         delay: Math.random() * -5,
-        color: ["#FFD93D", "#FF6B6B", "#FFFFFF", "#005F73"][i % 4],
+        color: ["#F7C548", "#F08A1C", "#FFFFFF", "#2F8FCB"][i % 4],
       })),
     []
   );

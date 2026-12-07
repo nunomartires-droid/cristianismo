@@ -11,7 +11,7 @@ html { scroll-padding-top: 150px; }
    Colors are driven by CSS vars set inline: --btn-bg/--btn-dark/--btn-text
    ============================================================ */
 .home-btn {
-  --btn-bg: #FF6B6B;
+  --btn-bg: #F08A1C;
   --btn-dark: #C92A2A;
   --btn-text: #FFFFFF;
   position: relative;
@@ -109,7 +109,7 @@ html { scroll-padding-top: 150px; }
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 10px 32px -12px rgba(11, 29, 58, 0.35);
-  color: #0B1D3A;
+  color: #0E2A47;
 }
 .fmt-glass .btn-icon { background: color-mix(in srgb, var(--btn-bg) 35%, #ffffff); }
 
@@ -130,7 +130,7 @@ html { scroll-padding-top: 150px; }
   border: 1.5px solid rgba(255, 255, 255, 0.75);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  color: #0B1D3A;
+  color: #0E2A47;
   box-shadow: 0 10px 30px -14px rgba(11, 29, 58, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 .fmt-frost .btn-icon { background: color-mix(in srgb, var(--btn-bg) 45%, #ffffff); }
@@ -419,8 +419,8 @@ html { scroll-padding-top: 150px; }
   padding: 14px 44px;
   border: none;
   border-radius: 9999px;
-  background: #FFD93D;
-  color: #0B1D3A;
+  background: #F7C548;
+  color: #0E2A47;
   font-family: "Fredoka", system-ui, sans-serif;
   font-weight: 700;
   font-size: 1.15rem;
@@ -489,7 +489,7 @@ html { scroll-padding-top: 150px; }
 }
 .intro-lang-pt { background: #2D9C5A; }
 .intro-lang-pt:hover { background: #35b76b; }
-.intro-lang-en { background: #005F73; }
+.intro-lang-en { background: #2F8FCB; }
 .intro-lang-en:hover { background: #00758f; }
 .intro-lang-br { background: #1B8A3A; }
 .intro-lang-br:hover { background: #1fa145; }
