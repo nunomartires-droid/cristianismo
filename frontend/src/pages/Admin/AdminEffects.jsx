@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
+import { OlimpIntroBackdrop, OlimpIntroEmblem } from "../../components/OlimpIntroStage";
 import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, X } from "lucide-react";
 
@@ -18,6 +19,7 @@ function IntroPreview({ form, backendUrl, onClose }) {
   const overlayColor = form.intro_overlay_color || "#ffffff";
   const animSpeed = Math.max(0.3, Number(form.intro_anim_speed ?? 0.9));
   const isRetro = enter === "retro-explosion";
+  const isOlimp = enter === "olimpiada";
   const languageSelect = !!form.intro_language_select;
   const showBtn = form.intro_button_enabled !== false && !languageSelect;
   const featherOn = form.intro_feather_enabled !== false;
@@ -63,7 +65,7 @@ function IntroPreview({ form, backendUrl, onClose }) {
   };
   const frameStyle = { transform: tiltOn ? `perspective(1400px) rotateX(${tiltX}deg) rotateY(${tiltY}deg)` : "none", opacity: imgOpacity };
   return (
-    <div className={`intro-splash ${form.intro_image_fullbg === true ? "intro-fullbg" : ""}`} style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
+    <div className={`intro-splash ${form.intro_image_fullbg === true && !isOlimp ? "intro-fullbg" : ""} ${isOlimp ? "intro-olimp" : ""}`} style={{ background: hexToRgba(overlayColor, overlay) }} onClick={onClose} data-testid="intro-preview">
       <button type="button" onClick={(e) => { e.stopPropagation(); onClose(); }} data-testid="intro-preview-close"
         className="absolute top-5 right-5 z-[5] inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 text-[#0B1D3A] font-bold shadow-lg">
         <X size={16} /> Fechar pré-visualização
@@ -74,7 +76,9 @@ function IntroPreview({ form, backendUrl, onClose }) {
         </div>
       )}
       {isRetro && <span className="intro-flash intro-flash-in" aria-hidden />}
-      {src
+      {isOlimp && <OlimpIntroBackdrop />}
+      {isOlimp && <OlimpIntroEmblem src={src} sizeVmin={Math.min(70, Math.max(24, Number(form.intro_image_size ?? 46)))} />}
+      {isOlimp ? null : src
         ? <div className="intro-img-frame" style={frameStyle}><img src={src} alt="" style={imgStyle} className={`intro-img intro-enter-${enter}`} /></div>
         : <div className="relative z-[1] text-white/80 font-bold text-lg">Carregue uma imagem da intro para pré-visualizar</div>}
       {languageSelect && (
@@ -278,6 +282,7 @@ export default function AdminEffects() {
               </label>
               <label className="block text-sm font-semibold">Efeito de entrada
                 <select value={form.intro_enter_effect || "zoom-in"} onChange={(e) => set("intro_enter_effect", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-enter">
+                  <option value="olimpiada">★ Olimpíada — emblema a brilhar + partículas de luz</option>
                   <option value="zoom-in">Zoom in (predefinido)</option>
                   <option value="retro-explosion">Retroexplosão (raios + flash)</option>
                   <option value="fade">Aparecer (fade)</option>
@@ -293,6 +298,19 @@ export default function AdminEffects() {
                   <option value="fall">Cair</option>
                 </select>
               </label>
+              {form.intro_enter_effect === "olimpiada" && (
+                <div className="md:col-span-2 rounded-xl bg-[#F08A1C]/[0.07] border border-[#F08A1C]/25 p-3 space-y-2" data-testid="intro-olimp-options">
+                  <p className="text-xs text-[#0E2A47]/70">Tema Olimpíada: o emblema entra, brilha e é atravessado por um reflexo de luz, com raios e partículas de luz ao fundo. Por baixo aparece o nome do site (Dashboard → Nome do site). O tamanho do emblema usa “Tamanho da imagem” (24–70).</p>
+                  <label className="flex items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" checked={form.intro_show_title !== false} onChange={(e) => set("intro_show_title", e.target.checked)} data-testid="intro-show-title" />
+                    Mostrar o nome do site por baixo do emblema
+                  </label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <input value={form.intro_subtitle_pt || ""} onChange={(e) => set("intro_subtitle_pt", e.target.value)} placeholder="Subtítulo PT (ex: OLIMPÍADA 2026)" className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="intro-subtitle-pt" />
+                    <input value={form.intro_subtitle_en || ""} onChange={(e) => set("intro_subtitle_en", e.target.value)} placeholder="Subtitle EN (e.g. OLYMPIAD 2026)" className="px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="intro-subtitle-en" />
+                  </div>
+                </div>
+              )}
               <label className="block text-sm font-semibold">Frequência
                 <select value={form.intro_frequency || "session"} onChange={(e) => set("intro_frequency", e.target.value)} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15" data-testid="intro-frequency">
                   <option value="session">Uma vez por sessão</option>

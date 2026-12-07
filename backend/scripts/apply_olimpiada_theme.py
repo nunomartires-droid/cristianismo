@@ -198,6 +198,12 @@ def overlay() -> dict:
         # Intro splash: emblem on white
         "intro_image_path_pt": IMG["emblem"], "intro_image_path_en": IMG["emblem"],
         "intro_image_fullbg": False, "intro_overlay_color": "#ffffff",
+        "intro_enabled": True, "intro_enter_effect": "olimpiada", "intro_exit_effect": "fade",
+        "intro_language_select": True, "intro_frequency": "session", "intro_duration": 3.5,
+        "intro_overlay": 100, "intro_image_size": 46, "intro_feather_enabled": False, "intro_tilt_enabled": False,
+        "intro_image_preset": "none", "intro_image_blur": 0, "intro_image_opacity": 1,
+        "intro_show_title": True, "intro_subtitle_pt": "OLIMPÍADA 2026", "intro_subtitle_en": "OLYMPIAD 2026",
+        "intro_caption_pt": "Escolhe o teu idioma", "intro_caption_en": "Choose your language",
     }
 
 
@@ -218,14 +224,14 @@ async def run(restore: bool):
                                       "created_at": datetime.now(timezone.utc).isoformat()})
         print("backup stored")
     upd = overlay()
-    # Effect toggles are edited in Admin → Efeitos, which saves the BASE doc.
-    # Keep them out of the overlay (an overlay value would override the
-    # Effects page and its toggles would appear to do nothing).
-    eff_keys = ("snow_enabled", "blizzard_enabled", "lights_enabled", "sparkles_enabled",
-                "fireworks_enabled", "confetti_enabled", "light_motes_enabled", "light_motes_count")
-    eff = {k: upd.pop(k) for k in eff_keys}
-    await db.settings.update_one({"id": "x_overlay"}, {"$set": upd, "$unset": {k: "" for k in eff_keys}}, upsert=True)
-    await db.settings.update_one({"id": "global"}, {"$set": eff}, upsert=True)
+    # Only `main_hero` lives in the overlay (Admin → Definições principal edits
+    # it there). Everything else goes to the BASE doc, which is what the normal
+    # admin pages (Efeitos, Definições, …) edit — an overlay value would
+    # override them and their toggles would appear to do nothing.
+    hero = upd.pop("main_hero")
+    await db.settings.update_one({"id": "x_overlay"},
+                                 {"$set": {"main_hero": hero}, "$unset": {k: "" for k in upd}}, upsert=True)
+    await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
     # Legacy home buttons off (production uses the hero button band instead).
     for key in ("train", "compete", "enroll", "rules", "results", "student_diploma", "teacher_diploma"):
         await db.home_fixed_buttons.update_one({"id": key}, {"$set": {"id": key, "active": False}}, upsert=True)

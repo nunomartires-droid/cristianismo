@@ -56,6 +56,11 @@ AVAILABLE_FONTS = [
     {"key": "great-vibes", "label": "Great Vibes", "builtin": False, "file": "GreatVibes-Regular.ttf"},
     {"key": "dancing-script", "label": "Dancing Script", "builtin": False, "file": "DancingScript-Regular.ttf"},
     {"key": "pacifico", "label": "Pacifico", "builtin": False, "file": "Pacifico-Regular.ttf"},
+    # Tema Olimpíada (mesmas fontes do site)
+    {"key": "dosis-extrabold", "label": "Dosis ExtraBold (Olimpíada — títulos)", "builtin": False, "file": "Dosis-ExtraBold.ttf"},
+    {"key": "dosis-semibold", "label": "Dosis SemiBold (Olimpíada)", "builtin": False, "file": "Dosis-SemiBold.ttf"},
+    {"key": "lexend", "label": "Lexend (Olimpíada — texto)", "builtin": False, "file": "Lexend-Regular.ttf"},
+    {"key": "lexend-semibold", "label": "Lexend SemiBold (Olimpíada)", "builtin": False, "file": "Lexend-SemiBold.ttf"},
 ]
 
 _BUILTIN_MAP = {

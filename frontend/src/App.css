@@ -521,3 +521,90 @@ html { scroll-padding-top: 150px; }
 @media (min-width: 1024px) {
   .quiz-play-grid { grid-template-columns: var(--quiz-cols, 2fr 11fr 5fr); }
 }
+
+/* ── Ecrã de entrada "Olimpíada" ─────────────────────────────────── */
+.intro-splash.intro-olimp {
+  background: radial-gradient(120vmax 90vmax at 50% 38%, #FFFDF7 0%, #FBF3E2 32%, #DCEEF9 68%, #BFDDF2 100%) !important;
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.olimp-intro-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.olimp-intro-bg-out { animation: intro-ov-out 0.6s ease 0.2s forwards; }
+.olimp-intro-rays {
+  position: absolute; left: 50%; top: 40%; width: 190vmax; height: 190vmax;
+  margin-left: -95vmax; margin-top: -95vmax; border-radius: 50%;
+  background: repeating-conic-gradient(rgba(247, 197, 72, 0.22) 0deg 6deg, transparent 6deg 15deg,
+                                       rgba(63, 160, 216, 0.12) 15deg 20deg, transparent 20deg 30deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.65) 30%, transparent 62%);
+  mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.65) 30%, transparent 62%);
+  animation: olimp-rays-in 1.2s ease-out both, olimp-rays-spin 60s linear infinite;
+}
+@keyframes olimp-rays-in { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes olimp-rays-spin { to { rotate: 360deg; } }
+.olimp-intro-halo {
+  position: absolute; left: 50%; top: 40%; width: 70vmin; height: 70vmin; margin-left: -35vmin; margin-top: -35vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 190, 0.95) 0%, rgba(255, 214, 150, 0.45) 38%, rgba(255, 214, 150, 0) 70%);
+  animation: olimp-halo 3.2s ease-in-out infinite;
+}
+@keyframes olimp-halo { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
+.olimp-intro-motes { position: absolute; inset: 0; }
+
+.olimp-intro-emblem {
+  position: relative; z-index: 2; max-width: 78vw; max-height: 52vh; aspect-ratio: 1 / 1;
+  animation: olimp-emblem-in 1.1s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.olimp-intro-emblem-img {
+  width: 100%; height: 100%; object-fit: contain; display: block; user-select: none;
+  animation: olimp-glow 2.6s ease-in-out 1.1s infinite;
+  filter: drop-shadow(0 0 18px rgba(247, 197, 72, 0.55)) drop-shadow(0 14px 30px rgba(16, 96, 159, 0.25));
+}
+@keyframes olimp-emblem-in {
+  0% { transform: scale(0.55) translateY(24px); opacity: 0; filter: blur(8px) brightness(1.8); }
+  60% { transform: scale(1.06); opacity: 1; filter: blur(0) brightness(1.25); }
+  100% { transform: scale(1); opacity: 1; filter: none; }
+}
+@keyframes olimp-glow {
+  0%, 100% { filter: drop-shadow(0 0 14px rgba(247, 197, 72, 0.45)) drop-shadow(0 14px 30px rgba(16, 96, 159, 0.22)); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 38px rgba(255, 206, 92, 0.95)) drop-shadow(0 0 70px rgba(255, 236, 190, 0.8)) drop-shadow(0 14px 30px rgba(16, 96, 159, 0.22)); transform: scale(1.03); }
+}
+.olimp-intro-shine {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, transparent 0%, transparent 38%, rgba(255, 255, 255, 0.85) 48%, rgba(255, 255, 255, 0) 58%, transparent 100%);
+  background-size: 250% 100%; background-position: 150% 0; mix-blend-mode: screen;
+  animation: olimp-shine 3.4s ease-in-out 1.2s infinite;
+}
+@keyframes olimp-shine { 0% { background-position: 150% 0; } 45%, 100% { background-position: -60% 0; } }
+.olimp-intro-emblem-out { animation: olimp-emblem-out 0.7s ease-in forwards; }
+@keyframes olimp-emblem-out {
+  0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+  40% { transform: scale(1.12); opacity: 1; filter: brightness(1.9); }
+  100% { transform: scale(1.6); opacity: 0; filter: brightness(2.6) blur(6px); }
+}
+.olimp-intro-flash {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.95) 0%, rgba(255,248,230,0.6) 35%, transparent 70%);
+  animation: olimp-flash 0.7s ease-out forwards;
+}
+@keyframes olimp-flash { 0% { opacity: 0; } 35% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Textos e botões de idioma no tema Olimpíada */
+.intro-olimp .intro-caption { color: #10609F; text-shadow: none; font-family: var(--font-display); font-weight: 800; letter-spacing: 0.02em; }
+.intro-olimp .intro-lang-btn { font-family: var(--font-display); font-weight: 800; box-shadow: 0 10px 24px -10px rgba(16, 96, 159, 0.55); }
+.intro-olimp .intro-lang-pt { background: #F08A1C; }
+.intro-olimp .intro-lang-pt:hover { background: #F59A35; }
+.intro-olimp .intro-lang-en { background: #3FA0D8; }
+.intro-olimp .intro-lang-en:hover { background: #55AEE0; }
+.intro-olimp .intro-lang-br { background: #6FAF80; }
+.intro-olimp .intro-lang-br:hover { background: #7FBE90; }
+.intro-olimp .intro-back-btn { color: #10609F; }
+.intro-olimp .intro-enter-btn { background: #F08A1C; color: #fff; font-family: var(--font-display); font-weight: 800; box-shadow: 0 10px 24px -10px rgba(240, 138, 28, 0.8); }
+.olimp-intro-title {
+  position: relative; z-index: 2; margin-top: 14px; color: #10609F; text-align: center;
+  font-family: var(--font-display); font-weight: 800; letter-spacing: 0.04em;
+  font-size: clamp(1.6rem, 5vw, 2.8rem); line-height: 1;
+  animation: intro-fade-in 0.7s ease 0.7s both;
+}
+.olimp-intro-title small { display: block; margin-top: 6px; color: #F08A1C; font-size: 0.5em; letter-spacing: 0.18em; }
+@media (prefers-reduced-motion: reduce) {
+  .olimp-intro-rays, .olimp-intro-halo, .olimp-intro-emblem-img, .olimp-intro-shine { animation: none !important; }
+}

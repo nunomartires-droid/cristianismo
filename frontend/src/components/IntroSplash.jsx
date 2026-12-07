@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { useApp } from "../contexts/AppContext";
 import { RoundFlag } from "./RoundFlag";
+import { OlimpIntroBackdrop, OlimpIntroEmblem } from "./OlimpIntroStage";
+import { brandName } from "../lib/brand";
 
 const hexToRgba = (hex, a) => {
   const h = (hex || "#ffffff").replace("#", "");
@@ -16,7 +18,7 @@ const hexToRgba = (hex, a) => {
 // (retro-explosion), then disappears. Can require a language selection (2 buttons
 // PT/EN) that sets the site language and only then dismisses. Fully configurable in the BO.
 export default function IntroSplash() {
-  const { settings, lang, setLang, confirmLang, langConfirmed } = useApp();
+  const { settings, lang, setLang, confirmLang, langConfirmed, texts } = useApp();
   const { pathname } = useLocation();
   // Pick the intro image by the visitor's BROWSER language (not the site language,
   // which is still "pt" by default before they choose). If the preferred browser
@@ -50,6 +52,11 @@ export default function IntroSplash() {
   const requireClick = !!settings?.intro_require_click || languageSelect;
   const showBtn = settings?.intro_button_enabled !== false && !languageSelect;
   const isRetro = enter === "retro-explosion";
+  // Tema Olimpíada: emblema a brilhar + raios + partículas de luz.
+  const isOlimp = enter === "olimpiada";
+  const olimpSize = Math.min(70, Math.max(24, Number(settings?.intro_image_size ?? 46)));
+  const olimpTitle = settings?.intro_show_title === false ? "" : brandName(texts, lang);
+  const olimpSub = (lang === "en" ? settings?.intro_subtitle_en : settings?.intro_subtitle_pt) || "";
   const btnText = lang === "en"
     ? (settings?.intro_button_text_en || "Enter")
     : (settings?.intro_button_text_pt || "Entrar");
@@ -183,7 +190,7 @@ export default function IntroSplash() {
 
   return (
     <div
-      className={`intro-splash ${fullBg ? "intro-fullbg" : ""} ${exiting ? "intro-overlay-out" : ""}`}
+      className={`intro-splash ${fullBg && !isOlimp ? "intro-fullbg" : ""} ${isOlimp ? "intro-olimp" : ""} ${exiting ? "intro-overlay-out" : ""}`}
       style={{ background: hexToRgba(overlayColor, overlay) }}
       onClick={languageSelect ? undefined : dismiss}
       data-testid="intro-splash"
@@ -195,7 +202,14 @@ export default function IntroSplash() {
       )}
       {isRetro && !exiting && <span className="intro-flash intro-flash-in" aria-hidden />}
 
-      {src && (
+      {isOlimp && <OlimpIntroBackdrop exiting={exiting} />}
+      {isOlimp && <OlimpIntroEmblem src={src} exiting={exiting} sizeVmin={olimpSize} />}
+      {isOlimp && olimpTitle && !exiting && (
+        <p className="olimp-intro-title" data-testid="intro-olimp-title">{olimpTitle}{olimpSub && <small>{olimpSub}</small>}</p>
+      )}
+      {isOlimp && exiting && <span className="olimp-intro-flash" aria-hidden />}
+
+      {src && !isOlimp && (
         <div className="intro-img-frame" style={frameStyle}>
           <img
             src={src}
@@ -254,7 +268,7 @@ export default function IntroSplash() {
         </button>
       )}
 
-      {exiting && exit === "explosion" && (
+      {exiting && exit === "explosion" && !isOlimp && (
         <>
           <span className="intro-flash" />
           {Array.from({ length: 16 }).map((_, i) => (
