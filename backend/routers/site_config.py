@@ -8,10 +8,30 @@ from routers.settings import get_settings, _base_settings
 
 
 
+_LANGS = ("pt", "br", "en")
+
+
+def _validate_langs(upd: dict) -> None:
+    """active_langs: at least one of pt/br/en (kept in that order);
+    default_lang must be one of the active ones."""
+    if "active_langs" in upd:
+        act = [lg for lg in _LANGS if lg in (upd["active_langs"] or [])]
+        if not act:
+            raise HTTPException(status_code=400, detail="Tem de ficar pelo menos um idioma ativo")
+        upd["active_langs"] = act
+    if "default_lang" in upd:
+        if upd["default_lang"] not in _LANGS:
+            raise HTTPException(status_code=400, detail="Idioma principal inválido")
+        act = upd.get("active_langs")
+        if act and upd["default_lang"] not in act:
+            upd["default_lang"] = act[0]
+
+
 @api.put("/admin/settings")
 async def admin_update_settings(body: SettingsUpdate, request: Request):
     await _ensure_admin(request)
     upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    _validate_langs(upd)
     if upd:
         await db.settings.update_one({"id": "global"}, {"$set": upd}, upsert=True)
     invalidate("settings-effective")
@@ -44,6 +64,7 @@ async def admin_update_settings_x(request: Request):
     if not isinstance(body, dict):
         raise HTTPException(status_code=400, detail="Corpo inválido")
     upd = {k: v for k, v in body.items() if k not in ("id", "_id")}
+    _validate_langs(upd)
     if upd:
         await db.settings.update_one({"id": "x_overlay"}, {"$set": upd}, upsert=True)
     invalidate("settings-effective")

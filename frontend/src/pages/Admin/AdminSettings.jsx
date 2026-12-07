@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import api from "../../lib/api";
+import { RoundFlag } from "../../components/RoundFlag";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { Save, Image as ImageIcon, Music, Volume2, Languages } from "lucide-react";
@@ -122,6 +123,47 @@ export default function AdminSettings({ variant = "base" }) {
       )}
 
       <div className="space-y-4 max-w-2xl">
+        {(() => {
+          const LANGS = [
+            { l: "pt", flag: "eu", name: "Português (Europa)" },
+            { l: "br", flag: "br", name: "Português (Brasil)" },
+            { l: "en", flag: "gb", name: "English" },
+          ];
+          const act = Array.isArray(form.active_langs) && form.active_langs.length ? form.active_langs : ["pt", "br", "en"];
+          const def = act.includes(form.default_lang) ? form.default_lang : act[0];
+          const toggle = (l) => {
+            const next = act.includes(l) ? act.filter((x) => x !== l) : [...act, l];
+            if (next.length === 0) { toast.error("Tem de ficar pelo menos um idioma ativo"); return; }
+            const ordered = ["pt", "br", "en"].filter((x) => next.includes(x));
+            set("active_langs", ordered);
+            if (!ordered.includes(def)) set("default_lang", ordered[0]);
+          };
+          return (
+            <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5" data-testid="active-langs-card">
+              <p className="font-outfit font-semibold text-[#0B1D3A] flex items-center gap-2"><Languages size={18} /> Idiomas ativos</p>
+              <p className="text-xs text-[#0B1D3A]/55 mt-1 mb-3">Só os idiomas ativos aparecem no cabeçalho e no ecrã de entrada. Quem tiver escolhido um idioma desativado (ou abrir um link /en, /br…) vê o idioma principal. Com um só idioma ativo, o seletor de idioma desaparece.</p>
+              <div className="flex flex-wrap gap-2">
+                {LANGS.map(({ l, flag, name }) => {
+                  const on = act.includes(l);
+                  return (
+                    <button key={l} type="button" onClick={() => toggle(l)} data-testid={`active-lang-${l}`} aria-pressed={on}
+                      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border-2 text-sm font-semibold transition-colors ${on ? "border-[#10609F] bg-[#10609F] text-white" : "border-[#0B1D3A]/15 bg-white text-[#0B1D3A]/50 hover:border-[#10609F]/50"}`}>
+                      <RoundFlag code={flag} size={18} /> {name} {on ? "✓" : ""}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="block text-sm font-semibold text-[#0B1D3A] mt-4">Idioma principal
+                <select value={def} onChange={(e) => set("default_lang", e.target.value)} data-testid="default-lang-select"
+                  className="mt-1 block w-full max-w-xs px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm font-normal">
+                  {LANGS.filter(({ l }) => act.includes(l)).map(({ l, name }) => <option key={l} value={l}>{name}</option>)}
+                </select>
+              </label>
+              <p className="text-xs text-[#0B1D3A]/50 mt-2">Carregue em <b>Guardar</b> (em baixo) para aplicar.</p>
+            </div>
+          );
+        })()}
+
         <h2 className="font-outfit font-bold text-[#0B1D3A]/70 mt-6">Música de Fundo</h2>
         <Toggle label="Música de fundo ativa" field="music_enabled" icon={Music} color="#C1121F" testId="toggle-music-enabled" />
         <div className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 space-y-4">

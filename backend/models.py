@@ -147,6 +147,9 @@ class SettingsUpdate(BaseModel):
     model_config = ConfigDict(extra="allow")
     snow_enabled: Optional[bool] = None
     light_motes_enabled: Optional[bool] = None
+    # Site languages offered to visitors (subset of pt, br, en) + main language
+    active_langs: Optional[List[str]] = None
+    default_lang: Optional[str] = None
     light_motes_count: Optional[int] = None
     confetti_enabled: Optional[bool] = None
     lights_enabled: Optional[bool] = None

@@ -10,7 +10,7 @@ import RichText from "./RichText";
 import { brandName } from "../lib/brand";
 
 export default function Header() {
-  const { lang, chooseLang, t, settings, texts } = useApp();
+  const { lang, chooseLang, t, settings, texts, activeLangs } = useApp();
   const { account } = useAccount();
   const navigate = useNavigate();
   const location = useLocation();
@@ -220,9 +220,10 @@ export default function Header() {
             const ptVariants = [
               { l: "pt", flag: "eu", name: "Português (Europa)" },
               { l: "br", flag: "br", name: "Português (Brasil)" },
-            ].filter((v) => settings[`header_lang_${v.l}_enabled`] !== false);
-            const enOn = settings.header_lang_en_enabled !== false;
-            if (ptVariants.length === 0 && !enOn) return null;
+            ].filter((v) => activeLangs.includes(v.l) && settings[`header_lang_${v.l}_enabled`] !== false);
+            const enOn = activeLangs.includes("en") && settings.header_lang_en_enabled !== false;
+            // Nothing to choose when only one language is active.
+            if (ptVariants.length + (enOn ? 1 : 0) <= 1) return null;
             const ptActive = lang === "pt" || lang === "br";
             const current = ptVariants.find((v) => v.l === lang) || ptVariants[0];
             const ptLabel = settings.header_lang_pt_label ?? "PT";

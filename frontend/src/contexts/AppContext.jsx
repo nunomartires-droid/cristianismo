@@ -4,6 +4,20 @@ import DOMPurify from "dompurify";
 
 const AppContext = createContext(null);
 
+// Site languages, in display order. Admin → Definições → "Idiomas ativos"
+// chooses which are offered (settings.active_langs) and the main one
+// (settings.default_lang).
+export const ALL_LANGS = ["pt", "br", "en"];
+export function getActiveLangs(settings) {
+  const raw = Array.isArray(settings?.active_langs) ? settings.active_langs : ALL_LANGS;
+  const list = ALL_LANGS.filter((l) => raw.includes(l));
+  return list.length ? list : ALL_LANGS;
+}
+export function getDefaultLang(settings) {
+  const act = getActiveLangs(settings);
+  return act.includes(settings?.default_lang) ? settings.default_lang : act[0];
+}
+
 // For BR: any "*_br" field (when non-empty) fills the "*_pt" slot so every
 // component that reads the PT field automatically shows the BR content. Falls
 // back to PT when a BR value is not set. Recurses into nested objects/arrays.
@@ -27,6 +41,7 @@ export function AppProvider({ children }) {
   );
   const confirmLang = useCallback((l) => {
     if (l) {
+      // Normalised later by the active-languages effect if `l` is inactive.
       setLang(l);
       localStorage.setItem("lang", l);
     }
@@ -109,14 +124,34 @@ export function AppProvider({ children }) {
     })();
   }, [refreshTexts, refreshSettings, checkAdmin, refreshButtonStyle]);
 
+  const activeLangs = getActiveLangs(settings);
+  const defaultLang = getDefaultLang(settings);
+  const activeKey = activeLangs.join(",");
+  // Only offer active languages: an inactive one (saved choice, /en link…)
+  // falls back to the main language.
+  const normLang = useCallback(
+    (l) => (activeKey.split(",").includes(l) ? l : defaultLang),
+    [activeKey, defaultLang]
+  );
+  useEffect(() => {
+    if (!loadedOnce) return;
+    const ok = normLang(lang);
+    if (ok !== lang) {
+      setLang(ok);
+      localStorage.setItem("lang", ok);
+    }
+  }, [lang, normLang, loadedOnce]);
+
   const switchLang = () => {
-    const next = lang === "pt" ? "en" : "pt";
+    const i = activeLangs.indexOf(lang);
+    const next = activeLangs[(i + 1) % activeLangs.length];
     setLang(next);
     localStorage.setItem("lang", next);
   };
   const chooseLang = (l) => {
-    setLang(l);
-    localStorage.setItem("lang", l);
+    const ok = normLang(l);
+    setLang(ok);
+    localStorage.setItem("lang", ok);
   };
 
   const t = (key, fallback = "") => {
@@ -148,6 +183,8 @@ export function AppProvider({ children }) {
         setLang,
         switchLang,
         chooseLang,
+        activeLangs,
+        defaultLang,
         langConfirmed,
         confirmLang,
         texts,

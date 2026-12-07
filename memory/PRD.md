@@ -116,3 +116,8 @@ Ver `/app/memory/test_credentials.md`.
 ## 2026-12-07 Nome oficial
 - site_text app_name = PT/BR "Olimpíada de Cristianismo", EN "Christianity Olympiad" (preview DB). Emails/remetente/diplomas/pagamentos seguem via brand.py.
 - index.html title/description/og + manifest.json atualizados; Header define document.title = nome do site (dinâmico).
+
+## 2026-12-07 Idiomas ativos
+- Settings base `active_langs` (subset ordenado de pt/br/en, ≥1, validado no backend em PUT /admin/settings e /admin/settings_x) + `default_lang`.
+- Admin → Definições: cartão "Idiomas ativos" (data-testid active-langs-card, active-lang-pt/br/en, default-lang-select).
+- AppContext: `activeLangs`, `defaultLang`; idioma inativo (guardado, /en, /br…) → idioma principal. Header filtra pílulas (esconde seletor se ≤1). Intro: passo de idioma só se >1 ativo; com 1 variante PT ativa, "Português" escolhe-a direto; EN escondido se inativo.

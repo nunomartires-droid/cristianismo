@@ -18,7 +18,7 @@ const hexToRgba = (hex, a) => {
 // (retro-explosion), then disappears. Can require a language selection (2 buttons
 // PT/EN) that sets the site language and only then dismisses. Fully configurable in the BO.
 export default function IntroSplash() {
-  const { settings, lang, setLang, confirmLang, langConfirmed, texts } = useApp();
+  const { settings, lang, setLang, confirmLang, langConfirmed, texts, activeLangs } = useApp();
   const { pathname } = useLocation();
   // Pick the intro image by the visitor's BROWSER language (not the site language,
   // which is still "pt" by default before they choose). If the preferred browser
@@ -48,7 +48,10 @@ export default function IntroSplash() {
   const overlayColor = "#ffffff";
   const animSpeed = Math.max(0.3, Number(settings?.intro_anim_speed ?? 0.9));
   const frequency = settings?.intro_frequency || "session";
-  const languageSelect = !!settings?.intro_language_select;
+  // Language step only when there is a choice (Admin → Definições → Idiomas ativos).
+  const ptActiveVariants = ["pt", "br"].filter((l) => activeLangs.includes(l));
+  const enActive = activeLangs.includes("en");
+  const languageSelect = !!settings?.intro_language_select && activeLangs.length > 1;
   const requireClick = !!settings?.intro_require_click || languageSelect;
   const showBtn = settings?.intro_button_enabled !== false && !languageSelect;
   const isRetro = enter === "retro-explosion";
@@ -226,14 +229,23 @@ export default function IntroSplash() {
           {caption && introStep === "main" && <p className="intro-caption" data-testid="intro-caption">{caption}</p>}
           {introStep === "main" ? (
             <div className="intro-lang-row">
-              <button type="button" className="intro-lang-btn intro-lang-pt"
-                onClick={(e) => { e.stopPropagation(); setIntroStep("pt"); }} data-testid="intro-lang-pt">
-                {lblPt}
-              </button>
-              <button type="button" className="intro-lang-btn intro-lang-en"
-                onClick={(e) => { e.stopPropagation(); selectLang("en"); }} data-testid="intro-lang-en">
-                {lblEn}
-              </button>
+              {ptActiveVariants.length > 0 && (
+                <button type="button" className="intro-lang-btn intro-lang-pt"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    // Only one Portuguese variant active → choose it directly.
+                    if (ptActiveVariants.length === 1) selectLang(ptActiveVariants[0]);
+                    else setIntroStep("pt");
+                  }} data-testid="intro-lang-pt">
+                  {lblPt}
+                </button>
+              )}
+              {enActive && (
+                <button type="button" className="intro-lang-btn intro-lang-en"
+                  onClick={(e) => { e.stopPropagation(); selectLang("en"); }} data-testid="intro-lang-en">
+                  {lblEn}
+                </button>
+              )}
             </div>
           ) : (
             <>
