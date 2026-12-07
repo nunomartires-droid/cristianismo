@@ -64,6 +64,23 @@ def _resolve_sender(lang: str, config: dict = None) -> str:
     return config.get("pt_from") or os.environ.get("SMTP_PT_FROM", "") or config.get("pt_user") or os.environ.get("SMTP_PT_USER", "")
 
 
+def branded_sender(raw: str, lang: str = "pt") -> str:
+    """Make the From display name follow the site name (Admin → Dashboard).
+
+    'NATALMÁTICO <a@b>'  -> '<site name> <a@b>' (default brand spellings swapped)
+    'a@b' (no name)      -> '<site name> <a@b>'
+    A custom display name typed in Admin → Emails is kept as-is.
+    """
+    import brand as _brand
+    email, name = _parse_from(raw)
+    if not email:
+        return raw or ""
+    name = _brand.apply(name, lang) if name else _brand.brand(lang)
+    if any(ch in name for ch in ',;:"()<>@[]'):
+        name = '"' + name.replace('"', "'") + '"'
+    return f"{name} <{email}>"
+
+
 def _parse_from(raw: str) -> tuple:
     """Parse 'Display Name <email@dom>' into (email, name). Returns (email, name|None)."""
     raw = (raw or "").strip()
@@ -83,7 +100,7 @@ def _send_via_sendgrid(to: str, subject: str, body_html: str, body_text: str, la
                                        FileContent, FileName, FileType, Disposition)
 
     api_key = (config.get("sendgrid_api_key") or os.environ.get("SENDGRID_API_KEY", "")).strip()
-    raw_from = _resolve_sender(lang, config)
+    raw_from = branded_sender(_resolve_sender(lang, config), lang)
     from_email, from_name = _parse_from(raw_from)
 
     if not (api_key and from_email):
@@ -162,7 +179,7 @@ def send_email(to: str, subject: str, body_html: str, body_text: str = "", lang:
         return (False, f"SMTP não configurado (lang={lang})")
 
     msg = EmailMessage()
-    msg["From"] = sender or user
+    msg["From"] = branded_sender(sender or user, lang)
     msg["To"] = to
     if cc:
         msg["Cc"] = cc

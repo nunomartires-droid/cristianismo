@@ -45,11 +45,12 @@ def brand(lang: str = "pt") -> str:
     return _cache["pt"]
 
 
-def apply(text: str, lang: str = "pt") -> str:
-    """Replace the default brand spellings in `text` with the configured name."""
+def apply(text: str, lang: str = "pt", name: str = None) -> str:
+    """Replace the default brand spellings in `text` with the configured name
+    (or with `name`, used by the Admin preview before saving)."""
     if not text:
         return text
-    name = brand(lang)
+    name = _plain(name) if name else brand(lang)
     lits = _EN_LITERALS if (lang or "pt").lower() == "en" else _PT_LITERALS
     if (lang or "pt").lower() == "en":
         if name == DEFAULT_EN:

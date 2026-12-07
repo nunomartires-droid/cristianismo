@@ -25,6 +25,7 @@ import {
   FileText,
   Archive,
   KeyRound,
+  ShieldCheck,
   Menu,
   X,
 } from "lucide-react";
@@ -55,6 +56,7 @@ export default function AdminLayout() {
     { section: "Geral" },
     { to: "/admin", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/admin/metrics", label: "Health & Métricas", icon: Activity },
+    { to: "/admin/access", label: "O meu acesso", icon: ShieldCheck },
     { section: "Concurso" },
     { to: "/admin/quizzes", label: "Quizzes", icon: ListChecks },
     { to: "/admin/teacher-password", label: "Senha de professor", icon: KeyRound },

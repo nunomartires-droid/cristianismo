@@ -44,6 +44,7 @@ from routers import test_zone as _r_test_zone  # noqa: E402,F401
 from routers import play as _r_play  # noqa: E402,F401
 from routers import perf_api as _r_perf  # noqa: E402,F401
 from routers import payment_config_api as _r_pc  # noqa: E402,F401
+from routers import brand_preview as _r_brand_preview  # noqa: E402,F401
 from routers.enrollments_payments import _ifthenpay_poll_loop  # noqa: E402
 from perf import PerfMiddleware, alerts_loop  # noqa: E402
 
@@ -172,8 +173,13 @@ async def on_startup():
     # Seed admin
     admin_email = os.environ.get("ADMIN_EMAIL", "admin@natalmatico.pt").lower()
     admin_password = os.environ.get("ADMIN_PASSWORD", "Natal2026!")
+    # If the admin already changed their own email/password in Admin → "O meu acesso",
+    # never re-seed or reset it from env vars again.
+    managed = await db.users.find_one({"role": "admin", "credentials_managed_in_app": True})
     existing = await db.users.find_one({"email": admin_email})
-    if not existing:
+    if managed:
+        pass
+    elif not existing:
         await db.users.insert_one({
             "id": _gen_id(),
             "email": admin_email,
