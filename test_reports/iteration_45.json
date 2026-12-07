@@ -1,0 +1,24 @@
+{
+  "summary": "Tested the admin's own access screen (GET/PUT /api/admin/access, including a full change, a backend restart and a restore), the brand preview (POST /api/admin/brand/preview), the branded_sender unit and the UI for 'O meu acesso' and the Dashboard 'Nome do site' preview. 12/12 pytest pass and all UI checks pass. Admin restored to admin@natalmatico.pt / Natal2026! (login 200 checked). Site name left unchanged as NATALMÁTICO / X-MATHS Challenge; brand-name-save was never clicked.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/admin/brand/preview", "issue": "The EN 'Second life' subject template says 'X-MATHS :: TEST RETAKE'. brand.apply only replaces the full 'X-MATHS Challenge', so this subject keeps the old brand ('X-MATHS') after a rename. Fix by adding 'X-MATHS' as an EN literal, longest match first, or by changing the default template to 'X-MATHS Challenge :: TEST RETAKE'. The PT subject 'NATALMÁTICO :: ...' is renamed correctly."},
+      {"endpoint": "POST /api/admin/brand/preview", "issue": "Cosmetic: the EN preview uses the Portuguese sample data quiz_name 'Concurso 2026' and class '4.º A'."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_admin_access_brand_iter45.py", "/app/test_reports/pytest/iter45.xml"],
+  "action_items": ["Optional: make the brand rename also cover the 'X-MATHS ::' subject in the EN Second-life template."],
+  "critical_code_review_comments": [
+    "After the restore, the admin user keeps credentials_managed_in_app=true. The startup seed will now always skip, so ADMIN_PASSWORD in .env no longer applies to this environment. This is intended, but worth knowing.",
+    "/app/memory/test_credentials.md does not exist. Please create it with the admin credentials."
+  ],
+  "updated_files": ["/app/backend/tests/test_admin_access_brand_iter45.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None. The temporary admin email test_admin_iter45@example.com was reverted to admin@natalmatico.pt.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (the memory/test_credentials.md file is missing)",
+  "context_for_next_testing_agent": "test_admin_access_brand_iter45.py restarts the backend through supervisorctl inside a test and restores the admin credentials in a finally block. Run it with -p no:xdist."
+}

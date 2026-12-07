@@ -101,3 +101,39 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+user_problem_statement: "Admin: own admin access (change email/password in app), email sender name follows site name, live preview of site name (subjects, sender, diploma title) before saving."
+backend:
+  - task: "Admin access change (GET/PUT /api/admin/access) + seed no longer resets managed admin"
+    implemented: true
+    working: "NA"
+    file: "backend/routers/auth.py, backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Requires current_password; validates email format/uniqueness, password >=8 with letters+digits; returns new token; sets credentials_managed_in_app."
+  - task: "Brand preview POST /api/admin/brand/preview + sender display name follows brand"
+    implemented: true
+    working: "NA"
+    file: "backend/routers/brand_preview.py, backend/email_service.py (branded_sender), backend/brand.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Nothing saved by preview."
+frontend:
+  - task: "Admin → O meu acesso page; Dashboard Nome do site card with live preview"
+    implemented: true
+    working: "NA"
+    file: "frontend/src/pages/Admin/AdminAccess.jsx, frontend/src/components/admin/BrandNameCard.jsx"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "new"

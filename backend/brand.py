@@ -13,7 +13,7 @@ DEFAULT_EN = "X-MATHS Challenge"
 
 # Literal default spellings that get swapped for the configured name.
 _PT_LITERALS = ["NATALMÁTICO", "NATALMATICO", "Natalmático", "Natalmatico"]
-_EN_LITERALS = ["X-MATHS Challenge"]
+_EN_LITERALS = ["X-MATHS Challenge", "X-MATHS", "X-Maths"]
 
 _cache = {"pt": DEFAULT_PT, "en": DEFAULT_EN, "br": ""}
 
@@ -57,10 +57,10 @@ def apply(text: str, lang: str = "pt", name: str = None) -> str:
             return text
     elif name == DEFAULT_PT:
         return text
-    for lit in lits:
-        if lit in text:
-            text = text.replace(lit, name)
-    return text
+    # Single regex pass, longest spelling first, so a new name that contains an
+    # old spelling (e.g. "X-MATHS Pro") is never replaced twice.
+    pat = "|".join(re.escape(x) for x in sorted(lits, key=len, reverse=True))
+    return re.sub(pat, lambda _m: name, text)
 
 
 def all_names() -> dict:
