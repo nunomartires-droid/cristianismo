@@ -584,8 +584,8 @@ export default function AdminMainSettings() {
                 );
                 return (
                   <div className="grid grid-cols-1 gap-3">
-                    <VideoList langLabel="PT" vids={vidsPt} setVids={setVidsPt} flag="🇵🇹" />
-                    <VideoList langLabel="EN" vids={vidsEn} setVids={setVidsEn} flag="🇬🇧" />
+                    {VideoList({ langLabel: "PT", vids: vidsPt, setVids: setVidsPt, flag: "🇵🇹" })}
+                    {VideoList({ langLabel: "EN", vids: vidsEn, setVids: setVidsEn, flag: "🇬🇧" })}
                     <p className="text-[10px] text-[#0B1D3A]/50">Cada idioma tem a sua própria lista. Vários vídeos passam em loop (troca a cada 30s ou com as setas). Começam sem som; o visitante pode ativar o som ou abrir na plataforma. Se a lista do idioma do visitante estiver vazia, usa a lista do outro idioma.</p>
                     {LTrich({ base: "popup", item: b, i, setter: setBtn, label: "Texto popup (aparece por baixo do vídeo)", testid: `mh-btn-${i}-popup` })}
                   </div>

@@ -141,12 +141,12 @@ export default function AdminDiplomaTextSection({ form, setForm, dirty, upload, 
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <LT base="diploma_title" label="Título" testid="diploma-title-pt" />
-          <LT base="diploma_subtitle" label="Subtítulo" testid="diploma-subtitle-pt" />
-          <LT base="diploma_footer" label="Rodapé" testid="diploma-footer-pt" />
+          {LT({ base: "diploma_title", label: "Título", testid: "diploma-title-pt" })}
+          {LT({ base: "diploma_subtitle", label: "Subtítulo", testid: "diploma-subtitle-pt" })}
+          {LT({ base: "diploma_footer", label: "Rodapé", testid: "diploma-footer-pt" })}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <LT base="diploma_message" label="Texto do diploma" ml rows={3} testid="diploma-message-pt" />
+          {LT({ base: "diploma_message", label: "Texto do diploma", ml: true, rows: 3, testid: "diploma-message-pt" })}
         </div>
         <div className="flex flex-wrap gap-3 pt-1">
           <button type="button" onClick={() => window.open(`${backendUrl}/api/diploma/preview?lang=pt`, "_blank", "noopener")} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FF6B6B] text-white font-bold text-sm" data-testid="diploma-preview-pt-btn"><Eye size={15}/> Pré-visualizar (PT)</button>

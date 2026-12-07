@@ -76,10 +76,10 @@ const ThresholdEditor = ({ perf, onSaved }) => {
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-3">
-        <Field label="CPU crítico" value={cpu} onChange={setCpu} suffix="%" testid="th-cpu" />
-        <Field label="Memória crítica" value={mem} onChange={setMem} suffix="%" testid="th-mem" />
-        <Field label="Latência p95 crítica" value={p95} onChange={setP95} suffix="ms" testid="th-p95" />
-        <Field label="Duração mínima" value={hold} onChange={setHold} suffix="s" testid="th-hold" />
+        {Field({ label: "CPU crítico", value: cpu, onChange: setCpu, suffix: "%", testid: "th-cpu" })}
+        {Field({ label: "Memória crítica", value: mem, onChange: setMem, suffix: "%", testid: "th-mem" })}
+        {Field({ label: "Latência p95 crítica", value: p95, onChange: setP95, suffix: "ms", testid: "th-p95" })}
+        {Field({ label: "Duração mínima", value: hold, onChange: setHold, suffix: "s", testid: "th-hold" })}
       </div>
       <div className="flex items-center gap-3 flex-wrap">
         <button onClick={save} disabled={saving}
