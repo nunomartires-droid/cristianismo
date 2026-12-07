@@ -4,10 +4,11 @@ import { Award, Image as ImageIcon, FileDown, Share2, Link as LinkIcon, Loader2 
 import { toast } from "sonner";
 import api, { API_BASE } from "../lib/api";
 import { useApp } from "../contexts/AppContext";
+import { brandName } from "../lib/brand";
 
 export default function DiplomaView() {
   const { id } = useParams();
-  const { lang } = useApp();
+  const { lang, texts } = useApp();
   const pt = lang !== "en";
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -23,7 +24,7 @@ export default function DiplomaView() {
   const shareUrl = `${window.location.origin}/diploma/view/${id}`;
   const imgUrl = `${API_BASE}/diploma/${id}/image?lang=${lang}`;
   const pdfUrl = `${API_BASE}/diploma/${id}?lang=${lang}`;
-  const waText = encodeURIComponent((pt ? `🎄 Vê o meu diploma do NATALMÁTICO! ` : `🎄 Check out my X-MATHS Challenge diploma! `) + shareUrl);
+  const waText = encodeURIComponent((pt ? `🎄 Vê o meu diploma do ${brandName(texts, lang)}! ` : `🎄 Check out my ${brandName(texts, "en")} diploma! `) + shareUrl);
 
   const copyLink = async () => {
     try {

@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { X, Award, Loader2, Image as ImageIcon, FileDown, Share2, Link as LinkIcon, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import api, { API_BASE } from "../lib/api";
+import { useApp } from "../contexts/AppContext";
+import { brandName } from "../lib/brand";
 
 export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const [username, setUsername] = useState("");
@@ -12,6 +14,7 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const [share, setShare] = useState(null); // { id, name } for student share panel
   const [teacherReady, setTeacherReady] = useState(null); // teacher email validated -> show download panel
 
+  const { texts } = useApp();
   const pt = lang !== "en";
   const isStudent = mode === "student";
   const title = isStudent
@@ -71,7 +74,7 @@ export default function DiplomaFetchModal({ mode, lang, onClose }) {
   const imgUrl = share ? `${API_BASE}/diploma/${share.id}/image?lang=${lang}` : "";
   const pdfUrl = share ? `${API_BASE}/diploma/${share.id}?lang=${lang}` : "";
   const waText = share
-    ? encodeURIComponent((pt ? `🎄 Vê o meu diploma do NATALMÁTICO! ` : `🎄 Check out my X-MATHS Challenge diploma! `) + shareUrl)
+    ? encodeURIComponent((pt ? `🎄 Vê o meu diploma do ${brandName(texts, lang)}! ` : `🎄 Check out my ${brandName(texts, "en")} diploma! `) + shareUrl)
     : "";
 
   const copyLink = async () => {

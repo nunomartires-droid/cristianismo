@@ -89,6 +89,12 @@ async def _send_email(to: str, subject: str, body_html: str, body_text: str = ""
     """Send an email and record the outcome in db.email_logs for auditing.
     Uses the admin SMTP config from the DB (falls back to environment variables)."""
     smtp_cfg = await db.smtp_config.find_one({"id": "smtp"}, {"_id": 0}) or {}
+    # Swap the default brand name (NATALMÁTICO / X-MATHS Challenge) for the one
+    # configured in Admin (site text `app_name`). No-op while it is unchanged.
+    import brand as _brand
+    subject = _brand.apply(subject, lang)
+    body_html = _brand.apply(body_html, lang)
+    body_text = _brand.apply(body_text, lang)
     # Keep the pre-footer body so a resend can re-inject the footer without doubling it.
     original_html, original_text = body_html, body_text
     # Append the configurable email footer (Admin → Emails) to every message.

@@ -77,3 +77,9 @@ Ver `/app/memory/test_credentials.md`.
 - Diplomas: `_build_diploma` (individual), `_teacher_entries` + `generate_diplomas_pdf` (turma), `/api/diploma/preview` (amostra).
 
 - **CC editável no email de Segunda Vida** (2026-12-07): campo "Email em CC (cópia)" em Admin → Classificações → Email de Segunda Vida. Guardado em `email_templates.cc` (chave `second_life_retake`), predefinição `natalmatico@eudactica.com`, vazio = sem CC, validação de formato no backend. "Repor original" não apaga o CC. Usado em `_send_retake_emails` (individual e em massa). ID do projeto: Cristianismo.
+
+## 2026-12-07 Nome do site editável (marca)
+- Admin → Dashboard → card "Nome do site" (PT / BR opcional / EN) grava a site text `app_name` (PUT /admin/texts).
+- Backend `brand.py`: cache do nome (refrescada no arranque, em cada `_load_texts` e ao guardar). `brand.apply()` troca NATALMÁTICO/NATALMATICO/Natalmático (PT/BR) e "X-MATHS Challenge" (EN) pelo nome configurado — aplicado em `core._send_email` (todos os emails, incl. templates guardados), teste SMTP, email de diploma, título do diploma (v1), alertas perf, descrições Stripe/PayPal/ifthenpay (`ascii_brand`).
+- Frontend `lib/brand.js` `brandName(texts, lang)`: Back Office (sidebar, login, dashboard), textos de partilha de diploma e convite em Resultados.
+- Não altera: remetente "From" das contas SMTP, textos de conteúdo já editáveis (hero, regras, termos), imagens de diplomas v2.

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Outlet, NavLink, useNavigate, Navigate, useLocation } from "react-router-dom";
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
+import { brandName } from "../../lib/brand";
 import {
   LayoutDashboard,
   ListChecks,
@@ -29,7 +30,8 @@ import {
 } from "lucide-react";
 
 export default function AdminLayout() {
-  const { admin, setAdmin } = useApp();
+  const { admin, setAdmin, texts } = useApp();
+  const brand = brandName(texts, "pt");
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -82,7 +84,7 @@ export default function AdminLayout() {
           <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B6B]">
             <Sparkles size={18} strokeWidth={2.5} />
           </span>
-          <p className="font-outfit font-bold text-sm">NATALMÁTICO <span className="opacity-60 font-normal">Back Office</span></p>
+          <p className="font-outfit font-bold text-sm">{brand} <span className="opacity-60 font-normal">Back Office</span></p>
         </div>
         <button onClick={() => setOpen(true)} data-testid="admin-menu-open" aria-label="Abrir menu" className="p-1.5 rounded-lg hover:bg-white/10">
           <Menu size={24} />
@@ -100,7 +102,7 @@ export default function AdminLayout() {
             <Sparkles size={20} strokeWidth={2.5} />
           </span>
           <div className="flex-1">
-            <p className="font-outfit font-bold">NATALMÁTICO</p>
+            <p className="font-outfit font-bold">{brand}</p>
             <p className="text-xs opacity-60">Back Office</p>
           </div>
           <button onClick={() => setOpen(false)} data-testid="admin-menu-close" aria-label="Fechar menu" className="md:hidden p-1.5 rounded-lg hover:bg-white/10">

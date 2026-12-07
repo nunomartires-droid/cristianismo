@@ -239,7 +239,8 @@ def _render_page(c, w, h, template_bytes, name, final_seconds, school, quiz_name
             pos += (f" de {ranking_total}" if lang != "en" else f" of {ranking_total}")
         rank_text = ("Posi\u00e7\u00e3o no ranking: " if lang != "en" else "Ranking position: ") + pos
 
-    _draw_element(c, w, h, L["title"], title or ("NATALMÁTICO" if lang != "en" else "X-MATHS Challenge"), ink)
+    import brand as _brand
+    _draw_element(c, w, h, L["title"], _brand.apply(title or ("NATALMÁTICO" if lang != "en" else "X-MATHS Challenge"), lang), ink)
     _draw_element(c, w, h, L["subtitle"], subtitle or ("Diploma de Participação" if lang != "en" else "Certificate of Participation"), ink)
     _draw_element(c, w, h, L["awarded"], awarded, ink)
     _draw_element(c, w, h, L["name"], name or "", ink)

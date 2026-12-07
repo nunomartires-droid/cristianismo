@@ -3,6 +3,7 @@ from fastapi import Request, Response
 from core import api, db, _ensure_admin, _now_iso
 from cache_util import ttl_cache, invalidate
 from models import SiteTextUpdate
+import brand
 
 
 async def _load_texts():
@@ -10,6 +11,7 @@ async def _load_texts():
     out = {}
     for d in items:
         out[d["key"]] = {"pt": d.get("pt", ""), "en": d.get("en", ""), "br": d.get("br", "")}
+    brand.set_from_texts(out)
     return out
 
 
@@ -35,5 +37,7 @@ async def admin_update_text(body: SiteTextUpdate, request: Request):
         upsert=True,
     )
     invalidate("texts")
+    if body.key == "app_name":
+        brand.set_values(body.pt, body.en, body.br)
     return {"ok": True}
 

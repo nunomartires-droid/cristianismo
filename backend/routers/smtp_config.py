@@ -75,6 +75,8 @@ async def admin_test_smtp(body: SmtpTestReq, request: Request):
     subject = "Teste SMTP — NATALMÁTICO" if body.lang != "en" else "SMTP test — X-MATHS Challenge"
     html = ("<div style='font-family:Arial,sans-serif'><h2 style='color:#FF6B6B'>NATALMÁTICO</h2>"
             "<p>Este é um email de teste. Se o recebeu, a configuração SMTP está a funcionar! 🎉</p></div>")
+    import brand as _brand
+    subject, html = _brand.apply(subject, body.lang), _brand.apply(html, body.lang)
     ok, error = send_email(body.to, subject, html, "Teste de configuração SMTP.", lang=body.lang, config=smtp_cfg)
     try:
         await db.email_logs.insert_one({

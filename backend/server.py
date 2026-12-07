@@ -196,6 +196,12 @@ async def on_startup():
             await db.site_texts.insert_one({
                 "key": key, "pt": vals["pt"], "en": vals["en"], "updated_at": _now_iso(),
             })
+    # Prime the brand-name cache (Admin-editable site name) from site texts.
+    try:
+        from routers.texts import _load_texts
+        await _load_texts()
+    except Exception as e:
+        logger.warning(f"brand cache prime failed (non-fatal): {e}")
 
     # Seed default GERAL side buttons (idempotent: only if none exist yet)
     if await db.side_buttons.count_documents({"group": "geral"}) == 0:

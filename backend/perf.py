@@ -307,7 +307,8 @@ async def _maybe_alert(rule: str, title: str, detail: str, hold_sec: int = ALERT
     try:
         from email_service import send_email  # local import to avoid import cycle at startup
         recipients = await _alert_recipients()
-        subject = f"[NATALMÁTICO] {title}"
+        import brand as _brand
+        subject = f"[{_brand.brand('pt')}] {title}"
         html = (
             f"<p><strong>{title}</strong></p>"
             f"<p>{detail}</p>"

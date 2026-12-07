@@ -444,7 +444,8 @@ async def admin_send_diplomas(quiz_id: str, request: Request, lang: str = "pt"):
         cfg_from = os.environ.get("SMTP_EN_FROM" if lang == "en" else "SMTP_PT_FROM")
         host = os.environ.get("SMTP_HOST")
         port = int(os.environ.get("SMTP_PORT", "465"))
-        subject = ("Your X-MATHS diploma" if lang == "en" else "O teu diploma NATALMÁTICO")
+        import brand as _brand
+        subject = ("Your " + _brand.brand("en") + " diploma" if lang == "en" else _brand.apply("O teu diploma NATALMÁTICO", lang))
         body = ("Congratulations! Your diploma is attached." if lang == "en" else "Parabéns! O teu diploma está em anexo.")
         msg = EmailMessage()
         msg["From"] = cfg_from or cfg_user

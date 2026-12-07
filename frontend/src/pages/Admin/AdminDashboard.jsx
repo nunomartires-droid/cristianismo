@@ -2,8 +2,12 @@ import React, { useEffect, useState } from "react";
 import api from "../../lib/api";
 import { Link } from "react-router-dom";
 import { ListChecks, Users, Sparkles } from "lucide-react";
+import { useApp } from "../../contexts/AppContext";
+import { brandName } from "../../lib/brand";
+import BrandNameCard from "../../components/admin/BrandNameCard";
 
 export default function AdminDashboard() {
+  const { texts } = useApp();
   const [stats, setStats] = useState({ quizzes: 0, participations: 0 });
 
   useEffect(() => {
@@ -13,7 +17,7 @@ export default function AdminDashboard() {
   return (
     <div data-testid="admin-dashboard">
       <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-2">Dashboard</h1>
-      <p className="text-[#0B1D3A]/60 mb-8">Visão geral do NATALMÁTICO</p>
+      <p className="text-[#0B1D3A]/60 mb-8">Visão geral do {brandName(texts, "pt")}</p>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <Link to="/admin/quizzes" className="rounded-2xl bg-white p-6 border border-[#0B1D3A]/5 hover:border-[#FF6B6B] transition">
@@ -32,6 +36,8 @@ export default function AdminDashboard() {
           <p className="text-sm text-[#0B1D3A]/60">Editar conteúdos do site</p>
         </Link>
       </div>
+
+      <BrandNameCard />
     </div>
   );
 }

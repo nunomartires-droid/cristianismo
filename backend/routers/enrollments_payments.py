@@ -18,6 +18,7 @@ from routers.settings import get_settings
 from routers.credentials import _gen_unique_credential, _ensure_credentials_for_enrollment, list_credentials
 
 
+import brand as _brand
 CONFIRMATION_CC = os.environ.get("ENROLLMENT_CC_EMAIL", "natalmatico@eudactica.com")
 
 
@@ -764,7 +765,7 @@ async def paypal_create_order(enrollment_id: str, body: PaypalCreateReq):
                     "description": f"{enr.get('quiz_name_pt', 'Concurso')} - {enr.get('class_name', '')}",
                 }],
                 "application_context": {
-                    "brand_name": "NATALMATICO",
+                    "brand_name": _brand.ascii_brand()[:127],
                     "user_action": "PAY_NOW",
                     "return_url": f"{origin}/enroll/payment/{enrollment_id}",
                     "cancel_url": f"{origin}/enroll/payment/{enrollment_id}",
@@ -850,7 +851,7 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
                     "amount": f"{amount:.2f}",
                     "mobileNumber": body.mobile.strip(),
                     "email": enr.get("teacher_email", ""),
-                    "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+                    "description": f"{_brand.ascii_brand()} {enr.get('class_name', '')}"[:100],
                 },
             )
         except (httpx.TimeoutException, httpx.HTTPError) as e:
@@ -953,7 +954,7 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
                     "mbKey": await pc("ifthenpay_mb_key"),
                     "orderId": order_id,
                     "amount": f"{amount:.2f}",
-                    "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+                    "description": f"{_brand.ascii_brand()} {enr.get('class_name', '')}"[:100],
                     "expiryDays": 5,
                 },
             )
@@ -1008,7 +1009,7 @@ async def ifthenpay_pix_create(enrollment_id: str, body: PixReq):
         "orderId": order_id,
         "amount": f"{amount:.2f}",
         "redirectUrl": redirect,
-        "description": f"NATALMATICO {enr.get('class_name', '')}"[:100],
+        "description": f"{_brand.ascii_brand()} {enr.get('class_name', '')}"[:100],
         "customerName": (body.name or enr.get("teacher_name", "") or "Cliente")[:150],
         "customerCpf": body.cpf.strip()[:20],
         "customerEmail": (body.email or enr.get("teacher_email", "") or "sem@email.com")[:250],

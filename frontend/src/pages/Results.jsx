@@ -5,11 +5,12 @@ import { toast } from "sonner";
 import { Copy, Mail, MessageCircle, GraduationCap, Check, X } from "lucide-react";
 import Flag from "../components/Flag";
 import RichText from "../components/RichText";
+import { brandName } from "../lib/brand";
 
 const fmt = (s) => `${(s || 0).toFixed(1)}s`;
 
 export default function Results() {
-  const { t, lang, settings } = useApp();
+  const { t, lang, settings, texts } = useApp();
   const [quizzes, setQuizzes] = useState([]);
   const [quizId, setQuizId] = useState("");
   const [rankings, setRankings] = useState([]);
@@ -38,8 +39,8 @@ export default function Results() {
   const contestName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "";
   const inviteLink = `${window.location.origin}/enroll`;
   const inviteMessage = tr(
-    `Olá! Convido a tua turma a participar no concurso ${contestName || "NATALMÁTICO"}. Inscreve a turma aqui: ${inviteLink}`,
-    `Hi! I invite your class to join the ${contestName || "X-MATHS Challenge"} contest. Enroll your class here: ${inviteLink}`
+    `Olá! Convido a tua turma a participar no concurso ${contestName || brandName(texts, lang)}. Inscreve a turma aqui: ${inviteLink}`,
+    `Hi! I invite your class to join the ${contestName || brandName(texts, "en")} contest. Enroll your class here: ${inviteLink}`
   );
 
   const copyLink = async () => {
@@ -66,7 +67,7 @@ export default function Results() {
   };
 
   const waHref = `https://wa.me/?text=${encodeURIComponent(inviteMessage)}`;
-  const mailHref = `mailto:?subject=${encodeURIComponent(tr("Convite para o NATALMÁTICO", "Invitation to X-MATHS Challenge"))}&body=${encodeURIComponent(inviteMessage)}`;
+  const mailHref = `mailto:?subject=${encodeURIComponent(tr(`Convite para o ${brandName(texts, lang)}`, `Invitation to ${brandName(texts, "en")}`))}&body=${encodeURIComponent(inviteMessage)}`;
 
   return (
     <div className="max-w-4xl mx-auto px-6 md:px-10 pt-10 pb-20" data-testid="results-page">

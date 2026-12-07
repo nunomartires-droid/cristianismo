@@ -3,11 +3,12 @@ import { useNavigate } from "react-router-dom";
 import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
+import { brandName } from "../../lib/brand";
 import { LogIn, Sparkles } from "lucide-react";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
-  const { setAdmin, checkAdmin } = useApp();
+  const { setAdmin, checkAdmin, texts } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,7 +39,7 @@ export default function AdminLogin() {
           </span>
           <div>
             <h1 className="font-outfit text-2xl font-bold text-[#0B1D3A]">Back Office</h1>
-            <p className="font-manrope text-sm text-[#0B1D3A]/60">NATALMÁTICO</p>
+            <p className="font-manrope text-sm text-[#0B1D3A]/60">{brandName(texts, "pt")}</p>
           </div>
         </div>
         <form onSubmit={onSubmit} className="space-y-4">

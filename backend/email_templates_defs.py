@@ -143,7 +143,8 @@ DEFAULTS = {
 
 
 def brand_for(lang: str) -> str:
-    return "X-MATHS Challenge" if (lang or "pt").lower() == "en" else "NATALMÁTICO"
+    import brand as _brand
+    return _brand.brand(lang)
 
 
 class _SafeDict(dict):
