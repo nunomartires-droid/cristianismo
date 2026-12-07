@@ -112,3 +112,7 @@ Ver `/app/memory/test_credentials.md`.
 - Diploma v2 template recomposto com o logo: `natalmatico/images/631727b5-...jpg`; título DIPLOMA y=36.5 size 56.
 - Intro: intro_show_title=false (o logo já tem o nome).
 - Back Office: novo `components/SiteLogoMark.jsx` (usa header_logo_path) na sidebar, topo mobile e login (fundo do login azul #10609F).
+
+## 2026-12-07 Nome oficial
+- site_text app_name = PT/BR "Olimpíada de Cristianismo", EN "Christianity Olympiad" (preview DB). Emails/remetente/diplomas/pagamentos seguem via brand.py.
+- index.html title/description/og + manifest.json atualizados; Header define document.title = nome do site (dinâmico).

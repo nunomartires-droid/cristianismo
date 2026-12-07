@@ -53,6 +53,11 @@ export default function Header() {
   const extraText = lang === "en" ? settings.header_extra_text_en : settings.header_extra_text_pt;
   const extraTextLink = (settings.header_extra_text_link || "").trim();
   // Empty title in Admin = use the site name (Admin → Dashboard → "Nome do site").
+  // Browser tab title follows the site name (Admin → Dashboard → Nome do site).
+  React.useEffect(() => {
+    const n = brandName(texts, lang);
+    if (n) document.title = n;
+  }, [texts, lang]);
   const brandTitle = (lang === "en" ? settings.header_brand_title_en : settings.header_brand_title_pt) || brandName(texts, lang);
   const brandSubtitle = lang === "en" ? settings.header_brand_subtitle_en : settings.header_brand_subtitle_pt;
   const subtitleLink = (settings.header_brand_subtitle_link || "").trim();
