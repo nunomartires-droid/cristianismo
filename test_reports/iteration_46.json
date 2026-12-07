@@ -1,0 +1,58 @@
+{
+  "summary": "Frontend test of the new Olympiad theme (no backend suite run, as requested). Home PT/EN/BR, the public pages, the full QuizPlay flow with a TEST_ training quiz, Admin Effects and Admin Main Settings all work. Mobile has no horizontal overflow. 6 of 8 requested checks pass fully. Light-effect toggle: FAIL. Toggling it OFF and saving returns PUT 200, but the effect stays on the home and /api/settings still returns light_motes_enabled=true after 35 s. Cause: the value is also stored in the 'Definições X' overlay (x_overlay), which overrides what the Effects page saves. On mobile the area below the hero image shows the old dark Christmas night-sky gradient (hardcoded in ChristmasBackdrop.jsx). The DIPLOMAS EM MASSA band button is disabled ('dimmed'), so it does not open the diploma modal the brief expects.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "PUT /api/admin/settings + GET /api/settings", "issue": "apply_olimpiada_theme.py (lines ~212-224) wrote light_motes_enabled=true, light_motes_count=34 and snow_enabled=false into db.settings {id:'x_overlay'}. _load_effective_settings lets any non-empty overlay value win, and False is not None/'' so it counts as a value. Admin → Efeitos only writes to {id:'global'}, so its light-particles toggle (and the snow toggle) has no effect on the public site."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminEffects light toggle", "issue": "Toggle OFF + 'Guardar Efeitos' shows the toast 'Efeitos guardados' and PUT returns 200, but [data-testid=light-effect] is still on the home after 35 s because the x_overlay value overrides it. No override badge or warning appears next to this toggle.", "selector": "[data-testid=toggle-light-effect]", "priority": "HIGH"},
+      {"component": "MainHero band button 1 (DIPLOMAS EM MASSA)", "issue": "Seeded with state:'dimmed' in apply_olimpiada_theme.py line 96. The button is disabled (opacity 0.45, cursor-not-allowed), so clicking it does not open the teacher diploma modal the brief expects. If this is deliberate (diplomas not available yet), ignore. Otherwise set state:'active'.", "selector": "[data-testid=main-hero-band-btn-1]", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home mobile (390x844)", "issues": [
+        "Below the hero image (top 72vh) the background switches to a dark indigo/navy night-sky gradient (#4a6fd6 → #0E2A47). It comes from ChristmasBackdrop.jsx lines 73-76 (mobileHero branch, hardcoded). It does not match the light cream/sky Olympiad palette and creates a hard colour break behind the emblem, the band and the character images. Replace it with the light theme gradient or make it configurable.",
+        "The hero title is very small on mobile compared with the paragraph: l1 'OLIMPÍADA' 27px, l2 21px, l3 '1.º e 2.º Ciclos' 10px, while the paragraph is 19px. The clamp minimum (sz*0.42) is too low, so the text hierarchy is inverted. Raise the clamp minimum for the title lines."
+      ]},
+      {"screen": "Header (desktop)", "issues": ["Nav label 'BUILDER F...' is truncated."]},
+      {"screen": "Short pages (/train, /enroll, /rules)", "issues": ["A cream gap appears under the footer on 1080px-tall viewports because the footer does not stick to the bottom. Use a min-h-screen flex layout."]},
+      {"screen": "/rules, /compete", "issues": ["The content is still the old maths/Christmas copy ('Bem-vindo ao NATALMÁTICO! ... perguntas de matemática', 'Entra no concurso NATALMÁTICO'). It does not match the new Olympiad wording on the home. The site name was intentionally kept."]}
+    ]
+  },
+  "passed_checks": [
+    "Home: blue ticker, emblem logo and brand, hero 'BEM-VINDO À / OLIMPÍADA / CONCURSO 2026', emblem image on the right, orange INSCRIÇÃO DE ALUNOS → /enroll",
+    "Band: SOU ALUNO → /compete, PARTICIPAR É FÁCIL → /rules, TREINAR → /train, RESULTADOS → /results; two side character images",
+    "About block 'A OLIMPÍADA' with 4 illustrated cards; VER REGULAMENTO → /rules; strip arrow → /enroll; blue footer",
+    "light-effect present, snow-effect absent; no Santa/Christmas-tree words or images; body font Lexend, headings Dosis",
+    "10 images, 0 broken; 9 /api/files/ requests all 200; no page errors",
+    "EN: WELCOME TO THE / OLYMPIAD / CHALLENGE 2026, EN band and ticker; PT-BR variant works (DIPLOMAS EM LOTE, PRATICAR)",
+    "/compete, /train, /rules, /results, /enroll, /account render with no JS errors and no API 4xx/5xx",
+    "QuizPlay: training quiz listed on /train; intro; question shown; wrong answer red rgb(230,57,70) with +10s penalty; correct answer green rgb(45,156,90); next question; /complete end screen with confetti and times",
+    "Admin /admin/main-settings: hero editor preview shows the new content; font list includes Dosis and Lexend (not saved)",
+    "Mobile: scrollWidth 390 = viewport (no overflow); hero image, CTA, band buttons, side images and cards stack in one column"
+  ],
+  "test_report_links": ["/app/backend/tests/olimpiada_quiz_setup.py"],
+  "action_items": [
+    "Fix the light/snow toggle override: remove light_motes_enabled, light_motes_count and snow_enabled from db.settings x_overlay (or have the theme script write only to 'global'), and/or make AdminEffects show the override badge for these keys. Then check that toggling OFF hides [data-testid=light-effect] on the home.",
+    "ChristmasBackdrop.jsx L73-76: replace the hardcoded dark night-sky mobile gradient with the light Olympiad palette (e.g. #FBF6EC / #DCEEF9) or a setting.",
+    "Decide whether DIPLOMAS EM MASSA should be 'active'. It is currently 'dimmed' (disabled), so the diploma modal cannot be opened from the home.",
+    "Raise the mobile minimum font size for the hero title lines (l1/l2/l3).",
+    "Optional: update the /rules and /compete copy to the Olympiad wording; fix the truncated 'BUILDER F…' nav label; make the footer stick to the bottom on short pages."
+  ],
+  "critical_code_review_comments": [
+    "The theme script writes the same keys to both 'global' and 'x_overlay'. Any later edit from the normal admin pages for those keys is silently overridden. This is easy to repeat for other keys as well.",
+    "ChristmasBackdrop.jsx still holds Christmas-specific hardcoded styling. Rename it and move the colours to theme vars.",
+    "Public /api/settings is cached for up to about 40 s (5 s TTL + CDN max-age=10, SWR=30), so admin changes are not visible right away. This is expected, but testers and the admin should know."
+  ],
+  "updated_files": ["/app/backend/tests/olimpiada_quiz_setup.py (new helper; no app code changed)"],
+  "success_rate": {"backend": "not tested (frontend only)", "frontend": "75% (6/8 requested checks fully pass; the effects toggle fails; mobile has a design issue)"},
+  "seed_data_creation": "Created the TEST_ training quiz 'TEST_Olimpiada Treino' (id dbcdf431-a760-43e5-9984-82dd729565ac) with 2 questions (13e4399d-..., 963e1e92-...). Deleted all three by id afterwards (200); /api/quizzes?type=training returns []. The light_motes_enabled toggle was restored to ON in 'global' and checked in the DB. Main settings were not saved. Site name and credentials were not changed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "test_credentials": "admin@natalmatico.pt / Natal2026! (from /app/memory/test_credentials.md)",
+  "context_for_next_testing_agent": "To recreate the QuizPlay test data: REACT_APP_BACKEND_URL=... python3 /app/backend/tests/olimpiada_quiz_setup.py create <image_path>, then 'delete <quiz_id>'. On the language modal click intro-lang-pt then intro-lang-pt-eu. After the overlay fix, retest the light-effect toggle: wait at least 40 s or check db.settings directly, because of caching.",
+  "rca of the issue": "Light toggle: AdminEffects.save → PUT /api/admin/settings → update_one({id:'global'}). GET /api/settings → _load_effective_settings overlays x_overlay, where non-None, non-'' values win, so overlay light_motes_enabled=True overrides global False. The overlay was seeded by backend/scripts/apply_olimpiada_theme.py. To reproduce: toggle OFF on /admin/effects, save, then GET /api/settings still shows true. Mitigation: $unset these keys in x_overlay. Mobile dark background: ChristmasBackdrop mobileHero branch renders a hardcoded linear-gradient(#4a6fd6→#0E2A47) under the 72vh hero image on screens below lg."
+}

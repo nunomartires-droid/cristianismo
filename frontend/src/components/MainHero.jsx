@@ -218,7 +218,7 @@ export default function MainHero({ config, lang = "pt", preview = false, backend
     const sz = Number(c[`${p}_size`]) || 16;
     const isTitle = (p === "l1" || p === "l2" || p === "l3");
     const fontSize = isTitle
-      ? `clamp(${Math.round(sz * 0.42)}px, ${(sz / 13).toFixed(2)}vw, ${sz}px)`
+      ? `clamp(${Math.min(sz, Math.max(16, Math.round(sz * 0.62)))}px, ${(sz / 13).toFixed(2)}vw, ${sz}px)`
       : `${sz}px`;
     return (
       <Tag

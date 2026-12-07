@@ -218,10 +218,13 @@ async def run(restore: bool):
                                       "created_at": datetime.now(timezone.utc).isoformat()})
         print("backup stored")
     upd = overlay()
-    await db.settings.update_one({"id": "x_overlay"}, {"$set": upd}, upsert=True)
-    # Effects toggles also live in the base doc (edited by Admin → Efeitos).
-    eff = {k: upd[k] for k in ("snow_enabled", "blizzard_enabled", "lights_enabled", "sparkles_enabled",
-                               "fireworks_enabled", "confetti_enabled", "light_motes_enabled", "light_motes_count")}
+    # Effect toggles are edited in Admin → Efeitos, which saves the BASE doc.
+    # Keep them out of the overlay (an overlay value would override the
+    # Effects page and its toggles would appear to do nothing).
+    eff_keys = ("snow_enabled", "blizzard_enabled", "lights_enabled", "sparkles_enabled",
+                "fireworks_enabled", "confetti_enabled", "light_motes_enabled", "light_motes_count")
+    eff = {k: upd.pop(k) for k in eff_keys}
+    await db.settings.update_one({"id": "x_overlay"}, {"$set": upd, "$unset": {k: "" for k in eff_keys}}, upsert=True)
     await db.settings.update_one({"id": "global"}, {"$set": eff}, upsert=True)
     # Legacy home buttons off (production uses the hero button band instead).
     for key in ("train", "compete", "enroll", "rules", "results", "student_diploma", "teacher_diploma"):

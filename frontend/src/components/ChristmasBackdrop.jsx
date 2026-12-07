@@ -72,7 +72,7 @@ export default function ChristmasBackdrop({
         <>
           {mobileHero && (
             <div className="lg:hidden absolute inset-0" aria-hidden
-              style={{ background: "linear-gradient(180deg, #4a6fd6 0%, #243f8f 28%, #14245e 55%, #0E2A47 100%)" }} />
+              style={{ background: grad }} />
           )}
           <img
             src={bgUrl}

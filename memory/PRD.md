@@ -90,3 +90,13 @@ Ver `/app/memory/test_credentials.md`.
 - CC da confirmação de inscrição agora editável: `email_templates.cc` de `enrollment_confirmation` (default ENV ENROLLMENT_CC_EMAIL / natalmatico@eudactica.com). Campo CC no editor de templates para enrollment_confirmation e second_life_retake.
 - Admin "O meu acesso" (/admin/access): GET/PUT /api/admin/access; seed ENV ignorado quando credentials_managed_in_app=true.
 - Remetente: `email_service.branded_sender` segue o nome do site; preview POST /api/admin/brand/preview.
+
+## 2026-12-07 Tema "Olimpíada" (cristianismo adaptado a olimpíada juvenil, sem elementos religiosos explícitos)
+- Referências: caderno de apoio (azul-céu #3FA0D8, azul #10609F, laranja #F08A1C, âmbar #F2A93B, sálvia #6FAF80, creme #FBF6EC; títulos arredondados condensados) e layout do site em produção natalmatico.eudactica.com.
+- Fontes: `--font-display` Dosis, `--font-body` Lexend (index.css). `.font-fredoka`/`.font-nunito` passam a usar estas variáveis. Novas classes `.font-dosis`, `.font-lexend` (+ opções no editor Definições principal).
+- Cores natalícias substituídas em componentes/páginas públicas (script de remapeamento; admin mantido). Paleta de botões `olimp_*` em ClayCard.
+- Novo efeito `LightEffect` (partículas de luz a subir) — settings `light_motes_enabled`, `light_motes_count`; toggle em Admin → Efeitos. Neve/nevão/luzes/estrelinhas desligados.
+- Gradiente `olimpiada` (default) em ChristmasBackdrop; sublinhado pontilhado no StylizedLogo; emojis 🎄 → ⭐.
+- Imagens geradas (emblema com louros+livro, 2 jovens laterais, 4 cartões, fundo céu/colinas) carregadas em storage preview `natalmatico/images/...`.
+- Dados: `backend/scripts/apply_olimpiada_theme.py` aplica o tema (main_hero estilo produção, ticker, header logo, footer, fundo, efeitos, desativa botões fixos antigos). Backup em settings `backup_pre_olimpiada`; `--restore` repõe overlay.
+- Header: título da marca vazio → usa nome do site (Dashboard).
