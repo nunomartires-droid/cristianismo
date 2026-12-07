@@ -100,3 +100,15 @@ Ver `/app/memory/test_credentials.md`.
 - Imagens geradas (emblema com louros+livro, 2 jovens laterais, 4 cartões, fundo céu/colinas) carregadas em storage preview `natalmatico/images/...`.
 - Dados: `backend/scripts/apply_olimpiada_theme.py` aplica o tema (main_hero estilo produção, ticker, header logo, footer, fundo, efeitos, desativa botões fixos antigos). Backup em settings `backup_pre_olimpiada`; `--restore` repõe overlay.
 - Header: título da marca vazio → usa nome do site (Dashboard).
+
+## 2026-12-07 Diploma do tema + Ecrã de entrada animado
+- Diploma v2: modelo "Olimpíada" (moldura creme, bordo azul duplo, louros dourados, emblema no topo) em `natalmatico/images/571ceb43-...jpg` aplicado aos 4 níveis × PT/BR/EN por `backend/scripts/apply_olimpiada_diploma.py` (doc `site_config._id=diploma_v2`; backup `diploma_v2_backup_pre_olimpiada`; `--restore`). Campos: DIPLOMA/CERTIFICATE, NÍVEL {tier} (cor por nível), Atribuído a, {nome}, {escola}, linha quiz/tempo/classificação. Selo/assinatura em y=-72. `enabled` não é alterado.
+- Fontes PDF novas em backend/fonts: Dosis ExtraBold/SemiBold, Lexend Regular/SemiBold (AVAILABLE_FONTS keys dosis-extrabold, dosis-semibold, lexend, lexend-semibold).
+- Intro: efeito de entrada `olimpiada` (components/OlimpIntroStage.jsx + CSS App.css): fundo creme→céu, raios a rodar, halo a pulsar, emblema com brilho dourado + reflexo recortado à forma (mask-image), partículas de luz, nome do site + subtítulo (intro_show_title, intro_subtitle_pt/en), botões de idioma com cores do tema, saída com clarão. Opção em Admin → Efeitos (+ pré-visualização).
+- apply_olimpiada_theme.py agora grava tudo exceto main_hero no doc base (para as páginas do admin funcionarem) e ativa a intro olimpíada com seleção de idioma.
+
+## 2026-12-07 Logo oficial "Olimpíada de Cristianismo — Online"
+- Logo do utilizador (fundo removido) em storage: 700px `natalmatico/images/b0638c30-...png` (hero, intro), 256px `natalmatico/images/033af37b-...png` (cabeçalho, Back Office). Favicons/PWA icons em frontend/public substituídos.
+- Diploma v2 template recomposto com o logo: `natalmatico/images/631727b5-...jpg`; título DIPLOMA y=36.5 size 56.
+- Intro: intro_show_title=false (o logo já tem o nome).
+- Back Office: novo `components/SiteLogoMark.jsx` (usa header_logo_path) na sidebar, topo mobile e login (fundo do login azul #10609F).

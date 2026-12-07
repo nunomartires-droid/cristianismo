@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate, Navigate, useLocation } from "react-route
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
 import { brandName } from "../../lib/brand";
+import SiteLogoMark from "../../components/SiteLogoMark";
 import {
   LayoutDashboard,
   ListChecks,
@@ -83,9 +84,7 @@ export default function AdminLayout() {
       {/* Mobile top bar */}
       <div className="md:hidden sticky top-0 z-30 flex items-center justify-between bg-[#0B1D3A] text-white px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#FF6B6B]">
-            <Sparkles size={18} strokeWidth={2.5} />
-          </span>
+          <SiteLogoMark size={36} />
           <p className="font-outfit font-bold text-sm">{brand} <span className="opacity-60 font-normal">Back Office</span></p>
         </div>
         <button onClick={() => setOpen(true)} data-testid="admin-menu-open" aria-label="Abrir menu" className="p-1.5 rounded-lg hover:bg-white/10">
@@ -100,9 +99,7 @@ export default function AdminLayout() {
 
       <aside className={`fixed md:static inset-y-0 left-0 z-50 w-64 shrink-0 bg-[#0B1D3A] text-white flex flex-col overflow-y-auto transform transition-transform duration-300 md:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="px-5 py-6 flex items-center gap-3 border-b border-white/10">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FF6B6B]">
-            <Sparkles size={20} strokeWidth={2.5} />
-          </span>
+          <SiteLogoMark size={44} />
           <div className="flex-1">
             <p className="font-outfit font-bold">{brand}</p>
             <p className="text-xs opacity-60">Back Office</p>

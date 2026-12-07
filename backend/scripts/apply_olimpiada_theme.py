@@ -24,8 +24,8 @@ from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
 
 IMG = {
     "bg": "natalmatico/images/bd9a17f6-ff9e-47c5-8dfb-57deac253759.jpg",
-    "emblem_small": "natalmatico/images/d46d7689-e38f-46db-aae0-78ec4e147630.png",
-    "emblem": "natalmatico/images/2fd4f201-6dcf-479f-b78f-e3ee313d0ac8.png",
+    "emblem_small": "natalmatico/images/033af37b-3cbf-44b2-a1cf-4e2639c72e20.png",
+    "emblem": "natalmatico/images/b0638c30-713e-4273-8992-d699977ddbb9.png",
     "card_desafios": "natalmatico/images/68bc5df3-4a56-456a-80e4-a11fcb3f3226.png",
     "card_aprender": "natalmatico/images/9cdfdc39-76d1-41e4-adef-d990d5db5ef6.png",
     "card_equipa": "natalmatico/images/a88769ad-1cd3-4579-a39c-0f30348c614a.png",
@@ -177,7 +177,7 @@ def overlay() -> dict:
         "home_hero_scene": "day",
         # Header + ticker
         "header_enabled": True, "header_autohide": False,
-        "header_logo_path_pt": IMG["emblem_small"], "header_logo_path_en": IMG["emblem_small"], "header_logo_size": 56,
+        "header_logo_path_pt": IMG["emblem_small"], "header_logo_path_en": IMG["emblem_small"], "header_logo_size": 64,
         "header_brand_subtitle_pt": "by ©EUDACTICA", "header_brand_subtitle_en": "by ©EUDACTICA",
         "header_brand_subtitle_link": "https://eudactica.com/",
         "header_logo_ring_enabled": False,
@@ -202,7 +202,8 @@ def overlay() -> dict:
         "intro_language_select": True, "intro_frequency": "session", "intro_duration": 3.5,
         "intro_overlay": 100, "intro_image_size": 46, "intro_feather_enabled": False, "intro_tilt_enabled": False,
         "intro_image_preset": "none", "intro_image_blur": 0, "intro_image_opacity": 1,
-        "intro_show_title": True, "intro_subtitle_pt": "OLIMPÍADA 2026", "intro_subtitle_en": "OLYMPIAD 2026",
+        "intro_show_title": False,  # the official logo already carries the name
+        "intro_subtitle_pt": "OLIMPÍADA 2026", "intro_subtitle_en": "OLYMPIAD 2026",
         "intro_caption_pt": "Escolhe o teu idioma", "intro_caption_en": "Choose your language",
     }
 

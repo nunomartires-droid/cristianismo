@@ -4,7 +4,8 @@ import api from "../../lib/api";
 import { useApp } from "../../contexts/AppContext";
 import { toast } from "sonner";
 import { brandName } from "../../lib/brand";
-import { LogIn, Sparkles } from "lucide-react";
+import { LogIn } from "lucide-react";
+import SiteLogoMark from "../../components/SiteLogoMark";
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -31,12 +32,10 @@ export default function AdminLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1D3A] flex items-center justify-center p-6" data-testid="admin-login-page">
+    <div className="min-h-screen bg-[#10609F] flex items-center justify-center p-6" data-testid="admin-login-page">
       <div className="w-full max-w-md rounded-3xl bg-white p-8 md:p-10 shadow-2xl">
         <div className="flex items-center gap-3 mb-6">
-          <span className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#FF6B6B] shadow-[0_6px_0_#C92A2A]">
-            <Sparkles className="text-white" strokeWidth={2.5} />
-          </span>
+          <SiteLogoMark size={56} />
           <div>
             <h1 className="font-outfit text-2xl font-bold text-[#0B1D3A]">Back Office</h1>
             <p className="font-manrope text-sm text-[#0B1D3A]/60">{brandName(texts, "pt")}</p>

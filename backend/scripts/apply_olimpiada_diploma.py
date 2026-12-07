@@ -20,7 +20,7 @@ from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
 
 from diploma_v2 import default_config, default_overlay, TIERS  # noqa: E402
 
-TEMPLATE = "natalmatico/images/571ceb43-cfcd-44c1-a469-1f96fb9fd355.jpg"
+TEMPLATE = "natalmatico/images/631727b5-4c93-49c9-8541-b0cb5669523e.jpg"
 DOC_ID = "diploma_v2"
 BACKUP_ID = "diploma_v2_backup_pre_olimpiada"
 
@@ -46,7 +46,7 @@ def fields(tier: str, lang: str) -> list:
         return {"text": text, "font": font, "size": size, "color": color, "x": 0, "y": y, "align": "center"}
 
     return [
-        f(title, "dosis-extrabold", 58, BLUE, 42.5),
+        f(title, "dosis-extrabold", 56, BLUE, 36.5),
         f(level, "lexend-semibold", 15, t["color"], 22.5),
         f(awarded, "lexend", 15, TEXT, 2.5),
         f("{nome}", "dosis-extrabold", 40, INK, -17.5),

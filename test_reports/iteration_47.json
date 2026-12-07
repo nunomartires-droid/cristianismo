@@ -1,0 +1,37 @@
+{
+  "summary": "Tested the Olimpíada entry screen and the Olimpíada diploma template, backend and frontend. Backend: 28/28 pytest pass. All 12 tier x lang combos (diamond/sapphire/amethyst/quartz x pt/br/en) use the requested template_path and the 6 expected fields (DIPLOMA or CERTIFICATE / NÍVEL <tier> or <TIER> LEVEL / Atribuído a or Awarded to / {nome} / {escola} / participation line). Fields use only dosis-extrabold, lexend and lexend-semibold. All 12 previews return 200 application/pdf. Each PDF has the template image embedded and the Dosis and Lexend fonts. The rendered PNG shows the laurels, emblem, DIPLOMA and NÍVEL DIAMANTE texts, the name and the school. /api/diploma-v2/fonts includes the 4 Olimpíada fonts. Preview returns 401/403 without auth and 400 for an invalid tier. Frontend: on a fresh context at '/' the splash appears (class 'intro-splash intro-olimp') with a cream to sky-blue radial gradient, spinning rays (olimp-rays-spin), a glowing emblem (olimp-glow plus a gold drop-shadow), 60 light motes, the title 'NATALMÁTICO / OLIMPÍADA 2026', the caption 'Escolhe o teu idioma' and the Português and English buttons. Português opens the variant step with PT-EU, PT-BR and Voltar, and Voltar goes back. Choosing PT-EU, PT-BR or EN shows the .olimp-intro-flash, removes the splash, and loads the home in that language (EN shows 'OLYMPIAD CHALLENGE 2026'). No splash on deep links (/train, /rules), after a reload, or when navigating back to '/' in the same session. Mobile 390x844 and tablet 768x1024: emblem, title, caption and buttons all fit in the viewport with no horizontal overflow. Admin Efeitos: intro-enter = 'olimpiada', and intro-olimp-options shows intro-show-title (checked) plus intro-subtitle-pt and intro-subtitle-en. The box hides when another effect is selected and comes back when olimpiada is selected again. The preview opens with the olimpiada look and closes. Admin Diplomas page loads, all tier and lang tabs work, and the preview works for all 12 combos. Nothing was saved: only GETs plus the existing brand/preview POST. 'Diplomas ativos' was not touched.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "diploma_v2.AVAILABLE_FONTS", "issue": "Playfair, Cinzel, Great Vibes, Dancing Script and Pacifico are listed, but their .ttf files are not in /app/backend/fonts (only Dosis, Lexend and NotoEmoji are there). They silently fall back to Helvetica if an admin picks them. This existed before this change."},
+      {"endpoint": "GET /api/admin/diplomas-v2/preview", "issue": "If the template fetch fails, the exception is swallowed and the PDF renders with no background. An admin would get no signal that the template is missing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "AdminEffects IntroPreview", "issue": "With the olimpiada effect, the admin preview does not render .olimp-intro-title (site name and subtitle), while the live IntroSplash does. The admin cannot preview the intro_show_title and intro_subtitle_pt/en options that sit right above the preview button.", "selector": "[data-testid='intro-preview'] .olimp-intro-title", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Intro splash", "issues": ["White text on the sky-blue English button (#3FA0D8) has a contrast of about 2.9:1, below WCAG AA for small text.", "Language buttons have a continuous pulse animation (intro-btn-pulse), so Playwright needs force=True to click them. Real users are not affected."]},
+      {"screen": "Admin sidebar", "issues": ["The back-office logo is still the old red star tile, not the Olimpíada palette (cosmetic)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_olimpiada_diploma_intro_iter47.py", "/app/test_reports/pytest/pytest_iter47.xml"],
+  "action_items": [
+    "AdminEffects.jsx IntroPreview: when isOlimp, render <p className='olimp-intro-title'> with the brand name and form.intro_subtitle_pt, respecting form.intro_show_title, the same way IntroSplash does.",
+    "Optional: darken the English intro button (for example #2B86C0) for better contrast.",
+    "Optional: add the missing decorative .ttf files or remove those entries from AVAILABLE_FONTS."
+  ],
+  "critical_code_review_comments": [
+    "IntroSplash title uses brandName(texts, lang) while lang is still the default 'pt' before the visitor chooses. EN-browser visitors therefore see 'NATALMÁTICO' and not 'X-MATHS Challenge'. Acceptable, but subtitle and title could use browserPrefersPt for consistency with the image selection.",
+    "Admin diploma preview opens the SAVED config with window.open, not the unsaved form state. Admins must save before a preview shows their edits. This is existing behaviour.",
+    "Info: diplomas-v2 'enabled' is currently False ('Diplomas ativos' unchecked). The script keeps the existing value and testers did not change it, but it means no diplomas are issued until it is enabled."
+  ],
+  "updated_files": ["/app/backend/tests/test_olimpiada_diploma_intro_iter47.py"],
+  "success_rate": {"backend": "100%", "frontend": "95% (one low-priority admin preview gap)"},
+  "seed_data_creation": "None. No settings or diploma config were saved.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The intro uses sessionStorage introShown/langConfirmed, so create a fresh browser context for each check (browser.new_context()). The tool's initial navigation already consumes the intro in its default page. Language buttons pulse, so use force=True. Variant buttons are intro-lang-pt-eu and intro-lang-pt-br. The diploma preview is rate-limited in the UI to one every 3s. Run the backend test with: REACT_APP_BACKEND_URL=... pytest tests/test_olimpiada_diploma_intro_iter47.py -p no:xdist"
+}
