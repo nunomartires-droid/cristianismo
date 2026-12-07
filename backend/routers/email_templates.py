@@ -1,5 +1,6 @@
 """Admin CRUD for editable email templates."""
-from fastapi import Request
+import re
+from fastapi import Request, HTTPException
 from pydantic import BaseModel
 from typing import Optional
 from core import api, db, _ensure_admin
@@ -26,7 +27,8 @@ async def get_template(key: str, lang: str) -> dict:
             v = doc.get(f"pt_{suffix}") or base.get(f"pt_{suffix}")
         return v or ""
 
-    return {"subject": pick("subject").strip(), "body": pick("body")}
+    cc = doc.get("cc") if doc.get("cc") is not None else base.get("cc", "")
+    return {"subject": pick("subject").strip(), "body": pick("body"), "cc": (cc or "").strip()}
 
 
 @api.get("/admin/email-templates")
@@ -49,6 +51,7 @@ async def list_email_templates(request: Request):
             "en_body": cur.get("en_body", base["en_body"]),
             "br_subject": cur.get("br_subject", ""),
             "br_body": cur.get("br_body", ""),
+            "cc": cur.get("cc", base.get("cc", "")),
             "default_pt_subject": base["pt_subject"],
             "default_pt_body": base["pt_body"],
             "default_en_subject": base["en_subject"],
@@ -65,6 +68,7 @@ class EmailTemplateUpdate(BaseModel):
     en_body: Optional[str] = None
     br_subject: Optional[str] = None
     br_body: Optional[str] = None
+    cc: Optional[str] = None
 
 
 @api.put("/admin/email-templates")
@@ -72,7 +76,9 @@ async def update_email_template(body: EmailTemplateUpdate, request: Request):
     await _ensure_admin(request)
     if body.key not in TEMPLATE_KEYS:
         return {"ok": False, "error": "invalid key"}
-    upd = {k: v for k, v in body.model_dump().items() if k != "key" and v is not None}
+    if body.cc and not re.fullmatch(r"[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+", body.cc.strip()):
+        raise HTTPException(400, "Email CC inválido")
+    upd = {k: (v.strip() if k == "cc" else v) for k, v in body.model_dump().items() if k != "key" and v is not None}
     await db.email_templates.update_one(
         {"key": body.key}, {"$set": {"key": body.key, **upd}}, upsert=True
     )
@@ -84,5 +90,6 @@ async def reset_email_template(key: str, request: Request):
     await _ensure_admin(request)
     if key not in TEMPLATE_KEYS:
         return {"ok": False, "error": "invalid key"}
-    await db.email_templates.delete_one({"key": key})
+    text_fields = {f"{lg}_{s}": "" for lg in ("pt", "en", "br") for s in ("subject", "body")}
+    await db.email_templates.update_one({"key": key}, {"$unset": text_fields})
     return {"ok": True, "defaults": DEFAULTS[key]}

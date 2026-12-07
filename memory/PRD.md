@@ -75,3 +75,5 @@ Ver `/app/memory/test_credentials.md`.
 ## Arquitetura chave
 - DB: `admin_configs` (base), `admin_configs_x` (overrides visuais), `quizzes`, `questions`, `participations`, `credentials`, `diploma_configs`.
 - Diplomas: `_build_diploma` (individual), `_teacher_entries` + `generate_diplomas_pdf` (turma), `/api/diploma/preview` (amostra).
+
+- **CC editável no email de Segunda Vida** (2026-12-07): campo "Email em CC (cópia)" em Admin → Classificações → Email de Segunda Vida. Guardado em `email_templates.cc` (chave `second_life_retake`), predefinição `natalmatico@eudactica.com`, vazio = sem CC, validação de formato no backend. "Repor original" não apaga o CC. Usado em `_send_retake_emails` (individual e em massa). ID do projeto: Cristianismo.

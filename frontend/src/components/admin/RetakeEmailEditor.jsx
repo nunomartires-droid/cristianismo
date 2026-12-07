@@ -24,9 +24,9 @@ export default function RetakeEmailEditor() {
   const save = async () => {
     setSaving(true);
     try {
-      await api.put("/admin/email-templates", { key: KEY, pt_subject: tpl.pt_subject, pt_body: tpl.pt_body, en_subject: tpl.en_subject, en_body: tpl.en_body, br_subject: "", br_body: "" });
+      await api.put("/admin/email-templates", { key: KEY, cc: (tpl.cc || "").trim(), pt_subject: tpl.pt_subject, pt_body: tpl.pt_body, en_subject: tpl.en_subject, en_body: tpl.en_body, br_subject: "", br_body: "" });
       toast.success("Texto do email guardado");
-    } catch { toast.error("Erro ao guardar"); }
+    } catch (e) { toast.error(e?.response?.data?.detail || "Erro ao guardar"); }
     finally { setSaving(false); }
   };
   const reset = async () => {
@@ -45,6 +45,10 @@ export default function RetakeEmailEditor() {
       {open && tpl && (
         <div className="px-5 pb-5 space-y-4">
           <p className="text-xs text-[#0B1D3A]/55">Use <code className="bg-[#7C3AED]/10 px-1 rounded">{"{students_list}"}</code> onde deve aparecer a lista de alunos e credenciais. Também disponível: {"{quiz_name}"}, {"{site_url}"}.</p>
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-[#0B1D3A]">Email em CC (cópia)</p>
+            <input type="email" value={tpl.cc || ""} onChange={(e) => set("cc", e.target.value)} placeholder="ex: geral@escola.pt (vazio = sem CC)" className="w-full px-3 py-2 rounded-lg border border-[#0B1D3A]/15 text-sm" data-testid="retake-email-cc" />
+          </div>
           {FIELDS.map(([lg, label]) => (
             <div key={lg} className="space-y-2">
               <p className="text-sm font-semibold text-[#0B1D3A]">{label}</p>

@@ -20,7 +20,7 @@
   "seed_data_creation": "All test data (TEST quiz, credentials, participation, enrollment) created in-test and cleaned up. Final DB state verified empty: 0 quizzes, 0 enrollments.",
   "retest_needed": false,
   "main_agent_can_self_test": true,
-  "context_for_next_testing_agent": "Backend tests in /app/backend/tests/test_credentials_req23.py cover all req-23 follow-ups. Run with: REACT_APP_BACKEND_URL=https://holiday-quiz-core.preview.emergentagent.com python -m pytest backend/tests/test_credentials_req23.py -v. Frontend tested end-to-end via Playwright; UI exposes data-testid: cred-email-input, cred-generate-btn, cred-bulk-email, cred-bulk-count, cred-bulk-btn, cred-row-{id}, cred-bulk-send-btn. Table column order verified: Username | Password | Email | Nome | Escola | Tempo | Erradas | Certas | (actions).",
+  "context_for_next_testing_agent": "Backend tests in /app/backend/tests/test_credentials_req23.py cover all req-23 follow-ups. Run with: REACT_APP_BACKEND_URL=https://maths-challenge-2--53grqa7b.preview.emergentagent.com python -m pytest backend/tests/test_credentials_req23.py -v. Frontend tested end-to-end via Playwright; UI exposes data-testid: cred-email-input, cred-generate-btn, cred-bulk-email, cred-bulk-count, cred-bulk-btn, cred-row-{id}, cred-bulk-send-btn. Table column order verified: Username | Password | Email | Nome | Escola | Tempo | Erradas | Certas | (actions).",
   "verified_scenarios": [
     "POST /api/admin/credentials with empty email -> 400 'O email do professor é obrigatório'",
     "POST /api/admin/credentials with malformed email (no @) -> 400",

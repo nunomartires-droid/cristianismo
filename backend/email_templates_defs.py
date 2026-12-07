@@ -110,6 +110,7 @@ DEFAULTS = {
         ),
     },
     "second_life_retake": {
+        "cc": "natalmatico@eudactica.com",
         "pt_subject": "NATALMÁTICO :: REPETIÇÃO DA PROVA",
         "pt_body": (
             "Estimado Professor,\n"

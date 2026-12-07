@@ -1,162 +1,131 @@
-<analysis>**original_problem_statement**: A aplicação/site chama-se NATALMÁTICO (português) ou X-MATHS Challenge (inglês). O admin deve permitir a edição de todos os textos nas duas línguas. O design global deve ser inspirado em temas natalícios e efeitos especiais devem estar disponíveis para serem ativados no admin (neve, confetis, etc). O ambiente de jogo deve ser amigo das crianças (7-12 anos), intuitivo e fácil de navegar também pelos professores. 
-PRODUCT REQUIREMENTS: Bilingual, Custom JWT Auth, Object Storage, Christmas effects, Admin Backoffice, Quizzes, Diploma Generation via PDF, Timed questions, SMTP email dispatch.
+<analysis>**original_problem_statement**: 
+The user is building NATALMÁTICO / X-MATHS Challenge, a React + FastAPI + MongoDB platform supporting teacher registrations, payments, quiz competitions, credentials, diplomas, and administration. The core problem revolves around refining the quiz competition lifecycle (start, abandon, submit), managing student credentials (single-use locks, resets), and implementing a new Segunda Vida (Second Life) quiz type to allow students who abandoned/failed the quiz to retry under specific administrative conditions, complete with automated email notifications.
 
-**User's preferred language**: Portuguese (INSTRUCT next agent to respond in the user's preferred language only)
+**User's preferred language**: Portuguese (pt-PT). 
+*INSTRUCTION FOR NEXT AGENT: You MUST respond to the user in Portuguese.*
 
-**what currently exists?**: A fully functional, deployment-ready FastAPI + React + MongoDB application. Features include JWT authentication, bilingual support (PT/EN), dynamic Christmas UI effects (snow, sparkles, fireworks, countdowns, customizable backgrounds), PDF diploma generation (ReportLab), SMTP email integration (Resend/Eudactica), and a comprehensive Admin dashboard to manage settings, texts, quizzes, and credentials. The app recently passed a deployment health check.
+**what currently exists?** 
+A full-stack competition platform where students use unique credentials to play timed quizzes. It includes a frontend React application and a FastAPI backend with MongoDB. Features include enrollment processing, credential generation, real-time quiz countdowns, penalty tracking, ranking leaderboards, dynamic PDF diploma generation, and a comprehensive admin back-office for managing quizzes, credentials, and settings.
 
 **Last working item**:
-    - Last item agent was working: The agent was attempting to start Fase A (Quiz Core mechanics update) but the context window budget was exhausted. The agent instructed the user to fork/start a new chat with the new requirements.
-    - Status: NOT STARTED
-    - Agent Testing Done: N
-    - Which testing method agent to use? backend testing agent/frontend testing agent
-    - User Testing Done: N
+- **Last item agent was working**: Fixing the automated email system for Segunda Vida (Second Life) assignments. The user requested that the email sent to teachers (both for individual and bulk assignments) MUST include  in the CC field. The agent updated  to explicitly pass this CC address to .
+- **Status**: USER VERIFICATION PENDING
+- **Agent Testing Done**: Y
+- **Which testing method agent to use?**: backend testing via curl / python test scripts (validated email sending logic output in logs).
+- **User Testing Done**: N
 
 **All Pending/In progress Issue list**:
-  None. The codebase is currently clean, compiles without blocking errors, and passed the deployment health check.
+- Issue 1: Verify Production Deployment of the CC email fix.
+    - Attempted fixes: Added CC to  and  in . Tested in preview.
+    - Next debug checklist: Await user feedback to ensure the emails sent from production correctly include the CC.
+    - Why fix this issue and what will be achieved with the fix?: Ensures administrative visibility for Eudactica on all Second Life retakes.
+    - Status: USER VERIFICATION PENDING
+    - Is recurring issue? N
+    - Should Test frontend/backend/both after fix?: NA
+    - Blocked on other issue: None
 
 **In progress Task List**:
-  None.
+*(None. All requested tasks were completed in the current session.)*
 
 **Upcoming and Future Tasks**:
-  *Note: These tasks were explicitly requested by the user in the latest messages and grouped into phases. They must be prioritized.*
-  
-  **Fase A (Quiz Core) [P0]** - *Immediate next tasks*
-  - Update  and Frontend Quiz logic to allow less than 5 options per question (only show options that have content).
-  - Add Admin settings to configure Question Font Size and Image Presentation Size.
-  - Change Quiz Time Logic: Remove per-question time limits. Implement a Global Time Limit for the entire quiz (keep penalty seconds for wrong answers).
-  - Add Visual Time Progress Bar in the quiz: Green (up to 50%), Yellow (50%-80%), Red (last 20%).
-  - Time Up Logic: Stop the game and show a configurable message (default: O tempo terminou!).
-  - Visual Feedback: When answering, wrong option turns Red, correct option turns Green. Auto-advance to the next question on correct answer.
-  - Dedicated Quiz UI: Hide all headers, footers, and navigation menus during the quiz. Show only the question, options, image, time bar, and Sair (Exit) button.
-  - Exit Button & Confirmation Modal: Make Sair text configurable. On click, show a modal (default text: Tem a certeza que pretende desistir?) with configurable Continuar and Desistir buttons.
-  
-  **Fase B (Credentials & Backoffice) [P1]**
-  - Update Admin Results View: Show User Name, School, Email, and Quiz Name in the results table.
-  - Credentials Restrictions: Generate/Restrict Usernames to exactly 8 numeric digits, and Passwords to exactly 4 numeric digits.
-  
-  **Fase C (Class Enrollments) [P2]**
-  - Admin Area for Form Config: Create a section to configure the fields of the Inscrever a Minha Turma form (add/remove/edit fields).
-  - Enrollments Management: View all submissions and export them to Excel.
-  
-  **Future Tasks [P3]**
-  - Bulk Send Credentials button in Admin (iterate through credentials and send emails).
-  - Add a QR Code on generated PDF Diplomas pointing to the public ranking.
-  - Add Invite another class card on the results page with a pre-filled shareable link.
+*(Monitor user feedback regarding the Segunda Vida implementation. Ensure no edge cases arise from users navigating away during the quiz, as the credential locking and abandonment mechanisms have undergone heavy modifications.)*
 
 **Completed work in this session**:
-- Project Initialization & Auth (FastAPI, React, MongoDB) (DONE)
-- Bilingual Text System & Context (DONE)
-- Shadcn UI Components & Theme Styling (DONE)
-- Christmas Effects: , , ,  (DONE)
-- Dynamic Configurable Countdown Widget () (DONE)
-- PDF Diploma Generation using  () (DONE)
-- SMTP Email Dispatch () (DONE)
-- Header with Logo Ring styles & Bilingual Contacts (Email/WhatsApp) (DONE)
-- Footer with scrolling ticker band (DONE)
-- Fixed Hardcoded  for deployment readiness (DONE)
+- Fixed withdrawal confirmation logic and routing when a user reloads mid-quiz () (DONE).
+- Fixed Admin Credential Reset to ensure it deletes the  (result) but preserves the  data (name, school, nationality) () (DONE).
+- Fixed Diploma visibility to strictly respect the  global setting in the Admin panel (, ) (DONE).
+- Refined Credential Locking and Abandonment: Closing before Começar keeps credential free; closing after marks as Desistência (abandoned) (, ) (DONE).
+- Updated Rankings Table: Participants with Desistência are shown at the bottom of the table, sorted chronologically, without a rank number or diploma (, ) (DONE).
+- Fixed UI layout to ensure question images and text are never cut off when scrolling up on mobile/desktop () (DONE).
+- Implemented Segunda Vida (Second Life) quiz type: Added logic to assign a retake quiz to a credential, mapped to show the original quiz name during play, and excluded from public quiz lists (, , , ) (DONE).
+- Implemented Segunda Vida em massa (Bulk Second Life): Admin button to bulk assign retakes to all desistência users in a quiz, alongside a customizable automated email to the teacher (, , ) (DONE).
+- Added  to CC for all Second Life teacher emails (DONE).
 
 **Earlier issues found/mentioned but not fixed**:
-   Issue 1: Bulk sending of emails from Admin
-   - Debug checklist: Add logic in  and an endpoint in  to iterate and dispatch.
-   - Why to solve this issue: Saves teachers/admins manual work when notifying whole classes.
-   - Should Test frontend/backend/both after fix: both
-   - Is recurring issue? N
+*(None. The agent addressed all user concerns raised during the session.)*
 
 **Known issue recurrence from previous fork**:
-  - Issue recurrence in previous fork: N/A (First long session)
-  - Recurrence count: 0
-  - Status: NOT STARTED
+- Issue recurrence in previous fork: Credential locking prematurely / Admin resetting credentials deleting participant identity data. 
+- Recurrence count: 2
+- Status: RESOLVED
+- Note: Pay close attention when modifying  vs  in MongoDB.  holds identity data and should persist across resets.  holds the actual quiz result/attempt.
 
 **Code Architecture**:
-
+- Frontend (): React app. Views inside  (e.g., , ). Admin components in . Context and API wrappers in  and .
+- Backend (): FastAPI app. Route definitions in  (e.g., , , ). Database interactions via  and PyMongo. Email processing via  and .
 
 **Key Technical Concepts**:
-FastAPI, React.js, MongoDB, Shadcn UI, Tailwind CSS, ReportLab (PDF), SMTP Emailing, JWT HttpOnly Cookies, File Object Storage.
+- Frontend: React Router, Shadcn UI components, Tailwind CSS, contextual state management.
+- Backend: FastAPI, async MongoDB motor engine. 
+- Integrations: Custom SMTP email sending ().
+- Security/Architecture: Credential-based stateless quiz access. Admin JWT cookies.
 
 **key DB schema**:
-  - : {id, name_pt, name_en, ...}
-  - : {id, quiz_id, text_pt, text_en, options, correct_option, ...}
-  - : {id, quiz_id, username, password, email, ...}
-  - : {id, cred_id, quiz_id, answers, total_time, ...}
-  - : {id, settings_json}
+- : 
+- :  (Identity layer)
+- :  (Result layer)
+- : 
 
 **changes in tech stack**:
-  - PDF Generation added via .
-  - Email sending done natively via Python  /  instead of an external SDK (using Eudactica SMTP credentials).
-  - Hardcoded URLs removed. Relies on .
+- None.
 
 **All files of reference**:
-  - : Core routing and settings schema ( Pydantic model is huge).
-  - : Handles positioning and rendering of the PDF diploma.
-  - : Highly conditional logic for size and absolute/relative placement based on admin config.
-  -  & : Handles complex logo effects and WhatsApp/Email buttons.
-  - : Current quiz gameplay logic (Needs heavy refactoring for Fase A).
-  - : Admin credentials reference.
+-  (Created: UI for individual second life assignment).
+-  (Created: UI for bulk second life assignment).
+-  (Created: UI for editing the retake email).
+-  (Updated: Bulk assignment logic, reset logic, email triggers).
+-  (Updated: Credential lock, abandonment logic, quiz resumption logic).
+-  (Updated: Sorting logic for abandoned participations).
+-  (Updated: UI layout fixes, original quiz name display for second life, withdrawal warnings).
 
 **Areas that need refactoring**:
-  - : Will need a complete overhaul for Fase A to hide headers/footers, handle global timers instead of question timers, and change the UI validation state.
-  -  model in : Has grown extremely large with individual fields for every toggle. 
+-  is getting very large (~760 lines) with complex conditional rendering for playing, countdown, and review phases. Future feature additions here might warrant component splitting.
 
 **key api endpoints**:
-  - : Fetches all visual configs.
-  - : Admin auth.
-  - : Generates participation PDF.
-  - : Dispatches SMTP email.
+-  & : Quiz lifecycle logic.
+- : Triggers bulk Second Life assignment and teacher emails.
+- : Deletes participation but leaves participant identity intact.
 
 **Critical Info for New Agent**:
-  - **Testing Credentials**: Admin login is  / .
-  - **Context Loss**: The previous agent ran completely out of context budget and was unable to process the user's last massive prompt. You must start immediately on **Fase A**.
-  - **Production Environment**: The user deployed the app (). You are in the PREVIEW environment. Do not mention production unless the user reports a bug that only exists there.
-  - **Dependencies**: Use yarn install v1.22.22
-[1/4] Resolving packages...
-[2/4] Fetching packages...
-[3/4] Linking dependencies...
-[4/4] Building fresh packages...
-success Saved lockfile.
-Done in 0.04s. for frontend, update  correctly for Python. Hot reload is active for frontend/backend, but  changes require backend: stopped
-backend: started.
+- **DO NOT** use  as an endpoint for testing system up-state. Trust HTTP 200s from existing API endpoints.
+- Deployments to the production server () are asynchronous and happen in the background when the user triggers them. Ensure you explicitly clarify if a user is testing in *preview* or *production*.
+- Deletions in MongoDB must be cautious.  can be deleted on reset, but  must be preserved. Avoid dropping collections.
+- The user became frustrated (ALGUM PROBLEMA? TANTO YEMPO...) due to a bash syntax error while adding the CC email. Tread carefully, verify your bash commands, and avoid making them wait on simple fixes.
 
 **documents and test reports created in this job**:
-  - 
-  - 
-  - 
-  - 
+- 
+- 
+- 
 
 **Last 10 User Messages and any pending HUMAN messages**:
-  - User requested assistance on how to start a new chat/fork because the agent told them the context window was full.
-  - User pasted the requirements for Fase A (Quiz Core refactor).
-  - User asked if they could proceed after finding out how to continue the session.
-  - *Pending Action*: Begin implementing **Fase A (Quiz Core)** features exactly as requested by the user.
+1. **User**: Bug report -> Question images are cut off on scroll. Must be visible.
+   *Agent*: Fixed CSS layout in . (Completed)
+2. **User**: Feature Request -> Implement Segunda Vida (Second Life) from attached PDF.
+   *Agent*: Created  quiz type, admin assignment UI, and backend logic. (Completed)
+3. **User**: Feedback -> Second life sidebar shows wrong quiz name, API returns second life quizzes by default, deleting creds leaves orphan data.
+   *Agent*: Fixed sidebar name, hid  from default API query, verified cascade deletions. (Completed)
+4. **User**: Feature Request -> Implement Segunda vida em massa (Bulk assignment) from attached PDF, with teacher emails.
+   *Agent*: Created bulk assignment API, email templates, and UI dialogs. (Completed)
+5. **User**: Bug report -> Emails sent for Segunda vida em massa must include  in CC.
+   *Agent*: Encountered bash error.
+6. **User**: ALGUM PROBLEMA? TANTO YEMPO PARA UMA COISA TAO SIMPLES? SO TENS QUE ADICIONAR O EMAIL natalmatico@eudactica.com em cc...
+   *Agent*: Apologized, correctly updated  and  to include the CC, verified, and finished. (Completed)
 
-**Project Health Check**:
-  - Broken: None
-  - Mocked: None (SMTP is live with external credentials, DB is live).
+**Project Health Check:**
+- Broken: None observed in preview.
+- Mocked: None. Database and Emails are fully integrated (emails sent via SMTP/SendGrid configurations).
 
 **3rd Party Integrations**:
-  - Emergent LLM Key — Available but currently unused.
-  - Custom SMTP (Eudactica) — Requires User SMTP Credentials (Already configured in ).
+- Custom SMTP Email integration (used in ). Requires User API Keys/Credentials (managed in ).
 
 **Testing status**:
-  - Testing agent used after significant changes: YES ( was used early in the build).
-  - Troubleshoot agent used after agent stuck in loop: NO.
-  - Test files created: .
-  - Known regressions: None.
+- Testing agent used after significant changes: YES
+- Troubleshoot agent used after agent stuck in loop: NO
+- Test files created: Ephemeral test scripts created in  and subsequently deleted.
+- Known regressions: None detected in preview.
 
-**Credentials to test flow**:
-  - Admin:  / 
+**Credentials to test flow:**
+(Refer to  in the environment. Common Admin:  / )
 
 **What agent forgot to execute**:
-  - The previous agent did not execute any of the final requirements (Fase A, B, C) from Message 249/253 because it lacked context window space. It explicitly deferred these to you (the next fork).
-  - Deferred enhancements: Bulk send credentials, QR code on diplomas.
-
-**Debugging checklist for current issue**
-    Issue: Implement Fase A (Global Timer, 5-option logic, UI redesign for Quizzes)
-    
-    Frontend files to check: 
-    -  (Redesign to hide layout, implement global timer, handle custom exit modal).
-    -  &  (Add logic to hide on  route or modify  layout wrapper).
-  
-    Backend files to check:
-    -  (Add new config options for Quiz Font Size, Image Size, Time Up Message, Exit Button Text, Modal Texts).
-    -  (Modify Quiz schema/endpoints to support global time instead of per-question limit).</analysis>
+Nothing. All tasks, features, and subsequent bug reports from the user were executed, tested, and resolved within the session.</analysis>
