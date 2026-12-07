@@ -1,0 +1,24 @@
+{
+  "summary": "Bug-fix verification (frontend only): text boxes in Admin -> Definições principal no longer remount/close while typing. Customer case reproduced: admin, PT edit language, continuous typing (30 chars, keyboard.type, caret placed mid-text, scrollTop=100) into terms-pt and privacy-pt: focus kept on the same DOM element after every key (isConnected=true), caret ended at expected position, text inserted correctly, scrollTop unchanged, height unchanged (242px); after manually setting style.height=500px the height stayed 500px while typing. Same check PASS for footer-copyright-pt, newsletter-title-pt, logo-text-pt, footer-pt-input, mh-about-text-pt, and th-cpu on /admin/metrics. Persistence: unsaved edit is discarded on reload; after 'Gravar alterações' (main-hero-save-floating) + reload the edit is there; original value restored and saved (verified, /api/settings contains no TEST_ strings). VideoList: switching a hero button to 'Popup (vídeo/texto)' (temporarily, not saved) renders PT/EN video lists; add PT video works and typing in its URL input keeps focus. Diploma text fields (diploma-title-pt/diploma-message-pt) could not be tested: AdminDiplomaTextSection.jsx is not imported anywhere, so the fields are not on any page.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [],
+  "action_items": [
+    "Optional: AdminDiplomaTextSection.jsx (diploma-title-pt / diploma-message-pt) is dead code; nothing imports it. Either wire it into AdminDiplomas or delete it. Its LT is already called as a function, so it is fine if it gets used."
+  ],
+  "critical_code_review_comments": [
+    "LT/SimpleToggle/LogoUploader/VideoList/Field are still declared inside render but called as plain functions. That works, but moving them to module-level components that take props would stop the same bug coming back if someone writes <LT .../> later.",
+    "AdminMainSettings.jsx is very large (>800 lines); consider splitting."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100% of reachable checks (diploma text fields not reachable)"},
+  "seed_data_creation": "None. footer_text_pt was temporarily edited (+' TEST_PERSIST'), saved and then restored to the original value and saved. Hero button 0 action was switched to popup only in the UI and never saved.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Focus-check technique: store the element in window.__el, then after each keyboard.type check document.activeElement === window.__el && isConnected. Save button: data-testid main-hero-save-floating. Metrics threshold save: th-save.",
+  "rca of the issue": "Inner components declared in the parent render (const LT = (...) => JSX, used as <LT/>) got a new component identity on every render, so each keystroke unmounted and remounted the textarea, which lost focus, scroll and resize. Fixed by calling them as functions (LT({...})). Verified fixed."
+}
