@@ -1,0 +1,18 @@
+{
+  "summary": "Tested Duplicar Quiz (backend + UI) and Exportar Selecionados (UI), and re-checked Exportar todos, row Exportar and Importar. Backend: 14/14 passed (8 new duplicate/export-selected tests plus the 6 iter49 transfer tests). Duplicate gives a new id, names '(cópia)'/'(copy)' and then '(cópia 2)'/'(copy 2)', active=false, and the same settings. Questions are copied in the same order with new ids and the same content and image_path. Editing a copied question leaves the original alone. Unknown id gives 404, no auth gives 401/403. UI: clicking Duplicar shows the toast 'Criado \"X (cópia)\" com 2 pergunta(s)…' and the copy row appears with ✗ (inactive). The copy's questions page lists both questions. Selection: the export-selected button is hidden at first and reads 'Exportar selecionados (2)' after ticking 2 boxes. The downloaded JSON had quiz_count=2 and only the selected names. Deleting a selected quiz lowered the count from 3 to 2. Unticking all hides the button, and select-all ticks and unticks every row. Exportar todos, row Exportar and Importar (new '(importado)' copy, inactive) all work. All TEST_ quizzes, copies, imports and their questions were deleted, including 2 questions left over from a deleted copy.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_quiz_duplicate_iter50.py", "/app/backend/tests/test_quiz_transfer_iter49.py", "/app/test_reports/pytest/pytest_iter50.xml"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "admin_duplicate_quiz docstring says the copy is 'placed right after the original', but it sets order = src.order (the same value), so the order between them depends on the sort tie-break. Optional: use src.order + 1 or update the docstring.",
+    "Deleting a quiz (DELETE /api/admin/quizzes/{id}) does not delete its questions (shared question bank). Each duplicate or import followed by a delete leaves those copied questions in the Arquivo de perguntas. This may be intended, but consider it, since duplicating makes it more frequent.",
+    "Duplicate inserts the questions one by one with insert_one and no transaction. Optional: use insert_many."
+  ],
+  "updated_files": ["/app/backend/tests/test_quiz_duplicate_iter50.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "TEST_Dup A / TEST_UI X / TEST_UI Y quizzes and their copies were created and then all deleted by id, with their questions. The preview DB had no other quizzes before or after the tests.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Admin quizzes page testids: quiz-duplicate-<id>, quiz-select-<id>, quizzes-select-all, quizzes-export-selected, quizzes-export-all, quiz-export-<id>, quiz-delete-<id> (uses window.confirm). Delete does not remove a quiz's questions, so clean them up via DELETE /api/admin/questions/{id} first."
+}

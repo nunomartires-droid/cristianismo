@@ -126,3 +126,5 @@ Ver `/app/memory/test_credentials.md`.
 - backend/routers/quiz_transfer.py: GET /api/admin/quizzes/export?ids= (todos se vazio), GET /api/admin/quizzes/{id}/export, POST /api/admin/quizzes/import (multipart file). Formato JSON "olimpiada-quiz-export" v1 com quiz (sem id/question_ids), perguntas e ficheiros referenciados (paths `natalmatico/...`) em base64.
 - Import cria SEMPRE cópia nova: novos ids, novos paths de ficheiros (db.files registado), nome com " (importado)" se já existir, `active=false`, order no fim.
 - Admin → Quizzes: botões "Exportar todos", "Importar" e "Exportar" por linha.
+- Duplicar quiz: POST /api/admin/quizzes/{id}/duplicate — copia quiz + perguntas (novos ids, imagens partilhadas), nome " (cópia)"/" (cópia 2)", inativo, mesma ordem. Botão "Duplicar" por linha.
+- Exportar selecionados: caixas de seleção por quiz + "selecionar todos"; botão "Exportar selecionados (N)" usa ?ids=.
