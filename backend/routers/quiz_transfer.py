@@ -33,6 +33,18 @@ _DROP_QUIZ_KEYS = {"_id", "id", "question_ids", "created_at", "updated_at"}
 _DROP_Q_KEYS = {"_id", "id", "created_at", "updated_at", "quiz_id"}
 
 
+async def _retry(fn, *args, tries: int = 4):
+    """Object storage sometimes answers a passing 503 — retry with backoff."""
+    last = None
+    for i in range(tries):
+        try:
+            return await asyncio.to_thread(fn, *args)
+        except Exception as e:
+            last = e
+            await asyncio.sleep(0.6 * (2 ** i))
+    raise last
+
+
 def _iter_paths(obj):
     """Yield every string that looks like a storage path of this app."""
     if isinstance(obj, str):
@@ -76,7 +88,7 @@ async def _build_export(quiz_ids: Optional[list]) -> dict:
     files, missing = {}, []
     for p in sorted(paths):
         try:
-            data, ct = await asyncio.to_thread(get_object, p)
+            data, ct = await _retry(get_object, p)
             files[p] = {"content_type": ct, "data_b64": base64.b64encode(data).decode()}
         except Exception as e:  # keep going; the reference just won't resolve
             logger.warning(f"quiz export: file {p} unavailable: {e}")
@@ -93,7 +105,9 @@ async def _build_export(quiz_ids: Optional[list]) -> dict:
 def _download(payload: dict, name: str) -> Response:
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     return Response(content=body, media_type="application/json",
-                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+                    headers={"Content-Disposition": f'attachment; filename="{name}"',
+                             "X-Missing-Files": str(len(payload.get("missing_files") or [])),
+                             "Access-Control-Expose-Headers": "Content-Disposition, X-Missing-Files"})
 
 
 def _slug(s: str) -> str:
@@ -139,7 +153,7 @@ async def admin_import_quizzes(request: Request, file: UploadFile = File(...)):
             ext = old.rsplit(".", 1)[-1].lower() if "." in old else "bin"
             ct = f.get("content_type") or MIME_TYPES.get(ext, "application/octet-stream")
             new = f"{APP_NAME}/images/{uuid.uuid4()}.{ext}"
-            res = await asyncio.to_thread(put_object, new, data, ct)
+            res = await _retry(put_object, new, data, ct)
             new = res.get("path", new)
             await db.files.insert_one({
                 "id": _gen_id(), "storage_path": new, "original_filename": old.rsplit("/", 1)[-1],
@@ -167,8 +181,14 @@ async def admin_import_quizzes(request: Request, file: UploadFile = File(...)):
         qz.setdefault("name_en", qz.get("name_pt", ""))
         qz.setdefault("type", "training")
         if qz["name_pt"].strip().lower() in existing_names:
-            qz["name_pt"] = f'{qz["name_pt"]} (importado)'
-            qz["name_en"] = f'{qz["name_en"]} (imported)'
+            base_pt, base_en, n = qz["name_pt"], qz["name_en"], 1
+            while True:
+                sfx_pt = " (importado)" if n == 1 else f" (importado {n})"
+                if (base_pt + sfx_pt).strip().lower() not in existing_names:
+                    break
+                n += 1
+            qz["name_pt"] = base_pt + sfx_pt
+            qz["name_en"] = base_en + (" (imported)" if n == 1 else f" (imported {n})")
         q_ids = []
         for qd in item.get("questions") or []:
             qd = _rewrite(dict(qd), mapping)

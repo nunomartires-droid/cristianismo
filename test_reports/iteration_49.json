@@ -1,0 +1,29 @@
+{
+  "summary": "Tested quiz export/import (full copy) in the backend and the frontend. Backend: 6 pytest tests pass on 3 runs (export single/all/subset, 401 without auth, 404 for an unknown id, a full round trip with settings, question fields, new ids, inactive, ' (importado)/(imported)' suffix, image copied to a new path served with 200, original left unchanged, importing twice makes 2 copies, multi-quiz import, and 400 for invalid JSON, wrong format, empty quizzes or no valid quizzes). The first run had one failure: object storage returned a passing 503, so the export left the image out. Frontend: row export and Exportar todos download .json files, importing shows the success toast and the new copy appears as inactive (✗) with the suffix, and an invalid file shows the error toast in PT. All TEST_ data was cleaned up.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/quizzes/{id}/export", "issue": "Happened on 1 of 3 runs: get_object hit a passing 503 from object storage. The export still returned 200 with files={} and missing_files=[path], so the image was silently dropped. No retry. The frontend only warns on import (files_failed), not on export."},
+      {"endpoint": "POST /api/admin/quizzes/import", "issue": "Importing the same file twice gives both copies the same name 'X (importado)'. The suffix is only checked against the original name and never numbered, so duplicate names are possible."},
+      {"endpoint": "DELETE /api/admin/quizzes/{id}", "issue": "Deleting a quiz does not delete its questions, and imported image files stay in db.files and storage. Existing behavior, but each import/delete cycle leaves orphaned questions and files."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_quiz_transfer_iter49.py", "/app/test_reports/pytest/iter49.xml"],
+  "action_items": [
+    "Add a retry (2-3 tries with backoff) around get_object in _build_export. Consider showing a frontend warning when the export has missing_files.",
+    "Optional: make the import name unique ('(importado 2)') when 'X (importado)' already exists"
+  ],
+  "critical_code_review_comments": [
+    "quiz_transfer._build_export: storage errors are caught and only logged, which can silently produce incomplete export files",
+    "Import has no size limit: the whole file is read into memory and base64 images are decoded inline. Fine for an admin-only endpoint but worth capping.",
+    "Import writes db.files and questions before the quiz insert. If it fails partway, orphan records are left (no rollback)."
+  ],
+  "updated_files": ["/app/backend/tests/test_quiz_transfer_iter49.py"],
+  "success_rate": {"backend": "100% (1 flaky failure on 1 of 3 runs caused by storage 503)", "frontend": "100%"},
+  "flaky_tests": ["test_export_single: image missing in export on 1 of 3 runs (~33%), caused by object storage 503"],
+  "seed_data_creation": "Only TEST_ quizzes/questions were created and imported. All were deleted by id (0 TEST_ quizzes or questions remain). The copied image files stay in storage and db.files.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: export REACT_APP_BACKEND_URL; pytest tests/test_quiz_transfer_iter49.py -p no:xdist. The fixture creates and cleans up its own TEST_ quizzes. Test ids for the UI: quizzes-export-all, quizzes-import-btn, quizzes-import-input, quiz-export-<id>."
+}

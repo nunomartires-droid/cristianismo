@@ -121,3 +121,8 @@ Ver `/app/memory/test_credentials.md`.
 - Settings base `active_langs` (subset ordenado de pt/br/en, ≥1, validado no backend em PUT /admin/settings e /admin/settings_x) + `default_lang`.
 - Admin → Definições: cartão "Idiomas ativos" (data-testid active-langs-card, active-lang-pt/br/en, default-lang-select).
 - AppContext: `activeLangs`, `defaultLang`; idioma inativo (guardado, /en, /br…) → idioma principal. Header filtra pílulas (esconde seletor se ≤1). Intro: passo de idioma só se >1 ativo; com 1 variante PT ativa, "Português" escolhe-a direto; EN escondido se inativo.
+
+## 2026-12-07 Exportar / importar quizzes
+- backend/routers/quiz_transfer.py: GET /api/admin/quizzes/export?ids= (todos se vazio), GET /api/admin/quizzes/{id}/export, POST /api/admin/quizzes/import (multipart file). Formato JSON "olimpiada-quiz-export" v1 com quiz (sem id/question_ids), perguntas e ficheiros referenciados (paths `natalmatico/...`) em base64.
+- Import cria SEMPRE cópia nova: novos ids, novos paths de ficheiros (db.files registado), nome com " (importado)" se já existir, `active=false`, order no fim.
+- Admin → Quizzes: botões "Exportar todos", "Importar" e "Exportar" por linha.

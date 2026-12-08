@@ -36,7 +36,9 @@ export default function AdminQuizzes() {
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      toast.success("Ficheiro exportado");
+      const missing = Number(res.headers?.["x-missing-files"] || 0);
+      if (missing > 0) toast.warning(`Exportado, mas ${missing} imagem(ns) não puderam ser incluídas. Tente exportar de novo.`);
+      else toast.success("Ficheiro exportado");
     } catch (e) {
       toast.error("Não foi possível exportar");
     } finally {
