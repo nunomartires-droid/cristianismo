@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Trash2, ArrowLeft, Power, X, Library, ArrowUp, ArrowDown, Pencil } from "lucide-react";
+import { Trash2, ArrowLeft, Power, X, Library, ArrowUp, ArrowDown, Pencil, GripVertical } from "lucide-react";
 import QuestionForm from "../../components/QuestionForm";
 
 export default function AdminQuestions() {
@@ -50,13 +50,54 @@ export default function AdminQuestions() {
     load();
   };
 
+  const saveOrder = async (arr, silent = false) => {
+    setQuestions(arr);
+    try {
+      await api.put(`/admin/quizzes/${quizId}/questions/reorder`, { ids: arr.map((q) => q.id) });
+      if (!silent) toast.success("Ordem guardada");
+    } catch {
+      toast.error("Não foi possível guardar a ordem");
+      load();
+    }
+  };
   const move = async (i, dir) => {
     const j = i + dir;
     if (j < 0 || j >= questions.length) return;
     const arr = [...questions];
     [arr[i], arr[j]] = [arr[j], arr[i]];
-    setQuestions(arr);
-    await api.put(`/admin/quizzes/${quizId}/questions/reorder`, { ids: arr.map((q) => q.id) });
+    saveOrder(arr, true);
+  };
+
+  // ── Reordenar arrastando (pega ⋮⋮ à esquerda de cada pergunta) ──
+  const [armedId, setArmedId] = useState(null);
+  const [dragId, setDragId] = useState(null);
+  const dragStart = React.useRef(null);
+  const onDragStart = (e, id) => {
+    setDragId(id);
+    dragStart.current = questions.map((q) => q.id).join(",");
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", id); } catch { /* ignore */ }
+  };
+  const onDragOverRow = (e, overId) => {
+    if (!dragId) return;
+    e.preventDefault();
+    if (overId === dragId) return;
+    setQuestions((list) => {
+      const from = list.findIndex((q) => q.id === dragId);
+      const to = list.findIndex((q) => q.id === overId);
+      if (from < 0 || to < 0) return list;
+      const next = [...list];
+      const [m] = next.splice(from, 1);
+      next.splice(to, 0, m);
+      return next;
+    });
+  };
+  const onDragEnd = () => {
+    const changed = dragStart.current !== questions.map((q) => q.id).join(",");
+    setDragId(null);
+    setArmedId(null);
+    dragStart.current = null;
+    if (changed) saveOrder(questions);
   };
 
   const openPicker = async () => {
@@ -113,10 +154,26 @@ export default function AdminQuestions() {
         {questions.map((q, idx) => {
           const isActive = q.active !== false;
           return (
-          <div key={q.id} className={`rounded-xl bg-white p-4 border flex items-center gap-3 ${isActive ? "border-[#0B1D3A]/5" : "border-[#0B1D3A]/10 opacity-60"}`} data-testid={`question-row-${q.id}`}>
+          <div key={q.id}
+            className={`rounded-xl bg-white p-4 border flex items-center gap-3 transition-colors ${dragId === q.id ? "border-[#F08A1C] bg-[#F08A1C]/10 opacity-70" : isActive ? "border-[#0B1D3A]/5" : "border-[#0B1D3A]/10 opacity-60"}`}
+            data-testid={`question-row-${q.id}`}
+            draggable={armedId === q.id}
+            onDragStart={(e) => onDragStart(e, q.id)}
+            onDragOver={(e) => onDragOverRow(e, q.id)}
+            onDrop={(e) => e.preventDefault()}
+            onDragEnd={onDragEnd}>
+            <span
+              className="inline-flex cursor-grab active:cursor-grabbing text-[#0B1D3A]/35 hover:text-[#10609F] p-1 -m-1 select-none"
+              title="Arraste para mudar a ordem"
+              onMouseDown={() => setArmedId(q.id)}
+              onMouseUp={() => !dragId && setArmedId(null)}
+              data-testid={`q-drag-${q.id}`}
+            >
+              <GripVertical size={18} />
+            </span>
             <div className="flex flex-col gap-1">
-              <button onClick={() => move(idx, -1)} disabled={idx === 0} className="text-[#0B1D3A]/40 disabled:opacity-20" data-testid={`q-up-${q.id}`}><ArrowUp size={15}/></button>
-              <button onClick={() => move(idx, 1)} disabled={idx === questions.length - 1} className="text-[#0B1D3A]/40 disabled:opacity-20" data-testid={`q-down-${q.id}`}><ArrowDown size={15}/></button>
+              <button onClick={() => move(idx, -1)} disabled={idx === 0} className="text-[#10609F]/70 hover:text-[#10609F] disabled:opacity-25" data-testid={`q-up-${q.id}`}><ArrowUp size={16}/></button>
+              <button onClick={() => move(idx, 1)} disabled={idx === questions.length - 1} className="text-[#10609F]/70 hover:text-[#10609F] disabled:opacity-25" data-testid={`q-down-${q.id}`}><ArrowDown size={16}/></button>
             </div>
             {q.image_path && <img src={`${backendUrl}/api/files/${q.image_path}`} alt="" className="h-14 w-14 object-cover rounded-lg" />}
             <div className="flex-1 min-w-0">
