@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText, Download, Upload } from "lucide-react";
+import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText, Download, Upload, Copy } from "lucide-react";
 import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
@@ -46,6 +46,28 @@ export default function AdminQuizzes() {
     }
   };
   const exportAll = () => download("/admin/quizzes/export", "quizzes.json", "all");
+  // Seleção para exportar só alguns
+  const [selected, setSelected] = useState([]);
+  const toggleSel = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const allSel = quizzes.length > 0 && quizzes.every((q) => selected.includes(q.id));
+  const toggleAll = () => setSelected(allSel ? [] : quizzes.map((q) => q.id));
+  const exportSelected = () => {
+    const ids = selected.filter((id) => quizzes.some((q) => q.id === id));
+    if (!ids.length) return;
+    download(`/admin/quizzes/export?ids=${ids.map(encodeURIComponent).join(",")}`, "quizzes.json", "sel");
+  };
+  const duplicate = async (q) => {
+    setTransferBusy(`dup-${q.id}`);
+    try {
+      const { data } = await api.post(`/admin/quizzes/${q.id}/duplicate`);
+      toast.success(`Criado "${data.name_pt}" com ${data.questions} pergunta(s) — fica inativo até o ativar.`);
+      await load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Não foi possível duplicar");
+    } finally {
+      setTransferBusy("");
+    }
+  };
   const exportOne = (q) => download(`/admin/quizzes/${q.id}/export`, "quiz.json", q.id);
   const importFile = async (file) => {
     if (!file) return;
@@ -102,6 +124,7 @@ export default function AdminQuizzes() {
   const remove = async (id) => {
     if (!window.confirm("Eliminar este quiz e todas as suas perguntas/credenciais/resultados?")) return;
     await api.delete(`/admin/quizzes/${id}`);
+    setSelected((s) => s.filter((x) => x !== id));
     toast.success("Eliminado");
     load();
   };
@@ -111,6 +134,12 @@ export default function AdminQuizzes() {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Quizzes</h1>
         <div className="flex flex-wrap items-center gap-2">
+          {selected.length > 0 && (
+            <button type="button" onClick={exportSelected} disabled={!!transferBusy} data-testid="quizzes-export-selected"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F08A1C] text-white text-sm font-semibold hover:bg-[#D97A12] disabled:opacity-50">
+              <Download size={16} /> {transferBusy === "sel" ? "A exportar…" : `Exportar selecionados (${selected.length})`}
+            </button>
+          )}
           <button type="button" onClick={exportAll} disabled={!!transferBusy || quizzes.length === 0} data-testid="quizzes-export-all"
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#10609F]/30 text-[#10609F] text-sm font-semibold hover:bg-[#10609F]/5 disabled:opacity-50">
             <Download size={16} /> {transferBusy === "all" ? "A exportar…" : "Exportar todos"}
@@ -220,6 +249,10 @@ export default function AdminQuizzes() {
         <table className="w-full text-sm min-w-[920px]">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
+              <th className="px-3 py-3 w-8">
+                <input type="checkbox" checked={allSel} onChange={toggleAll} disabled={quizzes.length === 0}
+                  aria-label="Selecionar todos" data-testid="quizzes-select-all" className="h-4 w-4 accent-[#10609F]" />
+              </th>
               <th className="text-left px-4 py-3 font-semibold">Nome</th>
               <th className="text-left px-4 py-3 font-semibold">Tipo</th>
               <th className="text-left px-4 py-3 font-semibold">Tempo</th>
@@ -232,7 +265,11 @@ export default function AdminQuizzes() {
           </thead>
           <tbody>
             {quizzes.map((q) => (
-              <tr key={q.id} className="border-t border-[#0B1D3A]/5" data-testid={`quiz-row-${q.id}`}>
+              <tr key={q.id} className={`border-t border-[#0B1D3A]/5 ${selected.includes(q.id) ? "bg-[#10609F]/[0.04]" : ""}`} data-testid={`quiz-row-${q.id}`}>
+                <td className="px-3 py-3">
+                  <input type="checkbox" checked={selected.includes(q.id)} onChange={() => toggleSel(q.id)}
+                    aria-label={`Selecionar ${q.name_pt}`} data-testid={`quiz-select-${q.id}`} className="h-4 w-4 accent-[#10609F]" />
+                </td>
                 <td className="px-4 py-3 font-medium text-[#0B1D3A]">{q.name_pt} <span className="text-[#0B1D3A]/40">/ {q.name_en}</span></td>
                 <td className="px-4 py-3">{q.type === "training" ? "Treino" : q.type === "second_life" ? "Segunda Vida" : "Concurso"}</td>
                 <td className="px-4 py-3">{q.global_time_seconds ?? 300}s</td>
@@ -268,6 +305,7 @@ export default function AdminQuizzes() {
                       </>
                     )}
                     <button onClick={() => edit(q)} data-testid={`quiz-edit-${q.id}`} className="px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 inline-flex items-center gap-1 text-xs font-semibold"><Edit size={14} /> Editar</button>
+                    <button onClick={() => duplicate(q)} disabled={!!transferBusy} data-testid={`quiz-duplicate-${q.id}`} className="px-2 py-1.5 rounded-md bg-[#6FAF80]/15 text-[#3F7D52] hover:bg-[#6FAF80]/25 inline-flex items-center gap-1 text-xs font-semibold disabled:opacity-50"><Copy size={14} /> {transferBusy === `dup-${q.id}` ? "…" : "Duplicar"}</button>
                     <button onClick={() => exportOne(q)} disabled={!!transferBusy} data-testid={`quiz-export-${q.id}`} className="px-2 py-1.5 rounded-md bg-[#10609F]/10 text-[#10609F] hover:bg-[#10609F]/20 inline-flex items-center gap-1 text-xs font-semibold disabled:opacity-50"><Download size={14} /> {transferBusy === q.id ? "…" : "Exportar"}</button>
                     <button onClick={() => remove(q.id)} data-testid={`quiz-delete-${q.id}`} className="px-2 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 inline-flex items-center gap-1 text-xs font-semibold"><Trash2 size={14} /> Eliminar</button>
                   </div>
@@ -275,7 +313,7 @@ export default function AdminQuizzes() {
               </tr>
             ))}
             {quizzes.length === 0 && (
-              <tr><td colSpan="8" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
+              <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
             )}
           </tbody>
         </table>

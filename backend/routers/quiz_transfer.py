@@ -211,3 +211,47 @@ async def admin_import_quizzes(request: Request, file: UploadFile = File(...)):
         raise HTTPException(400, "O ficheiro não tem quizzes válidos")
     return {"ok": True, "created": created, "files_copied": len(mapping),
             "files_failed": file_errors + list(payload.get("missing_files") or [])}
+
+
+def _unique_name(base_pt: str, base_en: str, existing: set, word_pt: str, word_en: str) -> tuple:
+    n = 1
+    while True:
+        sfx_pt = f" ({word_pt})" if n == 1 else f" ({word_pt} {n})"
+        if (base_pt + sfx_pt).strip().lower() not in existing:
+            return base_pt + sfx_pt, base_en + (f" ({word_en})" if n == 1 else f" ({word_en} {n})")
+        n += 1
+
+
+@api.post("/admin/quizzes/{quiz_id}/duplicate")
+async def admin_duplicate_quiz(quiz_id: str, request: Request):
+    """Copy a quiz and all its questions on this site. Questions are copied
+    (new ids) so editing the copy never changes the original; images are
+    shared (same files). The copy starts inactive, placed right after the
+    original."""
+    await _ensure_admin(request)
+    src = await db.quizzes.find_one({"id": quiz_id}, {"_id": 0})
+    if not src:
+        raise HTTPException(404, "Quiz não encontrado")
+    ids = await get_quiz_question_ids(src)
+    docs = await db.questions.find({"id": {"$in": ids}}, {"_id": 0}).to_list(5000)
+    by_id = {d["id"]: d for d in docs}
+    new_q_ids = []
+    for qid in ids:
+        if qid not in by_id:
+            continue
+        qd = {k: v for k, v in by_id[qid].items() if k not in _DROP_Q_KEYS}
+        qd["id"] = _gen_id()
+        qd["created_at"] = _now_iso()
+        await db.questions.insert_one(qd)
+        new_q_ids.append(qd["id"])
+    existing = {(d.get("name_pt") or "").strip().lower() async for d in db.quizzes.find({}, {"name_pt": 1})}
+    qz = {k: v for k, v in src.items() if k not in _DROP_QUIZ_KEYS}
+    qz["name_pt"], qz["name_en"] = _unique_name(src.get("name_pt", ""), src.get("name_en", ""), existing, "cópia", "copy")
+    qz["id"] = _gen_id()
+    qz["question_ids"] = new_q_ids
+    qz["active"] = False
+    qz["order"] = (src.get("order") or 0)
+    qz["created_at"] = _now_iso()
+    qz["duplicated_from"] = quiz_id
+    await db.quizzes.insert_one(qz)
+    return {"ok": True, "id": qz["id"], "name_pt": qz["name_pt"], "questions": len(new_q_ids)}
