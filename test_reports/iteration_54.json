@@ -1,0 +1,25 @@
+{
+  "summary": "Checked the fix for importing quizzes in the original NATALMÁTICO format, using the user's real 59 MB file (/root/olimp/natq.json). Backend: 9 new tests plus the 6 existing iter49 transfer tests, 15/15 pass. Importing the user's file returns 200 with created[0].questions=21, files_copied=21 and files_failed=[]. The 21 questions are saved and include 'O anjo Gabriel anunciou a Maria...'. Image paths are rewritten to new paths and served with GET /api/files 200. The imported quiz is inactive. The single-quiz file {kind:'quiz', quiz, questions} imports OK. {kind:'other'}, {format:'x'}, a list, quizzes not being a list, non-JSON and an empty quizzes list all return 400. Exporting one of this site's quizzes and importing it back still works. UI: after logging in, Admin → Quizzes → Importar with the user's file shows the success toast '1 quiz(zes) importado(s) como cópia nova — ficam inativos até os ativar.'. The row 'zzz cristianismo (importado)' appears as inactive. Its questions page shows the Gabriel text and all 23 /api/files images load (HTTP 200, naturalWidth>0). Cleanup: every copy I created (the '(importado)' copies and the TEST_ quizzes) was deleted with /purge (200). The developer's quiz 'zzz cristianismo' (62a3abf4...) was kept and still has 21 questions.",
+  "backend_issues": {"critical": [], "minor": [
+    {"endpoint": "POST /api/admin/quizzes/import", "issue": "Files are uploaded to storage and inserted into db.files before the quizzes are checked. If every quiz entry is invalid (no name), the call returns 400 and leaves orphan files behind."},
+    {"endpoint": "POST /api/admin/quizzes/import", "issue": "The original_filename sent per file in the original format is ignored. The code uses the basename of the path instead. Cosmetic only."}
+  ]},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_quiz_import_natalmatico_iter54.py", "/app/test_reports/pytest/iter54.xml"],
+  "action_items": [
+    "Optional: check the quizzes before copying files, or roll the copied files back when nothing gets created.",
+    "Production: the 59 MB upload worked in preview, but confirm that the production ingress/proxy body-size limit allows a file this large on olimpiadacristianismo.eudactica.com."
+  ],
+  "critical_code_review_comments": [
+    "_normalize_payload is correct: it accepts format==FORMAT or kind in (quizzes, quiz), and turns top-level quiz/questions into a quizzes list.",
+    "The whole file is held in memory: raw bytes, then the parsed JSON, then the decoded base64. A 59 MB file means about 3-4x that in RAM per request. Acceptable, but there is no upload size cap.",
+    "The iter49 test cleanup uses a plain DELETE instead of /purge, so its imported images stay behind as orphans. That is test hygiene only."
+  ],
+  "updated_files": ["/app/backend/tests/test_quiz_import_natalmatico_iter54.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "None kept. Every imported or TEST_ quiz was purged by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Admin login: admin@natalmatico.pt / Natal2026!. Keep quiz 62a3abf4-a893-4dd5-b364-d4b7b6f8526c ('zzz cristianismo'). The user's file is at /root/olimp/natq.json. To use it in the browser, copy it to a .json path such as /tmp/x.json and call set_input_files on [data-testid=quizzes-import-input]. Importing it takes about 7 s.",
+  "rca of the issue": "The original NATALMÁTICO export uses {kind:'quizzes', version:1, ...}, while the old import code only accepted {format:'olimpiada-quiz-export'}, so it rejected the file with 'Ficheiro inválido'. The fix normalises both formats. Reproduced with the user's file and confirmed fixed in preview."
+}
