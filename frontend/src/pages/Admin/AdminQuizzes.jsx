@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText } from "lucide-react";
+import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText, Download, Upload } from "lucide-react";
 import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
@@ -19,6 +19,50 @@ export default function AdminQuizzes() {
     setQuizzes(data || []);
   };
   useEffect(() => { load(); }, []);
+
+  // ── Exportar / importar (cópia completa: definições + perguntas + imagens) ──
+  const [transferBusy, setTransferBusy] = useState("");
+  const importRef = React.useRef(null);
+  const download = async (url, fallbackName, busyKey) => {
+    setTransferBusy(busyKey);
+    try {
+      const res = await api.get(url, { responseType: "blob" });
+      const cd = res.headers?.["content-disposition"] || "";
+      const m = cd.match(/filename="?([^";]+)"?/);
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(res.data);
+      a.download = m ? m[1] : fallbackName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      toast.success("Ficheiro exportado");
+    } catch (e) {
+      toast.error("Não foi possível exportar");
+    } finally {
+      setTransferBusy("");
+    }
+  };
+  const exportAll = () => download("/admin/quizzes/export", "quizzes.json", "all");
+  const exportOne = (q) => download(`/admin/quizzes/${q.id}/export`, "quiz.json", q.id);
+  const importFile = async (file) => {
+    if (!file) return;
+    setTransferBusy("import");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const { data } = await api.post("/admin/quizzes/import", fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 300000 });
+      const n = data.created?.length || 0;
+      toast.success(`${n} quiz(zes) importado(s) como cópia nova — ficam inativos até os ativar.`);
+      if (data.files_failed?.length) toast.warning(`${data.files_failed.length} imagem(ns) não foram copiadas.`);
+      await load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Importação falhou");
+    } finally {
+      setTransferBusy("");
+      if (importRef.current) importRef.current.value = "";
+    }
+  };
 
   const uploadPdf = async (file) => {
     try {
@@ -62,7 +106,22 @@ export default function AdminQuizzes() {
 
   return (
     <div data-testid="admin-quizzes-page">
-      <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A] mb-6">Quizzes</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <h1 className="font-outfit text-3xl font-bold text-[#0B1D3A]">Quizzes</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={exportAll} disabled={!!transferBusy || quizzes.length === 0} data-testid="quizzes-export-all"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#10609F]/30 text-[#10609F] text-sm font-semibold hover:bg-[#10609F]/5 disabled:opacity-50">
+            <Download size={16} /> {transferBusy === "all" ? "A exportar…" : "Exportar todos"}
+          </button>
+          <button type="button" onClick={() => importRef.current?.click()} disabled={!!transferBusy} data-testid="quizzes-import-btn"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#10609F] text-white text-sm font-semibold hover:bg-[#0C4E82] disabled:opacity-50">
+            <Upload size={16} /> {transferBusy === "import" ? "A importar…" : "Importar"}
+          </button>
+          <input ref={importRef} type="file" accept=".json,application/json" className="hidden" data-testid="quizzes-import-input"
+            onChange={(e) => importFile(e.target.files?.[0])} />
+        </div>
+      </div>
+      <p className="-mt-4 mb-6 text-xs text-[#0B1D3A]/55">Exportar cria um ficheiro com o quiz completo (definições, perguntas e imagens), para guardar ou passar para outro site (ex.: da pré-visualização para o site publicado). Importar cria sempre uma <b>cópia nova</b>, inativa, sem alterar os quizzes existentes.</p>
 
       <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-3" data-testid="quiz-form">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -207,6 +266,7 @@ export default function AdminQuizzes() {
                       </>
                     )}
                     <button onClick={() => edit(q)} data-testid={`quiz-edit-${q.id}`} className="px-2 py-1.5 rounded-md bg-[#0B1D3A]/5 hover:bg-[#0B1D3A]/10 inline-flex items-center gap-1 text-xs font-semibold"><Edit size={14} /> Editar</button>
+                    <button onClick={() => exportOne(q)} disabled={!!transferBusy} data-testid={`quiz-export-${q.id}`} className="px-2 py-1.5 rounded-md bg-[#10609F]/10 text-[#10609F] hover:bg-[#10609F]/20 inline-flex items-center gap-1 text-xs font-semibold disabled:opacity-50"><Download size={14} /> {transferBusy === q.id ? "…" : "Exportar"}</button>
                     <button onClick={() => remove(q.id)} data-testid={`quiz-delete-${q.id}`} className="px-2 py-1.5 rounded-md bg-red-50 text-red-600 hover:bg-red-100 inline-flex items-center gap-1 text-xs font-semibold"><Trash2 size={14} /> Eliminar</button>
                   </div>
                 </td>

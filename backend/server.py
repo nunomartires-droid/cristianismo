@@ -45,6 +45,7 @@ from routers import play as _r_play  # noqa: E402,F401
 from routers import perf_api as _r_perf  # noqa: E402,F401
 from routers import payment_config_api as _r_pc  # noqa: E402,F401
 from routers import brand_preview as _r_brand_preview  # noqa: E402,F401
+from routers import quiz_transfer as _r_quiz_transfer  # noqa: E402,F401
 from routers.enrollments_payments import _ifthenpay_poll_loop  # noqa: E402
 from perf import PerfMiddleware, alerts_loop  # noqa: E402
 
