@@ -121,12 +121,62 @@ export default function AdminQuizzes() {
     setForm({ ...EMPTY, ...q });
   };
 
+  // ── Eliminar (com opção de limpar perguntas/imagens só deste quiz) ──
+  const [delDialog, setDelDialog] = useState(null); // { ids, names, preview, purge, busy }
   const remove = async (id) => {
-    if (!window.confirm("Eliminar este quiz e todas as suas perguntas/credenciais/resultados?")) return;
-    await api.delete(`/admin/quizzes/${id}`);
-    setSelected((s) => s.filter((x) => x !== id));
-    toast.success("Eliminado");
-    load();
+    const q = quizzes.find((x) => x.id === id);
+    setDelDialog({ ids: [id], names: [q?.name_pt || ""], preview: null, purge: true, busy: false });
+    try {
+      const { data } = await api.get(`/admin/quizzes/${id}/delete-preview`);
+      setDelDialog((d) => (d && d.ids[0] === id ? { ...d, preview: data, purge: (data.questions_exclusive + data.files_exclusive) > 0 } : d));
+    } catch { /* preview is optional */ }
+  };
+  const confirmDelete = async () => {
+    const d = delDialog;
+    if (!d) return;
+    setDelDialog({ ...d, busy: true });
+    try {
+      let msg = "";
+      if (d.ids.length === 1) {
+        if (d.purge) {
+          const { data } = await api.delete(`/admin/quizzes/${d.ids[0]}/purge`);
+          msg = `Quiz eliminado (+ ${data.questions_deleted} pergunta(s) e ${data.files_deleted} imagem(ns) só dele)`;
+        } else {
+          await api.delete(`/admin/quizzes/${d.ids[0]}`);
+          msg = "Quiz eliminado (perguntas ficam no arquivo)";
+        }
+        toast.success(msg);
+      } else {
+        const { data } = await api.post("/admin/quizzes/bulk", { ids: d.ids, action: "delete", purge: d.purge });
+        toast.success(`${data.deleted} quiz(zes) eliminado(s)` + (d.purge ? ` (+ ${data.questions_deleted} pergunta(s) e ${data.files_deleted} imagem(ns) só deles)` : ""));
+        (data.skipped || []).forEach((s) => toast.warning(`Não eliminado: ${s.name_pt || s.id} — ${s.reason}`));
+      }
+      setSelected((s) => s.filter((x) => !d.ids.includes(x)));
+      setDelDialog(null);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Não foi possível eliminar");
+      setDelDialog((x) => (x ? { ...x, busy: false } : x));
+    }
+  };
+  const bulkSetActive = async (active) => {
+    const ids = selected.filter((id) => quizzes.some((q) => q.id === id));
+    if (!ids.length) return;
+    setTransferBusy(active ? "on" : "off");
+    try {
+      const { data } = await api.post("/admin/quizzes/bulk", { ids, action: active ? "activate" : "deactivate" });
+      toast.success(`${data.updated} quiz(zes) ${active ? "ligado(s)" : "desligado(s)"}`);
+      load();
+    } catch (e) {
+      toast.error(e.response?.data?.detail || "Não foi possível atualizar");
+    } finally {
+      setTransferBusy("");
+    }
+  };
+  const bulkDelete = () => {
+    const ids = selected.filter((id) => quizzes.some((q) => q.id === id));
+    if (!ids.length) return;
+    setDelDialog({ ids, names: ids.map((id) => quizzes.find((q) => q.id === id)?.name_pt || ""), preview: null, purge: false, busy: false });
   };
 
   return (
@@ -153,6 +203,53 @@ export default function AdminQuizzes() {
         </div>
       </div>
       <p className="-mt-4 mb-6 text-xs text-[#0B1D3A]/55">Exportar cria um ficheiro com o quiz completo (definições, perguntas e imagens), para guardar ou passar para outro site (ex.: da pré-visualização para o site publicado). Importar cria sempre uma <b>cópia nova</b>, inativa, sem alterar os quizzes existentes.</p>
+      {selected.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-2 rounded-2xl bg-[#10609F]/[0.06] border border-[#10609F]/15 px-4 py-3" data-testid="quizzes-bulk-bar">
+          <span className="text-sm font-semibold text-[#10609F] mr-2">{selected.length} selecionado(s):</span>
+          <button type="button" onClick={() => bulkSetActive(true)} disabled={!!transferBusy} data-testid="quizzes-bulk-activate"
+            className="px-3 py-1.5 rounded-full bg-[#6FAF80] text-white text-xs font-semibold hover:bg-[#5E9E70] disabled:opacity-50">{transferBusy === "on" ? "…" : "Ligar"}</button>
+          <button type="button" onClick={() => bulkSetActive(false)} disabled={!!transferBusy} data-testid="quizzes-bulk-deactivate"
+            className="px-3 py-1.5 rounded-full bg-[#0B1D3A]/70 text-white text-xs font-semibold hover:bg-[#0B1D3A] disabled:opacity-50">{transferBusy === "off" ? "…" : "Desligar"}</button>
+          <button type="button" onClick={bulkDelete} disabled={!!transferBusy} data-testid="quizzes-bulk-delete"
+            className="px-3 py-1.5 rounded-full bg-red-600 text-white text-xs font-semibold hover:bg-red-700 disabled:opacity-50 inline-flex items-center gap-1"><Trash2 size={13} /> Eliminar</button>
+          <button type="button" onClick={() => setSelected([])} className="ml-auto text-xs text-[#0B1D3A]/60 hover:text-[#0B1D3A]" data-testid="quizzes-bulk-clear">Limpar seleção</button>
+        </div>
+      )}
+      {delDialog && (
+        <div className="fixed inset-0 z-[200] bg-black/40 flex items-center justify-center p-4" data-testid="quiz-delete-dialog" onClick={() => !delDialog.busy && setDelDialog(null)}>
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="font-outfit text-xl font-bold text-[#0B1D3A]">
+              {delDialog.ids.length === 1 ? "Eliminar quiz" : `Eliminar ${delDialog.ids.length} quizzes`}
+            </h3>
+            <p className="text-sm text-[#0B1D3A]/70 mt-1 break-words">{delDialog.names.filter(Boolean).join(", ")}</p>
+            <p className="text-sm text-[#0B1D3A]/70 mt-3">São apagados também as credenciais, inscrições e resultados {delDialog.ids.length === 1 ? "deste quiz" : "destes quizzes"}.</p>
+            {delDialog.ids.length === 1 && (
+              <div className="mt-3 rounded-xl bg-[#F8FAFC] border border-[#0B1D3A]/5 p-3 text-sm text-[#0B1D3A]/80" data-testid="quiz-delete-preview">
+                {!delDialog.preview ? "A verificar perguntas e imagens…" : (
+                  <>
+                    <b>{delDialog.preview.questions_total}</b> pergunta(s): <b data-testid="del-q-exclusive">{delDialog.preview.questions_exclusive}</b> só deste quiz
+                    {delDialog.preview.questions_shared > 0 && <>, <b>{delDialog.preview.questions_shared}</b> usada(s) também noutros quizzes (ficam)</>}
+                    . <b data-testid="del-f-exclusive">{delDialog.preview.files_exclusive}</b> imagem(ns) só dele.
+                  </>
+                )}
+              </div>
+            )}
+            <label className="mt-4 flex items-start gap-2 text-sm font-semibold text-[#0B1D3A] cursor-pointer">
+              <input type="checkbox" checked={delDialog.purge} onChange={(e) => setDelDialog({ ...delDialog, purge: e.target.checked })}
+                className="mt-0.5 h-4 w-4 accent-red-600" data-testid="quiz-delete-purge" />
+              <span>Apagar também as perguntas e imagens que só {delDialog.ids.length === 1 ? "este quiz usa" : "estes quizzes usam"}
+                <span className="block font-normal text-xs text-[#0B1D3A]/55">Perguntas usadas noutros quizzes e imagens usadas noutros sítios do site nunca são apagadas. Sem esta opção, as perguntas ficam no arquivo de perguntas.</span>
+              </span>
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setDelDialog(null)} disabled={delDialog.busy} className="px-4 py-2 rounded-full bg-[#0B1D3A]/5 text-sm font-semibold" data-testid="quiz-delete-cancel">Cancelar</button>
+              <button type="button" onClick={confirmDelete} disabled={delDialog.busy} className="px-4 py-2 rounded-full bg-red-600 text-white text-sm font-semibold hover:bg-red-700 disabled:opacity-60 inline-flex items-center gap-1" data-testid="quiz-delete-confirm">
+                <Trash2 size={15} /> {delDialog.busy ? "A eliminar…" : "Eliminar"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={submit} className="rounded-2xl bg-white p-5 border border-[#0B1D3A]/5 mb-6 space-y-3" data-testid="quiz-form">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
