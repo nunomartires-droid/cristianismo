@@ -132,6 +132,25 @@ async def admin_export_quiz(quiz_id: str, request: Request):
     return _download(payload, f"quiz-{_slug(name)}.json")
 
 
+def _normalize_payload(payload):
+    """Accept this site's export and the compatible export of the original
+    NATALMÁTICO site ({"kind": "quizzes"|"quiz", "version": 1, "quizzes":
+    [{"quiz", "questions"}], "files": {path: {content_type, data_b64}}}),
+    including a single-quiz file with top-level "quiz"/"questions"."""
+    if not isinstance(payload, dict):
+        return None
+    ok_tag = payload.get("format") == FORMAT or payload.get("kind") in ("quizzes", "quiz")
+    if not ok_tag:
+        return None
+    if not isinstance(payload.get("quizzes"), list) and isinstance(payload.get("quiz"), dict):
+        payload = {**payload, "quizzes": [{"quiz": payload["quiz"], "questions": payload.get("questions") or []}]}
+    if not isinstance(payload.get("quizzes"), list):
+        return None
+    if not isinstance(payload.get("files"), dict):
+        payload["files"] = {}
+    return payload
+
+
 @api.post("/admin/quizzes/import")
 async def admin_import_quizzes(request: Request, file: UploadFile = File(...)):
     await _ensure_admin(request)
@@ -140,7 +159,8 @@ async def admin_import_quizzes(request: Request, file: UploadFile = File(...)):
         payload = json.loads(raw.decode("utf-8-sig"))
     except Exception:
         raise HTTPException(400, "Ficheiro inválido: não é um ficheiro de quizzes exportado")
-    if not isinstance(payload, dict) or payload.get("format") != FORMAT or not isinstance(payload.get("quizzes"), list):
+    payload = _normalize_payload(payload)
+    if payload is None:
         raise HTTPException(400, "Ficheiro inválido: não é um ficheiro de quizzes exportado")
     if not payload["quizzes"]:
         raise HTTPException(400, "O ficheiro não tem quizzes")
