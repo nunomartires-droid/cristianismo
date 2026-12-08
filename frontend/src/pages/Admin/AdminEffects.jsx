@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useApp } from "../../contexts/AppContext";
 import api from "../../lib/api";
+import { getActiveLangs } from "../../contexts/AppContext";
 import { OlimpIntroBackdrop, OlimpIntroEmblem } from "../../components/OlimpIntroStage";
 import { toast } from "sonner";
 import { Save, Snowflake, PartyPopper, Sparkles as SparkleIcon, Rocket, Image as ImageIcon, Eye, X } from "lucide-react";
@@ -12,6 +13,7 @@ const hexToRgba = (hex, a) => {
 };
 
 function IntroPreview({ form, backendUrl, onClose }) {
+  const { settings: liveSettings } = useApp();
   const img = form.intro_image_path_pt || form.intro_image_path_en;
   const src = img ? `${backendUrl}/api/files/${img}` : "";
   const enter = form.intro_enter_effect || "zoom-in";
@@ -20,8 +22,13 @@ function IntroPreview({ form, backendUrl, onClose }) {
   const animSpeed = Math.max(0.3, Number(form.intro_anim_speed ?? 0.9));
   const isRetro = enter === "retro-explosion";
   const isOlimp = enter === "olimpiada";
-  const languageSelect = !!form.intro_language_select;
-  const showBtn = form.intro_button_enabled !== false && !languageSelect;
+  // Same rules as the real intro: only active languages; one language → no buttons.
+  const act = getActiveLangs(liveSettings);
+  const single = act.length <= 1;
+  const ptOn = act.includes("pt") || act.includes("br");
+  const enOn = act.includes("en");
+  const languageSelect = !!form.intro_language_select && !single;
+  const showBtn = !single && form.intro_button_enabled !== false && !languageSelect;
   const featherOn = form.intro_feather_enabled !== false;
   const featherAmt = Math.min(45, Math.max(0, Number(form.intro_feather_amount ?? 10)));
   const tiltOn = form.intro_tilt_enabled !== false;
@@ -85,8 +92,8 @@ function IntroPreview({ form, backendUrl, onClose }) {
         <div className="intro-lang-wrap">
           {(form.intro_caption_pt ?? "Escolhe o teu idioma") && <p className="intro-caption">{form.intro_caption_pt ?? "Escolhe o teu idioma"}</p>}
           <div className="intro-lang-row">
-            <button type="button" className="intro-lang-btn intro-lang-pt" onClick={(e) => { e.stopPropagation(); onClose(); }}>Português</button>
-            <button type="button" className="intro-lang-btn intro-lang-en" onClick={(e) => { e.stopPropagation(); onClose(); }}>English</button>
+            {ptOn && <button type="button" className="intro-lang-btn intro-lang-pt" onClick={(e) => { e.stopPropagation(); onClose(); }}>Português</button>}
+            {enOn && <button type="button" className="intro-lang-btn intro-lang-en" onClick={(e) => { e.stopPropagation(); onClose(); }}>English</button>}
           </div>
         </div>
       )}

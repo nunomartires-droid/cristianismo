@@ -52,8 +52,11 @@ export default function IntroSplash() {
   const ptActiveVariants = ["pt", "br"].filter((l) => activeLangs.includes(l));
   const enActive = activeLangs.includes("en");
   const languageSelect = !!settings?.intro_language_select && activeLangs.length > 1;
-  const requireClick = !!settings?.intro_require_click || languageSelect;
-  const showBtn = settings?.intro_button_enabled !== false && !languageSelect;
+  // Only one active language: no buttons at all — the intro just plays and
+  // disappears by itself (that language is used automatically).
+  const singleLang = activeLangs.length <= 1;
+  const requireClick = singleLang ? false : (!!settings?.intro_require_click || languageSelect);
+  const showBtn = !singleLang && settings?.intro_button_enabled !== false && !languageSelect;
   const isRetro = enter === "retro-explosion";
   // Tema Olimpíada: emblema a brilhar + raios + partículas de luz.
   const isOlimp = enter === "olimpiada";
