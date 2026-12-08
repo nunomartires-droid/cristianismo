@@ -1,0 +1,17 @@
+{
+  "summary": "Tested the frontend only for the language buttons on the intro splash, which should follow active_langs. Each scenario ran in a fresh browser context against the preview URL; active languages were set with PUT /api/admin/settings_x, then a 13 s wait for the server-side cache. All 5 scenarios passed, plus the Admin -> Efeitos preview and a returning visitor whose cached settings were out of date. A (pt only): no language buttons, no caption and no enter button; the splash closed by itself about 4.5 s after it appeared (3.5 s duration plus the 0.95 s exit animation); home in PT; no header language switcher. D (en only): the same; home in English; lang=en; the splash did not reappear. B (pt+en): Portugues and English only; Portugues picked pt directly with no Europa/Brasil step; header showed lang-pt and lang-en; switching to EN in the header worked and did not bring the splash back. C (pt+br): Portugues only; it opened the Europa/Brasil step with a back button; picking Brasil set lang=br; header showed only lang-pt-combo. E (all three): Portugues and English; Portugues opened the Europa/Brasil step; back and PT-Europa worked; header showed lang-pt-combo and lang-en. Admin preview: Portugues and English with all three active, no buttons with pt only. Stale cache: localStorage held old settings with all three languages and lang=en, with pt only on the server; no buttons appeared at any point (checked every 200 ms), the splash closed by itself and lang went back to pt.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/tests/set_langs.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The language buttons in the AdminEffects IntroPreview have no data-testid (only the class intro-lang-btn). Minor.",
+    "The intro language buttons keep animating, so Playwright clicks need force=True. This does not affect users."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100%"},
+  "seed_data_creation": "No records were created. The settings_x overlay was changed with active_langs and default_lang only, then restored to active_langs ['pt','br','en'], default_lang 'pt' and confirmed. Before the test the overlay had no default_lang key; it now holds 'pt', which matches the public value.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Admin effects route is /admin/effects. Preview button: intro-preview-btn; preview overlay: intro-preview; close button: intro-preview-close. The intro splash shows only on '/' and once per browser session, so use a new context or a new tab. Opening a page other than '/' first marks the language as confirmed for that session. /app/tests/set_langs.py <langs> <default> | show sets or shows active_langs through the admin API."
+}
