@@ -446,9 +446,9 @@ export default function AdminQuizzes() {
                     <span className="w-5 text-center">{q.order || 0}</span>
                     <span className="inline-flex flex-col">
                       <button type="button" onClick={() => moveBy(q.id, -1)} disabled={idx === 0} aria-label="Subir" data-testid={`quiz-up-${q.id}`}
-                        className="text-[#0B1D3A]/40 hover:text-[#10609F] disabled:opacity-20 leading-none"><ChevronUp size={14} /></button>
+                        className="text-[#10609F]/70 hover:text-[#10609F] disabled:opacity-25 leading-none p-0.5"><ChevronUp size={17} /></button>
                       <button type="button" onClick={() => moveBy(q.id, 1)} disabled={idx === quizzes.length - 1} aria-label="Descer" data-testid={`quiz-down-${q.id}`}
-                        className="text-[#0B1D3A]/40 hover:text-[#10609F] disabled:opacity-20 leading-none"><ChevronDown size={14} /></button>
+                        className="text-[#10609F]/70 hover:text-[#10609F] disabled:opacity-25 leading-none p-0.5"><ChevronDown size={17} /></button>
                     </span>
                   </span>
                 </td>

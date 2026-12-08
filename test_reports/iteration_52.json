@@ -1,0 +1,22 @@
+{
+  "summary": "Tested drag-and-drop reordering of quizzes (iter52). Backend PUT /api/admin/quizzes-order: 7/7 pytest pass (full reorder sets order 1..n, partial list keeps the rest in their relative order after it, duplicate and blank ids are ignored, empty -> 400, missing body -> 422, no auth -> 401/403, admin and public lists come back in the new order). Frontend /admin/quizzes: dragging by the quiz-drag handle works with a real mouse sequence (down/move/up) and with page.drag_and_drop. The list reorders live, the 'Ordem guardada' toast appears and the order survives a reload. Dragging from the name cell does not start a drag (draggable=false). Up/down arrows move one position and save; the first row's up and the last row's down are disabled. /train shows the same order as admin. Regression OK: checkboxes, bulk bar (activate/deactivate/clear), export selected (download), duplicate, delete dialog (cancel and confirm). All TEST_ quizzes were deleted; the DB had 0 quizzes before and after.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [{"screen": "Admin Quizzes table", "issues": ["The up/down arrows in the Ordem column are very small (14px) and low contrast (opacity 40%; disabled 20%), so they are hard to see and click", "The create form still has an 'Ordem (apresentação)' number input that defaults to 0, so a new quiz sorts to the top of the list. Consider giving new quizzes max(order)+1 by default"]}]
+  },
+  "test_report_links": ["/app/backend/tests/test_quiz_reorder_iter52.py", "/app/test_reports/pytest/pytest_iter52.xml"],
+  "action_items": ["Optional: make new quizzes default to order = max+1 so they appear at the end", "Optional: make the order arrows larger and higher contrast"],
+  "critical_code_review_comments": [
+    "quiz_bulk.py admin_quizzes_reorder: runs one update_one per quiz in sequence. Fine for fewer than 500 quizzes; bulk_write would be faster. The 'rest' query sorts only by order with no tiebreaker, so quizzes with equal order may come back in an unstable sequence",
+    "Ids that don't exist are not checked and still take up a position. Harmless, but the returned count includes them",
+    "AdminQuizzes.jsx: armedId is cleared only on onMouseUp over the handle or on dragEnd. If the mouse is released outside the handle without a drag starting, the row stays draggable until the next drag. Edge case, low impact"
+  ],
+  "updated_files": ["/app/backend/tests/test_quiz_reorder_iter52.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Created 4 TEST_DnD training quizzes plus 1 duplicate for the UI test and TEST_Reorder A-D for pytest. All were deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Reorder endpoint is PUT /api/admin/quizzes-order {ids}. Playwright native DnD works: hover over quiz-drag-<id>, mouse.down, move to the target row, mouse.up. page.drag_and_drop(handle, row) also works. The preview DB currently has 0 quizzes."
+}

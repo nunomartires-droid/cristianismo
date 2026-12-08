@@ -34,6 +34,10 @@ async def admin_list_quizzes(request: Request):
 async def admin_create_quiz(body: QuizCreate, request: Request):
     await _ensure_admin(request)
     doc = body.model_dump()
+    # No order given → put the new quiz at the end of the list.
+    if not doc.get("order"):
+        last = await db.quizzes.find({}, {"order": 1}).sort("order", -1).limit(1).to_list(1)
+        doc["order"] = int((last[0].get("order") if last else 0) or 0) + 1
     doc["id"] = _gen_id()
     doc["created_at"] = _now_iso()
     await db.quizzes.insert_one(doc)
