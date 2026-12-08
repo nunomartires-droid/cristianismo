@@ -89,12 +89,15 @@ async def _build_export(quiz_ids: Optional[list]) -> dict:
     for p in sorted(paths):
         try:
             data, ct = await _retry(get_object, p)
-            files[p] = {"content_type": ct, "data_b64": base64.b64encode(data).decode()}
+            files[p] = {"content_type": ct, "original_filename": p.rsplit("/", 1)[-1],
+                        "data_b64": base64.b64encode(data).decode()}
         except Exception as e:  # keep going; the reference just won't resolve
             logger.warning(f"quiz export: file {p} unavailable: {e}")
             missing.append(p)
     return {
-        "format": FORMAT, "version": VERSION,
+        # `kind` makes the file readable by the original NATALMÁTICO site's
+        # importer too (same structure: quizzes[{quiz, questions}] + files).
+        "format": FORMAT, "kind": "quizzes", "version": VERSION,
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "quiz_count": len(out_quizzes),
         "question_count": sum(len(x["questions"]) for x in out_quizzes),
