@@ -1,0 +1,26 @@
+{
+  "summary": "Tested quiz delete clean-up (delete-preview, purge) and bulk activate/deactivate/delete, both backend (11 pytest tests, 10 pass) and the frontend /admin/quizzes UI (Playwright). Preview counts are right (3 total / 2 exclusive / 1 shared / 1 exclusive image). Purge removes the quiz, its exclusive questions and exclusive image (404). The shared question stays in the other quiz, and the site-settings image and the image of the shared question are still served. Normal DELETE keeps questions in the archive. Bulk activate/deactivate/delete with purge true/false work, and an invalid action or empty ids give 400. Without admin the endpoint gives 401/403. UI: the dialog shows the preview, the purge box is pre-ticked when something is exclusive, Cancel closes without deleting, Confirm deletes and the toast shows the counts. With the box unticked a normal DELETE is called and the question stays in the archive. Bulk bar: Ligar/Desligar switch ✓/✗ for every selected quiz, Eliminar opens the dialog with N quizzes and the box unticked, Limpar seleção hides the bar, and Exportar selecionados still downloads. One minor backend issue found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/files/{path} after purge", "issue": "If an image was requested before the purge, it is still served (200) afterwards. serve_file() checks the in-process cache (_cache_get) before the db.files is_deleted check, and _purge_assets does not evict purged paths from that cache. Images never requested before the purge return 404 correctly. The CDN/browser cache (1 year, immutable) can also keep serving it."}
+    ]
+  },
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/test_quiz_bulk_iter51.py", "/app/test_reports/pytest/pytest_iter51.xml"],
+  "action_items": [
+    "Minor: in routers/quiz_bulk.py _purge_assets, evict the purged storage paths from the uploads in-process file cache (or have serve_file check is_deleted for cached entries), so deleted images return 404 straight away."
+  ],
+  "critical_code_review_comments": [
+    "_exclusive() loads every quiz plus every non-exclusive question and all docs from the _REF_COLLECTIONS, then does a substring search on a JSON blob. This is fine at the current size but is O(N) per delete-preview. The substring check is conservative: it can only keep a file, never delete one wrongly.",
+    "_REF_COLLECTIONS is a hard-coded list. If a new collection that stores image paths is added later (e.g. diplomas, if they get stored in their own collection), purge could delete an image that is still used. In the current DB only settings, site_config and questions hold paths.",
+    "Bulk delete with purge: if any deletable quiz fails mid-loop, no assets are purged at all (safe, but the response reports 0 without explaining why)."
+  ],
+  "updated_files": ["/app/backend/tests/test_quiz_bulk_iter51.py"],
+  "success_rate": {"backend": "91% (10/11, the 1 failure is the minor cache issue)", "frontend": "100%"},
+  "seed_data_creation": "TEST_Bulk* and TEST_UI* quizzes, questions and uploaded TEST_*.png images were created and all cleaned up (quizzes and questions deleted by id; leftover TEST uploads marked is_deleted). No non-TEST data was changed.",
+  "flaky_tests": ["In the first UI run, the archive check afterwards showed the shared question (kept in TEST_UI B) and quiz E's question (deleted with the box unticked) as missing. I re-ran the same flow step by step 3 times and checked the DB after each step, and both questions stayed every time. It never reproduced, so it was most likely a concurrent cleanup by another process. I did not count it as a bug."],
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The test file /app/backend/tests/test_quiz_bulk_iter51.py is self-contained: it creates TEST_ data and tears it down. test_purge_file_cached_before is expected to fail until the file cache is evicted on purge. The preview DB currently has 0 non-test quizzes. The settings image natalmatico/images/b0638c30-713e-4273-8992-d699977ddbb9.png must never be purged."
+}

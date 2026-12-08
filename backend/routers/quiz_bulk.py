@@ -86,6 +86,8 @@ async def _purge_assets(ex: dict) -> dict:
         r = await db.files.update_many({"storage_path": {"$in": ex["files"]}},
                                        {"$set": {"is_deleted": True, "deleted_at": _now_iso()}})
         fn = r.modified_count
+        from routers.uploads import cache_evict
+        cache_evict(ex["files"])
     return {"questions_deleted": qn, "files_deleted": fn}
 
 

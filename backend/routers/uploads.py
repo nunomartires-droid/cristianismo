@@ -38,6 +38,15 @@ def _cache_get(path: str):
     return item[0], item[1]
 
 
+def cache_evict(paths) -> None:
+    """Drop paths from the in-process file cache (e.g. after a purge)."""
+    global _cache_bytes
+    for p in paths or []:
+        item = _cache.pop(p, None)
+        if item:
+            _cache_bytes -= len(item[0])
+
+
 def _cache_put(path: str, data: bytes, ct: str) -> None:
     global _cache_bytes
     size = len(data)

@@ -128,3 +128,6 @@ Ver `/app/memory/test_credentials.md`.
 - Admin → Quizzes: botões "Exportar todos", "Importar" e "Exportar" por linha.
 - Duplicar quiz: POST /api/admin/quizzes/{id}/duplicate — copia quiz + perguntas (novos ids, imagens partilhadas), nome " (cópia)"/" (cópia 2)", inativo, mesma ordem. Botão "Duplicar" por linha.
 - Exportar selecionados: caixas de seleção por quiz + "selecionar todos"; botão "Exportar selecionados (N)" usa ?ids=.
+- Limpeza ao eliminar: routers/quiz_bulk.py — GET /admin/quizzes/{id}/delete-preview (perguntas exclusivas/partilhadas, imagens exclusivas), DELETE /admin/quizzes/{id}/purge (apaga quiz + perguntas só dele + marca ficheiros só dele is_deleted). Imagem "exclusiva" = não referida noutros quizzes/perguntas/settings/site_config/site_texts/botões/email_templates.
+- Ações em massa: POST /admin/quizzes/bulk {ids, action: activate|deactivate|delete, purge}; quizzes com Segunda Vida pendente são ignorados (skipped) e a limpeza calcula-se só sobre os eliminados.
+- UI: diálogo de eliminação (quiz-delete-dialog, quiz-delete-purge, quiz-delete-confirm) com resumo; barra de seleção (quizzes-bulk-bar: Ligar/Desligar/Eliminar/Limpar seleção).
