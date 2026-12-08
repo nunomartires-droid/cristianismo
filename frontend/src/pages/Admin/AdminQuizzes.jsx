@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../lib/api";
 import { toast } from "sonner";
-import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText, Download, Upload, Copy } from "lucide-react";
+import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText, Download, Upload, Copy, GripVertical, ChevronUp, ChevronDown } from "lucide-react";
 import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
@@ -46,6 +46,56 @@ export default function AdminQuizzes() {
     }
   };
   const exportAll = () => download("/admin/quizzes/export", "quizzes.json", "all");
+  // ── Reordenar arrastando (ou com as setas) ──
+  const [armedId, setArmedId] = useState(null);   // row whose handle is pressed
+  const [dragId, setDragId] = useState(null);
+  const dragStartList = React.useRef(null);
+  const saveOrder = async (list) => {
+    setQuizzes(list.map((q, i) => ({ ...q, order: i + 1 })));
+    try {
+      await api.put("/admin/quizzes-order", { ids: list.map((q) => q.id) });
+      toast.success("Ordem guardada");
+    } catch (e) {
+      toast.error("Não foi possível guardar a ordem");
+      load();
+    }
+  };
+  const onDragStart = (e, id) => {
+    setDragId(id);
+    dragStartList.current = quizzes.map((q) => q.id).join(",");
+    e.dataTransfer.effectAllowed = "move";
+    try { e.dataTransfer.setData("text/plain", id); } catch { /* ignore */ }
+  };
+  const onDragOverRow = (e, overId) => {
+    if (!dragId) return;
+    e.preventDefault();
+    if (overId === dragId) return;
+    setQuizzes((list) => {
+      const from = list.findIndex((q) => q.id === dragId);
+      const to = list.findIndex((q) => q.id === overId);
+      if (from < 0 || to < 0) return list;
+      const next = [...list];
+      const [m] = next.splice(from, 1);
+      next.splice(to, 0, m);
+      return next;
+    });
+  };
+  const onDragEnd = () => {
+    const changed = dragStartList.current !== quizzes.map((q) => q.id).join(",");
+    setDragId(null);
+    setArmedId(null);
+    dragStartList.current = null;
+    if (changed) saveOrder(quizzes);
+  };
+  const moveBy = (id, delta) => {
+    const i = quizzes.findIndex((q) => q.id === id);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= quizzes.length) return;
+    const next = [...quizzes];
+    [next[i], next[j]] = [next[j], next[i]];
+    saveOrder(next);
+  };
+
   // Seleção para exportar só alguns
   const [selected, setSelected] = useState([]);
   const toggleSel = (id) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
@@ -346,6 +396,7 @@ export default function AdminQuizzes() {
         <table className="w-full text-sm min-w-[920px]">
           <thead className="bg-[#F8FAFC] text-[#0B1D3A]/70">
             <tr>
+              <th className="pl-3 pr-0 py-3 w-6" aria-label="Arrastar para reordenar" />
               <th className="px-3 py-3 w-8">
                 <input type="checkbox" checked={allSel} onChange={toggleAll} disabled={quizzes.length === 0}
                   aria-label="Selecionar todos" data-testid="quizzes-select-all" className="h-4 w-4 accent-[#10609F]" />
@@ -361,8 +412,26 @@ export default function AdminQuizzes() {
             </tr>
           </thead>
           <tbody>
-            {quizzes.map((q) => (
-              <tr key={q.id} className={`border-t border-[#0B1D3A]/5 ${selected.includes(q.id) ? "bg-[#10609F]/[0.04]" : ""}`} data-testid={`quiz-row-${q.id}`}>
+            {quizzes.map((q, idx) => (
+              <tr key={q.id}
+                className={`border-t border-[#0B1D3A]/5 transition-colors ${dragId === q.id ? "bg-[#F08A1C]/10 opacity-70" : selected.includes(q.id) ? "bg-[#10609F]/[0.04]" : ""}`}
+                data-testid={`quiz-row-${q.id}`}
+                draggable={armedId === q.id}
+                onDragStart={(e) => onDragStart(e, q.id)}
+                onDragOver={(e) => onDragOverRow(e, q.id)}
+                onDrop={(e) => e.preventDefault()}
+                onDragEnd={onDragEnd}>
+                <td className="pl-3 pr-0 py-3">
+                  <span
+                    className="inline-flex cursor-grab active:cursor-grabbing text-[#0B1D3A]/35 hover:text-[#10609F] p-1 -m-1 select-none"
+                    title="Arraste para mudar a ordem"
+                    onMouseDown={() => setArmedId(q.id)}
+                    onMouseUp={() => !dragId && setArmedId(null)}
+                    data-testid={`quiz-drag-${q.id}`}
+                  >
+                    <GripVertical size={16} />
+                  </span>
+                </td>
                 <td className="px-3 py-3">
                   <input type="checkbox" checked={selected.includes(q.id)} onChange={() => toggleSel(q.id)}
                     aria-label={`Selecionar ${q.name_pt}`} data-testid={`quiz-select-${q.id}`} className="h-4 w-4 accent-[#10609F]" />
@@ -372,7 +441,17 @@ export default function AdminQuizzes() {
                 <td className="px-4 py-3">{q.global_time_seconds ?? 300}s</td>
                 <td className="px-4 py-3">{q.penalty_seconds ?? 90}s</td>
                 <td className="px-4 py-3">{q.active ? "✓" : "✗"}</td>
-                <td className="px-4 py-3">{q.order || 0}</td>
+                <td className="px-4 py-3">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="w-5 text-center">{q.order || 0}</span>
+                    <span className="inline-flex flex-col">
+                      <button type="button" onClick={() => moveBy(q.id, -1)} disabled={idx === 0} aria-label="Subir" data-testid={`quiz-up-${q.id}`}
+                        className="text-[#0B1D3A]/40 hover:text-[#10609F] disabled:opacity-20 leading-none"><ChevronUp size={14} /></button>
+                      <button type="button" onClick={() => moveBy(q.id, 1)} disabled={idx === quizzes.length - 1} aria-label="Descer" data-testid={`quiz-down-${q.id}`}
+                        className="text-[#0B1D3A]/40 hover:text-[#10609F] disabled:opacity-20 leading-none"><ChevronDown size={14} /></button>
+                    </span>
+                  </span>
+                </td>
                 <td className="px-4 py-3">
                   <div className="inline-flex gap-1.5">
                     <a href={`${backendUrl}/api/admin/quizzes/${q.id}/questions-pdf?lang=pt`} download className="px-2 py-1.5 rounded-md bg-[#FF6B6B]/10 text-[#FF6B6B] hover:bg-[#FF6B6B]/20 inline-flex items-center gap-1 text-xs font-semibold" data-testid={`quiz-pdf-pt-${q.id}`}>
@@ -410,7 +489,7 @@ export default function AdminQuizzes() {
               </tr>
             ))}
             {quizzes.length === 0 && (
-              <tr><td colSpan="9" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
+              <tr><td colSpan="10" className="px-4 py-8 text-center text-[#0B1D3A]/50">Sem quizzes ainda. Cria o primeiro acima!</td></tr>
             )}
           </tbody>
         </table>

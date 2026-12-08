@@ -140,3 +140,22 @@ async def admin_quizzes_bulk(body: BulkReq, request: Request):
     if ex and len(deleted) == len(deletable):
         res = await _purge_assets(ex)
     return {"ok": True, "deleted": len(deleted), "skipped": skipped, **res}
+
+
+class ReorderReq(BaseModel):
+    ids: List[str]
+
+
+# Not /admin/quizzes/reorder: that would clash with PUT /admin/quizzes/{quiz_id}.
+@api.put("/admin/quizzes-order")
+async def admin_quizzes_reorder(body: ReorderReq, request: Request):
+    """Save the list order (drag & drop in Admin → Quizzes): order = position.
+    Quizzes missing from `ids` keep their relative order after the listed ones."""
+    await _ensure_admin(request)
+    ids = [i for i in dict.fromkeys(body.ids or []) if i]
+    if not ids:
+        raise HTTPException(400, "Lista vazia")
+    rest = [d["id"] async for d in db.quizzes.find({"id": {"$nin": ids}}, {"id": 1}).sort("order", 1)]
+    for pos, qid in enumerate(ids + rest, start=1):
+        await db.quizzes.update_one({"id": qid}, {"$set": {"order": pos}})
+    return {"ok": True, "count": len(ids) + len(rest)}
