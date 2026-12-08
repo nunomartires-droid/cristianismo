@@ -132,3 +132,4 @@ Ver `/app/memory/test_credentials.md`.
 - Ações em massa: POST /admin/quizzes/bulk {ids, action: activate|deactivate|delete, purge}; quizzes com Segunda Vida pendente são ignorados (skipped) e a limpeza calcula-se só sobre os eliminados.
 - UI: diálogo de eliminação (quiz-delete-dialog, quiz-delete-purge, quiz-delete-confirm) com resumo; barra de seleção (quizzes-bulk-bar: Ligar/Desligar/Eliminar/Limpar seleção).
 - Reordenar quizzes: PUT /api/admin/quizzes-order {ids} (order = posição; não listados ficam depois). UI: pega (quiz-drag-<id>) para arrastar linhas (HTML5 DnD, só ativa ao carregar na pega) + setas quiz-up/quiz-down na coluna Ordem; guarda automaticamente.
+- Reordenar perguntas: AdminQuestions com pega q-drag-<id> (HTML5 DnD) + setas q-up/q-down; usa PUT /admin/quizzes/{id}/questions/reorder.

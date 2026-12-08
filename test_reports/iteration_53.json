@@ -1,0 +1,20 @@
+{
+  "summary": "Frontend test of drag-reordering questions in /admin/quizzes/<id>/questions, using a TEST_ quiz with 4 questions. All checks passed. Opened from the quiz row 'Perguntas' link. Dragging by q-drag-<id> works with a real mouse sequence (Q1 dropped on Q3 gave Q2,Q3,Q1,Q4) and with page.drag_and_drop (Q4 to the top). The list reorders live, the 'Ordem guardada' toast appears, the '1. 2. 3. 4.' numbering updates, and the admin GET and the reloaded page show the new order. Dragging from the card text does not start a drag (draggable=false, order unchanged). The up/down arrows move one position and save without a toast, and the order survives a reload. The first row's up arrow and the last row's down arrow are disabled. With question_order 'created', the public GET /api/quizzes/{id}/questions returns the new order. Regression OK: Editar (question text updated), Ativa/Inativa toggle (sets active=false and back), remove from quiz (confirm dialog), 'Inserir pergunta do arquivo' (search and insert; the question is added at the end), and dragging still works after a reinsert. No page errors. Cleanup done: the TEST_ quiz and its 4 questions are deleted, and the DB shows 0 left.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [{"screen": "AdminQuestions", "issues": ["Cosmetic: dragging from the card text (not the handle) selects the text and highlights the thumbnail in yellow, because the browser's normal text selection kicks in. Optional: add select-none to the row while a drag is armed."]}]
+  },
+  "test_report_links": ["/app/backend/tests/setup_q_reorder.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Backend reorder keeps only the ids found in body.ids. If the client sends a partial or stale list, questions missing from it are silently dropped from quiz.question_ids. The quizzes-order endpoint appends the missing ids instead; consider the same here. Low risk, because the UI always sends the full list."
+  ],
+  "updated_files": ["/app/backend/tests/setup_q_reorder.py"],
+  "success_rate": {"backend": "N/A (frontend only)", "frontend": "100%"},
+  "seed_data_creation": "TEST_ReorderQ quiz with 4 TEST_Q questions, created and deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "setup_q_reorder.py has setup, order and cleanup commands (state is kept in /tmp/q_reorder_state.json). Log in with page.request: urllib from the browser tool gets a 403 from the ingress. In Playwright, after clicking login, wait until the path no longer contains /login. Native DnD works through the q-drag handle with either mouse down/move/up or page.drag_and_drop."
+}
