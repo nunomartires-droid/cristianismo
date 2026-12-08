@@ -96,11 +96,11 @@ function Shell({ children }) {
 }
 
 function AppRoutes() {
-  const { loadedOnce } = useApp();
+  const { loadedOnce, lang } = useApp();
   if (!loadedOnce) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-[#0B1D3A] font-fredoka text-2xl">
-        ✶ A carregar a magia...
+      <div data-testid="app-loading-screen" className="fixed inset-0 z-[100] bg-[#0B1D3A] flex items-center justify-center text-white font-fredoka text-2xl">
+        {lang === "en" ? "Preparing the Olympiad..." : "A preparar a Olimpíada..."}
       </div>
     );
   }
