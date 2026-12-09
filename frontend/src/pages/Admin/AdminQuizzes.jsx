@@ -6,7 +6,7 @@ import { Plus, Edit, Trash2, ListChecks, Key, Trophy, FileUp, FileText, Download
 import { QUIZ_ICONS, QUIZ_ICON_OPTIONS, darkenHex } from "../../lib/quizIcons";
 import ColorField from "../../components/ColorField";
 
-const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, penalty_seconds: 90, question_order: "created", pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0, ranking_enabled: true, ranking_top_n: 10 };
+const EMPTY = { name_pt: "", name_en: "", type: "training", active: true, order: 0, global_time_seconds: 300, penalty_seconds: 90, question_order: "created", questions_count: 0, pdf_path: "", icon: "play", icon_color: "", price_eur: 0, price_gbp: 0, ranking_enabled: true, ranking_top_n: 10 };
 
 export default function AdminQuizzes() {
   const [quizzes, setQuizzes] = useState([]);
@@ -326,6 +326,10 @@ export default function AdminQuizzes() {
               <option value="created">Por ordem de criação</option>
               <option value="random">Aleatório</option>
             </select>
+          </label>
+          <label className="text-xs font-semibold text-[#0B1D3A]/70">N.º de questões por jogo
+            <input type="number" min="0" value={form.questions_count ?? 0} onChange={(e) => setForm({ ...form, questions_count: Math.max(0, parseInt(e.target.value) || 0) })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-questions-count-input" />
+            <span className="block mt-1 font-normal text-[10px] text-[#0B1D3A]/50">0 = todas. Se houver mais, são sorteadas ao começar.</span>
           </label>
           <label className="text-xs font-semibold text-[#0B1D3A]/70">Ordem (apresentação)
             <input type="number" value={form.order} onChange={(e) => setForm({ ...form, order: parseInt(e.target.value) || 0 })} className="w-full mt-1 px-3 py-2 rounded-lg border border-[#0B1D3A]/15 font-normal" data-testid="quiz-order-input" />

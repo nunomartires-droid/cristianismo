@@ -44,7 +44,10 @@ async def list_questions(quiz_id: str, active_only: bool = False):
     if active_only:
         items = [q for q in items if q.get("active") is not False]
     items = [_clean(d) for d in items]
-    if quiz.get("question_order", "created") == "random":
+    limit = int(quiz.get("questions_count") or 0)
+    if 0 < limit < len(items):
+        items = random.sample(items, limit)
+    elif quiz.get("question_order", "created") == "random":
         random.shuffle(items)
     # The internal identification is backoffice-only and must never reach the site.
     for it in items:

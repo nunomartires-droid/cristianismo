@@ -32,6 +32,7 @@ class QuizCreate(BaseModel):
     global_time_seconds: int = 300  # total time for the whole quiz
     penalty_seconds: int = 90        # penalty per wrong answer (applies to every question in this quiz)
     question_order: str = "created"  # "created" | "random"
+    questions_count: int = 0         # questions drawn per play (0 = all)
     pdf_path: str = ""               # downloadable quiz PDF
     icon: str = ""                   # lucide icon name for the card
     icon_color: str = ""             # hex color for the card icon (empty = auto-cycle)
@@ -50,6 +51,7 @@ class QuizUpdate(BaseModel):
     global_time_seconds: Optional[int] = None
     penalty_seconds: Optional[int] = None
     question_order: Optional[str] = None
+    questions_count: Optional[int] = None
     pdf_path: Optional[str] = None
     icon: Optional[str] = None
     icon_color: Optional[str] = None

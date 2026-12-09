@@ -134,3 +134,6 @@ Ver `/app/memory/test_credentials.md`.
 - Reordenar quizzes: PUT /api/admin/quizzes-order {ids} (order = posição; não listados ficam depois). UI: pega (quiz-drag-<id>) para arrastar linhas (HTML5 DnD, só ativa ao carregar na pega) + setas quiz-up/quiz-down na coluna Ordem; guarda automaticamente.
 - Reordenar perguntas: AdminQuestions com pega q-drag-<id> (HTML5 DnD) + setas q-up/q-down; usa PUT /admin/quizzes/{id}/questions/reorder.
 - Export inclui também kind:'quizzes' e original_filename (compatível com o importador do site NATALMÁTICO original).
+
+## 2026-12 — Questões por jogo
+- Quiz field questions_count (0=all). Public /api/quizzes/{id}/questions draws random sample (random order) when more questions are associated; only drawn images preload.

@@ -33,6 +33,8 @@ async def test_users_generate(body: TestUsersGenerate, request: Request):
     hi = float(max(body.min_seconds, body.max_seconds))
     nat = (body.nationality or "random").strip().lower()
     nq = len(await get_quiz_question_ids(quiz))
+    if int(quiz.get("questions_count") or 0) > 0:
+        nq = min(nq, int(quiz["questions_count"]))
     # Continue numbering after existing test users for this quiz.
     start_idx = await db.credentials.count_documents({"quiz_id": body.quiz_id, "is_test": True})
     taken: set = set()
