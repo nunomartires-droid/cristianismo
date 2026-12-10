@@ -271,7 +271,7 @@ export default function EnrollTeacher() {
         </div>
 
         <SiteButton type="submit" disabled={submitting} color="#10609F" icon={Send} testId="enroll-submit-btn">
-          {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever turma", "Enroll class")}
+          {submitting ? tr("A submeter...", "Submitting...") : tr("Inscrever", "Enroll")}
         </SiteButton>
 
         {account ? (
