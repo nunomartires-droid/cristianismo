@@ -202,7 +202,18 @@ export default function EnrollPayment() {
         <X size={20} />
       </button>
       <h1 className="font-fredoka text-4xl font-bold text-[#0E2A47] mb-2 text-center">{tr("Pagamento da inscrição", "Enrollment payment")}</h1>
-      <p className="text-center font-nunito text-[#0E2A47]/60 mb-6">{quizName} · {info.class_name} · {info.num_students} {tr("alunos", "students")}</p>
+      {(info.items || []).length > 1 ? (
+        <ul className="max-w-md mx-auto mb-6 font-nunito text-[#0E2A47]/70 text-sm space-y-1" data-testid="enroll-payment-items">
+          {info.items.map((it) => (
+            <li key={it.id} className="flex justify-between gap-4 border-b border-[#0E2A47]/8 py-1">
+              <span>{lang === "en" ? it.quiz_name_en : (lang === "br" ? (it.quiz_name_br || it.quiz_name_pt) : it.quiz_name_pt)}</span>
+              <span className="font-semibold">{it.num_students} {tr("alunos", "students")}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-center font-nunito text-[#0E2A47]/60 mb-6">{quizName} · {info.school || info.class_name} · {info.num_students} {tr("alunos", "students")}</p>
+      )}
 
       {phase === "failed" && (
         <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-center mb-5" data-testid="enroll-payment-failed">

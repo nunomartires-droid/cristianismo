@@ -112,101 +112,106 @@ async def enrollment_config_public(lang: str = "pt"):
 
 @api.post("/enrollment/submit")
 async def enrollment_submit(body: EnrollmentSubmit):
-    if body.quiz_id:
-        quiz = await db.quizzes.find_one({"id": body.quiz_id, "type": "competition", "active": True}, {"_id": 0})
-    else:
-        quiz = await _active_competition_quiz()
-    if not quiz:
-        raise HTTPException(400, "As inscrições não estão abertas de momento")
-    n = max(1, min(int(body.num_students or 0), 300))
-    if not body.teacher_name.strip() or not body.teacher_email.strip() or not body.class_name.strip():
+    raw = [(it.quiz_id, it.num_students) for it in body.items if int(it.num_students or 0) > 0]
+    if not raw and not body.items:
+        q = (await db.quizzes.find_one({"id": body.quiz_id, "type": "competition", "active": True}, {"_id": 0})
+             if body.quiz_id else await _active_competition_quiz())
+        if not q:
+            raise HTTPException(400, "As inscrições não estão abertas de momento")
+        raw = [(q["id"], body.num_students or 1)]
+    if not raw:
+        raise HTTPException(400, "Indique o número de alunos em pelo menos uma categoria")
+    if not body.teacher_name.strip() or not body.teacher_email.strip() or not body.school.strip():
         raise HTTPException(400, "Campos obrigatórios em falta")
-    enrollment_id = _gen_id()
-    # Unique enrollment code: <SanitizedQuizName>-<sequential per quiz, 3 digits>
-    seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
-    base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
-    code = f"{base}-{seq:03d}"
+    items, seen = [], set()
+    for qid, n in raw:
+        if qid in seen:
+            continue
+        seen.add(qid)
+        quiz = await db.quizzes.find_one({"id": qid, "type": "competition", "active": True}, {"_id": 0})
+        if not quiz:
+            raise HTTPException(400, "Uma das categorias escolhidas já não está disponível")
+        items.append((quiz, max(1, min(int(n), 300))))
     teacher_email = body.teacher_email.strip().lower()
-    # Insert the enrollment doc FIRST (with empty credential_ids) so that the
-    # teacher's submission is always persisted even if credential generation
-    # hits a transient problem. Previously we built credentials with
-    # insert_many(ordered=False): a single DuplicateKeyError (race / collision)
-    # raised BulkWriteError, the endpoint returned HTTP 500, and the enrollment
-    # record was never created — leaving orphan credentials and a lost
-    # inscription. The new flow guarantees "enrollment received => credentials
-    # eventually exist", and the admin can repair any shortfall.
-    doc = {
-        "id": enrollment_id,
-        "code": code,
-        "teacher_name": body.teacher_name.strip(),
-        "teacher_email": teacher_email,
-        "school": body.school.strip(),
-        "class_name": body.class_name.strip(),
-        "country": (body.country or "Portugal").strip(),
-        "num_students": n,
-        "quiz_id": quiz["id"],
-        "quiz_name_pt": quiz.get("name_pt", ""),
-        "quiz_name_en": quiz.get("name_en", ""),
-        "quiz_name_br": quiz.get("name_br", ""),
-        "extra": body.extra or {},
-        "credential_ids": [],
-        "credentials_generated_count": 0,
-        "lang": (body.lang or "pt").lower(),
-        "payment_confirmed": False,
-        "payment_confirmed_at": None,
-        "credentials_sent": False,
-        "credentials_sent_at": None,
-        "created_at": _now_iso(),
-    }
-    await db.enrollments.insert_one(doc)
-    # Fill credentials with the idempotent, DuplicateKey-safe helper. It
-    # never raises, so a transient DB problem can only cause a *partial*
-    # fill which admins can repair via /admin/enrollments/{id}/regenerate-credentials
-    # or the bulk sweep endpoint.
-    actual_count, cred_docs = await _ensure_credentials_for_enrollment(
-        enrollment_id, quiz["id"], teacher_email, n
-    )
-    cred_ids = [c["id"] for c in cred_docs]
-    await db.enrollments.update_one(
-        {"id": enrollment_id},
-        {"$set": {"credential_ids": cred_ids, "credentials_generated_count": actual_count}},
-    )
-    if actual_count < n:
-        logger.error(
-            "Enrollment %s (code=%s) created with %s/%s credentials — needs repair.",
-            enrollment_id, code, actual_count, n,
+    class_name = body.class_name.strip() or body.school.strip()
+    group_id = _gen_id() if len(items) > 1 else None
+    created = []
+    # Enrollment docs are inserted BEFORE credential generation so a submission
+    # is never lost; any credential shortfall can be repaired by the admin.
+    for quiz, n in items:
+        enrollment_id = _gen_id()
+        seq = await db.enrollments.count_documents({"quiz_id": quiz["id"]}) + 1
+        base = re.sub(r"[^A-Za-z0-9]", "", quiz.get("name_pt", "") or "") or "Quiz"
+        doc = {
+            "id": enrollment_id,
+            "code": f"{base}-{seq:03d}",
+            "group_id": group_id,
+            "teacher_name": body.teacher_name.strip(),
+            "teacher_email": teacher_email,
+            "school": body.school.strip(),
+            "class_name": class_name,
+            "country": (body.country or "Portugal").strip(),
+            "num_students": n,
+            "quiz_id": quiz["id"],
+            "quiz_name_pt": quiz.get("name_pt", ""),
+            "quiz_name_en": quiz.get("name_en", ""),
+            "quiz_name_br": quiz.get("name_br", ""),
+            "extra": body.extra or {},
+            "credential_ids": [],
+            "credentials_generated_count": 0,
+            "lang": (body.lang or "pt").lower(),
+            "payment_confirmed": False,
+            "payment_confirmed_at": None,
+            "credentials_sent": False,
+            "credentials_sent_at": None,
+            "created_at": _now_iso(),
+        }
+        await db.enrollments.insert_one(doc)
+        actual_count, cred_docs = await _ensure_credentials_for_enrollment(enrollment_id, quiz["id"], teacher_email, n)
+        await db.enrollments.update_one(
+            {"id": enrollment_id},
+            {"$set": {"credential_ids": [c["id"] for c in cred_docs], "credentials_generated_count": actual_count}},
         )
-    # Automatic confirmation email to teacher + copy to NATALMATICO inbox.
-    # Fire-and-forget: the teacher doesn't need to block on SMTP (0.5-5s).
-    # The email call itself is already off the event loop (asyncio.to_thread
-    # inside _send_email) and records success/failure to db.email_logs.
+        if actual_count < n:
+            logger.error("Enrollment %s (code=%s) created with %s/%s credentials — needs repair.",
+                         enrollment_id, doc["code"], actual_count, n)
+        created.append((doc, quiz))
+    primary = created[0][0]
+
     async def _bg_send_confirmation():
         try:
             lang = "en" if (body.lang or "pt").lower() == "en" else "pt"
             pay_lang = (body.lang or "pt").lower()
-            quiz_name = quiz.get("name_en") if lang == "en" else quiz.get("name_pt")
             site_url = os.environ.get("SITE_URL", "")
             settings_doc = await get_settings()
-            eff_price, eff_currency = _effective_price(quiz, pay_lang, settings_doc)
-            payment_url = f"{site_url.rstrip('/')}/enroll/payment/{enrollment_id}" if site_url else ""
+            total_n, total_amount, currency, names = 0, 0.0, "eur", []
+            for d, q in created:
+                price, currency = _effective_price(q, pay_lang, settings_doc)
+                total_n += d["num_students"]
+                total_amount += price * d["num_students"]
+                nm = q.get("name_en") if lang == "en" else (q.get("name_br") if pay_lang == "br" and q.get("name_br") else q.get("name_pt"))
+                names.append(f"{nm} ({d['num_students']})" if len(created) > 1 else (nm or ""))
+            unit_price = round(total_amount / total_n, 2) if total_n else 0
+            payment_url = f"{site_url.rstrip('/')}/enroll/payment/{primary['id']}" if site_url else ""
+            code = " · ".join(d["code"] for d, _ in created)
             from routers.email_templates import get_template
             tmpl = await get_template("enrollment_confirmation", lang)
             subject, html, text = enrollment_confirmation_email_html(
-                lang, doc["teacher_name"], doc["class_name"], quiz_name or "", code, n, site_url,
-                price=eff_price, currency=eff_currency,
+                lang, primary["teacher_name"], class_name, " · ".join(names), code, total_n, site_url,
+                price=unit_price, currency=currency,
                 payment_instructions=settings_doc.get(f"payment_instructions_{pay_lang}", "") or settings_doc.get("payment_instructions_pt", ""),
                 payment_url=payment_url, tmpl=tmpl,
             )
-            await _send_email(doc["teacher_email"], subject, html, text, lang=lang, cc=(tmpl or {}).get("cc", ""), context="enrollment_confirmation")
+            await _send_email(primary["teacher_email"], subject, html, text, lang=lang, cc=(tmpl or {}).get("cc", ""), context="enrollment_confirmation")
         except Exception as e:
             logger.error("Enrollment confirmation email failed: %s", e)
     asyncio.create_task(_bg_send_confirmation())
     return {
         "ok": True,
-        "id": enrollment_id,
-        "code": code,
-        "credentials_generated": actual_count,
-        "credentials_requested": n,
+        "id": primary["id"],
+        "code": primary["code"],
+        "group_id": group_id,
+        "enrollments": [{"id": d["id"], "code": d["code"], "quiz_id": d["quiz_id"], "num_students": d["num_students"]} for d, _ in created],
     }
 
 
@@ -286,8 +291,8 @@ async def admin_confirm_payment(enrollment_id: str, request: Request):
     enr = await db.enrollments.find_one({"id": enrollment_id})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
-    await db.enrollments.update_one(
-        {"id": enrollment_id},
+    await db.enrollments.update_many(
+        {"id": {"$in": [e["id"] for e in await _group_enrollments(enr)]}},
         {"$set": {
             "payment_confirmed": True,
             "payment_confirmed_at": _now_iso(),
@@ -562,33 +567,61 @@ async def _enrollment_amount(quiz: dict, num_students: int, lang: str) -> tuple[
     return round(price * max(1, int(num_students or 0)), 2), cur
 
 
+async def _group_enrollments(enr: dict) -> list:
+    if enr.get("group_id"):
+        docs = await db.enrollments.find({"group_id": enr["group_id"]}, {"_id": 0}).sort("created_at", 1).to_list(100)
+        if docs:
+            return docs
+    return [enr]
+
+
+async def _group_amount(enr: dict, lang: str) -> tuple[float, str]:
+    """Total to pay for an enrollment and every enrollment submitted with it."""
+    total, cur = 0.0, "eur"
+    for e in await _group_enrollments(enr):
+        quiz = await db.quizzes.find_one({"id": e.get("quiz_id")}, {"_id": 0}) or {}
+        amount, cur = await _enrollment_amount(quiz, e.get("num_students", 0), lang)
+        total += amount
+    return round(total, 2), cur
+
+
 @api.get("/enrollment/{enrollment_id}/payment-info")
 async def enrollment_payment_info(enrollment_id: str, lang: str = "pt"):
     enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0})
     if not enr:
         raise HTTPException(404, "Inscrição não encontrada")
-    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
     settings_doc = await get_settings()
-    n = int(enr.get("num_students", 0))
-    price, currency = _effective_price(quiz, lang, settings_doc)
+    group = await _group_enrollments(enr)
+    items, total, n, price, currency = [], 0.0, 0, 0.0, "eur"
+    for e in group:
+        quiz = await db.quizzes.find_one({"id": e.get("quiz_id")}, {"_id": 0}) or {}
+        price, currency = _effective_price(quiz, lang, settings_doc)
+        en = int(e.get("num_students", 0))
+        n += en
+        total += price * en
+        items.append({"id": e["id"], "code": e.get("code", ""), "num_students": en, "price": price,
+                      "quiz_name_pt": e.get("quiz_name_pt", ""), "quiz_name_en": e.get("quiz_name_en", ""),
+                      "quiz_name_br": e.get("quiz_name_br", "")})
     lg = (lang or "pt").lower()
     instr_key = {"br": "payment_instructions_br", "en": "payment_instructions_en"}.get(lg, "payment_instructions_pt")
     instructions = settings_doc.get(instr_key) or settings_doc.get("payment_instructions_pt", "")
     return {
         "id": enr["id"],
-        "code": enr.get("code", ""),
+        "code": " · ".join(i["code"] for i in items),
         "teacher_name": enr.get("teacher_name", ""),
         "class_name": enr.get("class_name", ""),
+        "school": enr.get("school", ""),
         "country": enr.get("country", ""),
-        "quiz_name_pt": enr.get("quiz_name_pt", ""),
-        "quiz_name_en": enr.get("quiz_name_en", ""),
-        "quiz_name_br": enr.get("quiz_name_br", ""),
+        "quiz_name_pt": " · ".join(i["quiz_name_pt"] for i in items),
+        "quiz_name_en": " · ".join(i["quiz_name_en"] for i in items),
+        "quiz_name_br": " · ".join(i["quiz_name_br"] or i["quiz_name_pt"] for i in items),
+        "items": items,
         "num_students": n,
-        "price": price,
+        "price": round(total / n, 2) if n else price,
         "currency": currency,
         "currency_symbol": CURRENCY_SYMBOLS.get(currency, currency.upper()),
-        "amount": round(price * n, 2),
-        "payment_confirmed": bool(enr.get("payment_confirmed")),
+        "amount": round(total, 2),
+        "payment_confirmed": all(bool(e.get("payment_confirmed")) for e in group),
         "credentials_sent": bool(enr.get("credentials_sent")),
         "payment_method": enr.get("payment_method", ""),
         "payment_instructions": instructions,
@@ -627,8 +660,7 @@ async def create_enrollment_checkout(enrollment_id: str, body: CheckoutReq, requ
         raise HTTPException(404, "Inscrição não encontrada")
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
-    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount, currency = await _enrollment_amount(quiz, enr.get("num_students", 0), body.lang)
+    amount, currency = await _group_amount(enr, body.lang)
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido para este idioma.")
     host_url = str(request.base_url)
@@ -663,12 +695,14 @@ async def _fulfil_enrollment_payment(enrollment_id: str, provider: str, lang: st
     """Idempotently mark an enrollment paid. Credentials are NO LONGER sent automatically —
     the admin must click "Enviar credenciais" after reviewing the payment."""
     enr = await db.enrollments.find_one({"id": enrollment_id})
-    if not enr or enr.get("payment_confirmed"):
+    if not enr:
         return
-    await db.enrollments.update_one(
-        {"id": enrollment_id},
-        {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso(), "payment_method": provider}},
-    )
+    ids = [e["id"] for e in await _group_enrollments(enr) if not e.get("payment_confirmed")]
+    if ids:
+        await db.enrollments.update_many(
+            {"id": {"$in": ids}},
+            {"$set": {"payment_confirmed": True, "payment_confirmed_at": _now_iso(), "payment_method": provider}},
+        )
 
 
 async def _process_paid_session(session_id: str, payment_status: str, status: str):
@@ -746,8 +780,7 @@ async def paypal_create_order(enrollment_id: str, body: PaypalCreateReq):
         raise HTTPException(404, "Inscrição não encontrada")
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
-    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), body.lang)
+    amount, cur = await _group_amount(enr, body.lang)
     currency = cur.upper()
     if amount <= 0:
         raise HTTPException(400, "Este concurso não tem preço definido para este idioma.")
@@ -830,8 +863,7 @@ async def ifthenpay_mbway_create(enrollment_id: str, body: MbwayReq):
         raise HTTPException(400, "MB WAY apenas disponível para inscrições de Portugal.")
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
-    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), "pt")
+    amount, cur = await _group_amount(enr, "pt")
     if cur != "eur":
         raise HTTPException(400, "MB WAY só está disponível em EUR.")
     if amount <= 0:
@@ -938,8 +970,7 @@ async def ifthenpay_multibanco_create(enrollment_id: str, lang: str = "pt"):
         raise HTTPException(400, "Multibanco apenas disponível para inscrições de Portugal.")
     if enr.get("payment_confirmed"):
         raise HTTPException(400, "Esta inscrição já foi paga.")
-    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), "pt")
+    amount, cur = await _group_amount(enr, "pt")
     if cur != "eur":
         raise HTTPException(400, "Multibanco só está disponível em EUR.")
     if amount <= 0:
@@ -995,8 +1026,7 @@ async def ifthenpay_pix_create(enrollment_id: str, body: PixReq):
         raise HTTPException(400, "Esta inscrição já foi paga.")
     if not (body.cpf or "").strip():
         raise HTTPException(400, "Indique o CPF do pagador.")
-    quiz = await db.quizzes.find_one({"id": enr.get("quiz_id")}, {"_id": 0}) or {}
-    amount, cur = await _enrollment_amount(quiz, enr.get("num_students", 0), body.lang)
+    amount, cur = await _group_amount(enr, body.lang)
     if cur != "brl":
         raise HTTPException(400, "PIX só está disponível em BRL (versão Brasil).")
     if amount <= 0:
@@ -1450,8 +1480,9 @@ async def admin_mark_payment_pending(tx_id: str, request: Request):
             "enrollment_id": enrollment_id, "id": {"$ne": tx_id}, "payment_status": "paid",
         })
         if not other_paid:
-            await db.enrollments.update_one(
-                {"id": enrollment_id},
+            enr = await db.enrollments.find_one({"id": enrollment_id}, {"_id": 0}) or {"id": enrollment_id}
+            await db.enrollments.update_many(
+                {"id": {"$in": [e["id"] for e in await _group_enrollments(enr)]}},
                 {"$set": {"payment_confirmed": False, "payment_confirmed_at": None}},
             )
     return {"ok": True}

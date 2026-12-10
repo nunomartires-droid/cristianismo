@@ -34,15 +34,13 @@ export default function EnrollTeacher() {
   const [config, setConfig] = useState(() => {
     try { return JSON.parse(sessionStorage.getItem(`nm_enroll_cfg_${lang}`) || "null"); } catch { return null; }
   });
+  const [counts, setCounts] = useState({});
   const [form, setForm] = useState({
-    quiz_id: "",
     teacher_name: searchParams.get("teacher") || "",
     teacher_email: searchParams.get("email") || "",
     teacher_email_confirm: searchParams.get("email") || "",
     school: searchParams.get("school") || "",
-    class_name: searchParams.get("class") || "",
     country: "Portugal",
-    num_students: 14,
   });
   const [extra, setExtra] = useState({});
   const [accepted, setAccepted] = useState(false);
@@ -56,8 +54,6 @@ export default function EnrollTeacher() {
     api.get(`/enrollment/config?lang=${lang}`).then((r) => {
       setConfig(r.data);
       try { sessionStorage.setItem(ck, JSON.stringify(r.data)); } catch {}
-      const qs = r.data?.quizzes || [];
-      if (qs.length > 0) setForm((f) => ({ ...f, quiz_id: f.quiz_id || qs[0].id }));
     }).catch(() => setConfig({ open: false, extra_fields: [], quizzes: [] }));
   }, [lang]);
 
@@ -92,6 +88,10 @@ export default function EnrollTeacher() {
       toast.error(tr("Os emails não coincidem. Verifique e tente novamente.", "The emails do not match. Please check and try again."));
       return;
     }
+    if (chosen.length === 0) {
+      toast.error(tr("Indique o número de alunos em pelo menos uma categoria.", "Enter the number of students in at least one category."));
+      return;
+    }
     if (!accepted) {
       toast.error(tr("Tem de aceitar os Termos e a Política de Privacidade.", "You must accept the Terms and Privacy Policy."));
       return;
@@ -105,7 +105,7 @@ export default function EnrollTeacher() {
     setSubmitting(true);
     try {
       const { teacher_email_confirm, ...payload } = form;
-      await api.post("/enrollment/submit", { ...payload, num_students: parseInt(form.num_students) || 1, extra, lang });
+      await api.post("/enrollment/submit", { ...payload, items: chosen.map((q) => ({ quiz_id: q.id, num_students: q.n })), extra, lang });
       // Point 3: show a confirmation message and close the form — no inline payment
       // options. The teacher pays later via the link in the confirmation email.
       setReviewing(false);
@@ -141,8 +141,11 @@ export default function EnrollTeacher() {
   const formTitle = config?.title || tr("Inscrever a Minha Turma", "Enroll My Class");
   const formSubtitle = config?.subtitle || tr("Este formulário apenas deve ser preenchido por professores.", "This registration form must be completed by a teacher.");
 
-  const selectedQuiz = quizzes.find((q) => q.id === form.quiz_id);
-  const selectedQuizName = selectedQuiz ? (lang === "en" ? selectedQuiz.name_en : (selectedQuiz.name_br || selectedQuiz.name_pt)) : "—";
+  const qName = (qz) => (lang === "en" ? qz.name_en : (lang === "br" ? (qz.name_br || qz.name_pt) : qz.name_pt));
+  const chosen = quizzes.map((q) => ({ ...q, n: parseInt(counts[q.id]) || 0 })).filter((q) => q.n > 0);
+  const totalStudents = chosen.reduce((a, q) => a + q.n, 0);
+  const totalAmount = chosen.reduce((a, q) => a + q.n * (q.price || 0), 0);
+  const curSym = quizzes[0]?.currency_symbol || "€";
 
   if (reviewing) {
     return (
@@ -150,13 +153,17 @@ export default function EnrollTeacher() {
         <h1 className="font-fredoka text-3xl md:text-4xl font-bold text-[#0E2A47] mb-2 text-center">{tr("Confirmar inscrição", "Confirm enrollment")}</h1>
         <p className="text-center font-nunito text-[#0E2A47]/60 mb-8">{tr("Reveja os dados antes de enviar.", "Review the details before sending.")}</p>
         <div className="rounded-3xl bg-white p-6 md:p-8 border border-[#0E2A47]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
-          <div className="flex items-center justify-between gap-4 py-3 border-b border-[#0E2A47]/8">
-            <span className="font-fredoka font-semibold text-[#0E2A47]/70">{tr("Categoria de participação", "Age Category")}</span>
-            <span className="font-nunito font-bold text-[#0E2A47] text-right" data-testid="enroll-review-quiz">{selectedQuizName}</span>
-          </div>
+          {chosen.map((q) => (
+            <div key={q.id} className="flex items-center justify-between gap-4 py-3 border-b border-[#0E2A47]/8" data-testid={`enroll-review-item-${q.id}`}>
+              <span className="font-fredoka font-semibold text-[#0E2A47]/70">{qName(q)}</span>
+              <span className="font-nunito font-bold text-[#0E2A47] text-right">{q.n} {tr("alunos", "students")}</span>
+            </div>
+          ))}
           <div className="flex items-center justify-between gap-4 py-3">
-            <span className="font-fredoka font-semibold text-[#0E2A47]/70 flex items-center gap-1.5"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")}</span>
-            <span className="font-nunito font-bold text-[#0E2A47] text-right" data-testid="enroll-review-students">{parseInt(form.num_students) || 1}</span>
+            <span className="font-fredoka font-semibold text-[#0E2A47]/70 flex items-center gap-1.5"><Users size={16} /> {tr("Total", "Total")}</span>
+            <span className="font-nunito font-bold text-[#0E2A47] text-right" data-testid="enroll-review-students">
+              {totalStudents} {tr("alunos", "students")}{totalAmount > 0 ? ` · ${totalAmount.toFixed(2)} ${curSym}` : ""}
+            </span>
           </div>
           <p className="font-nunito text-sm text-[#0E2A47]/70 leading-relaxed pt-2 border-t border-[#0E2A47]/8" data-testid="enroll-review-payment-notice">
             {tr(
@@ -199,14 +206,27 @@ export default function EnrollTeacher() {
       <p className="text-center font-nunito text-[#0E2A47]/60 mb-8" data-testid="enroll-form-subtitle">{formSubtitle}</p>
 
       <form onSubmit={submit} className="rounded-3xl bg-white p-6 md:p-8 border border-[#0E2A47]/5 shadow-[0_12px_40px_-10px_rgba(11,29,58,0.1)] space-y-4">
-        <div>
-          <label className="block font-fredoka font-semibold text-[#0E2A47] mb-1.5">{tr("Categoria de participação", "Age Category")} *</label>
-          <select required value={form.quiz_id} onChange={(e) => setForm({ ...form, quiz_id: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-quiz-select">
-            {quizzes.length === 0 && <option value="">{config === null ? tr("A carregar concursos...", "Loading contests...") : tr("Sem concursos disponíveis", "No contests available")}</option>}
+        <div data-testid="enroll-categories">
+          <label className="block font-fredoka font-semibold text-[#0E2A47] mb-1">{tr("Categorias de participação", "Age Categories")} *</label>
+          <p className="text-xs text-[#0E2A47]/55 font-nunito mb-2">{tr("Indique quantos alunos quer inscrever em cada categoria (deixe 0 nas restantes).", "Enter how many students to enroll in each category (leave 0 for the others).")}</p>
+          {quizzes.length === 0 && <p className="font-nunito text-sm text-[#0E2A47]/60">{config === null ? tr("A carregar concursos...", "Loading contests...") : tr("Sem concursos disponíveis", "No contests available")}</p>}
+          <div className="space-y-2">
             {quizzes.map((qz) => (
-              <option key={qz.id} value={qz.id}>{lang === "en" ? qz.name_en : (qz.name_br || qz.name_pt)}</option>
+              <div key={qz.id} className={`flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-2 transition-colors ${(parseInt(counts[qz.id]) || 0) > 0 ? "border-[#2F8FCB] bg-[#2F8FCB]/5" : "border-[#0E2A47]/10"}`}>
+                <span className="font-nunito font-semibold text-[#0E2A47]">{qName(qz)}</span>
+                <input type="number" min="0" max="300" inputMode="numeric" value={counts[qz.id] ?? ""} placeholder="0"
+                  onChange={(e) => setCounts({ ...counts, [qz.id]: e.target.value })}
+                  aria-label={`${tr("Nº de alunos", "Nr. of students")} — ${qName(qz)}`}
+                  className="w-24 px-3 py-2 rounded-lg border-2 border-[#0E2A47]/10 focus:border-[#2F8FCB] outline-none font-nunito text-right text-[#0E2A47]"
+                  data-testid={`enroll-count-${qz.id}`} />
+              </div>
             ))}
-          </select>
+          </div>
+          {totalStudents > 0 && (
+            <p className="mt-2 text-right font-nunito text-sm font-semibold text-[#0E2A47]" data-testid="enroll-total">
+              {tr("Total", "Total")}: {totalStudents} {tr("alunos", "students")}{totalAmount > 0 ? ` · ${totalAmount.toFixed(2)} ${curSym}` : ""}
+            </p>
+          )}
         </div>
         <div>
           <label className="block font-fredoka font-semibold text-[#0E2A47] mb-1.5">{tr("Nome do professor", "Teacher's name")} *</label>
@@ -235,17 +255,6 @@ export default function EnrollTeacher() {
             ))}
           </select>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block font-fredoka font-semibold text-[#0E2A47] mb-1.5">{tr("Nome da turma", "Class name")} *</label>
-            <input required value={form.class_name} onChange={(e) => setForm({ ...form, class_name: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} placeholder={tr("ex.: 5.º A, Turma 3", "e.g.: 5A, Group 3")} className={inputCls} data-testid="enroll-class-name" />
-          </div>
-          <div>
-            <label className="block font-fredoka font-semibold text-[#0E2A47] mb-1.5 flex items-center gap-1"><Users size={16} /> {tr("Nº de alunos", "Nr. of students")} *</label>
-            <input required type="number" min="1" max="300" value={form.num_students} onChange={(e) => setForm({ ...form, num_students: e.target.value })} onInvalid={handleInvalid} onInput={handleInput} className={inputCls} data-testid="enroll-num-students" />
-          </div>
-        </div>
-
         {(config?.extra_fields || []).map((f) => (
           <div key={f.key}>
             <label className="block font-fredoka font-semibold text-[#0E2A47] mb-1.5">{lang === "en" ? (f.label_en || f.label_pt) : (lang === "br" ? (f.label_br || f.label_pt) : f.label_pt)}{f.required ? " *" : ""}</label>

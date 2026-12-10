@@ -482,13 +482,19 @@ class FormConfigUpdate(BaseModel):
     fields: List[EnrollmentField] = []
 
 
+class EnrollmentItem(BaseModel):
+    quiz_id: str
+    num_students: int
+
+
 class EnrollmentSubmit(BaseModel):
     quiz_id: Optional[str] = None
     teacher_name: str
     teacher_email: str
     school: str
-    class_name: str
-    num_students: int
+    class_name: str = ""
+    num_students: int = 0
+    items: List[EnrollmentItem] = []
     country: str = "Portugal"
     extra: dict = {}
     lang: str = "pt"
