@@ -1361,9 +1361,15 @@ async def admin_list_payments(request: Request):
     enr_ids = list({t.get("enrollment_id") for t in txs if t.get("enrollment_id")})
     enrs = await db.enrollments.find({"id": {"$in": enr_ids}}, {"_id": 0}).to_list(2000)
     by_id = {e["id"]: e for e in enrs}
+    gids = list({e["group_id"] for e in enrs if e.get("group_id")})
+    groups: dict = {}
+    if gids:
+        for g in await db.enrollments.find({"group_id": {"$in": gids}}, {"_id": 0}).sort("created_at", 1).to_list(5000):
+            groups.setdefault(g["group_id"], []).append(g)
     out = []
     for t in txs:
         e = by_id.get(t.get("enrollment_id"), {})
+        grp = groups.get(e.get("group_id")) or [e]
         out.append({
             "id": t.get("id"),
             "provider": t.get("provider"),
@@ -1379,10 +1385,10 @@ async def admin_list_payments(request: Request):
             "teacher_email": e.get("teacher_email", ""),
             "class_name": e.get("class_name", ""),
             "school": e.get("school", ""),
-            "quiz_name": e.get("quiz_name_pt", ""),
-            "num_students": e.get("num_students", 0),
-            "enrollment_code": e.get("code", ""),
-            "credentials_sent": bool(e.get("credentials_sent")),
+            "quiz_name": " · ".join(f"{g.get('quiz_name_pt', '')} ({g.get('num_students', 0)})" for g in grp) if len(grp) > 1 else e.get("quiz_name_pt", ""),
+            "num_students": sum(int(g.get("num_students", 0) or 0) for g in grp),
+            "enrollment_code": " · ".join(g.get("code", "") for g in grp),
+            "credentials_sent": all(bool(g.get("credentials_sent")) for g in grp),
         })
     return out
 

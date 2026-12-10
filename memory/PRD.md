@@ -137,3 +137,6 @@ Ver `/app/memory/test_credentials.md`.
 
 ## 2026-12 — Questões por jogo
 - Quiz field questions_count (0=all). Public /api/quizzes/{id}/questions draws random sample (random order) when more questions are associated; only drawn images preload.
+
+## 2026-12 — Inscrição multi-categoria
+- /enroll lists all active competition quizzes with a student count each; class name removed (class_name=school). Submit items[] -> one enrollment per category sharing group_id; payment amount/fulfil/confirm/mark-pending act on whole group; payment page + admin payments list show group.

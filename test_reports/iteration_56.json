@@ -1,0 +1,33 @@
+{
+  "summary": "Multi-category enrollment (one form, one payment) tested end-to-end. Backend 11/11 pytest pass: config lists all active competition quizzes; items submit creates one enrollment per category>0 with shared group_id and full credentials each; all-zero and invalid quiz -> 400; legacy body {quiz_id,num_students} works (no group); single non-zero item -> no group; payment-info (primary and secondary id) returns items, num_students=5, amount=2.50 (sum); Stripe test checkout stored payment_transactions.amount=2.5 (group total); admin confirm-payment marks the whole group paid; tx mark-paid/mark-pending mark/revert the whole group. Frontend: /enroll shows enroll-categories with an enroll-count-{id} per active quiz (empty by default); enroll-quiz-select/enroll-class-name/enroll-num-students are gone; all-zero submit shows the error toast and stays on the form; enroll-total 'Total: 5 alunos · 2.50 €'; paste is blocked on confirm email so it was typed in; review lists each category + total; Alterar keeps the values; Confirmar -> enroll-success (API 200 with group_id). Payment page for the group shows the enroll-payment-items list + 2.50 €; single enrollment shows 'TESTE Cat A · TEST_Escola · 4 alunos' + 2.00 €. Cleanup: the test Stripe txs were deleted and both TESTE quizzes deleted via admin API (0 enrollments/credentials left).",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/admin/payments", "issue": "For a group transaction, the row shows the primary enrollment only (quiz_name 'TESTE Cat A', num_students 3) while the amount is the group total (2.50). The admin may think the amount is wrong. Consider showing the group's categories and total students."},
+      {"endpoint": "POST /api/payments/enrollment/{id}/paypal/create-order", "issue": "The PayPal description uses only the primary enrollment's quiz_name_pt and class_name, not the whole group. Cosmetic only."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/enroll", "issues": ["The validation toast 'Indique o número de alunos...' stays on screen through the review and success screens (several seconds). Minor; it could be dismissed when the submit succeeds."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_enroll_multi_category_iter56.py", "/app/test_reports/pytest/iter56.xml"],
+  "action_items": [
+    "Optional: on /api/admin/payments and the admin payments UI, show the group's categories and total students for group transactions",
+    "Optional: dismiss the error toast after a successful review/submit"
+  ],
+  "critical_code_review_comments": [
+    "Checkout endpoints check only the primary's payment_confirmed. This is fine because the group is always marked together, but a partially paid group (e.g. one marked manually) would still be charged the full total.",
+    "admin_mark_payment_pending checks other paid txs only for tx.enrollment_id. A paid tx stored against a secondary enrollment id is not considered (an edge case).",
+    "enrollments_payments.py is 1530+ lines; consider splitting it."
+  ],
+  "updated_files": ["/app/backend/tests/test_enroll_multi_category_iter56.py"],
+  "success_rate": {"backend": "100%", "frontend": "100%"},
+  "seed_data_creation": "Test enrollments were created with teacher emails test_multi@teste.local and test_ui@teste.local. They were removed when the TESTE Cat A/B quizzes were deleted. The Stripe test transactions were deleted by id.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "The test file reads quiz ids from /root/tq.txt, which needs 2 active competition quizzes priced at 0.50/student. Those quizzes are now DELETED, so create new ones and update tq.txt before re-running. After cleanup, enrollment config is open:false (no active competition quizzes in preview)."
+}
